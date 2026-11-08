@@ -14,7 +14,7 @@ header before its body, then only the sections you need.
 | Path | Status | What |
 |---|---|---|
 | `state.md` | active | Where the work stands and what comes next. First stop. |
-| `decisions.md` | active | Settled decisions (scope, layers, install shape, tooling, process) and why; open questions. |
+| `decisions.md` | active | Settled decisions (scope, layers, install shape, tooling, process) and open questions. |
 
 ## Old names
 

@@ -10,12 +10,10 @@ superseded-by: —
 
 ## Now
 
-- **Version:** 0.x, pre-release: no compatibility promises.
 - **Working on:** milestone 1, the standard itself.
-- **Done:** this repository's [decisions](decisions.md) and
-  [how to contribute](../CONTRIBUTING.md).
-- **Next:** decide which parts of the existing standard are shared and which
-  are one person's own, then rewrite the shared parts.
+- **Next:** sort the existing draft of the standard into shared and personal
+  parts, then rewrite the shared parts in plain language with their scripts
+  and tests.
 
 ## Milestones
 

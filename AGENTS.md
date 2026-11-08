@@ -14,10 +14,14 @@ scripts and templates that support it. The project follows its own standard.
 ## Rules
 
 - Pre-release (0.x): no compatibility promises. Anything may be rewritten.
-- Work on a task branch. Every change gets an independent review (a fresh
-  reviewer given the requirements, the diff and the test evidence) before it
-  merges into `main`. Small, clear changes get proportionate checks.
+- Changes follow [CONTRIBUTING.md](CONTRIBUTING.md): a task branch and an
+  independent review before merging; changes to the standard's rules or
+  behaviour start as a proposal.
 - Scripts need Python 3.11 or later and use only the standard library.
+- Check tool behaviour (Claude Code, Codex) against their current
+  documentation before building on it.
 - Tracked files hold only shareable content: no personal paths, machine
   names, private project names or email addresses. Check the diff and the
   commit metadata before every push.
+- The lint asks for a `Context root:` first line in this file. Never add
+  one: it would commit a private path (see `context/decisions.md`, *Open*).
