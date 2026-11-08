@@ -1,0 +1,364 @@
+# The Context Workbench standard
+
+AI coding agents like Claude Code and Codex forget. A long conversation gets
+compacted and loses detail; a new session starts from nothing. This standard
+keeps what a project knows in plain files instead: what was decided, where
+the work stands, what happened, and how far to trust each file. Any session,
+in either tool, can read them and pick up where the last one stopped.
+
+This file is the reference: you, or an agent, read the parts you need. What
+agents load in every session is much shorter: the rules
+([rules.md](rules.md)), which point back here. The scripts that check the
+files are described in [scripts.md](scripts.md).
+
+If you're new, read [Principles](#principles), [Layout](#layout) and
+[Headers and the index](#headers-and-the-index). The rest is there when a
+situation calls for it.
+
+## Principles
+
+1. **The conversation is temporary; files last.** Compaction shortens a
+   conversation and can drop details, whether it happens automatically or on
+   request. So settled decisions, state and lessons go into their file as
+   soon as they're settled, kept apart from guesses. After compaction or a
+   handoff, an agent rereads the relevant state file instead of trusting the
+   summary.
+2. **Read in layers, and stop as early as possible.** Always loaded: a few
+   lines of rules and pointers. Then the index, in one read. Then a file's
+   7-line header. Then only the section needed. Then the original source.
+3. **One copy of each fact.** Point to it; don't copy it. Copies drift apart.
+4. **Every file says how far to trust it**, in its header: `status`,
+   `as-of` and `superseded-by`.
+5. **State and history are separate.** A state file is rewritten to say what
+   is true now. A log is only appended to. Dated "UPDATE:" paragraphs never
+   pile up in a state file or an `AGENTS.md`.
+6. **The always-loaded layer is small, but complete on rules.** `AGENTS.md`
+   holds rules, prohibitions, privacy and pointers, never project state: it
+   takes up room in every session. A prohibition never lives only in a
+   context file, which an agent might not read.
+7. **Checks are cheap, immediate and silent.** An agent runs the lint right
+   after the change it checks, while it still knows what the change meant.
+   A clean run prints nothing. The lint is a check agents run, not
+   enforcement: there are no hooks.
+
+## Layout
+
+A **context root** is the folder that holds a project's context. It comes in
+two kinds.
+
+**A workspace**: a plain folder that holds the project's repositories. Its
+context is untracked, so it can hold machine paths and private rules.
+
+```
+my-project/               # the context root: a plain folder, not a Git checkout
+  AGENTS.md               # rules for agents; its first line names the root
+  CLAUDE.md               # "@AGENTS.md", plus anything only Claude needs
+  context/
+    README.md             # the index
+    <area>/               # state.md, topic files, subfolders
+      reference/          # reasoning and evidence; decisions win where they differ
+      old/                # history
+    old/
+  logs/<topic>.md         # session logs, newest last
+  notes/                  # your private writing: never in a repository
+  analysis/ ...           # repositories, each with its own tracked AGENTS.md
+```
+
+**A repository**: the top folder of a Git repository, with its context
+tracked and shared with everyone who can read the repository. Use it when
+the context belongs with the code and contains nothing private.
+
+```
+my-repo/                  # the top of a Git repository
+  AGENTS.md               # first line: "Context root: . · standard: …"
+  CLAUDE.md
+  context/README.md ...
+  logs/<topic>.md
+```
+
+A repository root has no `notes/`: private writing never goes into a
+repository. Everything tracked there must be fine for every reader to see.
+
+- The folder names are the same in every project: `context/`, `logs/`,
+  `notes/`.
+- **Roots don't nest, with one exception:** a repository root may sit inside
+  a workspace root (say, a shared repository with its own context, checked
+  out in your private workspace). Each file belongs to the nearest root
+  above it. When you work on the repository's files, its `context/` is the
+  context; the workspace's rules still apply wherever its `AGENTS.md` is
+  loaded.
+- **The root's `AGENTS.md`** starts with one line naming the root:
+
+  ```
+  Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · change N
+  ```
+
+  A repository root writes `.` instead of the absolute path, because the
+  path is different on every clone (and often private). ` · change N` is the
+  root's adoption checkpoint ([Changes](#changes-and-adoption)); a line
+  without it is still valid. The rest of `AGENTS.md` holds the project's
+  rules, prohibitions, privacy and pointers. Procedures and background go
+  into context files.
+- **`CLAUDE.md`** is `@AGENTS.md` (Claude Code's import line) plus anything
+  only Claude needs. The first line stays in `AGENTS.md`, never `CLAUDE.md`,
+  because Codex reads only `AGENTS.md`.
+- Projects without a context root are left alone: the rules don't apply
+  there, and agents never create `context/` unless asked.
+
+## How an agent finds the root
+
+The two tools load instructions differently:
+
+- **Claude Code** loads every `CLAUDE.md` from the working folder upwards,
+  and ones in subfolders when it works there. It loads the Workbench rules
+  through an import line in `~/.claude/CLAUDE.md`.
+- **Codex** loads `AGENTS.md` files from the top of the Git repository down
+  to the working folder; in a plain folder, only the working folder's. An
+  `AGENTS.override.md` replaces the `AGENTS.md` in its folder. The Workbench
+  rules live in a marked block in `~/.codex/AGENTS.md`. Codex doesn't reliably
+  tell the model which folder each file came from.
+
+So a Codex session started in `my-project/analysis` never sees
+`my-project/AGENTS.md`. The rules cover this:
+
+1. **The first line.** If an agent's instructions contain
+   `Context root: <absolute path>` and the files it works on are inside that
+   path, that is the root, and its `AGENTS.md` is loaded. The exception: files
+   inside a repository below it that has its own `context/README.md` belong
+   to that repository's root.
+2. **Otherwise, `context-root`.** The agent runs
+   `~/.agents/context-workbench/bin/context-root [folder]` once, keeps the
+   absolute path it prints, and reads `<path>/AGENTS.md`. This includes a
+   repository root, whose first line says only `.`.
+3. **Repository instructions.** Before working in a repository whose
+   instructions it doesn't have, the agent reads that repository's
+   `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
+
+`context/` and `logs/` always mean the root's.
+
+## Headers and the index
+
+### The header
+
+Every Markdown file in `context/` and `logs/` starts with exactly these seven
+lines (the keys can be in any order):
+
+```
+---
+status: active | reference | history
+topic: one line: what the file holds
+as-of: YYYY-MM-DD · <what the claims were checked against, optional>
+read-when: when an agent should read it
+superseded-by: — | <where to look instead>
+---
+```
+
+- It's a flat `key: value` format, not YAML: the value is the rest of the
+  line. No key is empty, and there are no other lines.
+- **`status`:** `active` is current: act on it. `reference` is reasoning and
+  evidence: where it differs from a decision, the decision wins. `history`
+  is only for questions about the past, never for current facts.
+- **`as-of`** is the date of the latest change or recheck of the file's
+  claims, optionally followed by ` · ` and the commits or versions checked.
+  Change it when you change or recheck claims, not for formatting, and never
+  just to quiet the lint.
+- **`superseded-by`** is `—`, or paths (separated by commas, relative to
+  `context/` or starting with `~/`, a `#section` allowed), or a short
+  description. The lint checks paths inside the root's `context/` and
+  `logs/`. A finished `history` file may have no successor.
+- Other files in `context/` (data, scripts) need no header, only a row in the
+  index. Template: `templates/header.md`.
+
+**Optional evidence notes.** When a claim's evidence isn't clear from the
+text, links or records around it, you can add a short note beside it:
+*Source* (a link, with the version or date seen), *Checked* (what was checked,
+how, and when) or *Recheck* (the event or date after which to check it again
+before relying on it). They're optional and ask nothing of anyone else: no
+new header fields, no backfilling.
+
+### The index
+
+`context/README.md` has the same header, a line pointing to this standard,
+and one table per area (template: `templates/index.md`).
+
+- The first cell of each row is a path relative to `context/`, alone (in
+  backticks or bare): a file, or a folder ending in `/` that covers
+  everything below it. The other cells are free.
+- Every file in `context/` except `README.md` itself must be covered, by its
+  own row or a folder's. (`.DS_Store` files are ignored.)
+- An `## Old names` section (the heading may continue, like "Old names
+  (before 2026-10-07)") maps old paths to new ones. The lint skips it, and
+  skips fenced code blocks.
+- Files in `logs/` need a header but never a row.
+
+## State, logs and tasks
+
+- **A state file** says what is true now and is rewritten as that changes.
+  Give each active task one clearly labelled current section in the state
+  file that owns it: what the task is, its scope, who is doing it, what is
+  done, what's next (or "nothing"), and what to read before continuing. The
+  index and `AGENTS.md` point there. A heading or an old plan by itself
+  doesn't say what the current task is.
+- **A log** (`logs/<topic>.md`) gets one entry per session, appended at the
+  end: the date, what changed, decisions and where they're recorded, open
+  questions (template: `templates/log.md`). Never rewrite an old entry;
+  append a correction instead.
+- When a task finishes, update its current section, and relabel old
+  headings that could look current. Keep their content as dated history.
+
+## Other people's material
+
+Some files in a project belong to someone else: checkouts of their
+repositories, copied documentation, extracts of their documents or comments.
+Copying a text doesn't change who owns it. Your own summaries, and shared
+working files the project may maintain, are not in this group. Classify
+files, not folders: one folder can hold both.
+
+- **They're theirs.** Never change their instruction or context files, and
+  never ask their owners to change them for you. Keep the contents of copied
+  sources and where they came from intact: no headers of ours, no splitting,
+  no rewriting. Moving one is fine when a migration plan agrees it.
+- **Keep them outside `context/` and `logs/`**, whatever their extension.
+- **Read what you rely on in full.** Choose the sources a task needs, then
+  read each of those completely, in parts if needed. (Our own context files
+  are different: there you read only the sections you need.) If you only have
+  an extract, say so.
+- **Notes about them are ours**, in `context/`: `status: reference`, with an
+  `as-of` naming the source's version (a commit, a release, a date). For what
+  the source says, the source wins over our notes. Notes never go inside
+  their checkout or into an `AGENTS.override.md`.
+
+### Third-party checkouts
+
+A checkout of someone else's repository that the project never changes can
+be listed in the root's `AGENTS.md`. The lint then skips it: its
+instructions are theirs, even if they are over the size budget. List it
+explicitly; nothing is inferred:
+
+```markdown
+## Third-party checkouts
+
+Before working in these checkouts or covered worktrees, read the complete
+applicable instruction chain in chunks, even if some was automatically loaded;
+honor AGENTS.override.md precedence.
+
+| Checkout | Owner | Note |
+|---|---|---|
+| `vendor/spec` | someone/spec | Read-only. Its `AGENTS.md` is over Codex's budget. |
+```
+
+- The first cell is the checkout's path relative to the root. Only tables in
+  this section count. Keep the sentence: an agent that starts inside the
+  checkout reads it after finding the root, and learns to read the
+  checkout's (possibly truncated) instructions in full.
+- Everything below a listed checkout is skipped, including repositories
+  nested in it, and linked worktrees whose main checkout is listed. Another
+  clone of the same repository is covered only if it is listed too.
+- Listing a checkout changes the lint only. Codex still loads, and may cut
+  off, its instructions; `context-lint --audit` reports chains over the
+  budget. Listing doesn't make its files editable.
+
+### Frozen instruction copies
+
+Rarely, a project keeps an old `AGENTS.md` or `AGENTS.override.md` as a
+record (a snapshot taken before a change). Save new snapshots under another
+name. For one that must keep its name, list it in the root's `AGENTS.md` with
+the SHA256 of its bytes; the lint then holds it to that hash instead of the
+size budget:
+
+```markdown
+## Frozen instruction copies
+
+These files are records of earlier instructions, not instructions: never
+follow or edit them, and never start a thread in their folders. Listing
+them changes the lint only: Codex still loads such a file as instructions
+in a thread started in its folder. Future snapshots of instruction files
+are saved under a non-instruction name, never `AGENTS.md` or
+`AGENTS.override.md`.
+
+| File | SHA256 | Note |
+|---|---|---|
+| `outputs/run-7/AGENTS.md` | `<64 hexadecimal digits>` | Snapshot before the 2026-09-29 change. |
+```
+
+A listed copy lies below the root, outside `context/`, `logs/`, `notes/`
+and every Git checkout. A missing file, a bad row, a duplicate or a changed
+hash is a problem. The exact rules are in [scripts.md](scripts.md).
+
+## The size budget
+
+Every Markdown file in `context/` and `logs/`, and every set of instruction
+files Codex loads together, stays within Codex's `project_doc_max_bytes`.
+
+- **Why:** Codex silently cuts off its loaded instructions at that size. For
+  context files, the limit keeps each read small. It doesn't promise a file
+  fits in one tool read; when a read comes back truncated, read the rest in
+  parts.
+- **The value** is `project_doc_max_bytes` in `~/.codex/config.toml` (a
+  top-level key) when you have set it, otherwise Codex's default: 32768
+  bytes (32 KiB), checked in Codex 0.166.
+- **What counts:** each Markdown file in `context/` and `logs/`, history
+  included. And each set of instruction files Codex loads together, added
+  up: in a plain folder, just that folder's file; in a repository, the
+  selected file (`AGENTS.override.md` over `AGENTS.md`) of every folder from
+  the repository's top down to the working folder. A nested repository
+  starts its own set; separate branches are never added together. Data files
+  don't count, nor do third-party checkouts or matching frozen copies.
+- The lint fails anything over the budget; `--audit` lists what is over 75%
+  of it.
+- **How to split:** a topic file into several files by topic in the same
+  area, each with a header and index coverage, the old name under *Old
+  names*; a log, by moving its oldest entries to
+  `context/old/<topic>-log-<YYYY-MM>.md`; an `AGENTS.md`, by moving
+  procedures and background into context files and keeping rules and
+  pointers.
+
+## What the Workbench installs
+
+The Workbench lives in a clone at `~/.agents/context-workbench/`. Installing
+it wires it into both tools; nothing in the clone is edited locally, and
+updates arrive with `git pull`.
+
+- **The rules** ([rules.md](rules.md)), the text both tools load in every
+  session: Claude Code through an import line in `~/.claude/CLAUDE.md`, Codex
+  through a marked block in `~/.codex/AGENTS.md`.
+- **The scripts** in `bin/`: `context-root`, `context-init` and
+  `context-lint` ([scripts.md](scripts.md)).
+- **The skill** `context-files`, linked into `~/.claude/skills/` and
+  `~/.agents/skills/` (where Codex finds personal skills): setting up,
+  migrating, reorganising and upgrading a project's context.
+- **The templates** in `templates/`. They aren't named `AGENTS.md` or
+  `CLAUDE.md`, so no tool loads them as instructions.
+
+Your own rules and skills are your **personal layer**: they add to the
+shared rules and never quietly override them. Keep them in your own
+`~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (outside the Workbench's
+line and block) and your own skill folders.
+
+## Changes and adoption
+
+The [CHANGELOG](CHANGELOG.md) numbers the changes that existing roots have to
+act on, each with what they must do. A root records the last change it has
+taken on at the end of its `AGENTS.md` first line: ` · change N`. That number
+never pins anything: every root runs the current Workbench. No number means
+adoption is unrecorded. `context-init` writes the latest number in a new,
+empty root, never in a migration. The skill's *Upgrade a project* takes a
+root through the changes since its number, and `context-lint --audit`
+reports a missing or older one.
+
+## Not part of the standard
+
+- **Hooks.** Agents run the lint right after each change; nothing runs it
+  for them.
+- **A bootstrap file at each repository's top.** The only untracked file
+  that could do it in a repository that tracks an `AGENTS.md` is an
+  `AGENTS.override.md`, which would replace the tracked file. One global rule
+  and `context-root` cover every repository and worktree instead.
+- **Locks.** Worktrees don't isolate shared context: edits to the same shared
+  file must not overlap. Rereading and targeted edits reduce conflicts; they
+  don't prevent them.
+- **General permission rules** (sensitive reads, documents that grant
+  permissions): both tools have their own. Project privacy rules live in each
+  root's `AGENTS.md`.
+- **Tool memory as a source of facts.** Memory is optional. Project facts and
+  decisions live in context files, and the standard works with memory off.

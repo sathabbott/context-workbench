@@ -1,0 +1,53 @@
+## Context files (Context Workbench)
+
+These rules apply only inside a context root: a folder holding
+`context/README.md` (the standard: `~/.agents/context-workbench/standard.md`).
+Never create one unasked. Below, `context/` and `logs/` mean the root's.
+
+- **Find the root.** If your instructions contain
+  `Context root: <absolute path>` and the files you work on are inside it,
+  that is the root and its `AGENTS.md` is loaded, unless the files are inside
+  a repository below it that holds its own `context/README.md`: that
+  repository is then their root. Otherwise (including `Context root: .`),
+  before working with project files, run
+  `~/.agents/context-workbench/bin/context-root [dir]` once. A path: keep
+  it, and read `<path>/AGENTS.md` if you don't have it. No output and exit 0:
+  no root; ignore these rules. Anything else is an error: report it.
+- Before working in a repository whose instructions you don't have (Codex
+  loads only the repository holding its working folder), read its
+  `AGENTS.override.md` if present, else its `AGENTS.md`.
+- Find context through `context/README.md`. Read a Markdown file's 7-line
+  header before its body, then only the sections you need; if a read comes
+  back truncated, read the rest in parts.
+- `status`: `active` is current; `reference` is reasoning and evidence (the
+  decisions win); `history` is only for questions about the past.
+- Record a decision, a state change or a lesson in its file as soon as it is
+  settled. State files say what is true now; logs (`logs/<topic>.md`) are
+  appended to, newest last. After compaction or a handoff, reread the
+  relevant state file instead of trusting the summary.
+- Edits to the same shared file must not overlap: reread it just before
+  editing, change only your part with targeted edits, never rewrite it
+  whole. This reduces conflicts; it is not a lock.
+- When you change or recheck a file's claims, update its `as-of`. A new
+  Markdown file in `context/` or `logs/` gets a header. Every file in
+  `context/` except `README.md` is covered by the index (its own row or its
+  folder's); logs never are. A moved file gets a row under *Old names*. Keep
+  each fact in one place and point to it.
+- After each finished change to a root's `context/`, `logs/`, `AGENTS.md` or
+  `AGENTS.override.md`, run `~/.agents/context-workbench/bin/context-lint`
+  with the absolute paths you changed, including old paths of moved or
+  deleted files. Clean means no output and exit 0; anything else, including
+  an error running it, is a failure. Fix what it reports about your change;
+  mention anything else to the user, don't clean it up.
+- Other people's reference sources under a root (their checkouts, copied
+  documentation, preserved extracts) are theirs: preserve their contents,
+  never rewrite their instruction or context files, keep them outside
+  `context/` and `logs/`, and read each one you rely on in full. Our notes
+  about them go in `context/` (`status: reference`, `as-of` naming the
+  source's version).
+- Rules, prohibitions and privacy stay in `AGENTS.md`, never only in context
+  files. `notes/` is private. In a repository root, everything tracked is
+  shared: nothing private goes there. Before sharing anything outside this
+  machine, follow the project's privacy rules; if you're unsure whether
+  something is private, don't send it: ask the user. Tool memory is
+  optional; project facts live in context files.
