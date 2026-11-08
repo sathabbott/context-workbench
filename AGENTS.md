@@ -9,6 +9,7 @@ scripts and templates that support it. The project follows its own standard.
 - `context/state.md`: where the work stands and what comes next. First stop.
 - `context/README.md` indexes the context files. Read a file's 7-line header
   before its body, then only the sections you need.
+- `CONTRIBUTING.md`: how changes are made, reviewed and decided.
 
 ## Rules
 
