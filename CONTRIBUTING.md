@@ -25,4 +25,7 @@ what changes, why, and what existing users must do. The other tool (Codex
 for a proposal written with Claude Code, and the other way round), or
 another independent reviewer the maintainer chooses, reviews it until it
 agrees, and the maintainer decides.
-The finished change is reviewed the same way before release.
+The finished change is reviewed the same way before release. If existing
+roots must act on it, its numbered `CHANGELOG.md` entry, with what they must
+do, is written as part of the change and reviewed with it, and never edited
+after release.

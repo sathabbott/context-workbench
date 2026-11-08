@@ -405,7 +405,7 @@ def read_header(path):
         raise LintError(f"{show(path)}: {e.strerror}")
     lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in raw]
     if lines[0] != "---":
-        return [f"no header (the first line must be ---; see {STANDARD}, Header)"], {}
+        return [f"no header (the first line must be ---; see {STANDARD}, The header)"], {}
     if lines[6] != "---":
         return ["header: line 7 must be --- (exactly seven lines: ---, five keys, ---)"], {}
     problems, fields = [], {}
@@ -475,7 +475,7 @@ def check_size(report, path, size, budget, what=None):
         return
     what = what or f"{size} bytes"
     if size > budget:
-        report.problem(path, f"{what}, over the budget ({budget}); split it (see {STANDARD}, Size budget)")
+        report.problem(path, f"{what}, over the budget ({budget}); split it (see {STANDARD}, The size budget)")
     elif size > AUDIT_FRACTION * budget:
         report.heuristic(path, f"{what}, over 75% of the budget ({budget}); a candidate to split")
 
@@ -719,9 +719,11 @@ class Root:
             return
         match = CHECKPOINT.fullmatch(last)
         if match is None or int(match.group(1)) > latest:
+            behind = ("; this repository's number is shared through Git, so your Workbench may be behind: "
+                      "update it" if match is not None and self.repository else "")
             self.report.problem(self.agents, f"the adoption checkpoint must be ' · change N': N a whole number "
                                              f"without leading zeros, at most {latest} (the CHANGELOG's latest "
-                                             f"change), not {last!r}")
+                                             f"change), not {last!r}{behind}")
             return
         n = int(match.group(1))
         if n < latest:

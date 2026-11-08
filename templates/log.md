@@ -8,12 +8,12 @@ superseded-by: —
 
 # Session log: {{TOPIC}}
 
-Every session appends an entry at the end: the date, the thread, what changed,
-decisions, open questions. When this file nears the size budget, its oldest
+Every session appends an entry at the end: the date, what changed, decisions
+and where they are recorded, open questions. When this file nears the size budget, its oldest
 entries move to `context/old/{{TOPIC}}-log-<YYYY-MM>.md` (with a header and an
 index row).
 
-## {{DATE}} (<thread>): <what this session did>
+## {{DATE}}: <what this session did>
 
 - <what changed, with paths, PRs and commits>
 - <decisions, and where they are recorded>

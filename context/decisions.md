@@ -55,7 +55,9 @@ superseded-by: —
   context. Its `AGENTS.md` starts with `Context root: .`, because the
   absolute path is private and differs on every clone; it has no `notes/`.
   It may sit inside someone's workspace root; each file belongs to the
-  nearest root. This repository is one.
+  nearest root, and the workspace's rules, prohibitions and privacy still
+  apply there (agents read the workspace's `AGENTS.md` too). This repository
+  is one.
 
 ## Process
 

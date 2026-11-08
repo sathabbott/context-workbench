@@ -48,7 +48,9 @@ path, so a development clone or the tests' fake home uses its own.
   unknown; invalid TOML is an error. No other configuration file is read.
 - **What it checks**, for each path:
   - a file in `context/`: covered by the index; if it is Markdown, a valid
-    header, `superseded-by` paths that exist, and within the budget;
+    header, `superseded-by` paths that exist (a value without spaces is
+    paths, separated by commas; with a space, a description, not checked),
+    and within the budget;
   - a Markdown file in `logs/`: a valid header, `superseded-by` paths that
     exist, within the budget;
   - the root's `AGENTS.md`: present, a regular file (a symlink is never

@@ -11,8 +11,12 @@ task needs. The scripts' exact behaviour is in
 apply: find the root, record settled decisions at once, lint after each
 change.
 
-Scripts (in `~/.agents/context-workbench/bin/`): `context-root [dir]`,
-`context-init [dir]`, `context-lint [--audit] [PATH...]`. Templates:
+Scripts (always by their full path; `bin/` isn't on your PATH):
+`~/.agents/context-workbench/bin/context-root <folder>`,
+`~/.agents/context-workbench/bin/context-init <folder>`,
+`~/.agents/context-workbench/bin/context-lint [--audit] <path>...`. Passing a
+root's folder to `context-lint` checks the whole root. Below, the scripts
+are named short. Templates:
 `~/.agents/context-workbench/templates/`. Changes:
 `~/.agents/context-workbench/CHANGELOG.md`. Never edit the installed
 Workbench: it is a clone, updated with `git pull`.
@@ -41,8 +45,10 @@ Only when the user asks for one. First decide with the user which kind
    `context/<area>/state.md` from `templates/header.md`, and a table for the
    area in `context/README.md`. A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
-5. From inside the root, `context-lint` must print nothing.
-6. Tell the user what was created.
+5. `context-lint <root>` must print nothing.
+6. In a folder that already held files (an existing repository, say), the
+   first line has no adoption checkpoint yet: finish with *Upgrade a
+   project*. Tell the user what was created.
 
 ## Migrate an existing project
 
@@ -67,7 +73,7 @@ Only when the user asks for one. First decide with the user which kind
    for the old paths).
 4. Rules, prohibitions and privacy stay in `AGENTS.md`, never only in context
    files. Keep the user's wording where it carries a decision.
-5. From inside the root, `context-lint` prints nothing. A checkout of someone
+5. `context-lint <root>` prints nothing. A checkout of someone
    else's repository whose instructions are over the budget can be listed
    under *Third-party checkouts* with the user's agreement (standard,
    *Third-party checkouts*). Any other problem you can't fix goes to the
@@ -95,10 +101,11 @@ Only when the user asks for one. First decide with the user which kind
 
 ## Audit: when the user asks to check a project's context
 
-Read-only unless the user asks for repairs. From inside the root, run
-`context-lint --audit` once and report its lines to the user, grouped as
-problems (to fix) and `audit:` advisories (stale `active` files, files near
-the budget, a missing or older adoption checkpoint). A clean lint means
+Read-only unless the user asks for repairs. Run `context-lint --audit <root>`
+once and report its lines to the user, grouped as problems (to fix) and
+`audit:` advisories (for example: stale `active` files, files near the
+budget, a missing or older adoption checkpoint, third-party checkouts over
+the budget, matching frozen copies). A clean lint means
 well-formed, not that the claims are true. Make repairs only when the user
 asks for them, and lint the paths you change.
 
@@ -109,19 +116,19 @@ When the user asks, or at the end of a migration.
 1. Read the checkpoint from the first line of the root's `AGENTS.md`:
    ` · change N` at its end, or nothing (unrecorded). Read the latest change
    M in the CHANGELOG. If N is M, there is nothing to do.
-2. From inside the root, run `context-lint --audit` for its problems and
-   advisories.
+2. Run `context-lint --audit <root>` for its problems and advisories.
 3. Take the numbered changes after N (or every one from 0 if there is no
    checkpoint), in order. For each, read *What existing roots must do* and
    decide whether it applies. If it does, check whether the root already
    does it, reusing evidence you have (a migration plan, earlier logs, the
    lint's output). Do what remains, with the user's agreement where the
    entry asks for it.
-4. If any required action remains, or the whole-root lint prints anything,
-   stop: keep the old checkpoint (or its absence) and tell the user what
+4. If any required action remains, or plain `context-lint <root>` (without
+   `--audit`, whose advisories always mention the checkpoint here) prints
+   anything, stop: keep the old checkpoint (or its absence) and tell the user what
    remains and why.
 5. Only when every required action through M is done (or doesn't apply) and
-   the whole-root lint prints nothing: reread `AGENTS.md`, change only its
+   plain `context-lint <root>` prints nothing: reread `AGENTS.md`, change only its
    first line so it ends with ` · change M`, and lint that path.
 6. Record the upgrade in the session log: each change checked, what was
    done, what didn't apply.

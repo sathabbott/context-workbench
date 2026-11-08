@@ -41,3 +41,5 @@ scripts and templates that support it. The project follows its own standard.
   commit metadata before every push.
 - This file's first line says `Context root: .`: never replace the `.`
   with an absolute path, which would be private and wrong on other clones.
+- Lint this repository with its own `bin/context-lint` (it reads this
+  checkout's CHANGELOG), not the installed copy.

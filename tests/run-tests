@@ -434,6 +434,15 @@ class LintTests(Base):
         self.assertProblems(self.lint(cwd=repo), chain, "stray.md: not covered")
         self.assertProblems(self.lint(big), chain)
 
+    def test_shared_checkpoint_ahead_of_this_workbench(self):
+        repo = self.path("repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        self.make_root(repo)
+        agents = os.path.join(repo, "AGENTS.md")
+        self.write(agents, f"Context root: . · standard: {STANDARD} · change {self.latest + 1}\n\n# repo\n")
+        self.assertProblems(self.lint(agents), "your Workbench may be behind: update it")
+
     def test_dot_marker_only_at_a_repository_top(self):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
