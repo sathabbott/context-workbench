@@ -49,6 +49,8 @@ import subprocess
 import tomllib
 import unicodedata
 
+GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
+
 # The installation's own files, found from this script's real path, so a
 # copy of the installation (a clone, the tests' fake home) uses its own.
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -184,7 +186,8 @@ class Report:
 
 def git(cwd, *args):
     """Git's output; a failure is an error (only call it inside a checkout)."""
-    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION}  # Git finds the repository from cwd
+    env["GIT_OPTIONAL_LOCKS"] = "0"
     try:
         r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, env=env, timeout=30)
     except FileNotFoundError:

@@ -19,7 +19,10 @@ root's folder to `context-lint` checks the whole root. Below, the scripts
 are named short. Templates:
 `~/.agents/context-workbench/templates/`. Changes:
 `~/.agents/context-workbench/CHANGELOG.md`. Never edit the installed
-Workbench: it is a clone, updated with `git pull`.
+Workbench: it is a clone, updated with `git pull` and then
+`~/.agents/context-workbench/install`. To check the installation itself
+(the skill links, the rules import, the Codex block), run
+`~/.agents/context-workbench/install --check` and report its lines.
 
 ## Set up a new context root
 

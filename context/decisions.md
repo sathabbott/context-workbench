@@ -40,8 +40,9 @@ superseded-by: —
   `install --check` reports a block that is out of date.
 - No version pinning, install records, separate launcher program or
   per-project versions.
-- Install changes no tool settings or permissions. Each tool asks before
-  running the scripts or reading the installed files until you allow them.
+- Install changes no tool settings or permissions: whether a tool asks
+  before running the scripts or reading the installed files is up to its
+  own settings.
 - Claude chat, Cowork and cloud sessions would need uploaded copies of
   skills: out of scope for now. A Claude Code plugin is optional, later.
 - Check tool behaviour against the current documentation before building on

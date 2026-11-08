@@ -26,6 +26,8 @@ import subprocess
 
 HEADER_SCAN_LINES = 20
 
+GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
+
 
 class RootError(Exception):
     pass
@@ -111,7 +113,8 @@ def in_checkout(d):
 
 
 def git(cwd, *args):
-    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION}  # Git finds the repository from cwd
+    env["GIT_OPTIONAL_LOCKS"] = "0"
     try:
         r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, env=env, timeout=30)
     except FileNotFoundError:

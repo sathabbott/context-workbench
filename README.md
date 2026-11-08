@@ -17,7 +17,8 @@ ways that need you to adjust your projects.
 
 - macOS or Linux, with Git.
 - Python 3.11 or later as `python3` (check with `python3 --version`).
-- Claude Code, Codex, or both.
+- Claude Code, Codex, or both, each started at least once (that creates its
+  settings folder, which install looks for).
 
 ## Install
 
@@ -33,12 +34,19 @@ ways that need you to adjust your projects.
    ~/.agents/context-workbench/install
    ```
 
-   It prints what it changed. For each tool you have, it links the
+   It prints each change it makes. For each tool you have, it links the
    `context-files` skill into that tool's skill folder and makes the tool
    load the Workbench's rules: an import line in `~/.claude/CLAUDE.md` for
-   Claude Code, a marked block in `~/.codex/AGENTS.md` for Codex. Everything
-   else in those files stays as it is. It never overwrites something it
-   didn't create; if something is in the way, it stops and tells you.
+   Claude Code, a marked block in `~/.codex/AGENTS.md` for Codex. (If you
+   set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, it uses those folders instead.)
+   Everything else in those files stays as it is.
+
+   If it says "skipped Claude Code" or "skipped Codex", start that tool once
+   and run install again. If something is in its way (a different link where
+   the skill link goes, a file it can't read or write), it stops before
+   changing anything and names the path: deal with that path, then run it
+   again. If your system says `env: invalid option -- 'S'` (some older Linux
+   versions), run it as `python3 ~/.agents/context-workbench/install`.
 
 3. Start a new session in your tool. The rules load from then on.
 
@@ -72,7 +80,11 @@ skills belong in your own settings.
 ```
 
 It prints nothing when everything is in place. Otherwise each line says what
-is missing or out of date, usually with "run install".
+is missing or out of date and what to do, usually "run install". If it
+reports local changes in `~/.agents/context-workbench`, someone edited the
+installed copy: move anything you want to keep into your own settings, then
+`git -C ~/.agents/context-workbench status` should show nothing (`git
+restore` and `git clean` put the clone back as it was).
 
 ## Uninstall
 
@@ -81,7 +93,8 @@ is missing or out of date, usually with "run install".
 ```
 
 It removes only what install added: the skill links, the import line and the
-Codex block. Your projects' context files and your own settings stay. Delete
+Codex block (and the file holding it, if nothing else was in it). Your
+projects' context files and your own settings stay. Delete
 `~/.agents/context-workbench` afterwards if you want it gone.
 
 ## License

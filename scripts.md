@@ -165,3 +165,40 @@ repositories that are roots of their own outside its `context/` and
 `logs/`; a repository top holding any root; a symlinked
 `context/`, `logs/` or `notes/`; and an unusable `CHANGELOG.md`. A fresh
 scaffold lints clean.
+
+## `install [--check | --uninstall]`
+
+At the repository's top, not in `bin/`: people run it, agents don't need
+to. It runs only from the clone at `~/.agents/context-workbench` (the same
+folder, not a symlink to it); elsewhere it stops and says where to clone.
+It works for each tool whose home folder exists: Claude Code's
+(`$CLAUDE_CONFIG_DIR`, by default `~/.claude`) and Codex's (`$CODEX_HOME`,
+by default `~/.codex`); with neither, it stops.
+
+- **`install`** links `<claude home>/skills/context-files` and
+  `~/.agents/skills/context-files` (where Codex reads personal skills) to
+  the clone's `skills/context-files`; adds the line
+  `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`
+  unless it is already there (outside fenced code blocks, not indented as
+  code); and writes `rules.md` into `<codex home>/AGENTS.md` between
+  `<!-- BEGIN context-workbench: … -->` and `<!-- END context-workbench -->`,
+  replacing an existing block in place or appending one after a blank line.
+  It works out every change first and stops (exit 2, naming the path)
+  before changing anything if: a link's place holds something else, or its
+  parent isn't a folder; a file it needs isn't UTF-8 text or isn't a regular
+  file; a place it must write can't be written; `CLAUDE.md` or `AGENTS.md` is
+  a symlink and needs a write; the markers are malformed or repeated. Files
+  keep their own line endings and modes; writes go through a temporary file
+  renamed into place, only if the file still holds what was read. It prints
+  each change as it makes it, warns when `<codex home>/AGENTS.override.md`
+  hides the block, and is idempotent.
+- **`install --check`** changes nothing. It reports, one line each: local
+  changes in the clone (`git status`, listing the paths; Git's own
+  environment variables are ignored), a missing or foreign skill link, a
+  missing import line, a missing or out-of-date Codex block, and an
+  `AGENTS.override.md` that hides it. No output and exit 0 means healthy;
+  findings exit 1; errors exit 2.
+- **`install --uninstall`** removes only what install adds: links to the
+  clone's skill, the import line (with the blank line install put before
+  it), the Codex block (with its blank line). A file left empty is removed.
+  It checks everything first, as install does.

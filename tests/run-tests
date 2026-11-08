@@ -80,7 +80,7 @@ class Base(unittest.TestCase):
         self.bin = os.path.join(fake, "bin")
         self.set_config(f"project_doc_max_bytes = {self.budget}\n")
         self.env = dict(os.environ, HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
-        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CODEX_HOME"):
+        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"):
             self.env.pop(key, None)
 
     # Helpers.
@@ -1620,7 +1620,7 @@ class InstallTests(Base):
         self.write(self.claude_md, "# emptied\n")
         code, out, err = self.install("--check")
         self.assertEqual((code, err), (1, ""))
-        for fragment in ("local changes", "~/.claude/skills/context-files: absent",
+        for fragment in ("local changes (stray.txt)", "~/.claude/skills/context-files: missing (run install)",
                          f"~/.claude/CLAUDE.md: no line {self.IMPORT}", "AGENTS.override.md exists"):
             self.assertIn(fragment, out)
 
@@ -1629,7 +1629,125 @@ class InstallTests(Base):
         self.assertTrue(os.path.isfile(os.path.join(self.claude_link, "SKILL.md")))
         self.assertTrue(os.path.isfile(os.path.join(self.codex_link, "SKILL.md")))
         line = self.read(self.claude_md).strip()
-        self.assertTrue(os.path.isfile(os.path.expanduser(line[1:]).replace(os.path.expanduser("~"), self.home, 1)))
+        self.assertTrue(os.path.isfile(os.path.join(self.home, line[len("@~/"):])))
+
+    def assertNothingChanged(self, result, fragment):
+        code, out, err = result
+        self.assertEqual((code, out), (2, ""), err)
+        self.assertIn(fragment, err)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.lexists(self.codex_link))
+
+    def test_obstacles_stop_it_before_any_change(self):
+        with self.subTest("a file where a skills folder goes"):
+            self.write(os.path.join(self.home, ".agents", "skills"), "x\n")
+            self.assertNothingChanged(self.install(), "which is not a folder")
+            self.assertFalse(os.path.exists(self.claude_md))
+            os.remove(os.path.join(self.home, ".agents", "skills"))
+        with self.subTest("CLAUDE.md that isn't UTF-8"):
+            with open(self.claude_md, "wb") as f:
+                f.write(b"\xff\xfe bad\n")
+            self.assertNothingChanged(self.install(), "is not UTF-8 text")
+            os.remove(self.claude_md)
+        with self.subTest("a Codex home it can't write"):
+            codex = os.path.join(self.home, ".codex")
+            os.chmod(codex, 0o555)
+            self.addCleanup(os.chmod, codex, 0o755)
+            self.assertNothingChanged(self.install(), "can't be written")
+            self.assertFalse(os.path.exists(self.claude_md))
+            os.chmod(codex, 0o755)
+
+    def test_line_endings_survive_a_round_trip(self):
+        claude, codex = "# Mine\r\n\r\n- my rule\r\n", "## Codex\r\n- be brief\r\n"
+        with open(self.claude_md, "w", newline="") as f:
+            f.write(claude)
+        with open(self.codex_md, "w", newline="") as f:
+            f.write(codex)
+        self.assertEqual(self.install()[0], 0)
+        with open(self.claude_md, newline="") as f:
+            text = f.read()
+        self.assertTrue(text.endswith(f"\r\n\r\n{self.IMPORT}\r\n"))
+        with open(self.codex_md, newline="") as f:
+            self.assertNotIn("\n", f.read().replace("\r\n", ""))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        with open(self.claude_md, newline="") as f:
+            self.assertEqual(f.read(), claude)
+        with open(self.codex_md, newline="") as f:
+            self.assertEqual(f.read(), codex)
+
+    def test_trailing_blank_lines_and_missing_final_newline(self):
+        self.write(self.codex_md, "mine\n\n\n")
+        self.write(self.claude_md, "mine")
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertEqual(self.read(self.codex_md), "mine\n\n\n")
+        self.assertEqual(self.read(self.claude_md), "mine\n")  # gains the final newline: unavoidable
+
+    def test_files_install_created_are_removed(self):
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertFalse(os.path.exists(self.claude_md))
+        self.assertFalse(os.path.exists(self.codex_md))
+        self.assertEqual(self.install("--uninstall")[1].splitlines()[0], "nothing to remove")
+
+    def test_symlinked_instructions(self):
+        target = self.path("dotfiles", "CLAUDE.md")
+        self.write(target, "# dotfiles\n")
+        os.symlink(target, self.claude_md)
+        code, _, err = self.install()
+        self.assertEqual(code, 2)
+        self.assertIn("is a symlink, and install doesn't write through one", err)
+        self.assertFalse(os.path.lexists(self.codex_link))
+        self.write(target, f"# dotfiles\n{self.IMPORT}\n")
+        self.assertEqual(self.install()[0], 0)  # nothing to write there: fine
+        self.assertEqual(self.read(target), f"# dotfiles\n{self.IMPORT}\n")
+        self.assertEqual(self.install("--check"), (0, "", ""))
+
+    def test_import_line_in_a_code_block_does_not_count(self):
+        fenced = f"```markdown\n{self.IMPORT}\n```\n    {self.IMPORT}\n"
+        self.write(self.claude_md, fenced)
+        self.assertEqual(self.install("--check")[0], 1)
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.read(self.claude_md), fenced + f"\n{self.IMPORT}\n")
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertEqual(self.read(self.claude_md), fenced)
+
+    def test_tool_homes_from_the_environment(self):
+        claude_home, codex_home = self.path("claude-work"), self.path("codex-work")
+        os.makedirs(claude_home)
+        os.makedirs(codex_home)
+        self.env["CLAUDE_CONFIG_DIR"], self.env["CODEX_HOME"] = claude_home, codex_home
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(os.readlink(os.path.join(claude_home, "skills", "context-files")), self.skill)
+        self.assertEqual(os.readlink(self.codex_link), self.skill)  # Codex's skills stay in ~/.agents/skills
+        self.assertIn(self.IMPORT, self.read(os.path.join(claude_home, "CLAUDE.md")))
+        self.assertIn("BEGIN context-workbench", self.read(os.path.join(codex_home, "AGENTS.md")))
+        self.assertFalse(os.path.exists(self.claude_md))
+        self.assertFalse(os.path.exists(self.codex_md))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+
+    def test_override_file_is_reported(self):
+        self.write(os.path.join(self.home, ".codex", "AGENTS.override.md"), "x\n")
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertIn("warning: ~/.codex/AGENTS.override.md exists", out)
+
+    def test_usage_and_modes(self):
+        self.assertEqual(self.install("--help"), (0, "usage: install [--check | --uninstall]\n", ""))
+        self.assertEqual(self.install("--bogus")[0], 2)
+        self.write(self.claude_md, "# mine\n")
+        os.chmod(self.claude_md, 0o600)
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(os.stat(self.claude_md).st_mode & 0o777, 0o600)
+
+    def test_check_ignores_git_environment(self):
+        self.assertEqual(self.install()[0], 0)
+        other = self.make_repo(self.path("other"), {"x": "y\n"})
+        self.write(os.path.join(other, "untracked"), "z\n")
+        self.env["GIT_DIR"] = os.path.join(other, ".git")
+        self.env["GIT_WORK_TREE"] = other
+        self.assertEqual(self.install("--check"), (0, "", ""))
 
 
 if __name__ == "__main__":
