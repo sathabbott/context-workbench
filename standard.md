@@ -365,7 +365,8 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
 Your own rules and skills are your **personal layer**: they add to the
 shared rules and never quietly override them. Keep them in your own
 `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (outside the Workbench's
-line and block) and your own skill folders.
+line and block) and your own skill folders. [Make it yours](make-it-yours.md)
+shows where each piece goes, with worked examples.
 
 ## Changes and adoption
 

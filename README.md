@@ -71,7 +71,8 @@ git -C ~/.agents/context-workbench pull
 
 Running install again refreshes the copy of the rules Codex reads. Never
 edit the files in `~/.agents/context-workbench` yourself: your own rules and
-skills belong in your own settings.
+skills belong in your own settings. [Make it yours](make-it-yours.md) shows
+where they go.
 
 ## Check
 
