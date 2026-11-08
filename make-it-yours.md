@@ -9,29 +9,46 @@ collides with them.
 ## Two layers
 
 - **The shared layer** is the Workbench clone at
-  `~/.agents/context-workbench/`. You never edit it. Updates arrive with
-  `git pull` (then run `./install` again to refresh the Codex copy of the
-  rules).
+  `~/.agents/context-workbench/`. You never edit it. The
+  [README](README.md#update) says how to update it.
 - **Your personal layer** is everything else in your tool settings:
   - your own lines in `~/.claude/CLAUDE.md` (Claude Code reads this in every
     session);
-  - your own sections in `~/.codex/AGENTS.md` (Codex's equivalent), outside
-    the Workbench's marked block;
-  - your own skills, in `~/.claude/skills/` and `~/.agents/skills/`.
+  - your own sections in `~/.codex/AGENTS.md` (Codex's equivalent; or
+    `$CODEX_HOME/AGENTS.md` if you set `CODEX_HOME`), outside the
+    Workbench's block;
+  - your own skills. A skill is a folder with a `SKILL.md` file that tells
+    an agent how to do one kind of task; the agent loads it when the task
+    comes up. Yours go in `~/.claude/skills/` and `~/.agents/skills/`.
+
+In `~/.codex/AGENTS.md`, the Workbench's block is everything from the line
+starting `<!-- BEGIN context-workbench` to the line
+`<!-- END context-workbench -->`. In `~/.claude/CLAUDE.md`, the Workbench
+adds one line: `@~/.agents/context-workbench/rules.md`.
 
 **The one rule: add, don't override.** A personal rule can add to the shared
 rules or make them stricter for you. It never quietly switches one off. If a
-shared rule gets in your way, say so (open an issue) rather than working
-around it: then everyone benefits from the fix.
+shared rule gets in your way, say so ([open an issue](CONTRIBUTING.md))
+rather than working around it: then everyone benefits from the fix.
 
 ## Where things go
 
 | You want… | Put it in | Notes |
 |---|---|---|
-| A rule for every Claude Code session | `~/.claude/CLAUDE.md`, as its own line or section | Keep the Workbench's import line (`@~/.agents/context-workbench/rules.md`) as it is. |
-| The same rule for Codex | `~/.codex/AGENTS.md`, outside the `context-workbench` block | Codex has no import, so you write the rule there too. Never edit inside the block: install overwrites it. |
-| A rule for one project only | That project's `AGENTS.md` | Project rules belong to the project, not to you. |
-| Your own skill | A folder with a `SKILL.md`, linked into `~/.claude/skills/<name>` and `~/.agents/skills/<name>` | Keep the skill's folder wherever you maintain it; link it into both. |
+| A rule for every Claude Code session | `~/.claude/CLAUDE.md`, as its own line or section | Keep the Workbench's import line as it is. |
+| The same rule for Codex | `~/.codex/AGENTS.md`, above or below the Workbench's block | Codex has no import, so you write the rule there too. Never edit inside the block: install overwrites it. Never create `~/.codex/AGENTS.override.md`: Codex then ignores `AGENTS.md`, block and all. |
+| A rule for one project only | That project's `AGENTS.md` | Project rules belong to the project, not to you. In a shared repository everyone sees that file: keep private rules out of it. |
+| Your own skill | A skill folder wherever you keep it, linked into each tool's skill folder | See the second example below. |
+
+After any edit to these files, check that the Workbench's own pieces are
+still intact:
+
+```bash
+~/.agents/context-workbench/install --check
+```
+
+It prints nothing when all is well. A rule you accidentally put inside the
+block shows up as "the rules block is out of date".
 
 ## Worked example: labelling AI-assisted commits
 
@@ -44,15 +61,20 @@ generated, but you never want the agent listed as a contributor.
    ## Commits
 
    - Commits you make for me carry `> 🤖 AI generated content` as the first
-     line of the body, right after the title.
+     line of the body, after the blank line that follows the title.
    - Never list yourself as a Git contributor: no `Co-authored-by` trailer,
      and the author and committer stay my own Git identity.
    ```
 
 2. Add the same section to `~/.codex/AGENTS.md`, above or below the
-   `context-workbench` block (not inside it).
-3. Start a new session in each tool and ask the agent what it will put in a
-   commit message. It should describe your label and no co-author line.
+   Workbench's block (not inside it).
+3. Claude Code can also add a co-author line to commits by itself. Its
+   `attribution` setting turns that off: in `~/.claude/settings.json`, set
+   `"attribution": {"commit": "", "pr": ""}` (see `attribution` in Claude
+   Code's settings reference).
+4. Check it: in a scratch repository, ask each tool to make a small commit,
+   then run `git log -1 --format=%B`. The body should start with your label
+   and have no co-author line.
 
 This adds to the shared rules (they say nothing about commit messages), so
 nothing is overridden.
@@ -63,12 +85,17 @@ Suppose you keep a skill in one of your own projects, say
 `~/projects/my-tools/usage-check/SKILL.md`, and you want both tools to find
 it.
 
-1. Link it into both skill folders:
+1. Link it into each tool's skill folder. Run the line for each tool you
+   have (install made these folders):
 
    ```bash
-   ln -s ~/projects/my-tools/usage-check ~/.claude/skills/usage-check
-   ln -s ~/projects/my-tools/usage-check ~/.agents/skills/usage-check
+   ln -sn ~/projects/my-tools/usage-check ~/.claude/skills/usage-check   # Claude Code
+   ln -sn ~/projects/my-tools/usage-check ~/.agents/skills/usage-check   # Codex
    ```
+
+   If `ln` says "File exists", the link is already there. Check with
+   `ls -l ~/.claude/skills ~/.agents/skills`: each should show
+   `usage-check -> …/my-tools/usage-check`.
 
 2. If the skill should run at particular moments, say so in your personal
    rules. For example, in both `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`:
@@ -77,13 +104,13 @@ it.
    - Before substantial work, use the `usage-check` skill.
    ```
 
-3. Start a new session and check the skill shows up: in Claude Code, `/skills`
-   lists it; in Codex, ask what skills are available.
+3. Start a new session and type `/skills` (in either tool): `usage-check`
+   should be in the list.
 
 Editing the skill in its own folder updates it for both tools at once.
 
 ## When you uninstall
 
-`./install --uninstall` removes only what the Workbench added: its skill
-links, its import line and its Codex block. Your own lines, sections and
-skills stay exactly where you put them.
+[Uninstalling](README.md#uninstall) removes only what the Workbench added:
+its skill links, its import line and its Codex block. Your own lines,
+sections and skills stay exactly where you put them.

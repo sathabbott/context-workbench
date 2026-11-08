@@ -16,7 +16,7 @@ superseded-by: —
   and skills are in the repository; this repository is its own context
   root.
 - **Next:** the maintainer moves their own setup onto the Workbench and
-  checks it in daily use; then milestone 1 is handed back.
+  checks it in daily use; then milestone 1 is done.
 
 ## Milestones
 

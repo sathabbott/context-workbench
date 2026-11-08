@@ -27,7 +27,8 @@ superseded-by: —
 - **Personal layer:** each person's own additions to their Claude Code and
   Codex instructions, and their own skills. Personal rules add to the shared
   ones and never quietly override them.
-- A guide with a worked example will show where personal rules and skills go.
+- [Make it yours](../make-it-yours.md) shows where personal rules and
+  skills go, with worked examples.
 
 ## Install shape
 
