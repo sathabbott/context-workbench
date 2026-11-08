@@ -4,8 +4,8 @@ Numbered changes are the ones existing context roots must act on. A root
 records the last change it has taken on at the end of the first line of its
 `AGENTS.md`: ` · change N`. A new root starts at the latest change. The
 skill's *Upgrade a project* goes through the changes after a root's number.
-Unnumbered notes ask nothing of existing roots. An entry is written and
-reviewed with its change and never edited after release.
+Unnumbered notes ask nothing of existing roots. How entries are written and
+reviewed: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The scripts read only headings of the form `## Change N: <title> (YYYY-MM-DD)`
 outside fenced code blocks. N runs 0, 1, 2, … with no gap or repeat; the

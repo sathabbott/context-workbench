@@ -103,10 +103,12 @@ repository. Everything tracked there must be fine for every reader to see.
   into context files.
 - **`CLAUDE.md`** is `@AGENTS.md` (Claude Code's import line) plus anything
   only Claude needs. The first line stays in `AGENTS.md`, never `CLAUDE.md`,
-  because Codex reads only `AGENTS.md`. Keep the `CLAUDE.md` even though
-  recent Claude Code can read `AGENTS.md` by itself: it does so only when
-  there is no `CLAUDE.md` in the working folder or above, so a workspace's
-  `CLAUDE.md` would stop it reading the `AGENTS.md` of repositories below.
+  because Codex reads only `AGENTS.md`. Recent Claude Code can read
+  `AGENTS.md` by itself, but by default only when there is no `CLAUDE.md`
+  in the working folder or above. So keep a `CLAUDE.md` in every root: a
+  root without one, inside a workspace that has one (a repository root,
+  say), would have its `AGENTS.md` skipped; and a workspace's own
+  `CLAUDE.md` keeps its rules loading the same way in every session.
 - Projects without a context root are left alone: the rules don't apply
   there, and agents never create `context/` unless asked.
 
@@ -133,15 +135,19 @@ So a Codex session started in `my-project/analysis` never sees
 1. **The first line.** If an agent's instructions contain
    `Context root: <absolute path>` and the files it works on are inside that
    path, that is the root, and its `AGENTS.md` is loaded. The exception: files
-   inside a repository below it that has its own `context/README.md` belong
-   to that repository's root.
+   inside a repository below it that is a context root of its own belong to
+   that repository's root.
 2. **Otherwise, `context-root`.** The agent runs
-   `~/.agents/context-workbench/bin/context-root [folder]` once, keeps the
-   absolute path it prints, and reads `<path>/AGENTS.md`. This includes a
-   repository root, whose first line says only `.`.
-3. **A repository root inside a workspace.** The agent also reads the
-   workspace's `AGENTS.md` (running `context-root` on the repository's
-   parent folder finds it): its rules, prohibitions and privacy still apply.
+   `~/.agents/context-workbench/bin/context-root <folder>`, with the folder
+   of the files it works on, once per root. It keeps the absolute path it
+   prints and reads `<path>/AGENTS.md`. This includes a repository root,
+   whose first line says only `.`. From a linked worktree outside any root,
+   `context-root` answers with the root of the worktree's main checkout.
+3. **A repository root inside a workspace.** When the repository's main
+   checkout sits inside a workspace root, the agent also reads the
+   workspace's `AGENTS.md`: its rules, prohibitions and privacy still apply.
+   Running `context-root` on the main checkout's parent folder finds it (in a
+   linked worktree, `git worktree list` shows the main checkout first).
 4. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
@@ -304,9 +310,10 @@ are saved under a non-instruction name, never `AGENTS.md` or
 | `outputs/run-7/AGENTS.md` | `<64 hexadecimal digits>` | Snapshot before the 2026-09-29 change. |
 ```
 
-A listed copy lies below the root, outside `context/`, `logs/`, `notes/`
-and every Git checkout; a repository root can't have any. A missing file, a bad row, a duplicate or a changed
-hash is a problem. The exact rules are in [scripts.md](scripts.md).
+A listed copy lies below the root, outside `context/`, `logs/`, `notes/` and
+every Git checkout; a repository root can't have any. A missing file, a bad
+row, a duplicate or a changed hash is a problem. The exact rules are in
+[scripts.md](scripts.md).
 
 ## The size budget
 
@@ -389,7 +396,9 @@ a shared root.
   edits reduce conflicts; they don't prevent them. In a repository root each
   branch carries its own copy, so state files and logs merge like code;
   entries appended to a log on two branches conflict at the end of the file
-  (a `.gitattributes` line `logs/*.md merge=union` keeps both).
+  (a `.gitattributes` line `logs/*.md merge=union` keeps both; leave the
+  log's `as-of` alone when appending, or union keeps both header lines and
+  the lint fails it).
 - **General permission rules** (sensitive reads, documents that grant
   permissions): both tools have their own. Project privacy rules live in each
   root's `AGENTS.md`.

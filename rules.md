@@ -14,13 +14,14 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   root, with the folder of the files you work on. A path: keep it, and read
   `<path>/AGENTS.md` if you don't have it. No output and exit 0: no root;
   ignore these rules. Anything else is an error: report it.
-- When the root is a repository inside a workspace root, the workspace's
-  rules, prohibitions and privacy still apply: read the workspace's
-  `AGENTS.md` if you don't have it (`context-root <the repository's parent
-  folder>` prints the workspace).
-- Before working in a repository whose instructions you don't have (neither
-  tool reliably loads them from outside the working folder), read its
-  `AGENTS.override.md` if present, else its `AGENTS.md`.
+- When the root is a repository whose main checkout sits inside a workspace
+  root, the workspace's rules, prohibitions and privacy still apply: read
+  the workspace's `AGENTS.md` if you don't have it. `context-root <the
+  parent folder of the main checkout>` prints the workspace; in a linked
+  worktree, `git worktree list` shows the main checkout first.
+- Before working in a repository whose instructions you don't have
+  (neither tool reliably loads them), read its `AGENTS.override.md` if
+  present, else its `AGENTS.md`.
 - Find context through `context/README.md`. Read a Markdown file's 7-line
   header before its body, then only the sections you need; if a read comes
   back truncated, read the rest in parts.
@@ -59,5 +60,5 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   files. `notes/` is private. In a repository root, everything tracked is
   shared: nothing private goes there. Before sharing anything outside this
   machine, follow the project's privacy rules; if you're unsure whether
-  something is private, or where it would go, don't send it: ask the user. Tool memory is
-  optional; project facts live in context files.
+  something is private, or where it would go, don't send it: ask the user.
+  Tool memory is optional; project facts live in context files.

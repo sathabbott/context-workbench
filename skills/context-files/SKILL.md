@@ -125,10 +125,10 @@ When the user asks, or at the end of a migration.
    entry asks for it.
 4. If any required action remains, or plain `context-lint <root>` (without
    `--audit`, whose advisories always mention the checkpoint here) prints
-   anything, stop: keep the old checkpoint (or its absence) and tell the user what
-   remains and why.
+   anything, stop: keep the old checkpoint (or its absence) and tell the user
+   what remains and why.
 5. Only when every required action through M is done (or doesn't apply) and
-   plain `context-lint <root>` prints nothing: reread `AGENTS.md`, change only its
-   first line so it ends with ` · change M`, and lint that path.
+   plain `context-lint <root>` prints nothing: reread `AGENTS.md`, change only
+   its first line so it ends with ` · change M`, and lint that path.
 6. Record the upgrade in the session log: each change checked, what was
    done, what didn't apply.

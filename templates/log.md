@@ -9,9 +9,9 @@ superseded-by: —
 # Session log: {{TOPIC}}
 
 Every session appends an entry at the end: the date, what changed, decisions
-and where they are recorded, open questions. When this file nears the size budget, its oldest
-entries move to `context/old/{{TOPIC}}-log-<YYYY-MM>.md` (with a header and an
-index row).
+and where they are recorded, open questions. When this file nears the size
+budget, its oldest entries move to `context/old/{{TOPIC}}-log-<YYYY-MM>.md`
+(with a header and an index row).
 
 ## {{DATE}}: <what this session did>
 
