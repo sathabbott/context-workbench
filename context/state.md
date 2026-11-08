@@ -11,11 +11,10 @@ superseded-by: —
 ## Now
 
 - **Working on:** milestone 1, the standard itself.
-- **Done so far:** the standard, the rules, the scripts, their tests and
-  the `context-files` skill are in the repository; this repository is its
-  own context root.
-- **Next:** the install and uninstall script, then the guide to adding
-  personal rules and skills.
+- **Done so far:** the standard, the rules, the scripts, their tests, the
+  `context-files` skill and the install script are in the repository; this
+  repository is its own context root.
+- **Next:** the guide to adding personal rules and skills.
 
 ## Milestones
 

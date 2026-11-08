@@ -1,0 +1,322 @@
+#!/usr/bin/env -S python3 -IB
+"""install [--check | --uninstall]: wire Context Workbench into Claude Code
+and Codex, check that wiring, or remove it.
+
+Run it from the clone at ~/.agents/context-workbench (the one place the
+Workbench is installed). It is idempotent: run it again after `git pull`
+to bring the Codex block up to date.
+
+  install              link the skill, add the Claude import line, write
+                       the Codex block; prints what it changed
+  install --check      report what is missing or out of date; no output
+                       and exit 0 when everything is in place
+  install --uninstall  remove only what install adds; the clone stays
+
+What install adds, for each tool whose home folder exists (~/.claude, and
+Codex's home: $CODEX_HOME, by default ~/.codex):
+- Claude Code: the symlink ~/.claude/skills/context-files -> the clone's
+  skill, and the line "@~/.agents/context-workbench/rules.md" in
+  ~/.claude/CLAUDE.md;
+- Codex: the symlink ~/.agents/skills/context-files -> the clone's skill
+  (Codex reads personal skills from ~/.agents/skills), and a copy of
+  rules.md in Codex's AGENTS.md (~/.codex/AGENTS.md) between the lines
+  "<!-- BEGIN context-workbench ... -->" and "<!-- END context-workbench -->".
+It never overwrites something it didn't create: a different file or link
+in its place stops it, with a message. Everything outside its line and
+block is left as it is.
+
+Exit: 0 done (or, with --check, healthy); 1 --check found something;
+2 an error (nothing half-done is left for a step that failed).
+Python 3.11 or later, standard library only, no network; Git read-only.
+"""
+import sys
+
+sys.dont_write_bytecode = True
+
+if sys.version_info < (3, 11):
+    print("install: needs Python 3.11 or later", file=sys.stderr)
+    sys.exit(2)
+
+import os
+import subprocess
+import tempfile
+
+HOME = os.path.expanduser("~")
+CODEX_HOME = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")  # as Codex finds it
+INSTALL_DIR = os.path.join(HOME, ".agents", "context-workbench")
+HERE = os.path.dirname(os.path.realpath(__file__))
+SKILL_NAME = "context-files"
+IMPORT_LINE = "@~/.agents/context-workbench/rules.md"
+BEGIN = "<!-- BEGIN context-workbench: copied from ~/.agents/context-workbench/rules.md by its install script; rerun it after git pull, never edit by hand -->"
+BEGIN_PREFIX = "<!-- BEGIN context-workbench"
+END = "<!-- END context-workbench -->"
+
+
+class InstallError(Exception):
+    pass
+
+
+def show(path):
+    return "~" + path[len(HOME):] if path == HOME or path.startswith(HOME + os.sep) else path
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError) as e:
+        raise InstallError(f"{show(path)}: {getattr(e, 'strerror', None) or e}")
+
+
+def write_if_unchanged(path, expected, text):
+    """Write text to path through a temporary file renamed over it, only if
+    path still holds expected (None: absent). A best-effort guard, not a lock."""
+    if os.path.islink(path):
+        raise InstallError(f"{show(path)} is a symlink; not written through")
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".install-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if os.path.exists(path):
+            os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+        if read(path) != expected:
+            raise InstallError(f"{show(path)} changed while install was running; nothing written")
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+# --- The pieces --------------------------------------------------------------
+
+
+def skill_source():
+    return os.path.join(INSTALL_DIR, "skills", SKILL_NAME)
+
+
+def skill_links():
+    links = []
+    if os.path.isdir(os.path.join(HOME, ".claude")):
+        links.append(os.path.join(HOME, ".claude", "skills", SKILL_NAME))
+    if os.path.isdir(CODEX_HOME):
+        links.append(os.path.join(HOME, ".agents", "skills", SKILL_NAME))
+    return links
+
+
+def link_state(link):
+    """'ours', 'absent', or a description of what is in the way."""
+    if os.path.islink(link):
+        target = os.readlink(link)
+        if os.path.realpath(link) == os.path.realpath(skill_source()) or target == skill_source():
+            return "ours"
+        return f"a symlink to {target}"
+    if os.path.lexists(link):
+        return "a folder or file"
+    return "absent"
+
+
+def claude_md():
+    return os.path.join(HOME, ".claude", "CLAUDE.md")
+
+
+def has_import(text):
+    return text is not None and IMPORT_LINE in (line.strip() for line in text.splitlines())
+
+
+def codex_md():
+    return os.path.join(CODEX_HOME, "AGENTS.md")
+
+
+def block_text():
+    rules = read(os.path.join(INSTALL_DIR, "rules.md"))
+    if rules is None:
+        raise InstallError(f"{show(os.path.join(INSTALL_DIR, 'rules.md'))}: missing")
+    return f"{BEGIN}\n{rules.rstrip()}\n{END}\n"
+
+
+def find_block(text):
+    """(start, end) character offsets of the block (end after its END line's
+    newline), or None. Malformed or repeated markers are an error."""
+    lines = text.splitlines(keepends=True)
+    begins = [i for i, l in enumerate(lines) if l.startswith(BEGIN_PREFIX)]
+    ends = [i for i, l in enumerate(lines) if l.rstrip("\r\n") == END]
+    if not begins and not ends:
+        return None
+    if len(begins) != 1 or len(ends) != 1 or ends[0] < begins[0]:
+        raise InstallError(f"{show(codex_md())}: the context-workbench markers are malformed or repeated; "
+                           "fix them by hand, then rerun")
+    start = sum(len(l) for l in lines[:begins[0]])
+    end = sum(len(l) for l in lines[:ends[0] + 1])
+    return start, end
+
+
+# --- Actions -----------------------------------------------------------------
+
+
+def check_location():
+    if os.path.realpath(HERE) != os.path.realpath(INSTALL_DIR) or os.path.islink(INSTALL_DIR):
+        raise InstallError(f"run install from the clone at {show(INSTALL_DIR)} (this copy is at {show(HERE)}); "
+                           f"clone it there with: git clone <repository URL> {show(INSTALL_DIR)}")
+
+
+def tools():
+    found = []
+    if os.path.isdir(os.path.join(HOME, ".claude")):
+        found.append(".claude")
+    if os.path.isdir(CODEX_HOME):
+        found.append(".codex")
+    if not found:
+        raise InstallError(f"neither ~/.claude nor {show(CODEX_HOME)} exists: install Claude Code or Codex first")
+    return found
+
+
+def install():
+    check_location()
+    found = tools()
+    changed = []
+    # Check everything that could stop it before changing anything.
+    for link in skill_links():
+        state = link_state(link)
+        if state not in ("absent", "ours"):
+            raise InstallError(f"{show(link)} is {state}; move it aside, then rerun")
+    if ".codex" in found:
+        find_block(read(codex_md()) or "")
+        block_text()
+    for path in ([claude_md()] if ".claude" in found else []) + ([codex_md()] if ".codex" in found else []):
+        if os.path.islink(path):
+            raise InstallError(f"{show(path)} is a symlink; not written through")
+    for link in skill_links():
+        if link_state(link) == "absent":
+            os.makedirs(os.path.dirname(link), exist_ok=True)
+            os.symlink(skill_source(), link)
+            changed.append(f"linked {show(link)}")
+    if ".claude" in found:
+        path = claude_md()
+        text = read(path)
+        if not has_import(text):
+            new = (text or "")
+            if new and not new.endswith("\n"):
+                new += "\n"
+            new += ("\n" if new else "") + IMPORT_LINE + "\n"
+            write_if_unchanged(path, text, new)
+            changed.append(f"added the import line to {show(path)}")
+    if ".codex" in found:
+        path = codex_md()
+        text = read(path) or ""
+        block = block_text()
+        where = find_block(text)
+        if where is None:
+            new = text + ("\n" if text and not text.endswith("\n") else "") + ("\n" if text else "") + block
+        else:
+            new = text[:where[0]] + block + text[where[1]:]
+        if new != text:
+            write_if_unchanged(path, read(path), new)
+            changed.append(f"{'updated' if where else 'added'} the rules block in {show(path)}")
+    skipped = [t for t in (".claude", ".codex") if t not in found]
+    for item in changed:
+        print(item)
+    for t in skipped:
+        folder = "~/.claude" if t == ".claude" else show(CODEX_HOME)
+        print(f"skipped {'Claude Code' if t == '.claude' else 'Codex'}: {folder} doesn't exist")
+    if not changed:
+        print("nothing to do: already installed")
+
+
+def uninstall():
+    changed = []
+    for link in (os.path.join(HOME, ".claude", "skills", SKILL_NAME),
+                 os.path.join(HOME, ".agents", "skills", SKILL_NAME)):
+        if link_state(link) == "ours":
+            os.unlink(link)
+            changed.append(f"removed {show(link)}")
+    path = claude_md()
+    text = read(path)
+    if has_import(text):
+        lines = text.splitlines(keepends=True)
+        kept = [l for l in lines if l.strip() != IMPORT_LINE]
+        # Install appends the line after one blank line: take that back too.
+        if lines and lines[-1].strip() == IMPORT_LINE and len(kept) and kept[-1].strip() == "" \
+                and len(kept) == len(lines) - 1:
+            kept.pop()
+        new = "".join(kept)
+        write_if_unchanged(path, text, new)
+        changed.append(f"removed the import line from {show(path)}")
+    path = codex_md()
+    text = read(path)
+    if text is not None:
+        where = find_block(text)
+        if where is not None:
+            new = text[:where[0]].rstrip("\n") + ("\n" if text[:where[0]].strip() else "") + text[where[1]:]
+            write_if_unchanged(path, text, new)
+            changed.append(f"removed the rules block from {show(path)}")
+    for item in changed:
+        print(item)
+    if not changed:
+        print("nothing to remove")
+    print(f"the clone at {show(INSTALL_DIR)} stays; delete it yourself if you want")
+
+
+def git(*args):
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    try:
+        r = subprocess.run(["git", "-C", INSTALL_DIR, *args], capture_output=True, text=True, env=env, timeout=30)
+    except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+        raise InstallError(f"git {' '.join(args)}: {e}")
+    if r.returncode != 0:
+        raise InstallError(f"git {' '.join(args)} failed in {show(INSTALL_DIR)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def check():
+    check_location()
+    found = tools()
+    findings = []
+    if git("status", "--porcelain", "--untracked-files=all").strip():
+        findings.append(f"{show(INSTALL_DIR)}: local changes; the installed clone is never edited (git status)")
+    for link in skill_links():
+        state = link_state(link)
+        if state != "ours":
+            findings.append(f"{show(link)}: {state}, not a link to the Workbench skill (run install)")
+    if ".claude" in found and not has_import(read(claude_md())):
+        findings.append(f"{show(claude_md())}: no line {IMPORT_LINE} (run install)")
+    if ".codex" in found:
+        text = read(codex_md()) or ""
+        where = find_block(text)
+        if where is None:
+            findings.append(f"{show(codex_md())}: no rules block (run install)")
+        elif text[where[0]:where[1]] != block_text():
+            findings.append(f"{show(codex_md())}: the rules block is out of date (run install)")
+        override = os.path.join(CODEX_HOME, "AGENTS.override.md")
+        if os.path.lexists(override):
+            findings.append(f"{show(override)} exists and hides {show(codex_md())} from Codex")
+    for item in findings:
+        print(item)
+    return 1 if findings else 0
+
+
+def main(argv):
+    if argv == []:
+        install()
+        return 0
+    if argv == ["--check"]:
+        return check()
+    if argv == ["--uninstall"]:
+        uninstall()
+        return 0
+    raise InstallError("usage: install [--check | --uninstall]")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except InstallError as e:
+        print(f"install: {e}", file=sys.stderr)
+        sys.exit(2)
+    except Exception as e:
+        print(f"install: internal error: {e!r}", file=sys.stderr)
+        sys.exit(2)

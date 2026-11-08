@@ -35,10 +35,13 @@ superseded-by: —
   folders Claude Code and Codex read skills from, adds an import line to
   `~/.claude/CLAUDE.md`, and adds a marked block to `~/.codex/AGENTS.md` that
   is kept in sync with the shared rules (Codex has no import). Uninstall
-  removes only what install added. Updating is `git pull` (for Codex, see
-  *Open*).
+  removes only what install added. Updating is `git pull`, then running
+  install again, which refreshes the Codex block (Codex has no import);
+  `install --check` reports a block that is out of date.
 - No version pinning, install records, separate launcher program or
   per-project versions.
+- Install changes no tool settings or permissions. Each tool asks before
+  running the scripts or reading the installed files until you allow them.
 - Claude chat, Cowork and cloud sessions would need uploaded copies of
   skills: out of scope for now. A Claude Code plugin is optional, later.
 - Check tool behaviour against the current documentation before building on
@@ -66,6 +69,4 @@ superseded-by: —
 
 ## Open
 
-- **Re-syncing the Codex block.** `git pull` updates what Claude Code
-  imports, but the Codex block is a copy. How it is refreshed after an update
-  will be decided when the install script is written.
+None at the moment.

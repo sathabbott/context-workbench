@@ -2,7 +2,8 @@
 """Tests for the Context Workbench scripts. Each test builds its fixture in a
 temporary folder, with HOME pointing to a fake home holding a copy of the
 installation (~/.agents/context-workbench: bin/, templates/ and a CHANGELOG.md
-with changes 0 to 3) and a ~/.codex/config.toml. Nothing outside the
+with changes 0 to 3; the install tests add install, rules.md and skills/) and
+a ~/.codex/config.toml. Nothing outside the
 temporary folder is read or written, except Git's and Python's own files.
 
 Usage: tests/run-tests [-v] [TestClass[.test_name] ...]
@@ -1493,6 +1494,142 @@ class InitCheckpointTests(Base):
                 else:
                     self.assertEqual(self.todos(out), [])
                 shutil.rmtree(root)
+
+
+
+class InstallTests(Base):
+    """install: links, the Claude import line and the Codex block, in a fake
+    home, from a fake clone at ~/.agents/context-workbench."""
+
+    IMPORT = "@~/.agents/context-workbench/rules.md"
+
+    def setUp(self):
+        super().setUp()
+        shutil.copy(os.path.join(AGENTS, "install"), self.agents)
+        shutil.copy(os.path.join(AGENTS, "rules.md"), self.agents)
+        shutil.copytree(os.path.join(AGENTS, "skills"), os.path.join(self.agents, "skills"))
+        self.git(self.agents, "init", "-q")
+        self.git(self.agents, "add", "-A")
+        self.git(self.agents, "commit", "-q", "-m", "clone")
+        os.makedirs(os.path.join(self.home, ".claude"), exist_ok=True)
+        self.claude_md = os.path.join(self.home, ".claude", "CLAUDE.md")
+        self.codex_md = os.path.join(self.home, ".codex", "AGENTS.md")
+        self.claude_link = os.path.join(self.home, ".claude", "skills", "context-files")
+        self.codex_link = os.path.join(self.home, ".agents", "skills", "context-files")
+        self.skill = os.path.join(self.agents, "skills", "context-files")
+
+    def install(self, *args, script=None):
+        r = subprocess.run([script or os.path.join(self.agents, "install"), *args], capture_output=True,
+                           text=True, env=self.env, cwd=self.tmp, timeout=60)
+        return r.returncode, r.stdout, r.stderr
+
+    def rules(self):
+        return self.read(os.path.join(self.agents, "rules.md"))
+
+    def test_from_scratch_and_again(self):
+        code, out, err = self.install()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(os.readlink(self.claude_link), self.skill)
+        self.assertEqual(os.readlink(self.codex_link), self.skill)
+        self.assertEqual(self.read(self.claude_md), self.IMPORT + "\n")
+        codex = self.read(self.codex_md)
+        self.assertTrue(codex.startswith("<!-- BEGIN context-workbench"))
+        self.assertIn(self.rules().rstrip(), codex)
+        self.assertTrue(codex.endswith("<!-- END context-workbench -->\n"))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+        self.assertEqual(self.install(), (0, "nothing to do: already installed\n", ""))
+
+    def test_existing_content_is_kept_and_uninstall_restores_it(self):
+        mine_claude = "# Mine\n\n- my rule\n"
+        mine_codex = "## My Codex rules\n\n- be brief\n"
+        self.write(self.claude_md, mine_claude)
+        self.write(self.codex_md, mine_codex)
+        self.assertEqual(self.install()[0], 0)
+        self.assertTrue(self.read(self.claude_md).startswith(mine_claude))
+        self.assertTrue(self.read(self.codex_md).startswith(mine_codex))
+        code, out, err = self.install("--uninstall")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.read(self.claude_md), mine_claude)
+        self.assertEqual(self.read(self.codex_md), mine_codex)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.lexists(self.codex_link))
+        self.assertTrue(os.path.isdir(self.agents))
+
+    def test_block_in_the_middle_is_replaced_in_place(self):
+        self.assertEqual(self.install()[0], 0)
+        block = self.read(self.codex_md)
+        self.write(self.codex_md, "## Before\n\n" + block + "\n## After\n")
+        rules = os.path.join(self.agents, "rules.md")
+        self.write(rules, self.rules() + "\n- a new rule\n")
+        self.git(self.agents, "commit", "-q", "-am", "pull")
+        self.assertEqual(self.install("--check"),
+                         (1, "~/.codex/AGENTS.md: the rules block is out of date (run install)\n", ""))
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertIn("updated the rules block", out)
+        text = self.read(self.codex_md)
+        self.assertTrue(text.startswith("## Before\n\n<!-- BEGIN context-workbench"))
+        self.assertTrue(text.endswith("<!-- END context-workbench -->\n\n## After\n"))
+        self.assertIn("- a new rule", text)
+        self.assertEqual(self.install("--check"), (0, "", ""))
+
+    def test_refuses_what_it_did_not_create(self):
+        os.makedirs(os.path.dirname(self.codex_link), exist_ok=True)
+        os.symlink(self.path("elsewhere"), self.codex_link)
+        code, out, err = self.install()
+        self.assertEqual(code, 2)
+        self.assertIn("context-files is a symlink to", err)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.exists(self.claude_md))
+        self.assertFalse(os.path.exists(self.codex_md))
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertTrue(os.path.islink(self.codex_link))  # not ours: left alone
+
+    def test_malformed_markers_stop_it(self):
+        self.write(self.codex_md, "<!-- BEGIN context-workbench -->\nx\n<!-- BEGIN context-workbench -->\n")
+        before = self.read(self.codex_md)
+        code, _, err = self.install()
+        self.assertEqual(code, 2)
+        self.assertIn("malformed or repeated", err)
+        self.assertEqual(self.read(self.codex_md), before)
+        self.assertFalse(os.path.lexists(self.claude_link))
+
+    def test_only_the_tools_that_exist(self):
+        shutil.rmtree(os.path.join(self.home, ".codex"))
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertIn("skipped Codex", out)
+        self.assertFalse(os.path.lexists(self.codex_link))
+        self.assertFalse(os.path.exists(self.codex_md))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+        shutil.rmtree(os.path.join(self.home, ".claude"))
+        self.assertEqual(self.install()[0], 2)
+
+    def test_runs_only_from_the_installed_clone(self):
+        elsewhere = self.path("clone")
+        shutil.copytree(self.agents, elsewhere, symlinks=True)
+        code, _, err = self.install(script=os.path.join(elsewhere, "install"))
+        self.assertEqual(code, 2)
+        self.assertIn("run install from the clone at ~/.agents/context-workbench", err)
+
+    def test_check_reports_drift(self):
+        self.assertEqual(self.install()[0], 0)
+        self.write(os.path.join(self.agents, "stray.txt"), "x\n")
+        self.write(os.path.join(self.home, ".codex", "AGENTS.override.md"), "x\n")
+        os.unlink(self.claude_link)
+        self.write(self.claude_md, "# emptied\n")
+        code, out, err = self.install("--check")
+        self.assertEqual((code, err), (1, ""))
+        for fragment in ("local changes", "~/.claude/skills/context-files: absent",
+                         f"~/.claude/CLAUDE.md: no line {self.IMPORT}", "AGENTS.override.md exists"):
+            self.assertIn(fragment, out)
+
+    def test_installed_skill_and_rules_are_found(self):
+        self.assertEqual(self.install()[0], 0)
+        self.assertTrue(os.path.isfile(os.path.join(self.claude_link, "SKILL.md")))
+        self.assertTrue(os.path.isfile(os.path.join(self.codex_link, "SKILL.md")))
+        line = self.read(self.claude_md).strip()
+        self.assertTrue(os.path.isfile(os.path.expanduser(line[1:]).replace(os.path.expanduser("~"), self.home, 1)))
 
 
 if __name__ == "__main__":
