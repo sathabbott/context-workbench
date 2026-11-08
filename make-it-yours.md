@@ -13,7 +13,8 @@ collides with them.
   [README](README.md#update) says how to update it.
 - **Your personal layer** is everything else in your tool settings:
   - your own lines in `~/.claude/CLAUDE.md` (Claude Code reads this in every
-    session);
+    session; or `$CLAUDE_CONFIG_DIR/CLAUDE.md` if you set
+    `CLAUDE_CONFIG_DIR`);
   - your own sections in `~/.codex/AGENTS.md` (Codex's equivalent; or
     `$CODEX_HOME/AGENTS.md` if you set `CODEX_HOME`), outside the
     Workbench's block;
@@ -69,12 +70,14 @@ generated, but you never want the agent listed as a contributor.
 2. Add the same section to `~/.codex/AGENTS.md`, above or below the
    Workbench's block (not inside it).
 3. Claude Code can also add a co-author line to commits by itself. Its
-   `attribution` setting turns that off: in `~/.claude/settings.json`, set
-   `"attribution": {"commit": "", "pr": ""}` (see `attribution` in Claude
-   Code's settings reference).
+   `attribution` setting turns that off: add
+   `"attribution": {"commit": "", "pr": ""}` inside the outer `{ }` of
+   `~/.claude/settings.json` (or, if that file doesn't exist, create it
+   holding `{"attribution": {"commit": "", "pr": ""}}`). See `attribution`
+   in Claude Code's settings reference.
 4. Check it: in a scratch repository, ask each tool to make a small commit,
-   then run `git log -1 --format=%B`. The body should start with your label
-   and have no co-author line.
+   then run `git log -1 --format=%b`, which prints the commit's body. It
+   should start with your label and have no co-author line.
 
 This adds to the shared rules (they say nothing about commit messages), so
 nothing is overridden.
@@ -85,13 +88,21 @@ Suppose you keep a skill in one of your own projects, say
 `~/projects/my-tools/usage-check/SKILL.md`, and you want both tools to find
 it.
 
-1. Link it into each tool's skill folder. Run the line for each tool you
-   have (install made these folders):
+1. Link it into each tool's skill folder (install made these folders). For
+   Claude Code:
 
    ```bash
-   ln -sn ~/projects/my-tools/usage-check ~/.claude/skills/usage-check   # Claude Code
-   ln -sn ~/projects/my-tools/usage-check ~/.agents/skills/usage-check   # Codex
+   ln -sn ~/projects/my-tools/usage-check ~/.claude/skills/usage-check
    ```
+
+   For Codex:
+
+   ```bash
+   ln -sn ~/projects/my-tools/usage-check ~/.agents/skills/usage-check
+   ```
+
+   Run the one for each tool you have. (If you set `CLAUDE_CONFIG_DIR`, use
+   that folder's `skills/` instead of `~/.claude/skills/`.)
 
    If `ln` says "File exists", the link is already there. Check with
    `ls -l ~/.claude/skills ~/.agents/skills`: each should show
