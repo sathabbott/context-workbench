@@ -14,11 +14,11 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   root, with the folder of the files you work on. A path: keep it, and read
   `<path>/AGENTS.md` if you don't have it. No output and exit 0: no root;
   ignore these rules. Anything else is an error: report it.
-- When the root is a repository whose main checkout sits inside a workspace
-  root, the workspace's rules, prohibitions and privacy still apply: read
-  the workspace's `AGENTS.md` if you don't have it. `context-root <the
-  parent folder of the main checkout>` prints the workspace; in a linked
-  worktree, `git worktree list` shows the main checkout first.
+- When the root is a repository, check whether its main checkout sits
+  inside a workspace root: `context-root <the parent folder of the main
+  checkout>` prints it (in a linked worktree, `git worktree list` shows the
+  main checkout first). If it does, the workspace's rules, prohibitions and
+  privacy still apply: read its `AGENTS.md` if you don't have it.
 - Before working in a repository whose instructions you don't have
   (neither tool reliably loads them), read its `AGENTS.override.md` if
   present, else its `AGENTS.md`.
