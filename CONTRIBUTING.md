@@ -12,13 +12,15 @@ maintainer before starting something large; an issue on GitHub works.
 4. Get an independent review: someone (or a fresh agent session) who didn't
    write the change gets the requirements, the diff and the evidence from
    the checks. Fix what it finds, or say why not.
-5. The maintainer merges into `main` once the review agrees. Small, clear
-   changes get proportionate checks.
+5. Once the review agrees, the change is merged into `main`; outside
+   contributors open a pull request, which the maintainer merges. Small,
+   clear changes get proportionate checks.
 
 ## Changing the standard
 
 A change to the standard's rules or behaviour starts as a written proposal:
-what changes, why, and what existing users must do. An independent reviewer
-(usually the other tool: Codex for a proposal written with Claude Code, and
-the other way round) reviews it until it agrees, and the maintainer decides.
+what changes, why, and what existing users must do. The other tool (Codex
+for a proposal written with Claude Code, and the other way round), or
+another independent reviewer the maintainer chooses, reviews it until it
+agrees, and the maintainer decides.
 The finished change is reviewed the same way before release.

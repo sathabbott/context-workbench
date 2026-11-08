@@ -11,9 +11,8 @@ superseded-by: —
 ## Now
 
 - **Working on:** milestone 1, the standard itself.
-- **Next:** sort the existing draft of the standard into shared and personal
-  parts, then rewrite the shared parts in plain language with their scripts
-  and tests.
+- **Next:** rewrite the standard's shared parts in plain language, with
+  their scripts and tests.
 
 ## Milestones
 

@@ -35,7 +35,8 @@ superseded-by: —
   folders Claude Code and Codex read skills from, adds an import line to
   `~/.claude/CLAUDE.md`, and adds a marked block to `~/.codex/AGENTS.md` that
   is kept in sync with the shared rules (Codex has no import). Uninstall
-  removes only what install added. Updating is `git pull`.
+  removes only what install added. Updating is `git pull` (for Codex, see
+  *Open*).
 - No version pinning, install records, separate launcher program or
   per-project versions.
 - Claude chat, Cowork and cloud sessions would need uploaded copies of
@@ -51,7 +52,7 @@ superseded-by: —
 ## Process
 
 - The repository follows its own standard from its first commit, apart from
-  the open question below.
+  the context-root question below.
 - How changes are made and decided: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Open
@@ -67,4 +68,4 @@ superseded-by: —
   problem, which is expected.
 - **Re-syncing the Codex block.** `git pull` updates what Claude Code
   imports, but the Codex block is a copy. How it is refreshed after an update
-  is settled with the install script.
+  will be decided when the install script is written.
