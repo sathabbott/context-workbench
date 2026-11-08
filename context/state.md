@@ -11,8 +11,11 @@ superseded-by: —
 ## Now
 
 - **Working on:** milestone 1, the standard itself.
-- **Next:** rewrite the standard's shared parts in plain language, with
-  their scripts and tests.
+- **Done so far:** the standard, the rules, the scripts, their tests and
+  the `context-files` skill are in the repository; this repository is its
+  own context root.
+- **Next:** the install and uninstall script, then the guide to adding
+  personal rules and skills.
 
 ## Milestones
 

@@ -49,23 +49,21 @@ superseded-by: —
 - Scripts need Python 3.11 or later and use only the standard library. The
   lint script is part of the kit.
 
+## Repository roots
+
+- A Git repository may be its own context root, with tracked, shareable
+  context. Its `AGENTS.md` starts with `Context root: .`, because the
+  absolute path is private and differs on every clone; it has no `notes/`.
+  It may sit inside someone's workspace root; each file belongs to the
+  nearest root. This repository is one.
+
 ## Process
 
-- The repository follows its own standard from its first commit, apart from
-  the context-root question below.
+- The repository follows its own standard.
 - How changes are made and decided: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Open
 
-- **A repository as its own context root.** The current standard expects a
-  root's `AGENTS.md` to start with a `Context root:` line naming the root's
-  absolute path. That path differs on every machine and is private, so it
-  can't go in a tracked file. The standard also says a root is never a Git
-  checkout and roots don't nest, yet a clone of this repository is a
-  checkout and may sit inside someone's own root. The standard's rewrite
-  will settle this. Until then this repository's `AGENTS.md` has no
-  `Context root:` line, and a whole-repository lint reports that one
-  problem, which is expected.
 - **Re-syncing the Codex block.** `git pull` updates what Claude Code
   imports, but the Codex block is a copy. How it is refreshed after an update
   will be decided when the install script is written.

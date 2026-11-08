@@ -1,3 +1,5 @@
+Context root: . · standard: ~/.agents/context-workbench/standard.md · change 0
+
 # Context Workbench: instructions for agents
 
 This repository is Context Workbench: a small standard for keeping a
@@ -11,6 +13,20 @@ scripts and templates that support it. The project follows its own standard.
   before its body, then only the sections you need.
 - `CONTRIBUTING.md`: how changes are made, reviewed and decided.
 
+## What is where
+
+| Path | What |
+|---|---|
+| `standard.md` | The standard: the reference for people and agents. |
+| `rules.md` | The rules both tools load in every session. |
+| `scripts.md` | What each script does, exactly. |
+| `bin/` | `context-root`, `context-init`, `context-lint`. |
+| `skills/context-files/` | The skill: set up, migrate, reorganise, audit, upgrade. |
+| `templates/` | Templates the scripts and the skill fill in. |
+| `tests/run-tests` | The test suite. |
+| `CHANGELOG.md` | Numbered changes existing roots must act on. |
+| `context/`, `logs/` | This repository's own context and session logs. |
+
 ## Rules
 
 - Pre-release (0.x): no compatibility promises. Anything may be rewritten.
@@ -23,5 +39,5 @@ scripts and templates that support it. The project follows its own standard.
 - Tracked files hold only shareable content: no personal paths, machine
   names, private project names or email addresses. Check the diff and the
   commit metadata before every push.
-- The lint asks for a `Context root:` first line in this file. Never add
-  one: it would commit a private path (see `context/decisions.md`, *Open*).
+- This file's first line says `Context root: .`: never replace the `.`
+  with an absolute path, which would be private and wrong on other clones.

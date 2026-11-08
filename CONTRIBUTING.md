@@ -8,7 +8,9 @@ maintainer before starting something large; an issue on GitHub works.
 1. Work on a task branch, never directly on `main`.
 2. Keep tracked files shareable: no personal paths, machine names, private
    project names or email addresses, in files or in commit metadata.
-3. Run the checks that cover your change.
+3. Run the checks that cover your change: `tests/run-tests` for the
+   scripts, and `bin/context-lint` (from the repository's top) for context
+   files.
 4. Get an independent review: someone (or a fresh agent session) who didn't
    write the change gets the requirements, the diff and the evidence from
    the checks. Fix what it finds, or say why not.

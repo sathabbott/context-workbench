@@ -257,6 +257,9 @@ honor AGENTS.override.md precedence.
 - Listing a checkout changes the lint only. Codex still loads, and may cut
   off, its instructions; `context-lint --audit` reports chains over the
   budget. Listing doesn't make its files editable.
+- A listed checkout that carries its own `context/README.md` is still a
+  root for its own files (the nearest root wins). You never change its files,
+  so you never lint them.
 
 ### Frozen instruction copies
 
