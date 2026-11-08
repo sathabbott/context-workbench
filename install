@@ -59,7 +59,7 @@ BEGIN = ("<!-- BEGIN context-workbench: copied from ~/.agents/context-workbench/
          "script; rerun it after git pull, never edit by hand -->")
 BEGIN_MARK = re.compile(r"<!-- BEGIN context-workbench(?:[: ]|-->)")  # not "context-workbench-notes"
 END = "<!-- END context-workbench -->"
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")  # a backtick fence's info string holds no backtick
 USAGE = "usage: install [--check | --uninstall]"
 
 

@@ -1755,6 +1755,11 @@ class InstallTests(Base):
         self.assertFalse(os.path.lexists(self.codex_link))
         self.assertFalse(os.path.exists(self.claude_md))
 
+    def test_inline_code_span_is_not_a_fence(self):
+        self.write(self.claude_md, "```python``` starts a code block\n")
+        self.assertEqual(self.install()[0], 0)
+        self.assertIn(self.IMPORT, self.read(self.claude_md))
+
     def test_unclosed_code_block_stops_it(self):
         self.write(self.claude_md, "# mine\n\n```bash\nls\n")
         code, out, err = self.install()
