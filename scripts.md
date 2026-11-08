@@ -1,0 +1,165 @@
+# The scripts
+
+What each script in `bin/` does, exactly: the one copy of their contracts.
+The standard (`standard.md`) points here. Read this for a script's details,
+or before working on one.
+
+All three scripts use Python 3.11 or later and only its standard library, one
+file each, with no network and no bytecode written. `context-root` and
+`context-lint` run Git read-only (with `GIT_OPTIONAL_LOCKS=0`), and only
+inside a checkout; `context-init` doesn't run Git. The installed copy lives
+in `~/.agents/context-workbench/bin/`. `context-init` and `context-lint` find
+their installation's files (`templates/`, `CHANGELOG.md`) from their own real
+path, so a development clone or the tests' fake home uses its own.
+
+## `context-root [dir]`
+
+- Walks up from `dir` (default: the working directory) to the first folder,
+  `dir` included, holding a `context/README.md` whose first line is `---` and
+  whose header has a `status:` line. Prints that folder's absolute path. The
+  nearest root wins, so a repository's own root inside another root is found
+  first from inside the repository.
+- If that finds nothing and `dir` is in a linked Git worktree, it walks up
+  from the main worktree instead: the first entry of
+  `git worktree list --porcelain -z`. It never derives the checkout from
+  Git's metadata folder and never picks another linked worktree. A bare or
+  missing main worktree means no root.
+- It never follows a symlink. A symlinked `context/` or `context/README.md`
+  is an error, and so is a `dir` or main worktree reached through a symlink
+  (on macOS `/tmp` is one: pass real paths).
+- Only no output with exit 0 means "no root". An error is a message on
+  stderr and exit 2, never "no root": also a folder or file it can't read,
+  or a Git command that fails inside a checkout.
+
+## `context-lint [--audit] [PATH...]`
+
+- **Which root.** `context-lint PATH...` takes the absolute paths a change
+  touched, including old paths of moved or deleted files. It assigns each
+  path to the nearest folder above it holding a `context/README.md`, whatever
+  that index's header says, so a broken header can't hide its project. From
+  a linked worktree outside any root, it goes through the main worktree, as
+  `context-root` does. A path that reaches its root through a symlink, a path
+  with no root, or a relative path is an error. Without paths, it checks the
+  whole root holding the working directory.
+- **The size budget** is the top-level `project_doc_max_bytes` in Codex's
+  `config.toml` (in `$CODEX_HOME`, by default `~/.codex`) when that key is
+  set, otherwise 32768 bytes, Codex's default (checked in Codex 0.166). A
+  value that isn't a positive integer is a problem, and the budget is then
+  unknown; invalid TOML is an error. No other configuration file is read.
+- **What it checks**, for each path:
+  - a file in `context/`: covered by the index; if it is Markdown, a valid
+    header, `superseded-by` paths that exist, and within the budget;
+  - a Markdown file in `logs/`: a valid header, `superseded-by` paths that
+    exist, within the budget;
+  - the root's `AGENTS.md`: present, a regular file (a symlink is never
+    followed), within the budget. Its first line names the root: when the
+    root is the top of a Git repository (a `.git` entry beside it, folder or
+    file), `Context root: .`, never the absolute path, which would be private
+    in a tracked file and wrong on every other clone; otherwise
+    `Context root: <the root's absolute path>`. When the
+    line ends with ` · change N`, N is a whole number without leading zeros,
+    no later than the CHANGELOG's latest change. Every row of its
+    *Third-party checkouts* section names a checkout: one relative path,
+    without `..`, not the root, an existing folder holding a `.git` entry.
+    Its *Frozen instruction copies* section is checked once per root in every
+    run (below);
+  - another `AGENTS.md` or `AGENTS.override.md` (changed, moved or deleted),
+    under the root or in a worktree of a repository under it: every set of
+    instruction files Codex loads together that it affects fits the budget,
+    with `AGENTS.override.md` taking precedence, each branch separately;
+  - a path that no longer exists: no index row names it;
+  - a path below a symlinked folder under the root: the symlink, as a
+    problem, and nothing through it;
+  - a folder: everything below it, as for each file in it; the root's own
+    folder means the whole root;
+  - `context/README.md`: a valid header; every row names something that
+    exists (a folder row a folder, a file row a file); every file is covered.
+    An index it can't use (a symlink) is a problem wherever the index is
+    needed, never read as an empty index; one it can't read is an error.
+
+  Other paths are ignored. `notes/` is never read. Everything in a listed
+  third-party checkout, or in a worktree it covers, is out of these checks.
+  A repository top below the root that holds its own `context/README.md`
+  (a repository's own root inside a workspace root) is another root: a run
+  for this root never enters it, and paths inside it are checked under it.
+- **Frozen instruction copies.** Each row of the section names a file by its
+  path relative to the root (first cell, in backticks or bare) and its
+  SHA256 (second cell: 64 lowercase hexadecimal digits). A row is eligible
+  only if the path is plain (no empty, `.` or `..` parts, no trailing `/`),
+  names a file called `AGENTS.md` or `AGENTS.override.md` strictly below the
+  root, outside `context/`, `logs/` and `notes/` (in any spelling the
+  filesystem could take for them), with no symlink on the way, not inside a
+  Git checkout below the root, and the root itself is not a repository.
+  Rows naming the same file (a case alias counts) grant nothing. An
+  ineligible row's file is never opened; an eligible one is hashed, never
+  parsed. A missing file, an ineligible row, a duplicate or a hash mismatch
+  is a problem; a file it can't read is an error. A matching copy skips only
+  its own instruction-size check (in a plain folder, where Codex loads it
+  alone), and `--audit` reports it.
+- **Worktrees outside the root** are checked under the root the resolver maps
+  them to. A whole-root run checks the linked worktrees of repositories in
+  the root that sit outside every root, aren't reached through a symlink,
+  and whose main worktree belongs to this root.
+- **Boundaries:** it reads only the roots' `AGENTS.md`, `context/` and
+  `logs/`, Codex's `config.toml`, and its installation's `CHANGELOG.md`
+  (whenever it checks a root's `AGENTS.md`). Of other instruction files it
+  reads only names and sizes, plus the bytes of eligible listed frozen
+  copies, which it hashes and never parses. It never follows a symlink,
+  except to size an instruction file as Codex reads it. A symlink in
+  `context/` or `logs/`, or a symlinked folder a path goes through below the
+  root, is a problem.
+- **Output:** clean is no output and exit 0. Problems: one line each
+  (`path: problem`, with paths under the home folder written `~/…`), at most
+  ten, then `… N more`, exit 1. An error: a message on stderr, exit 2. Errors
+  include invalid TOML, a path with no root, a folder or file it can't read,
+  an unusable `CHANGELOG.md` (a heading starting `## Change` that breaks the
+  rules at its top, or no numbered change), and a Git command that fails in
+  a checkout. A check that couldn't run never looks clean; a crash is an
+  error too.
+- `--audit` adds heuristics, labelled `audit:`, and prints every line:
+  `active` files whose `as-of` is over 30 days old; files and instruction
+  sets over 75% of the budget; instruction sets over the budget in
+  third-party checkouts, the repositories nested in them and the worktrees
+  they cover; every listed frozen
+  instruction copy whose hash matches; and the root's adoption checkpoint
+  when it is missing (`audit: adoption unrecorded; the latest change is M`)
+  or older than the CHANGELOG's latest (`audit: adoption recorded through
+  change N; changes N+1 to M since`). It does not judge whether claims are
+  true: a clean lint means well-formed, not verified.
+
+## `context-init [dir]`
+
+Scaffolds a context root in `dir` (default: the working directory) from the
+templates. Two kinds:
+
+- **A plain folder** (a workspace that holds checkouts): `AGENTS.md` whose
+  first line is `Context root: <dir> · standard: …`, `CLAUDE.md`
+  (`@AGENTS.md`), `context/README.md`, `logs/` and `notes/`.
+- **The top folder of a Git repository** (tracked, shareable context): the
+  same, but the first line is `Context root: . · standard: …`, because the
+  absolute path differs on every clone, and there is no `notes/`, because
+  private writing never goes into a repository.
+
+In a folder that held nothing (`.DS_Store` aside, and at a repository top
+also `.git`, `.gitignore`, `.gitattributes` and `.gitmodules`), the first
+line ends with ` · change M`, the CHANGELOG's latest change: a new root has
+nothing to adopt. In a folder that already held something (a migration), it
+never writes this checkpoint, and the to-do says the migration records it at
+the end, with the skill's *Upgrade a project*.
+
+It never overwrites: existing files stay as they are, and it prints what to
+add by hand. An existing `AGENTS.md` whose first line is the marker, with or
+without a valid checkpoint, needs nothing; otherwise the to-do names the
+marker without a checkpoint.
+
+Before writing anything, it refuses (exit 2): a folder reached through a
+symlink (pass the real path); a folder inside Git's own metadata (a `.git`
+folder, or a bare repository: a file `HEAD` and folders `objects/` and
+`refs/`); a folder inside a Git checkout but not at its
+top; a plain folder inside another root; a repository inside a repository
+root, or inside another root's `context/`, `logs/` or `notes/` (in any
+letter case); a folder holding a root, except that a plain folder may hold
+repositories that are roots of their own outside its `context/` and
+`logs/`; a repository top holding any root; a symlinked
+`context/`, `logs/` or `notes/`; and an unusable `CHANGELOG.md`. A fresh
+scaffold lints clean.

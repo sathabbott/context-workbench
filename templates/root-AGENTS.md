@@ -1,0 +1,29 @@
+Context root: {{ROOT}} · standard: {{STANDARD}}{{CHECKPOINT}}
+
+# {{NAME}}: instructions for agents
+
+<What this workspace is, in two or three sentences.>
+
+## Finding context
+
+- `context/README.md` indexes the context files. Read a file's 7-line header
+  before its body.
+- `logs/<topic>.md`: session logs, newest last. Read the last few entries at
+  the start; append an entry at the end of every session.
+- `notes/` is private writing: never in a repository, never shared.
+
+## What is where
+
+| Path | What |
+|---|---|
+| `context/` | Context files (index: `context/README.md`). |
+| `logs/` | Session logs. |
+| `notes/` | Private notes. |
+
+## Rules
+
+<Prohibitions and project rules. They live here, never only in context files.>
+
+## Privacy
+
+<What is private, and where it must never go.>

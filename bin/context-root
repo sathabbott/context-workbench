@@ -1,0 +1,174 @@
+#!/usr/bin/env -S python3 -IB
+"""context-root [dir]: print the context root holding dir, or nothing.
+
+dir defaults to the working directory. The root is the first folder, walking
+up from dir (dir included), holding a context/README.md whose first line is
+"---" and whose header has a "status:" line. If none is found and dir is in a
+linked Git worktree, the walk is repeated from the main worktree (the first
+entry of `git worktree list --porcelain -z`); a bare or unavailable main
+worktree means no root.
+
+Output: the root's absolute path and exit 0; nothing and exit 0 when there is
+no root. An error is a message on stderr and exit 2, never "no root": dir or
+the main worktree reached through a symlink, a symlinked context/ or
+context/README.md, a dir that doesn't exist, a folder or file that can't be
+read, a Git command that fails in a checkout, git missing.
+Never follows a symlink; runs git read-only with GIT_OPTIONAL_LOCKS=0, and
+only inside a checkout. Standard: ~/.agents/context-workbench/standard.md.
+"""
+import sys
+
+sys.dont_write_bytecode = True
+
+import os
+import stat
+import subprocess
+
+HEADER_SCAN_LINES = 20
+
+
+class RootError(Exception):
+    pass
+
+
+def lstat_or_none(path):
+    try:
+        return os.lstat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as e:
+        raise RootError(f"{path}: {e.strerror}")
+
+
+def first_link(path):
+    """The first component of path, from the top down, that is a symlink."""
+    current = os.sep
+    for part in path.strip(os.sep).split(os.sep):
+        if not part:
+            continue
+        current = os.path.join(current, part)
+        st = lstat_or_none(current)
+        if st is None:
+            return None
+        if stat.S_ISLNK(st.st_mode):
+            return current
+    return None
+
+
+def is_root(d):
+    context = os.path.join(d, "context")
+    st = lstat_or_none(context)
+    if st is None:
+        return False
+    if stat.S_ISLNK(st.st_mode):
+        raise RootError(f"{context} is a symlink; context roots never follow symlinks")
+    if not stat.S_ISDIR(st.st_mode):
+        return False
+    readme = os.path.join(context, "README.md")
+    st = lstat_or_none(readme)
+    if st is None:
+        return False
+    if stat.S_ISLNK(st.st_mode):
+        raise RootError(f"{readme} is a symlink; context roots never follow symlinks")
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    try:
+        with open(readme, "rb") as f:
+            lines = [f.readline() for _ in range(HEADER_SCAN_LINES)]
+    except OSError as e:
+        raise RootError(f"{readme}: {e.strerror}")
+    lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in lines]
+    if lines[0] != "---":
+        return False
+    for line in lines[1:]:
+        if line == "---":
+            return False
+        if line.startswith("status:"):
+            return True
+    return False
+
+
+def walk_up(start):
+    d = start
+    while True:
+        if is_root(d):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def in_checkout(d):
+    """True if d or an ancestor holds a .git entry."""
+    while True:
+        if lstat_or_none(os.path.join(d, ".git")) is not None:
+            return True
+        parent = os.path.dirname(d)
+        if parent == d:
+            return False
+        d = parent
+
+
+def git(cwd, *args):
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    try:
+        r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, env=env, timeout=30)
+    except FileNotFoundError:
+        raise RootError("git not found")
+    except subprocess.TimeoutExpired:
+        raise RootError(f"git {' '.join(args)} timed out in {cwd}")
+    if r.returncode != 0:
+        message = r.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise RootError(f"git {' '.join(args)} failed in {cwd}: {message[0] if message else r.returncode}")
+    return r.stdout.decode("utf-8", "surrogateescape")
+
+
+def main_worktree(d):
+    """The main worktree's path if d is in a linked worktree; otherwise None."""
+    if not in_checkout(d):
+        return None  # an ordinary folder: no Git to ask
+    top = git(d, "rev-parse", "--show-toplevel").strip()
+    listing = git(d, "worktree", "list", "--porcelain", "-z")
+    first = [f for f in listing.split("\0\0", 1)[0].split("\0") if f]
+    if not first or not first[0].startswith("worktree "):
+        raise RootError(f"unexpected output from git worktree list in {d}")
+    path = first[0][len("worktree "):]
+    if "bare" in first[1:] or not os.path.isdir(path):
+        return None
+    if os.path.realpath(path) == os.path.realpath(top):
+        return None
+    link = first_link(path)
+    if link:
+        raise RootError(f"the main worktree {path} goes through the symlink {link}; not followed")
+    return path
+
+
+def main(argv):
+    if len(argv) > 1 or (argv and argv[0].startswith("-")):
+        raise RootError("usage: context-root [dir]")
+    d = os.path.abspath(argv[0]) if argv else os.getcwd()
+    link = first_link(d)
+    if link:
+        raise RootError(f"{d} goes through the symlink {link}; not followed (pass the real path)")
+    st = lstat_or_none(d)
+    if st is None or not stat.S_ISDIR(st.st_mode):
+        raise RootError(f"{d}: not a directory")
+    root = walk_up(d)
+    if root is None:
+        primary = main_worktree(d)
+        if primary is not None:
+            root = walk_up(os.path.abspath(primary))
+    if root is not None:
+        print(root)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except RootError as e:
+        print(f"context-root: {e}", file=sys.stderr)
+        sys.exit(2)
+    except Exception as e:  # never let a crash look like "no root" or a root
+        print(f"context-root: internal error: {e!r}", file=sys.stderr)
+        sys.exit(2)

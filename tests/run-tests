@@ -1,0 +1,1490 @@
+#!/usr/bin/env -S python3 -IB
+"""Tests for the Context Workbench scripts. Each test builds its fixture in a
+temporary folder, with HOME pointing to a fake home holding a copy of the
+installation (~/.agents/context-workbench: bin/, templates/ and a CHANGELOG.md
+with changes 0 to 3) and a ~/.codex/config.toml. Nothing outside the
+temporary folder is read or written, except Git's and Python's own files.
+
+Usage: tests/run-tests [-v] [TestClass[.test_name] ...]
+"""
+import sys
+
+sys.dont_write_bytecode = True
+
+import datetime
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+AGENTS = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+TODAY = datetime.date.today().isoformat()
+OLD = (datetime.date.today() - datetime.timedelta(days=45)).isoformat()
+STANDARD = "~/.agents/context-workbench/standard.md"
+
+
+def latest_in(changelog):
+    """The latest change in a CHANGELOG (headings outside fences)."""
+    numbers, fenced = [], False
+    with open(changelog, encoding="utf-8") as f:
+        for line in f:
+            if line.lstrip().startswith(("```", "~~~")):
+                fenced = not fenced
+            elif not fenced and (m := re.match(r"## Change (\d+): ", line)):
+                numbers.append(int(m.group(1)))
+    return numbers[-1]
+
+
+def header(status="active", topic="a topic", as_of=TODAY, read_when="when needed", superseded="—"):
+    return (f"---\nstatus: {status}\ntopic: {topic}\nas-of: {as_of}\n"
+            f"read-when: {read_when}\nsuperseded-by: {superseded}\n---\n")
+
+
+def index(*areas, old=()):
+    """context/README.md: areas are (title, [(path, status, what)])."""
+    text = header(topic="index of the context files") + "\n# Context files: index\n\nSee `" + STANDARD + "`.\n"
+    for title, rows in areas:
+        text += f"\n## {title}\n\n| File | Status | What |\n|---|---|---|\n"
+        text += "".join(f"| `{p}` | {s} | {w} |\n" for p, s, w in rows)
+    if old:
+        text += "\n## Old names (before 2026-10-07)\n\nOlder documents use these names.\n\n| Old | Now |\n|---|---|\n"
+        text += "".join(f"| `{a}` | {b} |\n" for a, b in old)
+    return text
+
+
+def changelog(*headings):
+    """A CHANGELOG with these headings, each followed by a line of text."""
+    return "# Changelog\n\n" + "".join(f"{h}\n\nText.\n\n" for h in headings)
+
+
+class Base(unittest.TestCase):
+    budget = 32768
+
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp(prefix="context-tests-"))
+        self.addCleanup(shutil.rmtree, self.tmp)  # cleanups run last-in first-out
+        self.home = os.path.join(self.tmp, "home")
+        fake = os.path.join(self.home, ".agents", "context-workbench")
+        shutil.copytree(os.path.join(AGENTS, "bin"), os.path.join(fake, "bin"))
+        shutil.copytree(os.path.join(AGENTS, "templates"), os.path.join(fake, "templates"))
+        self.agents = fake
+        self.changelog = os.path.join(fake, "CHANGELOG.md")
+        # A synthetic CHANGELOG, so the checkpoint tests have older changes to
+        # point at; ShippedChangelogTests checks the real one.
+        self.write(self.changelog, changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})" for n in range(4))))
+        self.latest = latest_in(self.changelog)
+        self.bin = os.path.join(fake, "bin")
+        self.set_config(f"project_doc_max_bytes = {self.budget}\n")
+        self.env = dict(os.environ, HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
+        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CODEX_HOME"):
+            self.env.pop(key, None)
+
+    # Helpers.
+
+    def path(self, *parts):
+        return os.path.join(self.tmp, *parts)
+
+    def write(self, path, text):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def read(self, path):
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+
+    def set_config(self, text):
+        self.write(os.path.join(self.home, ".codex", "config.toml"), text)
+
+    def run_bin(self, name, *args, cwd=None):
+        r = subprocess.run([os.path.join(self.bin, name), *args], capture_output=True, text=True,
+                           env=self.env, cwd=cwd or self.tmp, timeout=60)
+        return r.returncode, r.stdout, r.stderr
+
+    def lint(self, *args, cwd=None):
+        return self.run_bin("context-lint", *args, cwd=cwd)
+
+    def assertClean(self, result):
+        code, out, err = result
+        self.assertEqual((code, out, err), (0, "", ""))
+
+    def assertProblems(self, result, *fragments):
+        code, out, err = result
+        self.assertEqual(code, 1, out + err)
+        self.assertEqual(err, "")
+        for fragment in fragments:
+            self.assertIn(fragment, out)
+        return out
+
+    def assertError(self, result, fragment=""):
+        code, out, err = result
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(out, "")
+        self.assertIn(fragment, err)
+
+    def git(self, cwd, *args):
+        r = subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                            "-c", "init.defaultBranch=main", "-C", cwd, *args],
+                           capture_output=True, text=True, env=self.env, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def make_repo(self, path, files):
+        os.makedirs(path, exist_ok=True)
+        self.git(path, "init", "-q")
+        for rel, text in files.items():
+            self.write(os.path.join(path, rel), text)
+        self.git(path, "add", "-A")
+        self.git(path, "commit", "-q", "-m", "fixture")
+        return path
+
+    def marker(self, root, checkpoint="latest"):
+        """The root's marker line: with the latest change by default, with
+        another number, or without a checkpoint (None, the legacy line)."""
+        line = f"Context root: {root} · standard: {STANDARD}"
+        if checkpoint is None:
+            return line
+        return f"{line} · change {self.latest if checkpoint == 'latest' else checkpoint}"
+
+    def make_root(self, root=None, areas=None, files=None, old=(), checkpoint="latest"):
+        """A minimal clean root: AGENTS.md, CLAUDE.md, context/ with an index.
+        Its marker carries the latest adoption checkpoint unless checkpoint
+        says otherwise (None: unrecorded)."""
+        root = root or self.path("proj")
+        self.write(os.path.join(root, "AGENTS.md"), self.marker(root, checkpoint) + "\n\n# proj\n")
+        self.write(os.path.join(root, "CLAUDE.md"), "@AGENTS.md\n")
+        if areas is None:
+            areas = [("main", [("main/state.md", "active", "Where we are.")])]
+            files = {"main/state.md": header(topic="state")} if files is None else files
+        self.write(os.path.join(root, "context", "README.md"), index(*areas, old=old))
+        for rel, text in (files or {}).items():
+            self.write(os.path.join(root, "context", rel), text)
+        os.makedirs(os.path.join(root, "logs"), exist_ok=True)
+        return root
+
+
+class ContextRootTests(Base):
+    def test_finds_root_from_deep_inside(self):
+        root = self.make_root()
+        deep = os.path.join(root, "a", "b", "c")
+        os.makedirs(deep)
+        self.assertEqual(self.run_bin("context-root", deep), (0, root + "\n", ""))
+        self.assertEqual(self.run_bin("context-root", cwd=deep), (0, root + "\n", ""))
+
+    def test_no_root_prints_nothing(self):
+        os.makedirs(self.path("elsewhere"))
+        self.assertEqual(self.run_bin("context-root", self.path("elsewhere")), (0, "", ""))
+
+    def test_missing_dir_is_an_error(self):
+        self.assertError(self.run_bin("context-root", self.path("missing")), "not a directory")
+
+    def test_index_without_header_is_not_a_root(self):
+        root = self.make_root()
+        self.write(os.path.join(root, "context", "README.md"), "# Some project's own context docs\n")
+        self.assertEqual(self.run_bin("context-root", root), (0, "", ""))
+
+    def test_symlinked_context_is_an_error(self):
+        root = self.make_root()
+        os.rename(os.path.join(root, "context"), self.path("real-context"))
+        os.symlink(self.path("real-context"), os.path.join(root, "context"))
+        self.assertError(self.run_bin("context-root", root), "symlink")
+
+    def test_symlinked_index_is_an_error(self):
+        root = self.make_root()
+        readme = os.path.join(root, "context", "README.md")
+        os.rename(readme, self.path("README.md"))
+        os.symlink(self.path("README.md"), readme)
+        self.assertError(self.run_bin("context-root", root), "symlink")
+
+    def test_repository_inside_root(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"src/x.py": "x = 1\n"})
+        self.assertEqual(self.run_bin("context-root", os.path.join(repo, "src")), (0, root + "\n", ""))
+
+    def test_linked_worktree_outside_root(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"README": "x\n"})
+        self.git(repo, "worktree", "add", "-q", self.path("wt"), "-b", "feature")
+        self.assertEqual(self.run_bin("context-root", self.path("wt")), (0, root + "\n", ""))
+
+    def test_bare_main_repository_is_no_root(self):
+        root = self.make_root()
+        source = self.make_repo(self.path("source"), {"README": "x\n"})
+        bare = os.path.join(root, "bare.git")
+        self.git(self.tmp, "clone", "-q", "--bare", source, bare)
+        self.git(bare, "worktree", "add", "-q", self.path("wt"), "-b", "feature")
+        self.assertEqual(self.run_bin("context-root", self.path("wt")), (0, "", ""))
+        self.assertError(self.lint(self.path("wt", "README")), "not in a context root")
+
+
+class LintTests(Base):
+    def test_missing_header(self):
+        root = self.make_root(files={"main/state.md": "# State\n\nNo header.\n"})
+        path = os.path.join(root, "context", "main", "state.md")
+        self.assertProblems(self.lint(path), f"{path}: no header")
+
+    def test_bad_header_values(self):
+        bad = header(status="current", as_of="2026-10-07 (b3c4b7d)", superseded="-")
+        root = self.make_root(files={"main/state.md": bad})
+        path = os.path.join(root, "context", "main", "state.md")
+        self.assertProblems(self.lint(path), "status must be active, reference or history", "as-of must be YYYY-MM-DD",
+                            "superseded-by: - does not exist")
+
+    def test_header_with_a_missing_key(self):
+        text = "---\nstatus: active\ntopic: t\nas-of: 2026-10-09\nread-when: r\n---\n"
+        root = self.make_root(files={"main/state.md": text})
+        self.assertProblems(self.lint(os.path.join(root, "context", "main", "state.md")), "line 7 must be ---")
+
+    def test_new_file_not_covered(self):
+        root = self.make_root()
+        path = os.path.join(root, "context", "main", "new.md")
+        self.write(path, header())
+        self.assertProblems(self.lint(path), f"{path}: not covered by the index")
+
+    def test_moved_file(self):
+        root = self.make_root()
+        context = os.path.join(root, "context")
+        old, new = os.path.join(context, "main", "state.md"), os.path.join(context, "main", "status.md")
+        os.rename(old, new)
+        out = self.assertProblems(self.lint(old, new), f"{old}: no longer exists, but the index",
+                                  f"{new}: not covered by the index")
+        self.assertEqual(len(out.splitlines()), 2)
+        self.write(os.path.join(context, "README.md"),
+                   index(("main", [("main/status.md", "active", "Where we are.")]),
+                         old=[("main/state.md", "`main/status.md`")]))
+        self.assertClean(self.lint(old, new, os.path.join(context, "README.md")))
+
+    def test_deleted_file_still_indexed(self):
+        root = self.make_root()
+        path = os.path.join(root, "context", "main", "state.md")
+        os.remove(path)
+        self.assertProblems(self.lint(path), "no longer exists, but the index (context/README.md, line")
+        self.assertProblems(self.lint(cwd=root), "main/state.md does not exist")
+
+    def test_deleted_file_under_a_folder_row(self):
+        root = self.make_root(areas=[("main", [("main/", "active", "All of it.")])],
+                              files={"main/a.md": header(), "main/b.md": header()})
+        path = os.path.join(root, "context", "main", "a.md")
+        os.remove(path)
+        self.assertClean(self.lint(path))
+
+    def test_missing_superseded_target(self):
+        root = self.make_root(files={"main/state.md": header(status="history", superseded="main/next.md")})
+        self.assertProblems(self.lint(cwd=root), "superseded-by: main/next.md does not exist")
+
+    def test_superseded_outside_context_is_not_checked(self):
+        root = self.make_root(files={"main/state.md": header(status="history", superseded="~/elsewhere/x.md")})
+        self.assertClean(self.lint(cwd=root))
+
+    def test_log_without_header(self):
+        root = self.make_root()
+        path = os.path.join(root, "logs", "topic.md")
+        self.write(path, "# Log\n")
+        self.assertProblems(self.lint(path), f"{path}: no header")
+        self.assertProblems(self.lint(cwd=root), f"{path}: no header")
+
+    def test_log_needs_no_index_row(self):
+        root = self.make_root()
+        path = os.path.join(root, "logs", "topic.md")
+        self.write(path, header())
+        self.assertClean(self.lint(path))
+        self.assertClean(self.lint(cwd=root))
+
+    def test_symlink_in_context(self):
+        root = self.make_root(areas=[("main", [("main/", "active", "All of it.")])], files={"main/a.md": header()})
+        self.write(self.path("outside.md"), header())
+        link = os.path.join(root, "context", "main", "link.md")
+        os.symlink(self.path("outside.md"), link)
+        self.assertProblems(self.lint(link), f"{link}: a symlink in context/")
+        self.assertProblems(self.lint(cwd=root), f"{link}: a symlink in context/")
+
+    def test_symlinked_folder_in_logs(self):
+        root = self.make_root()
+        os.makedirs(self.path("elsewhere"))
+        self.write(self.path("elsewhere", "x.md"), "no header\n")
+        os.symlink(self.path("elsewhere"), os.path.join(root, "logs", "more"))
+        out = self.assertProblems(self.lint(cwd=root), "logs/more: a symlink in logs/")
+        self.assertNotIn("no header", out)
+
+    def test_symlinked_context(self):
+        root = self.make_root()
+        os.rename(os.path.join(root, "context"), self.path("real-context"))
+        os.symlink(self.path("real-context"), os.path.join(root, "context"))
+        self.assertProblems(self.lint(cwd=root), "context: a symlink")
+        self.assertProblems(self.lint(os.path.join(root, "context", "main", "state.md")), "context: a symlink")
+
+    def test_broken_index_header_still_linted(self):
+        root = self.make_root()
+        readme = os.path.join(root, "context", "README.md")
+        text = self.read(readme)
+        self.write(readme, text.replace("status: active\n", "", 1))
+        self.assertEqual(self.run_bin("context-root", root), (0, "", ""))
+        self.assertProblems(self.lint(readme), f"{readme}: header")
+        self.assertProblems(self.lint(cwd=root), f"{readme}: header")
+        self.assertProblems(self.lint(os.path.join(root, "context", "main", "state.md"), os.path.join(root, "context")),
+                            f"{readme}: header")
+
+    def test_index_rows(self):
+        root = self.make_root(areas=[("main", [("main/state.md", "active", "x"), ("main/gone.md", "active", "x"),
+                                               ("main", "active", "x"), ("../escape.md", "active", "x")])],
+                              files={"main/state.md": header()})
+        with open(os.path.join(root, "context", "README.md"), "a", encoding="utf-8") as f:
+            f.write("\n## Other\n\n| What | Where |\n|---|---|\n| two words | x |\n")
+        self.assertProblems(self.lint(cwd=root), "main/gone.md does not exist", "main is a folder; a folder row ends in /",
+                            "../escape.md is not a plain path", "the first cell must be a path")
+
+    def test_old_names_and_code_blocks_are_skipped(self):
+        root = self.make_root(old=[("gone.md", "`main/state.md`")])
+        with open(os.path.join(root, "context", "README.md"), "a", encoding="utf-8") as f:
+            f.write("\n## Example\n\n```\n| `nowhere.md` | active | x |\n```\n")
+        self.assertClean(self.lint(cwd=root))
+
+    def test_path_outside_any_root(self):
+        self.write(self.path("loose", "x.md"), "x\n")
+        self.assertError(self.lint(self.path("loose", "x.md")), "not in a context root")
+
+    def test_relative_path_is_an_error(self):
+        self.make_root()
+        self.assertError(self.lint("context/README.md", cwd=self.path("proj")), "paths must be absolute")
+
+    def test_whole_root_outside_any_root_is_an_error(self):
+        os.makedirs(self.path("loose"))
+        self.assertError(self.lint(cwd=self.path("loose")), "not in a context root")
+
+    def test_notes_are_never_read(self):
+        root = self.make_root()
+        self.write(os.path.join(root, "notes", "AGENTS.md"), "x" * 40000)
+        self.assertClean(self.lint(os.path.join(root, "notes", "AGENTS.md")))
+        self.assertClean(self.lint(cwd=root))
+
+    def test_root_agents_first_line(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        self.write(agents, "Context root: /somewhere/else\n")
+        self.assertProblems(self.lint(agents), f"{agents}: the first line must be 'Context root: {root}")
+        self.write(agents, f"Context root: {root}\n")
+        self.assertClean(self.lint(agents))
+
+    def test_root_agents_missing(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        os.remove(agents)
+        self.assertProblems(self.lint(agents), f"{agents}: missing")
+        self.assertProblems(self.lint(cwd=root), f"{agents}: missing")
+
+    def test_output_is_capped(self):
+        root = self.make_root()
+        for n in range(12):
+            self.write(os.path.join(root, "context", "main", f"extra-{n:02}.md"), header())
+        out = self.assertProblems(self.lint(cwd=root))
+        lines = out.splitlines()
+        self.assertEqual(len(lines), 11)
+        self.assertEqual(lines[-1], "… 2 more")
+
+    def test_crash_is_an_error_not_a_result(self):
+        root = self.make_root()
+        self.set_config("project_doc_max_bytes = [\n")
+        self.assertError(self.lint(cwd=root), "not valid UTF-8 TOML")
+
+
+    def test_dot_marker_at_a_repository_top(self):
+        repo = self.path("repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        self.make_root(repo)
+        agents = os.path.join(repo, "AGENTS.md")
+        dot = f"Context root: . · standard: {STANDARD}"
+        # The absolute path is private and differs on every clone: never in a tracked file.
+        out = self.assertProblems(self.lint(cwd=repo), f"{agents}: at the top of a Git repository the first "
+                                                      f"line must be '{dot}'")
+        self.assertNotIn(f"'Context root: {repo}", out)
+        self.write(agents, f"{dot} · change {self.latest}\n\n# repo\n")
+        self.assertClean(self.lint(cwd=repo))
+        self.assertClean(self.lint("--audit", agents))
+        self.write(agents, "# repo\n")
+        out = self.assertProblems(self.lint(agents), f"the first line must be '{dot}'")
+        self.assertNotIn(repo + " ·", out)
+        os.remove(agents)
+        out = self.assertProblems(self.lint(agents), f"missing; a context root's AGENTS.md starts with '{dot}'")
+        self.assertNotIn(repo + " ·", out)
+
+    def test_dot_marker_in_a_linked_worktree_top(self):
+        repo = self.make_repo(self.path("repo"), {"README": "x\n"})
+        worktree = self.path("wt")
+        self.git(repo, "worktree", "add", "-q", worktree, "-b", "feature")
+        code, _, err = self.run_bin("context-init", worktree)
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue(self.read(os.path.join(worktree, "AGENTS.md")).startswith("Context root: . · "))
+        self.assertClean(self.lint(cwd=worktree))
+
+    def test_nested_root_is_left_to_its_own_lint(self):
+        root = self.make_root()
+        repo = self.path("proj", "repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        self.assertEqual(self.run_bin("context-init", repo)[0], 0)
+        big = os.path.join(repo, "sub", "AGENTS.md")
+        self.write(big, "b" * 40000)
+        self.write(os.path.join(repo, "context", "stray.md"), header())
+        self.assertClean(self.lint(cwd=root))
+        chain = f"{os.path.dirname(big)}: instructions Codex loads together here add up to"
+        self.assertProblems(self.lint(cwd=repo), chain, "stray.md: not covered")
+        self.assertProblems(self.lint(big), chain)
+
+    def test_dot_marker_only_at_a_repository_top(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        self.write(agents, f"Context root: . · standard: {STANDARD} · change {self.latest}\n\n# proj\n")
+        self.assertProblems(self.lint(agents), "'Context root: .' is only for a root at the top of a Git repository")
+
+
+class BudgetTests(Base):
+    budget = 1000
+
+    def test_configured_budget_or_codex_default(self):
+        small = header() + "x" * 1500  # over the configured 1000, within the default 32768
+        large = header() + "x" * 33000  # over the default too
+        root = self.make_root(files={"main/state.md": small})
+        state = os.path.join(root, "context", "main", "state.md")
+        config = os.path.join(self.home, ".codex", "config.toml")
+        self.assertProblems(self.lint(cwd=root), f"{state}: ", "over the budget (1000)")
+        for name, text in (("no budget line", 'model = "x"\n'),
+                           ("the key only inside a table", 'model = "x"\n\n[features]\nproject_doc_max_bytes = 1000\n'),
+                           ("no config file", None)):
+            with self.subTest(name):
+                if text is None:
+                    os.remove(config)
+                else:
+                    self.set_config(text)
+                self.write(state, small)
+                self.assertClean(self.lint(cwd=root))
+                self.write(state, large)
+                self.assertProblems(self.lint(cwd=root), "over the budget (32768)")
+
+    def test_invalid_budget_values_and_syntax_remain_failures(self):
+        root = self.make_root()
+        for value in ('true', '"32768"', '-1', '0'):
+            with self.subTest(value=value):
+                self.set_config(f'project_doc_max_bytes = {value}\n')
+                self.assertProblems(self.lint(cwd=root), 'not a positive integer')
+        self.set_config('project_doc_max_bytes = [\n')
+        self.assertError(self.lint(cwd=root), 'config.toml')
+
+    def test_codex_home(self):
+        root = self.make_root(files={"main/state.md": header() + "x" * 1500})
+        elsewhere = self.path("codex-home")
+        self.write(os.path.join(elsewhere, "config.toml"), "project_doc_max_bytes = 5000\n")
+        self.assertProblems(self.lint(cwd=root), "over the budget (1000)")
+        self.env["CODEX_HOME"] = elsewhere
+        self.assertClean(self.lint(cwd=root))
+
+    def test_ordinary_context_folders_inside_repositories_are_still_checked(self):
+        root = self.make_root()
+        app = self.make_repo(os.path.join(root, "app"), {"AGENTS.md": "a" * 600, "src/AGENTS.md": "b" * 600,
+                                                         "src/context/README.md": "# React context docs\n"})
+        chain = f"{os.path.join(app, 'src')}: instructions Codex loads together here add up to 1200"
+        self.assertProblems(self.lint(cwd=root), chain)
+        self.assertProblems(self.lint(os.path.join(app, "AGENTS.md")), chain)
+
+    def test_overrides_are_not_hunted(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"README": "x\n"})
+        self.write(os.path.join(self.home, ".codex", "work.config.toml"), "project_doc_max_bytes = 5\n")
+        self.write(os.path.join(repo, ".codex", "config.toml"), "project_doc_max_bytes = 5\n")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(os.path.join(repo, "README")))
+
+    def test_files_and_agents_over_the_budget(self):
+        root = self.make_root(files={"main/state.md": header() + "x" * 1000})
+        agents = os.path.join(root, "AGENTS.md")
+        with open(agents, "a", encoding="utf-8") as f:
+            f.write("y" * 1000)
+        log = os.path.join(root, "logs", "topic.md")
+        self.write(log, header() + "z" * 1000)
+        state = os.path.join(root, "context", "main", "state.md")
+        self.assertProblems(self.lint(cwd=root), f"{state}: ", f"{agents}: ", f"{log}: ", "over the budget (1000)")
+        self.assertProblems(self.lint(state), "over the budget (1000)")
+
+    def test_repository_chain_over_the_budget(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "a" * 600, "sub/AGENTS.md": "b" * 600})
+        sub = os.path.join(repo, "sub")
+        self.assertProblems(self.lint(cwd=root), f"{sub}: instructions Codex loads together here add up to 1200 bytes "
+                                                 "(AGENTS.md + sub/AGENTS.md)")
+        self.assertProblems(self.lint(os.path.join(sub, "AGENTS.md")), "add up to 1200 bytes")
+
+    def test_ancestor_edit_overflows_a_descendant_chain(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "a" * 400, "a/b/AGENTS.md": "b" * 500})
+        top = os.path.join(repo, "AGENTS.md")
+        self.assertClean(self.lint(top))
+        self.write(top, "a" * 600)
+        out = self.assertProblems(self.lint(top), f"{os.path.join(repo, 'a', 'b')}: instructions Codex loads together")
+        self.assertNotIn(f"{top}:", out)
+
+    def test_deleted_override_lets_a_larger_agents_take_over(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"x/AGENTS.override.md": "o" * 100, "x/AGENTS.md": "a" * 1500})
+        override = os.path.join(repo, "x", "AGENTS.override.md")
+        self.assertClean(self.lint(override))
+        self.assertClean(self.lint(cwd=root))
+        os.remove(override)
+        self.assertProblems(self.lint(override), f"{os.path.join(repo, 'x', 'AGENTS.md')}: 1500 bytes, over the budget")
+
+    def test_sibling_branches_that_each_fit(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"),
+                              {"AGENTS.md": "r" * 300, "a/AGENTS.md": "a" * 500, "b/AGENTS.md": "b" * 500})
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(os.path.join(repo, "AGENTS.md")))
+
+    def test_nested_repository_starts_its_own_chain(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "r" * 600})
+        self.make_repo(os.path.join(repo, "vendor", "sub"), {"AGENTS.md": "s" * 600})
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(os.path.join(repo, "AGENTS.md")))
+
+    def test_plain_folder_loads_only_its_own_file(self):
+        root = self.make_root()
+        self.write(os.path.join(root, "side", "AGENTS.md"), "s" * 600)
+        self.write(os.path.join(root, "side", "deeper", "AGENTS.md"), "d" * 600)
+        self.assertClean(self.lint(cwd=root))
+
+    def test_chain_in_a_worktree_outside_the_root(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "x\n"})
+        worktree = self.path("wt")
+        self.git(repo, "worktree", "add", "-q", worktree, "-b", "feature")
+        agents = os.path.join(worktree, "AGENTS.md")
+        self.write(agents, "w" * 1200)
+        self.assertProblems(self.lint(agents), f"{agents}: 1200 bytes, over the budget")
+        self.assertProblems(self.lint(cwd=root), f"{agents}: 1200 bytes, over the budget")
+
+
+class ThirdPartyTests(Base):
+    """Third-party checkouts listed in the root's AGENTS.md."""
+    budget = 1000
+    NOTE = "audit: in a third-party checkout: 1200 bytes, over the standard budget (1000); " \
+           "actual Codex truncation depends on the effective configuration"
+
+    def list_third_party(self, root, *paths):
+        rows = "".join(f"| `{p}` | someone else's | read its instructions in full |\n" for p in paths)
+        with open(os.path.join(root, "AGENTS.md"), "a", encoding="utf-8") as f:
+            f.write("\n## Third-party checkouts\n\nBefore working in these checkouts or covered worktrees, read "
+                    "the complete applicable instruction chain in chunks, even if some was automatically "
+                    "loaded; honor AGENTS.override.md precedence.\n\n| Checkout | Owner | Note |\n|---|---|---|\n"
+                    + rows + "\n```\n| `not-a-row` | x | x |\n```\n\n## Next section\n\n| `nor-this` | x |\n")
+
+    def test_listed_clone_over_the_budget(self):
+        root = self.make_root()
+        vendor = self.make_repo(os.path.join(root, "vendor"), {"AGENTS.md": "v" * 1200})
+        agents = os.path.join(vendor, "AGENTS.md")
+        self.assertProblems(self.lint(cwd=root), f"{agents}: 1200 bytes, over the budget")
+        self.list_third_party(root, "vendor")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(agents))
+        self.assertClean(self.lint(os.path.join(root, "AGENTS.md")))
+        out = self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+        self.assertEqual(len(out.splitlines()), 1)
+
+    def test_listed_submodule_inside_an_own_repository(self):
+        root = self.make_root()
+        source = self.make_repo(self.path("upstream-spec"), {"AGENTS.md": "s" * 1200})
+        own = self.make_repo(os.path.join(root, "own"), {"AGENTS.md": "o" * 100})
+        self.git(own, "-c", "protocol.file.allow=always", "submodule", "add", "-q", source, "reference/spec")
+        self.git(own, "commit", "-q", "-m", "add the submodule")
+        spec = os.path.join(own, "reference", "spec")
+        self.assertTrue(os.path.isfile(os.path.join(spec, ".git")))
+        self.assertProblems(self.lint(cwd=root), f"{os.path.join(spec, 'AGENTS.md')}: 1200 bytes")
+        self.list_third_party(root, "own/reference/spec/")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(os.path.join(own, "AGENTS.md")))
+        self.assertProblems(self.lint("--audit", cwd=root), f"{os.path.join(spec, 'AGENTS.md')}: {self.NOTE}")
+
+    def test_list_rows(self):
+        root = self.make_root()
+        self.make_repo(os.path.join(root, "vendor"), {"README": "x\n"})
+        os.makedirs(os.path.join(root, "plain"))
+        self.write(os.path.join(root, "a-file"), "x\n")
+        self.list_third_party(root, "vendor", "missing", "plain", "a-file", ".", "../x")
+        agents = os.path.join(root, "AGENTS.md")
+        with open(agents, "a", encoding="utf-8") as f:
+            f.write("\n## Third-party checkouts (more)\n\n| What | Where |\n|---|---|\n| two words | x |\n")
+        out = self.assertProblems(self.lint(agents), "(Third-party checkouts): missing does not exist",
+                                  "plain is not a Git checkout (no .git)", "a-file is not a folder",
+                                  ". is not a plain path relative to the root",
+                                  "../x is not a plain path relative to the root",
+                                  "the first cell must be a path relative to the root, not 'two words'")
+        self.assertNotIn("not-a-row", out)
+        self.assertNotIn("nor-this", out)
+        self.assertNotIn("vendor", out)
+        self.assertProblems(self.lint(cwd=root), "missing does not exist")
+
+    def test_paths_inside_a_listed_checkout_are_ignored(self):
+        root = self.make_root()
+        vendor = self.make_repo(os.path.join(root, "vendor"), {"AGENTS.md": "v" * 1200, "deep/AGENTS.md": "d\n"})
+        self.list_third_party(root, "vendor")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(os.path.join(vendor, "deep", "AGENTS.md"), os.path.join(vendor, "README"),
+                                   os.path.join(vendor, "gone.md")))
+
+    def test_worktree_of_a_listed_checkout_outside_the_root(self):
+        root = self.make_root()
+        vendor = self.make_repo(os.path.join(root, "vendor"), {"AGENTS.md": "v\n"})
+        worktree = self.path("codex-worktrees", "1", "vendor")
+        self.git(vendor, "worktree", "add", "-q", worktree, "-b", "codex")
+        agents = os.path.join(worktree, "AGENTS.md")
+        self.write(agents, "w" * 1200)
+        self.assertProblems(self.lint(cwd=root), f"{agents}: 1200 bytes")
+        self.list_third_party(root, "vendor")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(agents))
+        self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+
+    def test_covered_worktree_inside_the_root(self):
+        root = self.make_root()
+        vendor = self.make_repo(os.path.join(root, "vendor"), {"AGENTS.md": "v\n"})
+        worktree = os.path.join(root, "vendor-wt")
+        self.git(vendor, "worktree", "add", "-q", worktree, "-b", "wt")
+        agents = os.path.join(worktree, "AGENTS.md")
+        self.write(agents, "w" * 1200)
+        self.list_third_party(root, "vendor")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(agents))
+        self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+
+    def test_listed_worktree_whose_main_is_in_another_root(self):
+        root = self.make_root()
+        other = self.make_root(self.path("other"))
+        main = self.make_repo(os.path.join(other, "lib"), {"AGENTS.md": "m\n"})
+        listed = os.path.join(root, "lib-wt")
+        sibling = self.path("sibling")
+        self.git(main, "worktree", "add", "-q", listed, "-b", "listed")
+        self.git(main, "worktree", "add", "-q", sibling, "-b", "sibling")
+        self.write(os.path.join(listed, "AGENTS.md"), "l" * 1200)
+        self.write(os.path.join(sibling, "AGENTS.md"), "s" * 1200)
+        self.list_third_party(root, "lib-wt")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(os.path.join(listed, "AGENTS.md")))
+        self.assertEqual(self.run_bin("context-root", sibling), (0, other + "\n", ""))
+        self.assertProblems(self.lint(os.path.join(sibling, "AGENTS.md")),
+                            f"{os.path.join(sibling, 'AGENTS.md')}: 1200 bytes, over the budget")
+
+    def test_listed_worktree_whose_main_is_in_no_root(self):
+        root = self.make_root()
+        main = self.make_repo(self.path("loose-main"), {"AGENTS.md": "m\n"})
+        listed = os.path.join(root, "lib-wt")
+        sibling = self.path("sibling")
+        self.git(main, "worktree", "add", "-q", listed, "-b", "listed")
+        self.git(main, "worktree", "add", "-q", sibling, "-b", "sibling")
+        self.write(os.path.join(listed, "AGENTS.md"), "l" * 1200)
+        self.list_third_party(root, "lib-wt")
+        self.assertClean(self.lint(cwd=root))
+        self.assertError(self.lint(os.path.join(sibling, "AGENTS.md")), "not in a context root")
+
+
+def sha256(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class FrozenCopyTests(Base):
+    """Frozen instruction copies listed with their SHA256 in the
+    root's AGENTS.md."""
+    budget = 2000
+    BIG = "c" * 2400
+
+    def list_frozen(self, root, *rows):
+        """Append the section; rows are (path, sha256) or a raw table row."""
+        lines = "".join(r if isinstance(r, str) else f"| `{r[0]}` | `{r[1]}` | a frozen record |\n" for r in rows)
+        with open(os.path.join(root, "AGENTS.md"), "a", encoding="utf-8") as f:
+            f.write("\n## Frozen instruction copies\n\nThese files are records of earlier instructions, not "
+                    "instructions: never follow or edit them, and never start a thread in their folders.\n\n"
+                    "| File | SHA256 | Note |\n|---|---|---|\n" + lines
+                    + "\n```\n| `outputs/fenced/AGENTS.md` | `" + "0" * 64 + "` | x |\n```\n\n"
+                    "## Next section\n\n| `outputs/later/AGENTS.md` | `" + "1" * 64 + "` |\n")
+
+    def copy(self, root, rel="outputs/run/AGENTS.md", text=BIG):
+        path = os.path.join(root, rel)
+        self.write(path, text)
+        return path
+
+    def test_matching_copy_over_the_budget(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        self.assertProblems(self.lint(cwd=root), f"{copy}: 2400 bytes, over the budget (2000)")
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        self.assertClean(self.lint(cwd=root))
+        state = os.path.join(root, "context", "main", "state.md")
+        for path in (copy, os.path.dirname(copy), os.path.join(root, "AGENTS.md"), state):
+            self.assertClean(self.lint(path))
+        note = f"{copy}: audit: a frozen instruction copy: 2400 bytes, SHA256 matches; over the standard budget (2000)"
+        out = self.assertProblems(self.lint("--audit", cwd=root), note)
+        self.assertEqual(out.splitlines(), [note])
+        self.assertProblems(self.lint("--audit", state), note)
+        self.assertNotIn("fenced", out)
+        self.assertNotIn("later", out)
+
+    def test_matching_copy_within_the_budget_is_audited(self):
+        root = self.make_root()
+        copy = self.copy(root, "remote/snap/files/AGENTS.md", "w" * 100)
+        self.list_frozen(root, ("remote/snap/files/AGENTS.md", sha256("w" * 100)))
+        self.assertClean(self.lint(cwd=root))
+        self.assertProblems(self.lint("--audit", cwd=root), f"{copy}: audit: a frozen instruction copy: 100 bytes, "
+                                                            "SHA256 matches; within the standard budget (2000)")
+
+    def test_changed_copy(self):
+        root = self.make_root()
+        copy = self.copy(root, text="x" * 100)
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256("y" * 100)))
+        out = self.assertProblems(self.lint(cwd=root), f"{copy}: a frozen instruction copy that changed since it was "
+                                                       "listed (AGENTS.md, line")
+        self.assertNotIn("over the budget", out)
+        self.assertProblems(self.lint(copy), "changed since it was listed")
+        self.write(copy, "z" * 2400)
+        self.assertProblems(self.lint(cwd=root), f"{copy}: a frozen instruction copy that changed",
+                            f"{copy}: 2400 bytes, over the budget (2000)")
+        out = self.assertProblems(self.lint("--audit", cwd=root), "changed since it was listed")
+        self.assertNotIn("SHA256 matches", out)
+
+    def test_copy_hidden_by_an_override(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        override = os.path.join(os.path.dirname(copy), "AGENTS.override.md")
+        self.write(override, "o" * 2400)
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        out = self.assertProblems(self.lint(cwd=root), f"{override}: 2400 bytes, over the budget (2000)")
+        self.assertNotIn(f"{copy}:", out)
+        self.write(override, "o\n")
+        self.assertClean(self.lint(cwd=root))
+        self.assertProblems(self.lint("--audit", cwd=root), f"{copy}: audit: a frozen instruction copy: 2400 bytes")
+        self.write(copy, "changed\n")
+        self.assertProblems(self.lint(cwd=root), f"{copy}: a frozen instruction copy that changed")
+        self.assertProblems(self.lint(override), f"{copy}: a frozen instruction copy that changed")
+        os.remove(copy)
+        self.assertProblems(self.lint(cwd=root), "(Frozen instruction copies): outputs/run/AGENTS.md does not exist")
+
+    def test_unlisted_copies_stay_checked(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        other = self.copy(root, "outputs/other/AGENTS.md")
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        out = self.assertProblems(self.lint(cwd=root), f"{other}: 2400 bytes, over the budget")
+        self.assertNotIn(f"{copy}:", out)
+        self.assertClean(self.lint(copy))
+
+    def test_not_in_a_repository_root(self):
+        repo = self.path("repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        self.make_root(repo)
+        self.write(os.path.join(repo, "AGENTS.md"),
+                   f"Context root: . · standard: {STANDARD} · change {self.latest}\n\n# repo\n")
+        self.copy(repo)
+        self.list_frozen(repo, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        out = self.assertProblems(self.lint("--audit", cwd=repo), "this root is a Git repository; frozen copies")
+        self.assertNotIn("SHA256 matches", out)
+
+    def test_ineligible_rows(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        good = sha256(self.BIG)
+        self.copy(root)
+        os.makedirs(os.path.join(root, "outputs", "folder", "AGENTS.md"))
+        self.write(os.path.join(root, "outputs", "run", "README.md"), self.BIG)
+        os.symlink(os.path.join(root, "outputs", "run"), os.path.join(root, "linked"))
+        self.make_repo(os.path.join(root, "repo"), {"sub/AGENTS.md": self.BIG})
+        outside = self.make_repo(self.path("ext"), {"README": "x\n"})
+        self.git(outside, "worktree", "add", "-q", os.path.join(root, "wt"), "-b", "wt")
+        self.write(os.path.join(root, "wt", "AGENTS.md"), self.BIG)
+        notes = os.path.join(root, "notes")
+        self.write(os.path.join(notes, "x", "AGENTS.md"), self.BIG)
+        self.list_frozen(
+            root,
+            ("outputs/missing/AGENTS.md", good), ("outputs/folder/AGENTS.md", good),
+            ("linked/AGENTS.md", good), ("outputs/run/README.md", good),
+            ("AGENTS.md", good), ("AGENTS.override.md", good),
+            ("outputs//AGENTS.md", good), ("./outputs/run/AGENTS.md", good),
+            ("outputs/../outputs/run/AGENTS.md", good), ("outputs/run/AGENTS.md/", good),
+            ("context/x/AGENTS.md", good), ("logs/x/AGENTS.md", good), ("notes/x/AGENTS.md", good),
+            ("repo/sub/AGENTS.md", good), ("wt/AGENTS.md", good),
+            ("outputs/run/AGENTS.md", "abc"), ("outputs/run/AGENTS.md", good.upper()),
+            "| two words | x |\n")
+        os.chmod(notes, 0)  # the lint must never look inside notes/
+        self.addCleanup(os.chmod, notes, 0o755)
+        where = "(Frozen instruction copies): "
+        out = self.assertProblems(
+            self.lint("--audit", agents),
+            where + "outputs/missing/AGENTS.md does not exist",
+            where + "outputs/folder/AGENTS.md is not a regular file",
+            where + "linked/AGENTS.md goes through the symlink",
+            where + "outputs/run/README.md is not named AGENTS.md or AGENTS.override.md",
+            where + "AGENTS.md is in the root's own folder",
+            where + "AGENTS.override.md is in the root's own folder",
+            where + "outputs//AGENTS.md is not a plain path",
+            where + "./outputs/run/AGENTS.md is not a plain path",
+            where + "outputs/../outputs/run/AGENTS.md is not a plain path",
+            where + "outputs/run/AGENTS.md/ is not a plain path",
+            where + "context/x/AGENTS.md is under context/",
+            where + "logs/x/AGENTS.md is under logs/",
+            where + "notes/x/AGENTS.md is under notes/",
+            where + "repo/sub/AGENTS.md is inside the Git checkout repo",
+            where + "wt/AGENTS.md is inside the Git checkout wt",
+            where + "the second cell must be the file's SHA256 (64 lowercase hexadecimal digits), not 'abc'",
+            where + "the first cell must be a file's path relative to the root, not 'two words'")
+        self.assertIn(f"not '{good.upper()}'", out)
+        self.assertNotIn("SHA256 matches", out)
+        self.assertNotIn("fenced", out)
+
+    def test_duplicate_rows_grant_nothing(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)),
+                         ("outputs/run/AGENTS.md", sha256(self.BIG)),  # a duplicate
+                         ("outputs/run/AGENTS.md", sha256("other")))  # a conflicting one
+        out = self.assertProblems(self.lint("--audit", cwd=root), f"{copy}: 2400 bytes, over the budget (2000)")
+        self.assertEqual(out.count("outputs/run/AGENTS.md is also listed on line"), 2)
+        self.assertNotIn("SHA256 matches", out)
+
+    def test_a_malformed_duplicate_still_cancels_the_exception(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        agents = os.path.join(root, "AGENTS.md")
+        base = self.read(agents)
+        good = ("outputs/run/AGENTS.md", sha256(self.BIG))
+        malformed = ("outputs/run/AGENTS.md", "abc")
+        missing_hash = "| `outputs/run/AGENTS.md` |\n"
+        for rows in ((good, malformed), (malformed, good), (good, missing_hash), (missing_hash, good)):
+            with self.subTest(rows=rows):
+                self.write(agents, base)
+                self.list_frozen(root, *rows)
+                out = self.assertProblems(self.lint("--audit", cwd=root),
+                                          "outputs/run/AGENTS.md is also listed on line",
+                                          "the second cell must be the file's SHA256",
+                                          f"{copy}: 2400 bytes, over the budget (2000)")
+                self.assertNotIn("SHA256 matches", out)
+                self.assertProblems(self.lint(cwd=root), f"{copy}: 2400 bytes, over the budget (2000)")
+
+    def test_case_aliases_of_excluded_trees(self):
+        root = self.make_root()
+        notes = os.path.join(root, "notes")
+        secret = os.path.join(notes, "archive", "AGENTS.md")
+        self.write(secret, "a synthetic private note\n")
+        self.list_frozen(root, ("Notes/archive/AGENTS.md", sha256("a synthetic private note\n")),
+                         ("NOTES/archive/AGENTS.md", sha256("x")), ("noteſ/archive/AGENTS.md", sha256("x")),
+                         ("Context/x/AGENTS.md", sha256("x")), ("LOGS/x/AGENTS.md", sha256("x")))
+        os.chmod(notes, 0)  # touching the notes through any alias would be an error, not a problem
+        self.addCleanup(os.chmod, notes, 0o755)
+        where = "(Frozen instruction copies): "
+        fragments = [where + "Notes/archive/AGENTS.md is under Notes/", where + "NOTES/archive/AGENTS.md is under NOTES/",
+                     where + "noteſ/archive/AGENTS.md is under noteſ/", where + "Context/x/AGENTS.md is under Context/",
+                     where + "LOGS/x/AGENTS.md is under LOGS/"]
+        state = os.path.join(root, "context", "main", "state.md")
+        for result in (self.lint(cwd=root), self.lint(state), self.lint("--audit", cwd=root)):
+            out = self.assertProblems(result, *fragments)
+            self.assertNotIn("SHA256 matches", out)
+
+    def test_unreadable_copy_is_an_error(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        os.chmod(copy, 0)
+        self.addCleanup(os.chmod, copy, 0o644)
+        self.assertError(self.lint(cwd=root), "outputs/run/AGENTS.md: Permission denied")
+        self.assertError(self.lint(os.path.join(root, "context", "main", "state.md")), "Permission denied")
+
+    def test_deleted_copy(self):
+        root = self.make_root()
+        copy = self.copy(root)
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        os.remove(copy)
+        self.assertProblems(self.lint(copy), "outputs/run/AGENTS.md does not exist")
+        shutil.rmtree(os.path.join(root, "outputs"))
+        self.assertProblems(self.lint(copy), "outputs/run/AGENTS.md does not exist")
+        self.assertProblems(self.lint(cwd=root), "outputs/run/AGENTS.md does not exist")
+
+
+class CodeReviewTests(Base):
+    """Edge cases found in review: unreadable files, deletions, symlinks, folders."""
+    budget = 1000
+
+    def lock(self, path):
+        os.chmod(path, 0)
+        self.addCleanup(os.chmod, path, 0o755)
+
+    # 1. Symlinks.
+
+    def test_symlinked_root_agents_is_not_read(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        private = os.path.join(root, "notes", "private.md")
+        os.makedirs(os.path.dirname(private))
+        self.write(private, self.read(agents) + "\n## Third-party checkouts\n\n| `missing` | x |\n")
+        os.remove(agents)
+        os.symlink(private, agents)
+        out = self.assertProblems(self.lint(agents), f"{agents}: not a regular file")
+        self.assertNotIn("missing", out)
+        self.assertProblems(self.lint(cwd=root), f"{agents}: not a regular file")
+
+    def test_context_root_through_a_symlinked_root(self):
+        root = self.make_root()
+        os.makedirs(os.path.join(root, "sub"))
+        alias = self.path("alias")
+        os.symlink(root, alias)
+        self.assertError(self.run_bin("context-root", alias), "goes through the symlink")
+        self.assertError(self.run_bin("context-root", os.path.join(alias, "sub")), "goes through the symlink")
+
+    def test_lint_path_through_a_symlinked_ancestor(self):
+        root = self.make_root()
+        alias = self.path("alias")
+        os.symlink(root, alias)
+        self.assertError(self.lint(os.path.join(alias, "context", "main", "state.md")), "goes through the symlink")
+
+    def test_symlinked_folder_below_the_root(self):
+        root = self.make_root()
+        self.write(self.path("elsewhere", "AGENTS.md"), "x" * 1200)
+        self.write(self.path("elsewhere", "a.md"), "no header\n")
+        os.symlink(self.path("elsewhere"), os.path.join(root, "linked"))
+        os.symlink(self.path("elsewhere"), os.path.join(root, "context", "main", "linked"))
+        out = self.assertProblems(self.lint(os.path.join(root, "linked", "AGENTS.md")),
+                                  f"{os.path.join(root, 'linked')}: a symlink (never followed)")
+        self.assertNotIn("1200", out)
+        out = self.assertProblems(self.lint(os.path.join(root, "context", "main", "linked", "a.md")),
+                                  "linked: a symlink in context/")
+        self.assertNotIn("no header", out)
+
+    # 2. Failures never look clean.
+
+    def test_broken_checkout(self):
+        self.write(self.path("broken", ".git"), "gitdir: /definitely-missing-context-review\n")
+        self.assertError(self.run_bin("context-root", self.path("broken")), "failed")
+        root = self.make_root()
+        self.write(os.path.join(root, "broken", ".git"), "gitdir: /definitely-missing-context-review\n")
+        self.assertError(self.lint(cwd=root), "failed")
+
+    def test_unreadable_folder_in_context(self):
+        root = self.make_root(areas=[("main", [("main/", "active", "x")])], files={"main/a.md": header()})
+        hidden = os.path.join(root, "context", "hidden")
+        self.write(os.path.join(hidden, "bad.md"), "no header\n")
+        self.lock(hidden)
+        self.assertError(self.lint(cwd=root), "hidden")
+
+    def test_unreadable_folder_in_a_repository(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "a\n", "sub/AGENTS.md": "b\n"})
+        self.lock(os.path.join(repo, "sub"))
+        self.assertError(self.lint(cwd=root), "sub")
+        self.assertError(self.lint(os.path.join(repo, "AGENTS.md")), "sub")
+
+    # 2. Content reads.
+
+    def test_deleted_indexed_file_with_an_unreadable_index(self):
+        root = self.make_root()
+        path = os.path.join(root, "context", "main", "state.md")
+        os.remove(path)
+        readme = os.path.join(root, "context", "README.md")
+        self.lock(readme)
+        self.assertError(self.lint(path), f"{readme}: Permission denied")
+
+    def test_unreadable_context_log_and_root_files(self):
+        root = self.make_root()
+        state = os.path.join(root, "context", "main", "state.md")
+        log = os.path.join(root, "logs", "topic.md")
+        agents = os.path.join(root, "AGENTS.md")
+        self.write(log, header())
+        for path in (state, log, agents):
+            self.lock(path)
+            self.assertError(self.lint(path), f"{path}: Permission denied")
+            self.assertError(self.lint(cwd=root), "Permission denied")
+            os.chmod(path, 0o644)
+
+    def test_a_symlinked_index_is_never_an_empty_index(self):
+        root = self.make_root()
+        readme = os.path.join(root, "context", "README.md")
+        os.rename(readme, self.path("README.md"))
+        os.symlink(self.path("README.md"), readme)
+        state = os.path.join(root, "context", "main", "state.md")
+        self.assertProblems(self.lint(state), f"{readme}: a symlink; the index must be a real file")
+        os.remove(state)
+        self.assertProblems(self.lint(state), f"{readme}: a symlink; the index must be a real file")
+
+    # 4. Folders.
+
+    def test_folder_argument_checks_instructions(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "a" * 1200, "sub/AGENTS.md": "b\n"})
+        by_file = self.lint(os.path.join(repo, "AGENTS.md"))
+        self.assertProblems(by_file, f"{os.path.join(repo, 'AGENTS.md')}: 1200 bytes, over the budget")
+        self.assertEqual(self.lint(repo), by_file)
+        self.assertProblems(self.lint(os.path.join(repo, "sub")), "add up to 1202 bytes")
+
+    def test_root_folder_argument_is_a_whole_root_run(self):
+        root = self.make_root(files={"main/state.md": "no header\n"})
+        self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "a" * 1200})
+        whole = self.lint(cwd=root)
+        self.assertProblems(whole, "no header", "1200 bytes")
+        self.assertEqual(self.lint(root), whole)
+
+    def test_folder_argument_respects_notes_and_exemptions(self):
+        root = self.make_root()
+        self.write(os.path.join(root, "notes", "x", "AGENTS.md"), "n" * 1200)
+        vendor = self.make_repo(os.path.join(root, "vendor"), {"AGENTS.md": "v" * 1200})
+        with open(os.path.join(root, "AGENTS.md"), "a", encoding="utf-8") as f:
+            f.write("\n## Third-party checkouts\n\n| Checkout | Note |\n|---|---|\n| `vendor` | x |\n")
+        self.assertClean(self.lint(os.path.join(root, "notes")))
+        self.assertClean(self.lint(vendor))
+
+    # 5. Worktrees across roots.
+
+    def list_in(self, root, path):
+        with open(os.path.join(root, "AGENTS.md"), "a", encoding="utf-8") as f:
+            f.write(f"\n## Third-party checkouts\n\n| Checkout | Note |\n|---|---|\n| `{path}` | x |\n")
+
+    def test_listed_vendor_worktree_inside_another_root(self):
+        a = self.make_root(self.path("a"))
+        b = self.make_root(self.path("b"))
+        vendor = self.make_repo(os.path.join(a, "vendor"), {"AGENTS.md": "v\n"})
+        worktree = os.path.join(b, "wt")
+        self.git(vendor, "worktree", "add", "-q", worktree, "-b", "wt")
+        agents = os.path.join(worktree, "AGENTS.md")
+        self.write(agents, "w" * 1200)
+        self.list_in(a, "vendor")
+        self.assertClean(self.lint("--audit", cwd=a))
+        self.assertProblems(self.lint(agents), f"{agents}: 1200 bytes, over the budget")
+        self.assertProblems(self.lint(cwd=b), f"{agents}: 1200 bytes, over the budget")
+
+    def test_own_worktree_listed_in_another_root(self):
+        a = self.make_root(self.path("a"))
+        b = self.make_root(self.path("b"))
+        repo = self.make_repo(os.path.join(a, "repo"), {"AGENTS.md": "r\n"})
+        worktree = os.path.join(b, "wt")
+        self.git(repo, "worktree", "add", "-q", worktree, "-b", "wt")
+        self.write(os.path.join(worktree, "AGENTS.md"), "w" * 1200)
+        self.list_in(b, "wt")
+        self.assertClean(self.lint(cwd=a))
+        self.assertClean(self.lint(cwd=b))
+        self.assertClean(self.lint(os.path.join(worktree, "AGENTS.md")))
+
+    def test_nested_repository_in_a_listed_vendor_with_an_external_worktree(self):
+        root = self.make_root()
+        vendor = self.make_repo(os.path.join(root, "vendor"), {"AGENTS.md": "v\n"})
+        nested = self.make_repo(os.path.join(vendor, "nested"), {"AGENTS.md": "n\n"})
+        worktree = self.path("external")
+        self.git(nested, "worktree", "add", "-q", worktree, "-b", "ext")
+        agents = os.path.join(worktree, "AGENTS.md")
+        self.write(agents, "x" * 1200)
+        self.list_in(root, "vendor")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(agents))
+        self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: audit: in a third-party checkout: 1200 bytes")
+
+    # 6. Init never nests.
+
+    def test_init_refuses_to_enclose_a_root(self):
+        outer = self.path("outer")
+        self.make_root(os.path.join(outer, "inner"))
+        self.assertError(self.run_bin("context-init", outer), "holds the context root")
+        self.assertEqual(sorted(os.listdir(outer)), ["inner"])
+
+
+class AuditTests(Base):
+    budget = 1000
+
+    def test_audit_heuristics(self):
+        root = self.make_root(files={"main/state.md": header(as_of=OLD), "main/big.md": header() + "x" * 700,
+                                     "main/old.md": header(status="history", as_of=OLD)},
+                              areas=[("main", [("main/", "active", "x")])])
+        self.assertClean(self.lint(cwd=root))
+        out = self.assertProblems(self.lint("--audit", cwd=root), "state.md: audit: active, but as-of is 45 days old",
+                                  "big.md: audit: ", "over 75% of the budget")
+        self.assertNotIn("old.md", out)
+
+    def test_audit_prints_everything(self):
+        root = self.make_root()
+        for n in range(12):
+            self.write(os.path.join(root, "context", "main", f"extra-{n:02}.md"), header())
+        self.assertEqual(len(self.lint("--audit", cwd=root)[1].splitlines()), 12)
+
+
+class InitTests(Base):
+    def test_scaffolds_a_clean_root(self):
+        root = self.path("project")
+        os.makedirs(root)
+        code, out, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("created: context/, logs/, notes/, context/README.md, AGENTS.md, CLAUDE.md", out)
+        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root))
+        self.assertEqual(self.read(os.path.join(root, "CLAUDE.md")).splitlines()[0], "@AGENTS.md")
+        self.assertClean(self.lint(cwd=root))
+        self.assertEqual(self.run_bin("context-root", root), (0, root + "\n", ""))
+
+    def test_never_overwrites(self):
+        root = self.path("project")
+        self.write(os.path.join(root, "AGENTS.md"), "# My rules\n")
+        self.write(os.path.join(root, "CLAUDE.md"), "Claude notes\n")
+        code, out, _ = self.run_bin("context-init", root)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")), "# My rules\n")
+        self.assertEqual(self.read(os.path.join(root, "CLAUDE.md")), "Claude notes\n")
+        self.assertIn("to do: AGENTS.md exists: make its first line", out)
+        self.assertIn("to do: CLAUDE.md exists", out)
+        readme = os.path.join(root, "context", "README.md")
+        before = self.read(readme)
+        self.run_bin("context-init", root)
+        self.assertEqual(self.read(readme), before)
+
+    def test_repository_top_gets_tracked_context(self):
+        repo = self.path("repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        code, out, err = self.run_bin("context-init", repo)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("(a repository: tracked context)", out)
+        self.assertIn("created: context/, logs/, context/README.md, AGENTS.md, CLAUDE.md", out)
+        self.assertFalse(os.path.exists(os.path.join(repo, "notes")))
+        self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0],
+                         f"Context root: . · standard: {STANDARD} · change {self.latest}")
+        self.assertClean(self.lint(cwd=repo))
+        self.assertClean(self.lint("--audit", cwd=repo))
+        self.assertEqual(self.run_bin("context-root", os.path.join(repo, "context")), (0, repo + "\n", ""))
+
+    def test_repository_with_files_is_a_migration(self):
+        repo = self.make_repo(self.path("repo"), {"README": "x\n"})
+        code, out, err = self.run_bin("context-init", repo)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0],
+                         f"Context root: . · standard: {STANDARD}")
+        self.assertIn("to do: AGENTS.md has no adoption checkpoint", out)
+
+    def test_refuses_inside_a_checkout_below_its_top(self):
+        repo = self.make_repo(self.path("repo"), {"sub/README": "x\n"})
+        self.assertError(self.run_bin("context-init", os.path.join(repo, "sub")), "inside the Git checkout")
+        self.assertFalse(os.path.exists(os.path.join(repo, "sub", "context")))
+
+    def test_refuses_to_nest(self):
+        root = self.make_root()
+        os.makedirs(os.path.join(root, "inner"))
+        self.assertError(self.run_bin("context-init", os.path.join(root, "inner")), "don't nest")
+
+    def test_repository_root_inside_a_root(self):
+        root = self.make_root()
+        repo = self.path("proj", "repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        code, _, err = self.run_bin("context-init", repo)
+        self.assertEqual((code, err), (0, ""))
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(cwd=repo))
+        self.assertEqual(self.run_bin("context-root", repo), (0, repo + "\n", ""))
+        self.assertEqual(self.run_bin("context-root", os.path.join(root, "context")), (0, root + "\n", ""))
+        # Each path goes to the nearest root: the repository's own files to it.
+        stray = os.path.join(repo, "context", "stray.md")
+        self.write(stray, header())
+        self.assertProblems(self.lint(stray), f"{stray}: not covered by the index")
+        self.assertClean(self.lint(cwd=root))
+
+    def test_plain_folder_may_hold_a_repository_root(self):
+        outer = self.path("workspace")
+        repo = os.path.join(outer, "repo")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        self.assertEqual(self.run_bin("context-init", repo)[0], 0)
+        code, _, err = self.run_bin("context-init", outer)
+        self.assertEqual((code, err), (0, ""))
+        self.assertClean(self.lint(cwd=outer))
+
+    def test_repository_root_inside_a_repository_root(self):
+        # Root first, then the inner repository...
+        outer = self.path("outer")
+        os.makedirs(outer)
+        self.git(outer, "init", "-q")
+        self.assertEqual(self.run_bin("context-init", outer)[0], 0)
+        inner = os.path.join(outer, "vendor", "lib")
+        os.makedirs(inner)
+        self.git(inner, "init", "-q")
+        self.assertError(self.run_bin("context-init", inner), "don't nest")
+        self.assertFalse(os.path.exists(os.path.join(inner, "context")))
+        # ...or the inner root first.
+        shutil.rmtree(outer)
+        os.makedirs(inner)
+        self.git(outer, "init", "-q")
+        self.git(inner, "init", "-q")
+        self.assertEqual(self.run_bin("context-init", inner)[0], 0)
+        self.assertError(self.run_bin("context-init", outer), "holds the context root")
+        self.assertFalse(os.path.exists(os.path.join(outer, "context")))
+
+    def test_submodule_inside_a_repository_root(self):
+        source = self.make_repo(self.path("source"), {"README": "s\n"})
+        repo = self.make_repo(self.path("repo"), {"README": "r\n"})
+        self.git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", source, "sub")
+        self.assertTrue(os.path.isfile(os.path.join(repo, "sub", ".git")))
+        self.assertEqual(self.run_bin("context-init", repo)[0], 0)
+        self.assertError(self.run_bin("context-init", os.path.join(repo, "sub")), "don't nest")
+
+    def test_repository_root_not_inside_reserved_folders(self):
+        root = self.make_root()
+        for folder in ("context", "logs", "notes"):
+            with self.subTest(folder):
+                repo = os.path.join(root, folder, "repo")
+                os.makedirs(repo)
+                self.git(repo, "init", "-q")
+                self.assertError(self.run_bin("context-init", repo), f"is inside {os.path.join(root, folder)}")
+                self.assertFalse(os.path.exists(os.path.join(repo, "context")))
+                shutil.rmtree(repo)
+
+    def test_refuses_a_path_through_a_symlink(self):
+        real = self.path("real", "project")
+        os.makedirs(real)
+        os.symlink(self.path("real"), self.path("link"))
+        self.assertError(self.run_bin("context-init", self.path("link", "project")), "goes through the symlink")
+        self.assertFalse(os.path.exists(os.path.join(real, "context")))
+        repo = self.make_repo(self.path("repo"), {"sub/README": "x\n"})
+        os.symlink(os.path.join(repo, "sub"), self.path("sub-link"))
+        self.assertError(self.run_bin("context-init", self.path("sub-link")), "goes through the symlink")
+        self.assertFalse(os.path.exists(os.path.join(repo, "sub", "context")))
+
+    def test_reserved_folders_in_both_orders(self):
+        project = self.path("project")
+        repo = os.path.join(project, "Context", "refs")
+        os.makedirs(repo)
+        self.git(repo, "init", "-q")
+        self.assertEqual(self.run_bin("context-init", repo)[0], 0)
+        self.assertError(self.run_bin("context-init", project), "holds the context root")
+        self.assertFalse(os.path.exists(os.path.join(project, "AGENTS.md")))
+
+    def test_folder_merely_named_like_git_metadata(self):
+        folder = self.path("notes-on-git")
+        for name in ("head", "Objects", "refs"):
+            os.makedirs(os.path.join(folder, name))
+        self.assertEqual(self.run_bin("context-init", folder)[0], 0)
+
+    def test_refuses_git_metadata(self):
+        bare = self.path("project.git")
+        os.makedirs(bare)
+        self.git(bare, "init", "-q", "--bare")
+        self.assertError(self.run_bin("context-init", bare), "Git's own folder")
+        repo = self.make_repo(self.path("repo"), {"README": "x\n"})
+        self.assertError(self.run_bin("context-init", os.path.join(repo, ".git")), "Git's own folder")
+        self.assertFalse(os.path.exists(os.path.join(bare, "context")))
+
+    def test_symlinked_folder_stops_it_before_writing(self):
+        root = self.path("project")
+        os.makedirs(self.path("elsewhere"))
+        os.makedirs(root)
+        os.symlink(self.path("elsewhere"), os.path.join(root, "notes"))
+        self.assertError(self.run_bin("context-init", root), "is a symlink")
+        self.assertEqual(os.listdir(root), ["notes"])
+
+    def test_repository_root_holds_no_root(self):
+        repo = self.make_repo(self.path("repo"), {"README": "x\n"})
+        self.make_root(os.path.join(repo, "docs"))
+        self.assertError(self.run_bin("context-init", repo), "holds the context root")
+        self.assertFalse(os.path.exists(os.path.join(repo, "context")))
+
+
+class ChangelogTests(Base):
+    """The CHANGELOG, read by the lint and context-init."""
+
+    def unusable(self, text):
+        """The lint (whole root, the root's AGENTS.md) and context-init all
+        stop with exit 2; init writes nothing. A run on an unrelated context
+        file never reads the CHANGELOG."""
+        root = self.make_root()
+        if text is None:
+            os.remove(self.changelog)
+        else:
+            self.write(self.changelog, text)
+        self.assertError(self.lint(cwd=root), "CHANGELOG.md")
+        self.assertError(self.lint(os.path.join(root, "AGENTS.md")), "CHANGELOG.md")
+        self.assertClean(self.lint(os.path.join(root, "context", "main", "state.md")))
+        fresh = self.path("fresh")
+        os.makedirs(fresh)
+        self.assertError(self.run_bin("context-init", fresh), "CHANGELOG.md")
+        self.assertEqual(os.listdir(fresh), [])
+
+    def test_fenced_headings_and_notes_are_ignored(self):
+        root = self.make_root()
+        with open(self.changelog, "a", encoding="utf-8") as f:
+            f.write("\n```text\n## Change x: a bogus heading in an example\n```\n\n"
+                    "## Note: something else (2026-10-12)\n\nNo root action.\n")
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    FENCED_EXAMPLES = {
+        "a long fence with a short inner fence": "````text\n```\n{h}\n````\n",
+        "mixed delimiters": "~~~\n```\n{h}\n```\n~~~\n",
+        "a fence-like line that doesn't close": "```\n``` text\n{h}\n```\n",
+        "a fence left open to the end": "```\n{h}\n",
+    }
+
+    def test_fenced_examples_never_count(self):
+        """A block ends only at a matching
+        fence. The latest change stays the real one for the lint and init."""
+        latest = self.latest
+        heading = f"## Change {latest + 1}: example only (2026-10-12)"
+        original = self.read(self.changelog)
+        for name, example in self.FENCED_EXAMPLES.items():
+            with self.subTest(name):
+                self.write(self.changelog, original + "\n" + example.format(h=heading))
+                root = self.make_root()
+                self.assertClean(self.lint("--audit", cwd=root))
+                self.assertClean(self.lint("--audit", os.path.join(root, "AGENTS.md")))
+                fresh = self.path("fresh")
+                os.makedirs(fresh)
+                self.assertEqual(self.run_bin("context-init", fresh)[0], 0)
+                self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0], self.marker(fresh))
+                shutil.rmtree(root)
+                shutil.rmtree(fresh)
+
+    def test_a_closed_long_fence_ends_its_block(self):
+        """The control: after a matching closing fence, a heading counts."""
+        heading = f"## Change {self.latest + 1}: real (2026-10-12)"
+        with open(self.changelog, "a", encoding="utf-8") as f:
+            f.write(f"\n````text\n```\n## Change x: inside\n```\n````\n\n{heading}\n\nText.\n")
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        self.assertEqual(self.lint("--audit", cwd=root),
+                         (1, f"{agents}: audit: adoption recorded through change {self.latest}; changes "
+                             f"{self.latest + 1} to {self.latest + 1} since\n", ""))
+        fresh = self.path("fresh")
+        os.makedirs(fresh)
+        self.run_bin("context-init", fresh)
+        self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0],
+                         self.marker(fresh, self.latest + 1))
+
+    def test_unusable(self):
+        cases = {
+            "missing": None,
+            "no numbered change": changelog("## Note: only a note (2026-10-09)"),
+            "a gap": changelog("## Change 0: a (2026-10-09)", "## Change 2: b (2026-10-09)"),
+            "a repeat": changelog("## Change 0: a (2026-10-09)", "## Change 1: b (2026-10-09)",
+                                  "## Change 1: c (2026-10-09)"),
+            "not starting at 0": changelog("## Change 1: a (2026-10-09)", "## Change 2: b (2026-10-09)"),
+            "a leading zero": changelog("## Change 0: a (2026-10-09)", "## Change 1: b (2026-10-09)",
+                                        "## Change 02: c (2026-10-09)"),
+            "a malformed heading": changelog("## Change 0: a (2026-10-09)", "## Change three: c (2026-10-09)"),
+            "an empty title": changelog("## Change 0:   (2026-10-09)"),
+            "an impossible date": changelog("## Change 0: a (2026-02-30)"),
+        }
+        for name, text in cases.items():
+            with self.subTest(name):
+                self.unusable(text)
+                shutil.rmtree(self.path("proj"))
+                shutil.rmtree(self.path("fresh"))
+                shutil.copy(os.path.join(AGENTS, "CHANGELOG.md"), self.changelog)
+
+
+class ShippedChangelogTests(Base):
+    def test_the_shipped_changelog_is_usable(self):
+        shutil.copy(os.path.join(AGENTS, "CHANGELOG.md"), self.changelog)
+        latest = latest_in(self.changelog)
+        root = self.path("project")
+        os.makedirs(root)
+        code, _, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0].endswith(f" · change {latest}"))
+        self.assertClean(self.lint("--audit", cwd=root))
+
+
+class CheckpointTests(Base):
+    """The adoption checkpoint ending the root's marker line."""
+
+    def test_unrecorded(self):
+        root = self.make_root(checkpoint=None)
+        agents = os.path.join(root, "AGENTS.md")
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint(agents))
+        line = f"{agents}: audit: adoption unrecorded; the latest change is {self.latest}"
+        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
+        self.assertEqual(self.lint("--audit", agents), (1, line + "\n", ""))
+
+    def test_current(self):
+        root = self.make_root()
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_older(self):
+        root = self.make_root(checkpoint=self.latest - 2)
+        agents = os.path.join(root, "AGENTS.md")
+        self.assertClean(self.lint(cwd=root))
+        line = (f"{agents}: audit: adoption recorded through change {self.latest - 2}; "
+                f"changes {self.latest - 1} to {self.latest} since")
+        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
+
+    def test_invalid_checkpoints(self):
+        for suffix in (" · change x", " · change -1", " · change 02", " · change", f" · change {self.latest + 1}"):
+            with self.subTest(suffix):
+                root = self.make_root()
+                agents = os.path.join(root, "AGENTS.md")
+                self.write(agents, self.marker(root, None) + suffix + "\n\n# proj\n")
+                fragment = f"{agents}: the adoption checkpoint must be ' · change N'"
+                self.assertProblems(self.lint(cwd=root), fragment, f"at most {self.latest}")
+                self.assertProblems(self.lint(agents), fragment)
+                out = self.assertProblems(self.lint("--audit", cwd=root), fragment)
+                self.assertNotIn("adoption", out.replace("adoption checkpoint", ""))
+                shutil.rmtree(root)
+
+    def test_where_it_is_checked(self):
+        root = self.make_root(checkpoint=None)
+        agents = os.path.join(root, "AGENTS.md")
+        self.assertClean(self.lint("--audit", os.path.join(root, "context", "main", "state.md")))
+        self.assertProblems(self.lint("--audit", agents), "adoption unrecorded")
+        self.assertProblems(self.lint("--audit", cwd=root), "adoption unrecorded")
+        self.assertProblems(self.lint("--audit", root), "adoption unrecorded")
+
+
+class InitCheckpointTests(Base):
+    """context-init writes the latest checkpoint only in a folder
+    that held nothing."""
+
+    def todos(self, out):
+        return [line for line in out.splitlines() if line.startswith("to do:")]
+
+    def test_empty_folder(self):
+        root = self.path("project")
+        self.write(os.path.join(root, ".DS_Store"), "\0")
+        code, out, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root))
+        self.assertNotIn("adoption checkpoint", out)
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_folder_with_files_and_no_agents(self):
+        root = self.path("project")
+        self.write(os.path.join(root, "docs", "plan.md"), "an existing project's plan\n")
+        code, out, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        agents = os.path.join(root, "AGENTS.md")
+        self.assertEqual(self.read(agents).splitlines()[0], self.marker(root, None))
+        self.assertIn("to do: AGENTS.md has no adoption checkpoint, as in any migration: the migration records "
+                      "it at the end, with the skill's \"Upgrade a project\"", out)
+        self.assertEqual(self.lint("--audit", cwd=root),
+                         (1, f"{agents}: audit: adoption unrecorded; the latest change is {self.latest}\n", ""))
+
+    def test_existing_agents(self):
+        cases = {
+            "marker and a valid checkpoint": (self.marker, "latest", False),
+            "an older valid checkpoint": (self.marker, 1, False),
+            "marker alone": (self.marker, None, False),
+            "a checkpoint past the latest": (self.marker, self.latest + 1, True),
+            "another first line": (lambda root, _: "# My project", None, True),
+        }
+        for name, (first, checkpoint, needs_todo) in cases.items():
+            with self.subTest(name):
+                root = self.path("project")
+                self.write(os.path.join(root, "AGENTS.md"), first(root, checkpoint) + "\n\n# rules\n")
+                self.write(os.path.join(root, "CLAUDE.md"), "@AGENTS.md\n")
+                code, out, err = self.run_bin("context-init", root)
+                self.assertEqual((code, err), (0, ""))
+                if needs_todo:
+                    self.assertEqual(self.todos(out), ["to do: AGENTS.md exists: make its first line"])
+                    self.assertIn("\n    " + self.marker(root, None) + "\n  without an adoption checkpoint: "
+                                  "the migration records it at the end", out)
+                else:
+                    self.assertEqual(self.todos(out), [])
+                shutil.rmtree(root)
+
+
+if __name__ == "__main__":
+    unittest.main()
