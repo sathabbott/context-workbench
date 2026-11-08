@@ -168,12 +168,15 @@ scaffold lints clean.
 
 ## `install [--check | --uninstall]`
 
-At the repository's top, not in `bin/`: people run it, agents don't need
-to. It runs only from the clone at `~/.agents/context-workbench` (the same
+At the repository's top, not in `bin/`: people run it to install,
+update and uninstall; agents run `install --check` to check an
+installation. It runs only from the clone at `~/.agents/context-workbench` (the same
 folder, not a symlink to it); elsewhere it stops and says where to clone.
 It works for each tool whose home folder exists: Claude Code's
 (`$CLAUDE_CONFIG_DIR`, by default `~/.claude`) and Codex's (`$CODEX_HOME`,
-by default `~/.codex`); with neither, it stops.
+by default `~/.codex`); with neither, it stops. Either variable, when set,
+must be an absolute path. When both skill folders are the same folder,
+there is one link.
 
 - **`install`** links `<claude home>/skills/context-files` and
   `~/.agents/skills/context-files` (where Codex reads personal skills) to
@@ -187,7 +190,8 @@ by default `~/.codex`); with neither, it stops.
   before changing anything if: a link's place holds something else, or its
   parent isn't a folder; a file it needs isn't UTF-8 text or isn't a regular
   file; a place it must write can't be written; `CLAUDE.md` or `AGENTS.md` is
-  a symlink and needs a write; the markers are malformed or repeated. Files
+  a symlink and needs a write; `CLAUDE.md` ends inside an unclosed code
+  block; the markers are malformed or repeated. Files
   keep their own line endings and modes; writes go through a temporary file
   renamed into place, only if the file still holds what was read. It prints
   each change as it makes it, warns when `<codex home>/AGENTS.override.md`

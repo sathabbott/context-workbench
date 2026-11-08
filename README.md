@@ -82,9 +82,12 @@ skills belong in your own settings.
 It prints nothing when everything is in place. Otherwise each line says what
 is missing or out of date and what to do, usually "run install". If it
 reports local changes in `~/.agents/context-workbench`, someone edited the
-installed copy: move anything you want to keep into your own settings, then
-`git -C ~/.agents/context-workbench status` should show nothing (`git
-restore` and `git clean` put the clone back as it was).
+installed copy: move anything you want to keep into your own settings,
+then put the clone back as it was with
+`git -C ~/.agents/context-workbench restore .` and
+`git -C ~/.agents/context-workbench clean -fd` (which deletes files that
+aren't part of the Workbench). `git -C ~/.agents/context-workbench status`
+then shows nothing.
 
 ## Uninstall
 
@@ -93,9 +96,11 @@ restore` and `git clean` put the clone back as it was).
 ```
 
 It removes only what install added: the skill links, the import line and the
-Codex block (and the file holding it, if nothing else was in it). Your
-projects' context files and your own settings stay. Delete
-`~/.agents/context-workbench` afterwards if you want it gone.
+Codex block (and the file holding either, if nothing else is left in it).
+Your projects' context files and your own settings stay. If you installed
+with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set, set them the same way when you
+uninstall. Delete `~/.agents/context-workbench` afterwards if you want it
+gone.
 
 ## License
 

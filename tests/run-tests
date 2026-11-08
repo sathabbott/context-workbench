@@ -1741,6 +1741,56 @@ class InstallTests(Base):
         self.assertEqual(self.install()[0], 0)
         self.assertEqual(os.stat(self.claude_md).st_mode & 0o777, 0o600)
 
+    def test_one_shared_skills_folder(self):
+        shared = os.path.join(self.home, ".agents", "skills")
+        os.makedirs(shared)
+        os.symlink(shared, os.path.join(self.home, ".claude", "skills"))
+        code, out, err = self.install()
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.count("linked "), 1)
+        self.assertIn(self.IMPORT, self.read(self.claude_md))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+        code, out, err = self.install("--uninstall")
+        self.assertEqual((code, err), (0, ""))
+        self.assertFalse(os.path.lexists(self.codex_link))
+        self.assertFalse(os.path.exists(self.claude_md))
+
+    def test_unclosed_code_block_stops_it(self):
+        self.write(self.claude_md, "# mine\n\n```bash\nls\n")
+        code, out, err = self.install()
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("the code block opened on line 3 is never closed", err)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertEqual(self.read(self.claude_md), "# mine\n\n```bash\nls\n")
+
+    def test_relative_tool_homes_are_refused(self):
+        for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"):
+            with self.subTest(name):
+                self.env[name] = "~/.claude-work"
+                for args in ((), ("--check",), ("--uninstall",)):
+                    code, _, err = self.install(*args)
+                    self.assertEqual(code, 2)
+                    self.assertIn(f"{name} is '~/.claude-work', not an absolute path", err)
+                del self.env[name]
+        self.assertFalse(os.path.lexists(self.claude_link))
+
+    def test_uninstall_with_a_read_only_clone(self):
+        self.assertEqual(self.install()[0], 0)
+        os.chmod(self.skill, 0o555)
+        self.addCleanup(os.chmod, self.skill, 0o755)
+        code, _, err = self.install("--uninstall")
+        self.assertEqual((code, err), (0, ""))
+        self.assertFalse(os.path.lexists(self.claude_link))
+
+    def test_mixed_line_endings_count_as_lf(self):
+        mine = "a\nb\r\nc\n"
+        with open(self.codex_md, "w", newline="") as f:
+            f.write(mine)
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        with open(self.codex_md, newline="") as f:
+            self.assertEqual(f.read(), mine)
+
     def test_check_ignores_git_environment(self):
         self.assertEqual(self.install()[0], 0)
         other = self.make_repo(self.path("other"), {"x": "y\n"})

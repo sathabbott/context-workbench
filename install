@@ -50,6 +50,7 @@ import tempfile
 HOME = os.path.expanduser("~")
 CLAUDE_HOME = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")  # as Claude Code finds it
 CODEX_HOME = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")  # as Codex finds it
+GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
 INSTALL_DIR = os.path.join(HOME, ".agents", "context-workbench")
 HERE = os.path.dirname(os.path.realpath(__file__))
 SKILL_NAME = "context-files"
@@ -90,16 +91,26 @@ def read(path):
 
 
 def newline_of(text):
-    return "\r\n" if text and "\r\n" in text else "\n"
+    """CRLF only for a file whose every line ending is CRLF."""
+    return "\r\n" if text and "\r\n" in text and text.count("\n") == text.count("\r\n") else "\n"
+
+
+def nearest_existing(path):
+    """path, or the nearest folder above it that exists (stops at the top)."""
+    while not os.path.lexists(path):
+        parent = os.path.dirname(path)
+        if parent == path:
+            break
+        path = parent
+    return path
 
 
 def writable(path):
     """Stop now, rather than halfway, if path can't be written."""
-    folder = os.path.dirname(path)
-    while not os.path.lexists(folder):
-        folder = os.path.dirname(folder)
+    folder = nearest_existing(os.path.dirname(path))
+    # A symlink is replaced or removed through its folder: never test its target.
     if not os.path.isdir(folder) or not os.access(folder, os.W_OK | os.X_OK) or (
-            os.path.lexists(path) and not os.access(path, os.W_OK)):
+            os.path.lexists(path) and not os.path.islink(path) and not os.access(path, os.W_OK)):
         raise InstallError(f"{show(path)} can't be written (check its owner and permissions), so nothing was changed")
 
 
@@ -112,7 +123,13 @@ def write_if_unchanged(path, expected, text):
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
-        os.chmod(tmp, os.stat(path).st_mode & 0o7777 if os.path.exists(path) else 0o644)
+        if os.path.exists(path):
+            mode = os.stat(path).st_mode & 0o7777
+        else:
+            umask = os.umask(0)
+            os.umask(umask)
+            mode = 0o666 & ~umask  # as an editor would create it
+        os.chmod(tmp, mode)
         if read(path) != expected:
             raise InstallError(f"{show(path)} changed while install was running; nothing written to it")
         os.replace(tmp, path)
@@ -156,8 +173,21 @@ def tools():
     return found
 
 
+def distinct(paths):
+    """The links, keeping one per real folder: when ~/.claude/skills and
+    ~/.agents/skills are the same folder, there is one link to make."""
+    seen, kept = set(), []
+    for link in paths:
+        folder = os.path.realpath(nearest_existing(os.path.dirname(link)))
+        key = (folder, os.path.relpath(link, nearest_existing(os.path.dirname(link))))
+        if key not in seen:
+            seen.add(key)
+            kept.append(link)
+    return kept
+
+
 def links(found):
-    return ([claude_link()] if "claude" in found else []) + ([codex_link()] if "codex" in found else [])
+    return distinct(([claude_link()] if "claude" in found else []) + ([codex_link()] if "codex" in found else []))
 
 
 def link_state(link):
@@ -169,18 +199,18 @@ def link_state(link):
         return f"a symlink to {target}"
     if os.path.lexists(link):
         return "a folder or file"
-    parent = os.path.dirname(link)
-    while not os.path.lexists(parent):
-        parent = os.path.dirname(parent)
+    parent = nearest_existing(os.path.dirname(link))
     if not os.path.isdir(parent):
         return f"under {show(parent)}, which is not a folder"
     return "absent"
 
 
-def import_lines(text):
+def import_lines(text, path=None):
     """Indexes of the lines that are the import line, outside fenced code
-    blocks and not indented as code (Claude Code ignores imports there)."""
-    found, fence = [], None
+    blocks and not indented as code (Claude Code ignores imports there). A
+    file that ends inside an open fence is an error: a line appended to it
+    would be code."""
+    found, fence, opened = [], None, 0
     for i, line in enumerate(text.splitlines()):
         match = FENCE.match(line)
         if fence:
@@ -189,10 +219,13 @@ def import_lines(text):
                 fence = None
             continue
         if match:
-            fence = match.group(1)
+            fence, opened = match.group(1), i + 1
             continue
         if line.strip() == IMPORT_LINE and len(line) - len(line.lstrip(" ")) < 4:
             found.append(i)
+    if fence:
+        raise InstallError(f"{show(path or claude_md())}: the code block opened on line {opened} is never closed; "
+                           "close it, then rerun")
     return found
 
 
@@ -223,6 +256,14 @@ def symlinked(path, action):
         raise InstallError(f"{show(path)} is a symlink, and install doesn't write through one: {action} in the "
                            f"file it points to ({os.path.realpath(path)}) yourself, or replace the link with a "
                            "copy, then rerun")
+
+
+def check_environment():
+    for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"):
+        value = os.environ.get(name)
+        if value and not os.path.isabs(value):
+            raise InstallError(f"{name} is {value!r}, not an absolute path; set it to one (as the tool needs too), "
+                               "then rerun")
 
 
 def check_location():
@@ -264,7 +305,8 @@ def plan_install(found):
                           lambda path=path, text=text, new=new: write_if_unchanged(path, text, new)))
     if "codex" in found:
         path = codex_md()
-        text = read(path) or ""
+        original = read(path)
+        text = original or ""
         nl = newline_of(text)
         block = block_text(nl)
         where = find_block(path, text)
@@ -274,9 +316,8 @@ def plan_install(found):
         else:
             new = text[:where[0]] + block + text[where[1]:]
         if new != text:
-            symlinked(path, "update the context-workbench block")
+            symlinked(path, f"{'update' if where else 'add'} the context-workbench block")
             writable(path)
-            original = read(path)
             steps.append((f"{'updated' if where else 'added'} the rules block in {show(path)}",
                           lambda path=path, original=original, new=new: write_if_unchanged(path, original, new)))
     return steps
@@ -284,7 +325,7 @@ def plan_install(found):
 
 def plan_uninstall():
     steps = []
-    for link in (claude_link(), codex_link()):
+    for link in distinct([claude_link(), codex_link()]):
         if link_state(link) == "ours":
             writable(link)
             steps.append((f"removed {show(link)}", lambda link=link: os.unlink(link)))
@@ -345,6 +386,7 @@ def warn_override(found):
 
 
 def install():
+    check_environment()
     check_location()
     found = tools()
     steps = plan_install(found)
@@ -358,6 +400,7 @@ def install():
 
 
 def uninstall():
+    check_environment()
     steps = plan_uninstall()
     apply(steps)
     if not steps:
@@ -366,7 +409,7 @@ def uninstall():
 
 
 def git(*args):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION}
     env["GIT_OPTIONAL_LOCKS"] = "0"
     try:
         r = subprocess.run(["git", "-C", INSTALL_DIR, *args], capture_output=True, text=True, env=env, timeout=30)
@@ -378,6 +421,7 @@ def git(*args):
 
 
 def check():
+    check_environment()
     check_location()
     found = tools()
     findings = []

@@ -1,6 +1,6 @@
 ---
 name: context-files
-description: Set up, migrate, reorganise, audit or upgrade a project's context files (context/, logs/, the root AGENTS.md) under the Context Workbench standard. Use when the user asks to create a context root, move an existing project onto the standard, move/rename/split context files, check a project's context, or record its adoption of the latest change. Routine edits and the lint need only the always-loaded rules.
+description: Set up, migrate, reorganise, audit or upgrade a project's context files (context/, logs/, the root AGENTS.md) under the Context Workbench standard, or check the Workbench installation. Use when the user asks to create a context root, move an existing project onto the standard, move/rename/split context files, check a project's context, record its adoption of the latest change, or check that the Workbench is installed correctly. Routine edits and the lint need only the always-loaded rules.
 ---
 
 # Context files: set up, migrate, reorganise, audit, upgrade
