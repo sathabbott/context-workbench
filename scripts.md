@@ -184,20 +184,21 @@ When both skill folders are the same folder, there is one link per skill.
   directly in the clone's `skills/` counts as install's); adds the line
   `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`
   unless it is already there (outside fenced code blocks, not indented as
-  code); and writes `rules.md` into `<codex home>/AGENTS.md` between `<!--
-  BEGIN context-workbench: … -->` and `<!-- END context-workbench -->`,
-  replacing an existing block in place or appending one after a blank line.
-  It works out every change first and stops (exit 2, naming the path) before
-  changing anything if: a link's place holds something else (say, one of
-  your own skills with a Workbench skill's name), or its parent isn't a
-  folder; a file it needs isn't UTF-8 text or isn't a regular file; a place
-  it must write can't be written; `CLAUDE.md` or `AGENTS.md` is a symlink
-  and needs a write; the clone's `skills/` is missing or can't be listed;
-  `CLAUDE.md` ends inside an unclosed code block; the markers are malformed
-  or repeated. Files keep their own line endings and modes; writes go
-  through a temporary file renamed into place, only if the file still holds
-  what was read. It prints each change as it makes it, warns when `<codex
-  home>/AGENTS.override.md` hides the block, and is idempotent.
+  code); and writes `rules.md` into `<codex home>/AGENTS.md` between
+  `<!-- BEGIN context-workbench: … -->` and
+  `<!-- END context-workbench -->`, replacing an existing block in place or
+  appending one after a blank line. It works out every change first and
+  stops (exit 2, naming the path) before changing anything if: a link's
+  place holds something else (say, one of your own skills with a Workbench
+  skill's name), or its parent isn't a folder; a file it needs isn't UTF-8
+  text or isn't a regular file; a place it must write can't be written;
+  `CLAUDE.md` or `AGENTS.md` is a symlink and needs a write; the clone's
+  `skills/` is missing or can't be listed; `CLAUDE.md` ends inside an
+  unclosed code block; the markers are malformed or repeated. Files keep
+  their own line endings and modes; writes go through a temporary file
+  renamed into place, only if the file still holds what was read. It prints
+  each change as it makes it, warns when `<codex home>/AGENTS.override.md`
+  hides the block, and is idempotent.
 - **`install --check`** changes nothing. It reports, one line each: local
   changes in the clone (`git status`, listing the paths; Git's own
   environment variables are ignored), a missing or foreign skill link, a

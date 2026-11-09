@@ -201,8 +201,8 @@ def tools():
 
 
 def distinct(pairs):
-    """The (link, extra) pairs (extra: the source, or the skill name), keeping
-    one per real place: when
+    """The (link, extra) pairs, extra being the source or the skill name,
+    keeping one per real place: when
     ~/.claude/skills and ~/.agents/skills are the same folder, there is one
     link to make for each skill."""
     seen, kept = set(), []
@@ -360,9 +360,11 @@ def plan_install(found):
             steps.append((f"linked {show(link)}", lambda link=link, source=source: (
                 os.makedirs(os.path.dirname(link), exist_ok=True), os.symlink(source, link))))
         elif state != "ours":
-            raise InstallError(f"{show(link)} is {state}, but the Workbench has a skill named "
-                               f"'{os.path.basename(link)}' that goes there; move yours aside (or rename it), "
-                               "then rerun")
+            if os.path.lexists(link):  # something of the user's sits where a Workbench skill goes
+                raise InstallError(f"{show(link)} is {state}, but the Workbench has a skill named "
+                                   f"'{os.path.basename(link)}' that goes there; move yours aside (or rename "
+                                   "it), then rerun")
+            raise InstallError(f"{show(link)} is {state}; fix that, then rerun")
     for link in stale_links([claude_skills(), codex_skills()]):
         writable(link)
         steps.append((f"removed {show(link)}, a link to a skill the Workbench no longer has",
