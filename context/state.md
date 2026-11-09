@@ -13,9 +13,9 @@ superseded-by: —
 - **Milestone 1 is done:** the standard, the rules, the scripts and tests,
   install, the guide to personal rules and skills; the maintainer's own
   setup runs on the Workbench.
-- **Working on:** milestone 2, ready for close collaborators. Done: install
-  handling several skills, the `workbench-setup`, `workbench-plan` and
-  `workbench-help` skills, a getting-started guide and a tutorial skeleton.
+- **Milestone 2 is done:** ready for close collaborators. Install links
+  every skill; the `workbench-setup`, `workbench-plan` and `workbench-help`
+  skills, a getting-started guide and a tutorial came first.
   Shaped by the first real project's findings: the `workbench-check` skill
   with a link check in `context-lint --audit`; change 1 (standing
   permissions and finished work, amended to allow a permission to run
@@ -35,7 +35,7 @@ superseded-by: —
   `context-init` counts a `.claude` folder holding only Claude Code's
   settings as a new project, and setup upgrades whenever `context-init`
   says the checkpoint is missing.
-- **Next:** milestone 2's handback.
+- **Next:** milestone 3, when the maintainer starts it (see *Milestones*).
 
 ## Milestones
 
