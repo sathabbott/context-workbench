@@ -51,6 +51,25 @@ Check each of these first; the install relies on them.
 
    You should see `Python 3.11` or a later number. If it's older, install a
    newer Python (on a Mac, from python.org or Homebrew) before going on.
+
+   If you use Codex, check the Python its commands will find too. Codex
+   runs them in a *login shell*, which reads `~/.zprofile` but not
+   `~/.zshrc` (with bash: `~/.bash_profile`, or `~/.profile` if you have
+   no `~/.bash_profile`; not `~/.bashrc`). `echo $SHELL` shows which shell
+   you use.
+
+   ```bash
+   $SHELL -lc 'python3 --version'
+   ```
+
+   If this shows an older version than the first check, the setup that
+   puts your newer Python first on your `PATH` is only in `~/.zshrc` (or
+   `~/.bashrc`). Copy it to the end of `~/.zprofile` (with bash, the
+   profile file named above). That's usually one line; for conda, copy the
+   whole block from `# >>> conda initialize >>>` to
+   `# <<< conda initialize <<<`. Open a new terminal and check again. If
+   it still shows the old version, ask whoever shared the Workbench with
+   you.
 3. **Claude Code, Codex, or both**, installed by following each tool's own
    instructions on its website (each needs an account), and **started
    once**. Starting a tool creates its settings folder (`~/.claude` or
@@ -249,6 +268,10 @@ nothing; if it prints problems, ask the agent to fix them.
   start sessions in the workspace folder itself.
 - **Codex ignores the rules.** A file `~/.codex/AGENTS.override.md` hides
   them; `install --check` will say so.
+- **A Workbench script says `needs Python 3.11 or later`** when your agent
+  runs it, though `python3 --version` in your terminal shows a newer one:
+  the agent's commands find a different `python3`. Do the Codex check in
+  section 2 and follow it, then start a new session.
 - **Not sure where something belongs, or how something works?** Ask the
   agent: "Where should this go?" or "How does the Workbench work?" The
   `workbench-help` skill answers from the standard.

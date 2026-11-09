@@ -38,8 +38,9 @@ Start your agent in `~/workbench-tutorial`.
    toy peak-finding analysis.**
 
    The agent uses the `workbench-setup` skill. You should end up with
-   `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and `notes/`, and
-   the agent should tell you the lint found nothing.
+   `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and `notes/`
+   (perhaps also a first state file under `context/` and a log), and the
+   agent should tell you the lint found nothing.
 
 2. **Run python3 ~/.agents/context-workbench/tutorial/make-data.py here.**
 
@@ -63,29 +64,43 @@ End the session with `/quit`.
 
 *Goal: an agreed plan, written where the next session will find it.*
 
-Start a new session in the same folder.
+First, set up Python for the analysis yourself, in a terminal (not in the
+agent):
+
+```bash
+cd ~/workbench-tutorial
+python3 -m venv .venv
+.venv/bin/pip install numpy scipy matplotlib
+```
+
+This makes a separate Python environment in the folder `.venv`, holding
+the packages the fit needs; pip ends by listing what it installed
+(`Successfully installed …`). You do this rather than the agent because an
+agent's sandbox often can't download packages (Codex's can't, by default).
+On Debian or Ubuntu, if `python3 -m venv` says it needs the `python3-venv`
+package, install that package first.
+
+Then start a new session in the same folder.
 
 1. **Plan the analysis: find the position and width (the Gaussian sigma)
    of the peak in data/spectrum.csv, with uncertainties, and make a plot of
-   the fit.**
+   the fit. Use the Python in .venv, which has numpy, scipy and
+   matplotlib.**
 
-   The agent uses the `workbench-plan` skill. It may ask a question or two,
-   for example which Python packages to use. Then it shows you a draft: a
-   goal, how you'll know it's done, and numbered steps.
+   The agent uses the `workbench-plan` skill. It may ask a question or two
+   first. Then it shows you a draft: a goal, how you'll know it's done,
+   numbered steps, and any open questions with its recommendation for
+   each. It doesn't write anything yet.
 
-2. **That looks right; record it.**
+2. **That looks right, but leave the background model open for now;
+   record it.**
 
-   Open `context/README.md`: it now lists a state file (for example
-   `context/analysis/state.md`). That file has a section such as
-   `## Current: fit the peak` with the steps, each marked `[ ]`.
-
-**About Python packages:** for the fit and the plot the agent will want
-`numpy`, `scipy` and `matplotlib`. Let it make a virtual environment in the
-project folder (`python3 -m venv .venv`, then
-`.venv/bin/pip install numpy scipy matplotlib`). If it suggests
-`--break-system-packages`, say no. If it can't download packages (Codex's
-default sandbox has no network), run those two commands yourself in a
-terminal in the tutorial folder.
+   Agreeing to the draft accepts its recommendations, except what you
+   leave open or change. Open the state file (`context/README.md` lists
+   it, for example `context/analysis/state.md`): it now has a section
+   such as `## Current: fit the peak` with the steps, each marked `[ ]`,
+   the choices you agreed recorded as decisions, and the background model
+   listed as an open question.
 
 End the session.
 
@@ -97,7 +112,8 @@ Start a new session.
 
 1. **Pick up where we left off.**
 
-   Without being told, the agent should name the plan and its first step.
+   Without being told, the agent should name the plan, its first step,
+   and the open question about the background model.
    This is the point of the Workbench: nothing from session 2 was said in
    this conversation.
 
@@ -110,11 +126,11 @@ Start a new session.
    The decision appears in the state file (or a decisions file it points
    to), with the reason.
 
-4. **Do the first two steps of the plan.**
+4. **Do the next two steps of the plan.**
 
-   The agent writes and runs the analysis code. If it needs Python
-   packages, see *About Python packages* in session 2. Steps that are done are
-   marked `[x]` in the state file.
+   The agent does them: where a step needs code, it writes the code and
+   runs it with `.venv/bin/python`. Steps that are done are marked `[x]` in
+   the state file.
 
 5. **Update the state file and the log before we stop.**
 
@@ -140,7 +156,7 @@ it again; the files work the same way.
 
    You should end with the fitted position (close to 125 GeV), the width
    (sigma close to 2.5 GeV) with uncertainties, and a plot. The state file
-   marks the task done.
+   marks the task done (for example `## Done: fit the peak (2026-11-12)`).
 
 End the session.
 
@@ -156,17 +172,25 @@ Start a new session.
    what needs attention. A tidy project has no problems, and perhaps a few
    advisories.
 
-2. **Tidy the state file now that the fit is done.**
+2. **Tidy the state file: move the finished fit into a history file.**
 
-   The agent uses the `workbench-maintain` skill. Expect the finished
-   section to be relabelled (for example `## Done: fit the peak
-   (2026-11-12)`) or moved to a history file, and the lint still clean.
+   The agent uses the `workbench-maintain` skill. The finished section
+   moves, word for word, to a new file in the area's `old/` folder (for
+   example `context/analysis/old/`) marked `status: history`, and the
+   index (`context/README.md`) covers it. The state file keeps a short
+   summary of the result with a link to that file, and the lint stays
+   clean.
 
-3. **Where should a note about trying a different background model go?**
+3. **I want to write up a comparison of an exponential and a polynomial
+   background, and I have some rough thoughts of my own about it. Where
+   should each go?**
 
-   The `workbench-help` skill answers: reasoning and comparisons go in a
-   `reference` file in `context/`, a decision in the state file, and your
-   own thoughts in `notes/`.
+   The agent answers, usually with the `workbench-help` skill: the
+   comparison and its reasoning go in a file of their own in `context/`
+   marked `status: reference`, listed in `context/README.md` and linked
+   from the state file; your rough thoughts go in `notes/`, which stays
+   private. If the comparison leads to a decision, that goes in the state
+   file.
 
 End the session.
 

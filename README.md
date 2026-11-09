@@ -18,7 +18,9 @@ ways that need you to adjust your projects.
 ## What you need
 
 - macOS or Linux, with Git.
-- Python 3.11 or later as `python3` (check with `python3 --version`).
+- Python 3.11 or later as `python3` (check with `python3 --version`; with
+  Codex, also `$SHELL -lc 'python3 --version'`: see [Getting
+  started](getting-started.md), section 2).
 - Claude Code, Codex, or both, each started at least once (that creates its
   settings folder, which install looks for).
 

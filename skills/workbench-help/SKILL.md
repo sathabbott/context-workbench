@@ -1,6 +1,6 @@
 ---
 name: workbench-help
-description: Explain Context Workbench and answer questions about using it, such as what context files are for, where something belongs (a rule, a decision, a result, someone else's document, a personal preference), how a new session picks up, and which Workbench skill or document to use. Use when someone asks how the Workbench works or where to put something.
+description: Explain Context Workbench and answer questions about using it, such as what context files are for, where something belongs (a note, a comparison, a rule, a decision, a result, someone else's document, a personal preference), how a new session picks up, and which Workbench skill or document to use. Use whenever someone asks how the Workbench works or where to put something, even when the always-loaded rules seem to answer it.
 ---
 
 # Help with the Workbench
@@ -25,6 +25,8 @@ All in `~/.agents/context-workbench/`:
 - `CHANGELOG.md`: changes existing projects must act on.
 
 Read the section you need before answering, and point the user to it.
+When you point to a place in this project (a file or a section), check
+that it exists; if it doesn't, say what to create.
 
 ## Where does it go?
 
@@ -37,7 +39,7 @@ Read the section you need before answering, and point the user to it.
 | A result (a number, a plot) | The task's current section in the state file, pointing to the file that holds it |
 | Reasoning, evidence, a comparison | A file in `context/<area>/` (or its `reference/` folder) with `status: reference` |
 | What a session did | `logs/<topic>.md`, appended at the end |
-| A finished task | Its section stays in the state file, relabelled as done, with its date |
+| A finished task | Its section stays in the state file, relabelled as done, with its date; when the file gets crowded, `workbench-maintain` moves it to `old/` |
 | A file that is replaced | `status: history` and `superseded-by`; to `old/` with an *Old names* row if it moves |
 | Someone else's paper, copied documentation, a checkout of their code | Outside `context/` and `logs/`, unchanged; your notes about it in `context/` with `status: reference` |
 | Your own private notes | `notes/` (in a workspace root only; never in a repository) |

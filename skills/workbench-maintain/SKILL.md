@@ -1,6 +1,6 @@
 ---
 name: workbench-maintain
-description: Move, rename or split a project's Context Workbench files, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adoption of the latest Workbench change. Use when someone asks to tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install. Routine edits need only the always-loaded rules.
+description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adoption of the latest Workbench change. Use when someone asks to tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install.
 ---
 
 # Maintain a project's context
@@ -44,8 +44,16 @@ lint every path you touch (old paths of moved files included).
 ## Tidy a state file
 
 When finished sections (relabelled `## Done: …` by the `workbench-plan`
-skill) crowd a state file, move them verbatim to `context/<area>/old/` (a
-file with `status: history` and index coverage), leaving a pointer.
+skill) crowd a state file, or the user asks to tidy it after a task is
+done:
+
+1. If the finished task's section isn't relabelled yet, relabel it (for
+   example `## Done: fit the signal peak (2026-11-12)`).
+2. Make sure the rest of the state file still says what is true now: the
+   result, and any decision later work depends on, in a sentence or two
+   with a link to where the detail will be.
+3. Move the finished sections verbatim to `context/<area>/old/` (a file
+   with `status: history` and index coverage), leaving a pointer.
 
 ## Roll over a long log
 

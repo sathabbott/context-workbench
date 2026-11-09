@@ -24,7 +24,14 @@ superseded-by: —
   the rest of `context-files` (now retired).
   The `workbench-refresh` skill saves where things stand before a session
   stops or a long conversation starts fresh, and picks up in the new one.
-- **Next:** the finished tutorial and a run through it in both tools.
+- **Tutorial run:** a first headless run as a newcomer reached the fit in
+  Claude Code and Codex, switching tools halfway. Its fixes: the newcomer
+  makes the Python environment, a plan is shown whole and recorded only
+  once agreed (agreeing accepts its recommendations), the tidy and help
+  steps ask specific questions, and the guide checks the Python that
+  Codex's login shell finds.
+- **Next:** a second run through the tutorial in both tools, then
+  milestone 2's handback.
 
 ## Milestones
 

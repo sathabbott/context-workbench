@@ -41,7 +41,10 @@ import sys
 sys.dont_write_bytecode = True
 
 if sys.version_info < (3, 11):
-    print("context-lint: needs Python 3.11 or later (tomllib)", file=sys.stderr)
+    print("context-lint: needs Python 3.11 or later, but this is Python %s (%s). If python3 --version in your "
+          "terminal shows a newer one, this command ran in a shell that finds an older python3: see 'When "
+          "something goes wrong' in ~/.agents/context-workbench/getting-started.md"
+          % (sys.version.split()[0], sys.executable), file=sys.stderr)
     sys.exit(2)
 
 import datetime

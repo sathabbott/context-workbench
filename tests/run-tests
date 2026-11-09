@@ -2153,5 +2153,20 @@ class SkillTests(unittest.TestCase):
                 self.assertNotIn(description[0], "&*!|>'\"%@`#[]{},-?:")  # a YAML indicator
                 self.assertFalse(description.endswith(":"))
 
+class OldPythonTests(unittest.TestCase):
+    """The scripts must still parse on an old Python: context-lint and install
+    refuse one with a message that names it, which only shows if the whole
+    file compiles there. feature_version is best effort: it rejects match,
+    except* and type statements, but accepts 3.12 f-strings that reuse their
+    quotes, so avoid those by eye."""
+
+    def test_scripts_parse_on_python_3_8(self):
+        import ast
+        for name in ("bin/context-root", "bin/context-init", "bin/context-lint", "install"):
+            with self.subTest(name):
+                with open(os.path.join(AGENTS, name), encoding="utf-8") as f:
+                    ast.parse(f.read(), filename=name, feature_version=(3, 8))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -31,18 +31,21 @@ always-loaded rules still apply.
 - **Done when:** something you can check: a result, a file, a test that
   passes, a number within a range.
 - **Steps:** numbered, each small enough for one session, each ending in
-  something you can see (a command's output, a plot, a file). Put steps
-  that need a decision from the user before the work that depends on them.
-  A plan that needs more than about ten steps is more than one piece of
-  work: split it, and plan the first part.
+  something you can see (a command's output, a plot, a file). Choices the
+  plan depends on are open questions, not steps; a decision gets a step of
+  its own only when it has to wait for a result. A plan that needs more
+  than about ten steps is more than one piece of work: split it, and plan
+  the first part.
 - **Open questions:** decisions only the user can make, each with your
   recommendation.
 - **Risks:** what could change the plan, briefly.
 
-Show the draft to the user and adjust it until they agree. Don't start the
-work as part of planning unless they ask.
+Show the whole draft in the conversation, every part above, and write
+nothing to the project yet. Say that agreeing to it accepts your
+recommendations. Adjust it until the user agrees. Don't start the work as
+part of planning unless they ask.
 
-## Record it
+## Record it, once the user agrees
 
 1. If the area has no `state.md` yet, create it from
    `~/.agents/context-workbench/templates/header.md` and add a row for it in
@@ -52,7 +55,10 @@ work as part of planning unless they ask.
    what the standard asks of a current section: the task (goal and done
    when), its scope, who is doing it, the steps with their status (`[ ]`,
    `[x]`), what is next, the open questions and risks, and what to read
-   before continuing. Update the file's `as-of`.
+   before continuing. Record each open question the user accepted or
+   answered as a decision with its reason (in the state file, or a
+   decisions file the index lists); keep open only what they left open.
+   Update the file's `as-of`.
 3. Note in the topic's session log that the plan was made and where it is.
    If there is no log yet, create `logs/<topic>.md` from
    `~/.agents/context-workbench/templates/log.md`.

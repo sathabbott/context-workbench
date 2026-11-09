@@ -6,7 +6,7 @@ description: Check a project's Context Workbench files and the Workbench install
 # Check a project's context
 
 A check reads and reports. It changes nothing unless the user then asks for
-repairs.
+repairs (a session log entry, if the project's rules ask for one, is fine).
 
 Run the scripts by their full path, with absolute paths, each on its own
 (not chained with `;`, `&&` or a pipe), so its output and exit status stay
