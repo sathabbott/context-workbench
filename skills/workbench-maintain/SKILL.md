@@ -128,9 +128,9 @@ work*). Back up first, as for slimming.
 
 When its date or event has come, or the user withdraws it (a permission
 marked indefinite ends only that way). It stops at once, before any edit.
-Move its text verbatim from `AGENTS.md` into a log, with the date it ended and why; no plan is needed for one permission. If it
-ended by its own terms, tell the user; if it isn't clear that it has ended,
-ask first.
+Move its text verbatim from `AGENTS.md` into a log, with the date it ended
+and why; no plan is needed for one permission. If it ended by its own
+terms, tell the user; if it isn't clear that it has ended, ask first.
 
 ## Upgrade a project to the latest change
 
@@ -147,7 +147,8 @@ other people share (a repository), ask the user to update their Workbench
    decide whether it applies, and check whether the root already does it,
    reusing evidence you have (a migration plan, earlier logs,
    `context-lint --audit <root>`). Do what remains, with the user where the
-   entry asks for it.
+   entry asks for it. For change 1, also follow *Finding and recording
+   standing permissions* below.
 3. Only when every required action through M is done and plain
    `context-lint <root>` (without `--audit`) prints nothing: reread
    `AGENTS.md`, change only its first line so it ends with ` · change M`,
@@ -155,3 +156,32 @@ other people share (a repository), ask the user to update their Workbench
    and tell the user what remains and why.
 4. Record the upgrade in the session log: each change checked, what was
    done, what didn't apply.
+
+**Finding and recording standing permissions** (change 1):
+
+- Search, ignoring case, `AGENTS.md`, `CLAUDE.md`, `logs/`, tool memory and
+  all of `context/`, history files included, for wording such as "authori",
+  "permission", "grant", "allow", "without asking", "until". Old permissions
+  hide in history files and old log entries that still read as live ("until
+  I revoke"). A one-off approval isn't a standing permission.
+- Whether one you find is still in force is the user's to say; a history
+  file never shows it. One in force moves into `AGENTS.md`. An ended one in
+  `AGENTS.md` goes through *End a standing permission*; for one found
+  elsewhere, note it in an existing log with the date it ended. Take either
+  kind out of `CLAUDE.md` and tool memory, which load in every session;
+  leave history files and old log entries as they are.
+- When you show the user what you found, say up front that permissions stay
+  in `AGENTS.md`: what other files say never authorizes anything by itself.
+  One meant for an area says so in its scope there; the area's file can
+  point to it.
+- If the date a permission was given wasn't recorded and the user doesn't
+  know it, write that it wasn't recorded and the date the user confirmed
+  it; never invent one (the same for the date an ended one ended). One that
+  runs indefinitely still has a real date on its `Permission duration` line:
+  the day the user confirmed that.
+- If a permission has become part of how the work is always done, ask the
+  user whether it should now be a rule. If they agree, show the rule word
+  for word, keeping the permission's scope and conditions (tell the user: a
+  rule has no ending of its own, and the audit doesn't list it), add it to
+  `AGENTS.md`'s rules, and move the permission's text from `AGENTS.md` to a
+  log as *End a standing permission* says.
