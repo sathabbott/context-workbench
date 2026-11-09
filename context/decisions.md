@@ -32,7 +32,7 @@ superseded-by: —
 
 ## Install shape
 
-- Clone the repository. One small install script symlinks the skill into the
+- Clone the repository. One small install script symlinks the skills into the
   folders Claude Code and Codex read skills from, adds an import line to
   `~/.claude/CLAUDE.md`, and adds a marked block to `~/.codex/AGENTS.md` that
   is kept in sync with the shared rules (Codex has no import). Uninstall

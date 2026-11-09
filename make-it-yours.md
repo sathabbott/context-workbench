@@ -39,7 +39,7 @@ rather than working around it: then everyone benefits from the fix.
 | A rule for every Claude Code session | `~/.claude/CLAUDE.md`, as its own line or section | Keep the Workbench's import line as it is. |
 | The same rule for Codex | `~/.codex/AGENTS.md`, above or below the Workbench's block | Codex has no import, so you write the rule there too. Never edit inside the block: install overwrites it. Never create `~/.codex/AGENTS.override.md`: Codex then ignores `AGENTS.md`, block and all. |
 | A rule for one project only | That project's `AGENTS.md` | Project rules belong to the project, not to you. In a shared repository everyone sees that file: keep private rules out of it. |
-| Your own skill | A skill folder wherever you keep it, linked into each tool's skill folder | See the second example below. |
+| Your own skill | A skill folder wherever you keep it, linked into each tool's skill folder | See the second example below. Don't give it the name of one of the Workbench's skills (`workbench-…`, `context-files`): install puts its links in that name's place. |
 
 After any edit to these files, check that the Workbench's own pieces are
 still intact:

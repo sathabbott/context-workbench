@@ -168,42 +168,43 @@ scaffold lints clean.
 
 ## `install [--check | --uninstall]`
 
-At the repository's top, not in `bin/`: people run it to install,
-update and uninstall; agents run `install --check` to check an
-installation. It runs only from the clone at `~/.agents/context-workbench` (the same
-folder, not a symlink to it); elsewhere it stops and says where to clone.
-It works for each tool whose home folder exists: Claude Code's
-(`$CLAUDE_CONFIG_DIR`, by default `~/.claude`) and Codex's (`$CODEX_HOME`,
-by default `~/.codex`); with neither, it stops. Either variable, when set,
-must be an absolute path. When both skill folders are the same folder,
-there is one link.
+At the repository's top, not in `bin/`: people run it to install, update and
+uninstall; agents run `install --check` to check an installation. It runs
+only from the clone at `~/.agents/context-workbench` (the same folder, not a
+symlink to it); elsewhere it stops and says where to clone. It works for
+each tool whose home folder exists: Claude Code's (`$CLAUDE_CONFIG_DIR`, by
+default `~/.claude`) and Codex's (`$CODEX_HOME`, by default `~/.codex`);
+with neither, it stops. Either variable, when set, must be an absolute path.
+When both skill folders are the same folder, there is one link per skill.
 
 - **`install`** links each of the Workbench's skills (a folder in the
   clone's `skills/` holding a `SKILL.md`) as `<claude home>/skills/<name>`
   and `~/.agents/skills/<name>` (where Codex reads personal skills), and
-  removes links it made to skills the clone no longer has; adds the line
+  removes links to skills the clone no longer has (any link whose target is
+  directly in the clone's `skills/` counts as install's); adds the line
   `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`
   unless it is already there (outside fenced code blocks, not indented as
-  code); and writes `rules.md` into `<codex home>/AGENTS.md` between
-  `<!-- BEGIN context-workbench: … -->` and `<!-- END context-workbench -->`,
+  code); and writes `rules.md` into `<codex home>/AGENTS.md` between `<!--
+  BEGIN context-workbench: … -->` and `<!-- END context-workbench -->`,
   replacing an existing block in place or appending one after a blank line.
-  It works out every change first and stops (exit 2, naming the path)
-  before changing anything if: a link's place holds something else, or its
-  parent isn't a folder; a file it needs isn't UTF-8 text or isn't a regular
-  file; a place it must write can't be written; `CLAUDE.md` or `AGENTS.md` is
-  a symlink and needs a write; `CLAUDE.md` ends inside an unclosed code
-  block; the markers are malformed or repeated. Files
-  keep their own line endings and modes; writes go through a temporary file
-  renamed into place, only if the file still holds what was read. It prints
-  each change as it makes it, warns when `<codex home>/AGENTS.override.md`
-  hides the block, and is idempotent.
+  It works out every change first and stops (exit 2, naming the path) before
+  changing anything if: a link's place holds something else (say, one of
+  your own skills with a Workbench skill's name), or its parent isn't a
+  folder; a file it needs isn't UTF-8 text or isn't a regular file; a place
+  it must write can't be written; `CLAUDE.md` or `AGENTS.md` is a symlink
+  and needs a write; the clone's `skills/` is missing or can't be listed;
+  `CLAUDE.md` ends inside an unclosed code block; the markers are malformed
+  or repeated. Files keep their own line endings and modes; writes go
+  through a temporary file renamed into place, only if the file still holds
+  what was read. It prints each change as it makes it, warns when `<codex
+  home>/AGENTS.override.md` hides the block, and is idempotent.
 - **`install --check`** changes nothing. It reports, one line each: local
   changes in the clone (`git status`, listing the paths; Git's own
   environment variables are ignored), a missing or foreign skill link, a
-  leftover link to a skill the clone no longer has, a missing import line, a missing or out-of-date Codex block, and an
-  `AGENTS.override.md` that hides it. No output and exit 0 means healthy;
-  findings exit 1; errors exit 2.
+  leftover link to a skill the clone no longer has, a missing import line, a
+  missing or out-of-date Codex block, and an `AGENTS.override.md` that hides
+  it. No output and exit 0 means healthy; findings exit 1; errors exit 2.
 - **`install --uninstall`** removes only what install adds: links into the
-  clone's `skills/` (current or retired), the import line (with the blank line install put before
-  it), the Codex block (with its blank line). A file left empty is removed.
-  It checks everything first, as install does.
+  clone's `skills/` (current or retired), the import line (with the blank
+  line install put before it), the Codex block (with its blank line). A file
+  left empty is removed. It checks everything first, as install does.

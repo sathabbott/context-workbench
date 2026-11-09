@@ -8,7 +8,7 @@ Workbench is installed). It is idempotent: run it again after `git pull` to
 bring the Codex copy of the rules up to date, and after starting a tool for
 the first time.
 
-  install              link the skill, add the Claude import line, write
+  install              link the skills, add the Claude import line, write
                        the Codex block; prints each change as it makes it
   install --check      report what is missing or out of date; no output
                        and exit 0 when everything is in place
@@ -24,14 +24,16 @@ default ~/.claude; Codex: $CODEX_HOME, by default ~/.codex):
   rules.md in <codex home>/AGENTS.md between the lines
   "<!-- BEGIN context-workbench: ... -->" and "<!-- END context-workbench -->".
 
-A skill is a folder in the clone's skills/ holding a SKILL.md. A link
-install made to a skill the Workbench no longer has is removed on the next
-install. It works out every change first and stops, naming the path, before changing
-anything if something is in its way: a different file or link where a link
-goes, a file it can't read or write, a symlinked CLAUDE.md or AGENTS.md that
-would need a write, malformed markers. It never overwrites what it didn't
-create, and leaves everything outside its line and block as it is,
-line endings included.
+A skill is a folder in the clone's skills/ holding a SKILL.md. A link to a
+skill the Workbench no longer has is removed on the next install. Any link
+whose target is directly in the clone's skills/ counts as install's. It
+works out every change first and stops, naming the path, before changing
+anything if something is in its way: a different file or link where a skill
+link goes (say, one of your own skills with the same name as a Workbench
+skill), a missing or unreadable skills/ folder, a file it can't read or
+write, a symlinked CLAUDE.md or AGENTS.md that would need a write, malformed
+markers. It never overwrites what it didn't create, and leaves everything
+outside its line and block as it is, line endings included.
 
 Exit: 0 done (with --check: healthy); 1 --check found something; 2 an error.
 Python 3.11 or later, standard library only, no network; Git read-only.
@@ -146,14 +148,24 @@ def skills_dir():
     return os.path.join(INSTALL_DIR, "skills")
 
 
+_skills = None
+
+
 def skills():
     """The Workbench's skills: folders in the clone's skills/ holding a
-    SKILL.md."""
-    try:
-        names = sorted(os.listdir(skills_dir()))
-    except OSError as e:
-        raise InstallError(f"{show(skills_dir())}: {e.strerror}")
-    return [n for n in names if os.path.isfile(os.path.join(skills_dir(), n, "SKILL.md"))]
+    SKILL.md (names starting with a dot are skipped). Read once per run."""
+    global _skills
+    if _skills is None:
+        try:
+            names = sorted(os.listdir(skills_dir()))
+        except FileNotFoundError:
+            raise InstallError(f"{show(skills_dir())} is missing: the clone is incomplete; "
+                               "`git -C ~/.agents/context-workbench status` shows what changed")
+        except OSError as e:
+            raise InstallError(f"{show(skills_dir())} can't be listed: {e.strerror}")
+        _skills = [n for n in names if not n.startswith(".")
+                   and os.path.isfile(os.path.join(skills_dir(), n, "SKILL.md"))]
+    return _skills
 
 
 def skill_source(name):
@@ -189,7 +201,8 @@ def tools():
 
 
 def distinct(pairs):
-    """The (link, source) pairs, keeping one per real place: when
+    """The (link, extra) pairs (extra: the source, or the skill name), keeping
+    one per real place: when
     ~/.claude/skills and ~/.agents/skills are the same folder, there is one
     link to make for each skill."""
     seen, kept = set(), []
@@ -213,12 +226,16 @@ def links(found):
 
 
 def points_into_clone(link):
-    """The skill name a symlink points to inside the clone's skills/, or None."""
+    """The skill name a symlink points to directly inside the clone's
+    skills/, or None. A relative target resolves from the link's real folder,
+    and the comparison uses real paths, so a home reached through a symlink
+    still finds install's links (and a user's look-alike text doesn't)."""
     if not os.path.islink(link):
         return None
-    target = os.path.normpath(os.path.join(os.path.dirname(link), os.readlink(link)))
+    folder = os.path.realpath(os.path.dirname(link))
+    target = os.path.normpath(os.path.join(folder, os.readlink(link)))
     parent, name = os.path.split(target)
-    return name if parent == os.path.normpath(skills_dir()) else None
+    return name if os.path.realpath(parent) == os.path.realpath(skills_dir()) else None
 
 
 def owned_links(folders):
@@ -235,7 +252,7 @@ def owned_links(folders):
             name = points_into_clone(link)
             if name is not None:
                 found.append((link, name))
-    return [(link, name) for link, name in distinct(found)]
+    return distinct(found)
 
 
 def stale_links(folders):
@@ -343,8 +360,10 @@ def plan_install(found):
             steps.append((f"linked {show(link)}", lambda link=link, source=source: (
                 os.makedirs(os.path.dirname(link), exist_ok=True), os.symlink(source, link))))
         elif state != "ours":
-            raise InstallError(f"{show(link)} is {state}; move it aside, then rerun")
-    for link in stale_links(skill_folders(found)):
+            raise InstallError(f"{show(link)} is {state}, but the Workbench has a skill named "
+                               f"'{os.path.basename(link)}' that goes there; move yours aside (or rename it), "
+                               "then rerun")
+    for link in stale_links([claude_skills(), codex_skills()]):
         writable(link)
         steps.append((f"removed {show(link)}, a link to a skill the Workbench no longer has",
                       lambda link=link: os.unlink(link)))
@@ -492,8 +511,9 @@ def check():
         if state == "absent":
             findings.append(f"{show(link)}: missing (run install)")
         elif state != "ours":
-            findings.append(f"{show(link)}: {state}, not a link to the Workbench skill (move it aside, then run install)")
-    for link in stale_links(skill_folders(found)):
+            findings.append(f"{show(link)}: {state}, not a link to the Workbench's skill "
+                            f"'{os.path.basename(link)}' (move it aside, then run install)")
+    for link in stale_links([claude_skills(), codex_skills()]):
         findings.append(f"{show(link)}: a link to a skill the Workbench no longer has (run install)")
     if "claude" in found:
         path = claude_md()

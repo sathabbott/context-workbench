@@ -1764,6 +1764,94 @@ class InstallTests(Base):
         self.assertFalse(os.path.lexists(os.path.join(os.path.dirname(self.claude_link), "second")))
         self.assertEqual(self.install("--check"), (0, "", ""))
 
+    def retire(self, name):
+        shutil.rmtree(os.path.join(self.agents, "skills", name))
+        self.git(self.agents, "add", "-A")
+        self.git(self.agents, "commit", "-q", "-m", f"retire {name}")
+
+    def add_skill(self, name):
+        self.write(os.path.join(self.agents, "skills", name, "SKILL.md"), f"---\nname: {name}\n---\n")
+        self.git(self.agents, "add", "-A")
+        self.git(self.agents, "commit", "-q", "-m", f"add {name}")
+
+    def test_home_through_a_symlink(self):
+        self.add_skill("second")
+        self.assertEqual(self.install()[0], 0)
+        alias = self.path("home-alias")
+        os.symlink(self.home, alias)
+        self.env["HOME"] = alias
+        self.retire("second")
+        code, out, _ = self.install("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("a link to a skill the Workbench no longer has", out)
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.lexists(self.codex_link))
+        self.assertFalse(os.path.lexists(os.path.join(os.path.dirname(self.claude_link), "second")))
+
+    def test_shared_folder_with_a_retired_skill(self):
+        shared = os.path.join(self.home, ".agents", "skills")
+        os.makedirs(shared)
+        os.symlink(shared, os.path.join(self.home, ".claude", "skills"))
+        self.add_skill("second")
+        self.assertEqual(self.install()[0], 0)
+        self.retire("second")
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("no longer has"), 1)
+        code, out, _ = self.install("--uninstall")
+        self.assertEqual(code, 0)
+        skills = [n for n in os.listdir(os.path.join(self.agents, "skills"))
+                  if os.path.isfile(os.path.join(self.agents, "skills", n, "SKILL.md"))]
+        removed = [l for l in out.splitlines() if l.startswith("removed ") and "/skills/" in l]
+        self.assertEqual(len(removed), len(skills))  # each link removed once
+        self.assertEqual(os.listdir(shared), [])
+
+    def test_uninstall_after_the_skills_folder_is_gone(self):
+        self.assertEqual(self.install()[0], 0)
+        shutil.rmtree(os.path.join(self.agents, "skills"))
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.lexists(self.codex_link))
+        code, _, err = self.install("--check")
+        self.assertEqual(code, 2)
+        self.assertIn("is missing: the clone is incomplete", err)
+
+    def test_users_relative_links_are_left_alone(self):
+        folder = os.path.dirname(self.claude_link)
+        os.makedirs(folder, exist_ok=True)
+        other = self.path("elsewhere", "skills", "second")
+        self.write(os.path.join(other, "SKILL.md"), "x\n")
+        os.symlink(os.path.relpath(other, folder), os.path.join(folder, "second"))
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertTrue(os.path.islink(os.path.join(folder, "second")))
+
+    def test_name_collision_stops_before_any_change(self):
+        self.add_skill("second")
+        self.assertEqual(self.install()[0], 0)
+        self.retire("second")
+        mine = os.path.join(os.path.dirname(self.claude_link), "zeta")
+        os.makedirs(mine)
+        self.add_skill("zeta")
+        before = self.read(self.codex_md)
+        code, out, err = self.install()
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("but the Workbench has a skill named 'zeta'", err)
+        self.assertTrue(os.path.islink(os.path.join(os.path.dirname(self.claude_link), "second")))
+        self.assertFalse(os.path.lexists(os.path.join(os.path.dirname(self.codex_link), "zeta")))
+        self.assertEqual(self.read(self.codex_md), before)
+
+    def test_retired_links_are_removed_without_codex(self):
+        self.add_skill("second")
+        self.assertEqual(self.install()[0], 0)
+        shutil.rmtree(os.path.join(self.home, ".codex"))
+        self.retire("second")
+        self.assertEqual(self.install("--check")[0], 1)
+        self.assertEqual(self.install()[0], 0)
+        self.assertFalse(os.path.lexists(os.path.join(os.path.dirname(self.codex_link), "second")))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+
     def test_uninstall_leaves_other_skills(self):
         mine = self.path("my-skills", "mine")
         self.write(os.path.join(mine, "SKILL.md"), "x\n")
