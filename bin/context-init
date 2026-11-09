@@ -20,14 +20,13 @@ repository inside a repository root; a dir holding a root that isn't a
 repository top of its own (a repository root holds no root at all); a
 symlinked context/, logs/ or notes/; and an unusable CHANGELOG.md.
 
-In a dir that held nothing (.DS_Store aside; a repository's own .git and
-Git metadata files count as nothing), the first line ends with " · change M",
+In a dir that held nothing (.DS_Store aside; a repository's own .git and Git
+metadata files count as nothing), the first line ends with " · change M",
 the latest change in its installation's CHANGELOG.md: a new root has nothing
 to adopt. In a dir that already held something (a migration), it never
 writes this adoption checkpoint; the migration records it at the end, with
 the context-files skill's "Upgrade a project". Prints what it created and
-what is left to
-do. Standard: ~/.agents/context-workbench/standard.md.
+what is left to do. Standard: ~/.agents/context-workbench/standard.md.
 """
 import sys
 

@@ -1952,6 +1952,8 @@ class SkillTests(unittest.TestCase):
                 self.assertTrue(0 < len(description) <= 1024)
                 self.assertNotIn(": ", description)  # unquoted, a colon and space would break YAML
                 self.assertNotIn(" #", description)
+                self.assertNotIn(description[0], "&*!|>'\"%@`#[]{},-?:")  # a YAML indicator
+                self.assertFalse(description.endswith(":"))
 
 if __name__ == "__main__":
     unittest.main()

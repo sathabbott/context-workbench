@@ -21,7 +21,7 @@ The context-file standard as Context Workbench ships it, with
 
 What existing roots must do: be a context root as the standard describes,
 created by `context-init` or migrated with the `workbench-setup` skill's
-*Migrate an existing project*. The first
-line of the root's `AGENTS.md` names the root (its absolute path, or `.` at
-the top of a repository) and `standard: ~/.agents/context-workbench/standard.md`.
-A whole-root lint prints nothing.
+*Migrate an existing project*. The first line of the root's `AGENTS.md` names
+the root (its absolute path, or `.` at the top of a repository) and
+`standard: ~/.agents/context-workbench/standard.md`. A whole-root lint
+prints nothing.

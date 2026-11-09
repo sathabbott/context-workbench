@@ -378,9 +378,9 @@ taken on at the end of its `AGENTS.md` first line: ` · change N`. That number
 never pins anything: every root runs the current Workbench. No number means
 adoption is unrecorded. `context-init` writes the latest number in a new,
 empty root, never in a migration. The `context-files` skill's *Upgrade a
-project* takes a
-root through the changes since its number, and `context-lint --audit`
-reports a missing or older one.
+project* takes a root through the changes since its number, and
+`context-lint --audit` reports a missing or older one.
+
 
 In a repository root the number is shared with everyone through Git. If the
 lint says it is later than your CHANGELOG's latest change, your Workbench is
