@@ -7,8 +7,10 @@ stands, what happened) so that any session, in either tool, can pick up where
 the last one stopped.
 
 It is a small **standard** for those files, plus the scripts that check them
-and a skill that sets them up. The [standard](standard.md) explains it all;
-start with its first three sections.
+and skills that help your agent use them. **New to AI coding agents?** Start
+with [Getting started](getting-started.md): it walks through installing,
+your first project and the daily routine. The [standard](standard.md)
+explains how it all works.
 
 **Status:** early development (0.x, pre-release). Things may still change in
 ways that need you to adjust your projects.
