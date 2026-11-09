@@ -106,7 +106,9 @@ path, so a development clone or the tests' fake home uses its own.
   `logs/`, Codex's `config.toml`, and its installation's `CHANGELOG.md`
   (whenever it checks a root's `AGENTS.md`). Of other instruction files it
   reads only names and sizes, plus the bytes of eligible listed frozen
-  copies, which it hashes and never parses. It never follows a symlink,
+  copies, which it hashes and never parses. `--audit`'s link check also
+  looks up whether link targets exist (never under `notes/`), and reads
+  anchors only in the root's `AGENTS.md`, `context/` and `logs/`. It never follows a symlink,
   except to size an instruction file as Codex reads it. A symlink in
   `context/` or `logs/`, or a symlinked folder a path goes through below the
   root, is a problem.
@@ -128,6 +130,26 @@ path, so a development clone or the tests' fake home uses its own.
   or older than the CHANGELOG's latest (`audit: adoption recorded through
   change N; changes N+1 to M since`). It does not judge whether claims are
   true: a clean lint means well-formed, not verified.
+- **`--audit`'s link check** reads the links in the root's `AGENTS.md` and
+  in Markdown files in `context/` (not `history` files, not the index's
+  *Old names* section, not logs): inline links `[text](target)`, images,
+  and reference definitions `[label]: target`, outside fenced code blocks,
+  code spans and quoted lines (starting `>`, whose links belong to where
+  the quote came from). A target written `file:line` or `file:line:column`
+  counts as `file` when only that exists. A relative target that doesn't
+  exist is reported as
+  `audit: line L: broken link (TARGET): PATH does not exist`, with PATH
+  relative to the root when it is inside it. A `#anchor` is checked when
+  the target (or the file itself, for `#anchor` alone) is a Markdown file in
+  the root's `AGENTS.md`, `context/` or `logs/`: it must match, ignoring
+  case, a heading's GitHub-style anchor (lower case, punctuation dropped,
+  spaces as `-`, a repeated heading getting `-1`, `-2`, …) or an HTML `id`
+  or `name` attribute, outside fenced code blocks; otherwise
+  `audit: line L: broken link (TARGET): PATH has no heading or anchor 'A'`.
+  Not checked: URLs and other targets with a scheme (`name:12`, a colon
+  followed only by digits, is a file and a line, not a scheme), absolute paths,
+  targets under `notes/`, targets reached through a symlink, and anchors in
+  other files. A link check never fails the plain lint.
 
 ## `context-init [dir]`
 

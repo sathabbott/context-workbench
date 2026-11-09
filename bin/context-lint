@@ -6,7 +6,8 @@
                                 paths of moved or deleted files included; a
                                 folder means everything below it
   context-lint                  the whole root holding the working directory
-  context-lint --audit [PATH...]  also heuristics, labelled "audit:"
+  context-lint --audit [PATH...]  also heuristics, labelled "audit:", among
+                                them links that don't resolve
 
 Clean: no output, exit 0. Problems: one "path: problem" line each, at most
 ten then "… N more" (all of them with --audit), exit 1. An error: a message
@@ -30,7 +31,10 @@ read-only with GIT_OPTIONAL_LOCKS=0. No network. Third-party checkouts
 listed in the root's AGENTS.md (and the worktrees they cover) are out of the
 normal checks; --audit reports their instruction sets over the budget. Frozen
 instruction copies listed there with their SHA256 are held to their hash
-instead of the budget; --audit reports each matching copy.
+instead of the budget; --audit reports each matching copy. --audit's link
+check looks up the targets of relative links in the root's AGENTS.md and its
+context files (never under notes/), and reads anchors only from the root's
+AGENTS.md, context/ and logs/.
 """
 import sys
 
@@ -48,6 +52,7 @@ import stat
 import subprocess
 import tomllib
 import unicodedata
+import urllib.parse
 
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
 
@@ -79,6 +84,18 @@ CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{
 CHECKPOINT = re.compile(r"change (0|[1-9][0-9]*)")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
+# Links: inline [text](target "title") and ![alt](target), and reference
+# definitions [label]: target. Code spans are blanked before matching.
+LINK = re.compile(r"!?\[(?:[^\[\]\\]|\\.|\[[^\[\]]*\])*\]\(\s*(<[^<>\n]*>|[^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)"
+                  r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)")
+REFERENCE = re.compile(r" {0,3}\[(?:[^\[\]\\]|\\.)+\]:[ \t]*(<[^<>\n]*>|\S+)")
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
+SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
+HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*")
+LINE_SUFFIX = re.compile(r"(.+?):\d+(?::\d+)?")  # an editor-style file:line or file:line:column
+NOT_SCHEME = re.compile(r"[^:/]+:\d+(?::\d+)?(?:[#?].*)?")  # name.sh:12 is a file and a line, not a URL
+QUOTE = re.compile(r" {0,3}>")
+HTML_ID = re.compile(r"<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
 
 
 class LintError(Exception):
@@ -471,6 +488,7 @@ def check_markdown(report, root, path, budget):
         age = (datetime.date.today() - fields["date"]).days
         if age > AUDIT_DAYS:
             report.heuristic(path, f"active, but as-of is {age} days old; recheck its claims")
+    return fields
 
 
 def check_size(report, path, size, budget, what=None):
@@ -607,6 +625,56 @@ class Index:
         return [(n, p) for n, p in self.rows if p.rstrip("/") == rel or p.startswith(rel + "/")]
 
 
+# --- Links (--audit) ---------------------------------------------------------
+
+
+def read_lines(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().splitlines()
+    except OSError as e:
+        raise LintError(f"{show(path)}: {e.strerror}")
+
+
+def slugs(text):
+    """The anchors a heading's text may get, GitHub-style: lower case,
+    punctuation dropped (letters, digits, '_' and '-' kept), each space a
+    '-'. Links and HTML tags count by their text; the second form also drops
+    emphasis markers, so either spelling of a link is accepted."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"<[^>]*>", "", text).strip()
+    out = []
+    for form in (text, re.sub(r"[*_~]", "", text)):
+        slug = re.sub(r"[^\w\- ]", "", form.lower()).replace(" ", "-")
+        if slug not in out:
+            out.append(slug)
+    return out
+
+
+def link_targets(lines):
+    """(line number, target, last level-1 or level-2 heading) for each link
+    outside fenced code blocks, code spans and quoted lines (a quote's links
+    belong to where it came from)."""
+    found, fence, heading = [], None, ""
+    for number, line in enumerate(lines, start=1):
+        if fence:
+            if closes_fence(line, fence):
+                fence = None
+            continue
+        fence = opens_fence(line)
+        if fence or QUOTE.match(line):
+            continue
+        if re.match(r" {0,3}#{1,2}\s", line):
+            heading = line.strip()
+        text = CODE_SPAN.sub(lambda m: " " * len(m.group(0)), line)
+        targets = [m.group(1) for m in LINK.finditer(text)]
+        match = REFERENCE.match(text)
+        if match:
+            targets.append(match.group(1))
+        found.extend((number, target, heading) for target in targets)
+    return found
+
+
 # --- Instruction chains ------------------------------------------------------
 
 
@@ -663,6 +731,7 @@ class Root:
         self._frozen_problems = []  # (path, problem)
         self._frozen_checked = False
         self._mains = {}
+        self._anchors = {}
 
     @property
     def index(self):
@@ -707,6 +776,7 @@ class Root:
             self.report.problem(self.agents, f"the first line must be '{self.marker_example()}'{note}")
         self.check_checkpoint(first, latest)
         check_size(self.report, self.agents, st.st_size, self.budget)
+        self.check_links(self.agents)
         self.third_party  # parses the list
         for text in self._third_party_problems:
             self.report.problem(self.agents, text)
@@ -981,7 +1051,9 @@ class Root:
             if not self.index.covers(rel):
                 self.report.problem(path, "not covered by the index (context/README.md): add a row, or a folder row")
         if is_markdown(path):
-            check_markdown(self.report, self.path, path, self.budget)
+            fields = check_markdown(self.report, self.path, path, self.budget)
+            if fields.get("status") != "history":
+                self.check_links(path)
 
     def index_unusable(self):
         """Report an index that can't be used, and say so."""
@@ -1038,6 +1110,76 @@ class Root:
                     dirnames.remove(name)
             files.extend(os.path.join(dirpath, n) for n in sorted(filenames) if n not in IGNORED_NAMES)
         return files
+
+    # Links (--audit): relative links and #anchors in the root's AGENTS.md and
+    # its context files (not history files, not logs) that don't resolve.
+
+    def check_links(self, path):
+        if not self.report.audit:
+            return
+        index = path == os.path.join(self.context, "README.md")
+        for number, raw, heading in link_targets(read_lines(path)):
+            if index and OLD_NAMES.match(heading):
+                continue  # old names point at what no longer exists
+            self.check_link(path, number, raw)
+
+    def check_link(self, path, number, raw):
+        target = raw[1:-1] if raw.startswith("<") and raw.endswith(">") else raw
+        if not target or (SCHEME.match(target) and not NOT_SCHEME.fullmatch(target)) or target.startswith("//"):
+            return  # empty, or a URL
+        file_part, _, fragment = target.partition("#")
+        file_part = urllib.parse.unquote(file_part.split("?", 1)[0])
+        fragment = urllib.parse.unquote(fragment)
+        if file_part.startswith(("/", "~")):
+            return  # absolute: not checked
+        dest = os.path.normpath(os.path.join(os.path.dirname(path), file_part)) if file_part else path
+        if inside(dest, self.notes):
+            return  # notes/ is never inspected
+        link = first_link(dest, include_last=False)
+        if link:
+            return  # never followed, so not checked
+        st = lstat(dest)
+        suffix = LINE_SUFFIX.fullmatch(dest) if st is None and not fragment else None
+        if suffix and not first_link(suffix.group(1), include_last=False) and lstat(suffix.group(1)):
+            return  # file:line, as editors and agents write it
+        named = os.path.relpath(dest, self.path) if inside(dest, self.path) else show(dest)
+        if st is None:
+            self.report.heuristic(path, f"line {number}: broken link ({raw}): {named} does not exist")
+            return
+        if not fragment or not stat.S_ISREG(st.st_mode) or not self.holds_anchors(dest):
+            return  # anchors are read only in the root's AGENTS.md, context/ and logs/
+        if fragment.casefold() not in self.anchors(dest):
+            self.report.heuristic(path, f"line {number}: broken link ({raw}): {named} has no heading or anchor "
+                                        f"'{fragment}'")
+
+    def holds_anchors(self, path):
+        return is_markdown(path) and (path == self.agents or inside(path, self.context)
+                                      or inside(path, self.logs))
+
+    def anchors(self, path):
+        """The anchors in a Markdown file, folded to lower case: its headings'
+        (a repeated one gets -1, -2, ...) and HTML id or name attributes,
+        outside fenced code blocks."""
+        if path not in self._anchors:
+            found, counts, fence = set(), {}, None
+            for line in read_lines(path):
+                if fence:
+                    if closes_fence(line, fence):
+                        fence = None
+                    continue
+                fence = opens_fence(line)
+                if fence:
+                    continue
+                found.update(m.group(1).casefold() for m in HTML_ID.finditer(line))
+                match = HEADING.fullmatch(line)
+                if match and match.group(1):
+                    forms = [form.casefold() for form in slugs(match.group(1))]
+                    n = counts.get(forms[0], 0)
+                    counts[forms[0]] = n + 1
+                    found.add(forms[0] if n == 0 else f"{forms[0]}-{n}")
+                    found.update(forms[1:])
+            self._anchors[path] = found
+        return self._anchors[path]
 
     # Instruction chains.
 

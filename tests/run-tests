@@ -1119,6 +1119,106 @@ class AuditTests(Base):
         self.assertEqual(len(self.lint("--audit", cwd=root)[1].splitlines()), 12)
 
 
+class LinkTests(Base):
+    """--audit reports relative links and #anchors that don't resolve, in the
+    root's AGENTS.md and its context files; the plain lint ignores them."""
+
+    def test_heading_that_never_existed(self):
+        # A context file deep in an area points at an AGENTS.md heading that
+        # doesn't exist: the case a real migration found by hand.
+        root = self.make_root(areas=[("automation", [("automation/", "active", "x")])],
+                              files={"automation/handoff.md": header() + "\nSee the [policy]"
+                                     "(../../AGENTS.md#delegation-and-model-selection).\n"})
+        self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\n## Automation\n\nRules.\n")
+        self.assertClean(self.lint(cwd=root))
+        out = self.assertProblems(self.lint("--audit", cwd=root),
+                                  "handoff.md: audit: line 9: broken link "
+                                  "(../../AGENTS.md#delegation-and-model-selection): AGENTS.md has no heading or "
+                                  "anchor 'delegation-and-model-selection'")
+        self.assertEqual(len(out.splitlines()), 1)
+        handoff = os.path.join(root, "context", "automation", "handoff.md")
+        self.assertProblems(self.lint("--audit", handoff), "broken link")
+        self.assertClean(self.lint(handoff))
+
+    def test_links_that_resolve(self):
+        body = header() + "\n".join([
+            "",
+            "# State",
+            "",
+            "## Reviews/docs",
+            "",
+            "## Outcome: M1.6–M1.7 (November 8)",
+            "",
+            "## Notes",
+            "",
+            "## Notes",
+            "",
+            '<a id="moved-from-agents-2026-11-09"></a>',
+            "",
+            "## `code` and *emphasis* here",
+            "",
+            "- [root rules](../../AGENTS.md#automation), [moved](#moved-from-agents-2026-11-09)",
+            "- [slash](#reviewsdocs), [colon and dash](#outcome-m16m17-november-8)",
+            "- [second notes](#notes-1), [case](#Notes), [formatting](#code-and-emphasis-here)",
+            "- [other](other.md), [titled](other.md \"a title\"), [folder](../main/), ![image](pic.png)",
+            "- [spaces](<my file.md>), [encoded](my%20file.md), [to logs](../../logs/work.md#a-session)",
+            "- [web](https://example.com/x.md#nope), [mail](mailto:someone@example.com), [query](other.md?x=1)",
+            "- [elsewhere](/absolute/path/missing.md), `[in code](gone.md)`, ``[``x``](gone.md)``",
+            "",
+            "```",
+            "[in a fence](gone.md)",
+            "```",
+            "",
+            "[ref]: other.md#second",
+            "",
+            "> A quote keeps its source's links: [gone](gone.md), [nope](#nope).",
+            "",
+            "- [line](run.sh:12), [line and column](run.sh:12:3), [deeper](../main/run.sh:7)",
+            "",
+        ])
+        root = self.make_root(areas=[("main", [("main/", "active", "x")])],
+                              files={"main/state.md": body, "main/other.md": header() + "\n## Second\n",
+                                     "main/my file.md": header(), "main/pic.png": "png",
+                                     "main/run.sh": "echo\n"})
+        self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\n## Automation\n\n"
+                   "State: [here](context/main/state.md#notes).\n")
+        self.write(os.path.join(root, "logs", "work.md"), header() + "\n## A session\n")
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_missing_files(self):
+        root = self.make_root(files={"main/state.md": header() + "\n[gone](gone.md) and [also](../other/x.md#y)\n"
+                                                                 "\n[label]: <missing ref.md>\n\n[at](gone.sh:4)\n"})
+        self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")
+        out = self.assertProblems(self.lint("--audit", cwd=root),
+                                  "state.md: audit: line 9: broken link (gone.md): context/main/gone.md does not exist",
+                                  "line 9: broken link (../other/x.md#y): context/other/x.md does not exist",
+                                  "line 11: broken link (<missing ref.md>): context/main/missing ref.md does not exist",
+                                  "line 13: broken link (gone.sh:4): context/main/gone.sh:4 does not exist",
+                                  "AGENTS.md: audit: line 5: broken link (context/nope.md): context/nope.md does not exist")
+        self.assertEqual(len(out.splitlines()), 5)
+        self.assertClean(self.lint(cwd=root))
+
+    def test_not_checked(self):
+        # History files, logs, the index's old names, links into notes/, and
+        # anchors in files outside AGENTS.md, context/ and logs/.
+        root = self.make_root(areas=[("main", [("main/", "active", "x")])],
+                              files={"main/state.md": header() + "\n[repo](../../code/README.md#no-such-heading)\n"
+                                                                 "[mine](../../notes/missing.md)\n",
+                                     "main/old.md": header(status="history") + "\n[gone](gone.md)\n"},
+                              old=[("[old](old-place.md)", "`main/state.md`")])
+        self.write(os.path.join(root, "code", "README.md"), "# Code\n")
+        self.write(os.path.join(root, "logs", "work.md"), header() + "\n[gone](gone.md)\n")
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_symlinks_not_followed(self):
+        root = self.make_root(files={"main/state.md": header() + "\n[through](../../linked/x.md#nope)\n"
+                                                                 "[to](../../link.md#nope)\n"})
+        self.write(self.path("elsewhere", "x.md"), "# X\n")
+        os.symlink(self.path("elsewhere"), os.path.join(root, "linked"))
+        os.symlink(self.path("elsewhere", "x.md"), os.path.join(root, "link.md"))
+        self.assertClean(self.lint("--audit", cwd=root))
+
+
 class InitTests(Base):
     def test_scaffolds_a_clean_root(self):
         root = self.path("project")
