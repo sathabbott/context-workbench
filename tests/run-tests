@@ -1871,7 +1871,9 @@ class InstallTests(Base):
         os.symlink(shared, os.path.join(self.home, ".claude", "skills"))
         code, out, err = self.install()
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(out.count("linked "), 1)
+        skills = [n for n in os.listdir(os.path.join(self.agents, "skills"))
+                  if os.path.isfile(os.path.join(self.agents, "skills", n, "SKILL.md"))]
+        self.assertEqual(out.count("linked "), len(skills))  # one link per skill, not two
         self.assertIn(self.IMPORT, self.read(self.claude_md))
         self.assertEqual(self.install("--check"), (0, "", ""))
         code, out, err = self.install("--uninstall")

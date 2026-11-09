@@ -55,12 +55,22 @@ tool may ask for permission; allow it if you're happy to.
 
 ## Use it
 
-In a project folder, ask your agent to set up context files. It uses the
-`context-files` skill: it asks whether the folder is a **workspace** (a
-private folder that holds your repositories) or a **repository** whose
-context you want to share with everyone who can read it, then creates the
-files with you. To move an existing project onto the standard, ask it to
-migrate the project.
+The Workbench works through skills: instructions your agent loads when a
+request matches. You ask in your own words; the agent picks the skill.
+
+- **Set up:** in a project folder, ask your agent to set up context files.
+  The `workbench-setup` skill asks whether the folder is a **workspace** (a
+  private folder that holds your repositories) or a **repository** whose
+  context you want to share with everyone who can read it, then creates the
+  files with you. To move an existing project onto the standard, ask it to
+  migrate the project.
+- **Plan:** ask it to plan a piece of work. The `workbench-plan` skill
+  writes the plan into the project's state file, so the next session can
+  carry on.
+- **Help:** ask how the Workbench works, or where something belongs
+  (`workbench-help`).
+- **Tidy and check:** ask it to reorganise, audit or upgrade the project's
+  context files (`context-files`).
 
 ## Update
 

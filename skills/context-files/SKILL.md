@@ -1,9 +1,9 @@
 ---
 name: context-files
-description: Set up, migrate, reorganise, audit or upgrade a project's context files (context/, logs/, the root AGENTS.md) under the Context Workbench standard, or check the Workbench installation. Use when the user asks to create a context root, move an existing project onto the standard, move/rename/split context files, check a project's context, record its adoption of the latest change, or check that the Workbench is installed correctly. Routine edits and the lint need only the always-loaded rules.
+description: Reorganise, audit or upgrade a project's context files (context/, logs/, the root AGENTS.md) under the Context Workbench standard, or check the Workbench installation. Use when the user asks to move, rename or split context files, check a project's context, record its adoption of the latest change, or check that the Workbench is installed correctly. Setting up or migrating a project is the workbench-setup skill. Routine edits and the lint need only the always-loaded rules.
 ---
 
-# Context files: set up, migrate, reorganise, audit, upgrade
+# Context files: reorganise, audit, upgrade
 
 The standard is `~/.agents/context-workbench/standard.md`; read the sections a
 task needs. The scripts' exact behaviour is in
@@ -24,66 +24,9 @@ Workbench: it is a clone, updated with `git pull` and then
 (the skill links, the rules import, the Codex block), run
 `~/.agents/context-workbench/install --check` and report its lines.
 
-## Set up a new context root
+## Set up or migrate
 
-Only when the user asks for one. First decide with the user which kind
-(standard, *Layout*):
-
-- **a workspace**: a plain folder that holds the project's repositories;
-  its context stays private on this machine;
-- **a repository**: the top folder of a Git repository; its context is
-  tracked and shared with everyone who can read it, so nothing private goes
-  in it.
-
-1. Run `context-init <folder>`. It never overwrites; read its "to do" lines.
-   It refuses a folder inside a Git checkout below the checkout's top, and
-   roots inside roots (except a repository's own root inside a workspace).
-2. With the user, fill in `AGENTS.md`: what the project is, its rules and
-   prohibitions, privacy (what is private, and where it must never go), and
-   what is where. Keep it to rules and pointers; state goes into context
-   files.
-3. If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
-   notes, moving everything both tools need into `AGENTS.md`.
-4. If there is content for it, create the first area:
-   `context/<area>/state.md` from `templates/header.md`, and a table for the
-   area in `context/README.md`. A session log, when one is needed:
-   `logs/<topic>.md` from `templates/log.md`.
-5. `context-lint <root>` must print nothing.
-6. In a folder that already held files (an existing repository, say), the
-   first line has no adoption checkpoint yet: finish with *Upgrade a
-   project*. Tell the user what was created.
-
-## Migrate an existing project
-
-1. **Take stock first, change nothing.** List the instruction files
-   (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, nested ones), the notes
-   and documents agents use, the logs, and their sizes (standard, *The size
-   budget*). Note which parts of each are rules, state, history, and what is
-   private.
-2. **Write a migration plan and agree it with the user** before moving
-   anything. It says: the kind of root and its folder; the areas; where each
-   existing file or section goes, under which name and status; what stays in
-   `AGENTS.md`; what gets split and how; what happens to large data files;
-   the *Old names* rows.
-3. **Do it in small steps, linting each:** `context-init` for the missing
-   pieces (in a folder that already holds files it writes no adoption
-   checkpoint; don't add one during the migration); move state out of
-   `AGENTS.md` into `context/<area>/state.md`; give every Markdown file in
-   `context/` and `logs/` a header (`as-of`: when its claims were last
-   checked, not today unless you checked them); index every file; split what
-   is over the budget; add *Old names* rows; update references to moved
-   files (search the root, the repositories' untracked notes, and tool memory
-   for the old paths).
-4. Rules, prohibitions and privacy stay in `AGENTS.md`, never only in context
-   files. Keep the user's wording where it carries a decision.
-5. `context-lint <root>` prints nothing. A checkout of someone
-   else's repository whose instructions are over the budget can be listed
-   under *Third-party checkouts* with the user's agreement (standard,
-   *Third-party checkouts*). Any other problem you can't fix goes to the
-   user, never around the lint.
-6. Record the migration in the session log, record the root's adoption
-   checkpoint with *Upgrade a project* (going through every change from 0,
-   with the migration as evidence), and tell the user what moved.
+Use the `workbench-setup` skill.
 
 ## Reorganise: move, rename, split
 
