@@ -179,12 +179,19 @@ templates. Two kinds:
   absolute path differs on every clone, and there is no `notes/`, because
   private writing never goes into a repository.
 
-In a folder that held nothing (`.DS_Store` aside, and at a repository top
-also `.git`, `.gitignore`, `.gitattributes` and `.gitmodules`), the first
-line ends with ` · change M`, the CHANGELOG's latest change: a new root has
-nothing to adopt. In a folder that already held something (a migration), it
-never writes this checkpoint, and the to-do says the migration records it at
-the end, with the `workbench-maintain` skill's *Upgrade a project*.
+In a folder that held nothing, the first line ends with ` · change M`, the
+CHANGELOG's latest change: a new root has nothing to adopt. Counted as
+nothing: `.DS_Store`; at a repository top, `.git`, `.gitignore`,
+`.gitattributes` and `.gitmodules`; and, in either kind of root, a real
+`.claude` folder (not a symlink) holding nothing but `settings.json`
+and/or `settings.local.json` at its top, empty folders and `.DS_Store`
+files, as Claude Code can leave before setup runs. Anything else in it, or
+a symlink anywhere in it, counts as something. (A folder that can't be read
+stops `context-init` with an error, except one named `.git` inside
+`.claude`, which counts as something.) In a folder that already held
+something (a migration), it never writes this checkpoint, and the to-do
+says the migration records it at the end, with the `workbench-maintain`
+skill's *Upgrade a project*.
 
 It never overwrites: existing files stay as they are, and it prints what to
 add by hand. An existing `AGENTS.md` whose first line is the marker, with or

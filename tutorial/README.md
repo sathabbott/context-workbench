@@ -12,10 +12,11 @@ prints nothing ([Getting started](../getting-started.md), sections 2 and
 **How each session works.** Start it in the tutorial folder (`claude` or
 `codex`; the first time, the tool asks whether you trust the folder: say
 yes). Type the words in **bold**; your agent's wording will differ, but the
-outcome described should match. It will ask permission to run scripts:
-allow the Workbench's and your analysis scripts. End each session with
-`/quit`. If you stop partway, the session headings are your place to come
-back to.
+outcome described should match. It may ask permission to run scripts and
+to read files outside the folder: allow it for the Workbench's own scripts
+and files (in `~/.agents/context-workbench`) and for your analysis scripts.
+End each session with `/quit`. If you stop partway, the session headings
+are your place to come back to.
 
 ## Session 0: make the folder
 
@@ -187,10 +188,9 @@ Start a new session.
 
    The agent answers, usually with the `workbench-help` skill: the
    comparison and its reasoning go in a file of their own in `context/`
-   marked `status: reference`, listed in `context/README.md` and linked
-   from the state file; your rough thoughts go in `notes/`, which stays
-   private. If the comparison leads to a decision, that goes in the state
-   file.
+   marked `status: reference` and listed in `context/README.md`; your
+   rough thoughts go in `notes/`, which stays private. If the comparison
+   leads to a decision, that goes in the state file.
 
 End the session.
 

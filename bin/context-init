@@ -21,12 +21,14 @@ repository top of its own (a repository root holds no root at all); a
 symlinked context/, logs/ or notes/; and an unusable CHANGELOG.md.
 
 In a dir that held nothing (.DS_Store aside; a repository's own .git and Git
-metadata files count as nothing), the first line ends with " · change M",
-the latest change in its installation's CHANGELOG.md: a new root has nothing
-to adopt. In a dir that already held something (a migration), it never
-writes this adoption checkpoint; the migration records it at the end, with
-the workbench-maintain skill's "Upgrade a project". Prints what it created and
-what is left to do. Standard: ~/.agents/context-workbench/standard.md.
+metadata files count as nothing, and so does a .claude folder holding only
+Claude Code's settings files and empty folders), the first line ends with
+" · change M", the latest change in its installation's CHANGELOG.md: a new
+root has nothing to adopt. In a dir that already held something (a
+migration), it never writes this adoption checkpoint; the migration records
+it at the end, with the workbench-maintain skill's "Upgrade a project".
+Prints what it created and what is left to do. Standard:
+~/.agents/context-workbench/standard.md.
 """
 import sys
 
@@ -42,6 +44,7 @@ CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
 LINT = os.path.join(INSTALL_DIR, "bin", "context-lint")
 STANDARD = "~/.agents/context-workbench/standard.md"
 IGNORED_NAMES = {".DS_Store"}
+CLAUDE_SETTINGS = {"settings.json", "settings.local.json"}  # what Claude Code writes in a project's .claude/
 GIT_NAMES = {".git", ".gitignore", ".gitattributes", ".gitmodules"}  # nothing to migrate in a new repository
 RESERVED = {"context", "logs", "notes"}  # a root's own folders: never hold another root (compared ignoring case)
 CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{2})\)")
@@ -53,6 +56,24 @@ UPGRADE = "the migration records it at the end, with the workbench-maintain skil
 
 class InitError(Exception):
     pass
+
+
+def settings_only(path):
+    """A .claude folder holding nothing but Claude Code's settings files (at
+    its top) and empty folders, such as its sandbox makes: there is no
+    context in it to migrate. Anything else, any symlink, or a folder that
+    can't be read, is something."""
+    if os.path.islink(path) or not os.path.isdir(path):
+        return False
+    errors = []
+    for dirpath, dirnames, filenames in os.walk(path, onerror=errors.append):
+        allowed = (CLAUDE_SETTINGS if dirpath == path else set()) | IGNORED_NAMES
+        for name in dirnames + filenames:
+            if os.path.islink(os.path.join(dirpath, name)):
+                return False
+        if any(name not in allowed for name in filenames):
+            return False
+    return not errors
 
 
 def fill(template, values):
@@ -259,7 +280,8 @@ def main(argv):
     latest = latest_change()
     try:
         ignored = IGNORED_NAMES | (GIT_NAMES if repository else set())
-        fresh = not [n for n in os.listdir(root) if n not in ignored]
+        fresh = not [n for n in os.listdir(root)
+                     if n not in ignored and not (n == ".claude" and settings_only(os.path.join(root, n)))]
     except OSError as e:
         raise InitError(f"{root}: {e.strerror}")
 

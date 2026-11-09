@@ -208,7 +208,7 @@ and you get a workspace. If you're unsure, choose a workspace.
    project."** The `workbench-setup` skill confirms which kind of root this
    is, then creates `AGENTS.md`, `CLAUDE.md`, `context/README.md` and
    `logs/` (and `notes/` in a workspace). Expect it to ask permission to run
-   the Workbench's scripts: allow them.
+   the Workbench's scripts and read its files: allow them.
 3. Fill in `AGENTS.md` with the agent: what the project is, your rules, and
    **what is private and where it must never go**. Rules live here, not in
    other files, because this is the file every session reads.

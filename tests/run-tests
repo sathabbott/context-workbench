@@ -1658,6 +1658,90 @@ class InitCheckpointTests(Base):
         self.assertNotIn("adoption checkpoint", out)
         self.assertClean(self.lint("--audit", cwd=root))
 
+    def assert_migration(self, root):
+        code, out, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root, None))
+        self.assertIn("to do: AGENTS.md has no adoption checkpoint", out)
+
+    def test_claude_settings_only(self):
+        # Claude Code can write .claude/settings.local.json (a permission the
+        # user allowed for good) or make an empty folder (its sandbox) before
+        # setup runs: still nothing to migrate.
+        cases = {
+            "settings and an empty folder": [".claude/settings.local.json", ".claude/settings.json",
+                                             ".claude/.cc-writes/deeper/"],
+            "the sandbox's empty folder alone": [".claude/.cc-writes/"],
+            "an empty .claude": [".claude/"],
+            ".DS_Store inside": [".claude/.DS_Store", ".claude/.cc-writes/.DS_Store"],
+        }
+        for i, (name, paths) in enumerate(cases.items()):
+            with self.subTest(name):
+                root = self.path(f"fresh-{i}")
+                os.makedirs(root)
+                for rel in paths:
+                    if rel.endswith("/"):
+                        os.makedirs(os.path.join(root, rel))
+                    else:
+                        self.write(os.path.join(root, rel), "{}\n")
+                code, out, err = self.run_bin("context-init", root)
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root))
+                self.assertNotIn("adoption checkpoint", out)
+                self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_repository_with_claude_settings(self):
+        repo = self.make_repo(self.path("repo"), {".claude/settings.json": "{}\n"})
+        code, out, err = self.run_bin("context-init", repo)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0], self.marker("."))
+        self.assertNotIn("adoption checkpoint", out)
+
+    def test_claude_folder_with_context(self):
+        cases = {
+            "instructions": ".claude/CLAUDE.md",
+            "a skill": ".claude/skills/mine/SKILL.md",
+            "settings below the top": ".claude/old/settings.json",
+            "a file in a nested folder": ".claude/.cc-writes/note.md",
+            "a file named .claude": ".claude",
+            "another letter case": ".Claude/settings.json",
+            "a settings name in another case": ".claude/Settings.json",
+        }
+        for i, (name, rel) in enumerate(cases.items()):
+            with self.subTest(name):
+                root = self.path(f"migration-{i}")
+                self.write(os.path.join(root, rel), "something\n")
+                self.assert_migration(root)
+
+    def test_claude_folder_symlinks(self):
+        outside = self.path("outside")
+        os.makedirs(outside)
+        cases = {
+            "the folder itself": (None, lambda root: os.symlink(outside, os.path.join(root, ".claude"))),
+            "a settings file": (".claude", lambda root: os.symlink(os.path.join(outside, "s.json"),
+                                                                   os.path.join(root, ".claude", "settings.json"))),
+            "a folder inside": (".claude", lambda root: os.symlink(outside, os.path.join(root, ".claude", "linked"))),
+        }
+        for i, (name, (folder, make)) in enumerate(cases.items()):
+            with self.subTest(name):
+                root = self.path(f"linked-{i}")
+                os.makedirs(os.path.join(root, folder) if folder else root)
+                make(root)
+                self.assert_migration(root)
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads any folder")
+    def test_claude_folder_unreadable(self):
+        # The walk for nested roots skips folders named .git, so an unreadable
+        # one inside .claude reaches the settings check, which counts it.
+        root = self.path("locked")
+        locked = os.path.join(root, ".claude", ".git")
+        os.makedirs(locked)
+        os.chmod(locked, 0)
+        try:
+            self.assert_migration(root)
+        finally:
+            os.chmod(locked, 0o755)
+
     def test_folder_with_files_and_no_agents(self):
         root = self.path("project")
         self.write(os.path.join(root, "docs", "plan.md"), "an existing project's plan\n")
