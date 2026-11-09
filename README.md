@@ -48,7 +48,8 @@ ways that need you to adjust your projects.
    the skill link goes, a file it can't read or write), it stops before
    changing anything and names the path: deal with that path, then run it
    again. If your system says `env: invalid option -- 'S'` (some older Linux
-   versions), run it as `python3 ~/.agents/context-workbench/install`.
+   versions), run it as `python3 ~/.agents/context-workbench/install`, and
+   tell your agent to run the Workbench's scripts with `python3` the same way.
 
 3. Start a new session in your tool. The rules load from then on.
 
