@@ -1,0 +1,149 @@
+---
+name: workbench-maintain
+description: Move, rename or split a project's Context Workbench files, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adoption of the latest Workbench change. Use when someone asks to tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install. Routine edits need only the always-loaded rules.
+---
+
+# Maintain a project's context
+
+The standard is `~/.agents/context-workbench/standard.md`. The scripts'
+exact behaviour is in `~/.agents/context-workbench/scripts.md`. Run the
+lint by its full path:
+`~/.agents/context-workbench/bin/context-lint [--audit] <absolute path>...`.
+Changes: `~/.agents/context-workbench/CHANGELOG.md`. Templates:
+`~/.agents/context-workbench/templates/`. The always-loaded rules apply
+throughout: reread a file before editing it, record decisions at once,
+lint every path you touch (old paths of moved files included).
+
+## Every time
+
+- **Nothing in `AGENTS.md` is lost or reworded without the user's
+  approval.** Rules, prohibitions, privacy and standing permissions in force
+  stay there, and every prohibition in force keeps its own line. Their
+  wording stays as it is, whoever wrote it. A suggestion to reword one,
+  yours or a reviewer's, is a question for the user, never an edit.
+- **Moved text moves verbatim**, except relative link targets, which you
+  adjust so they still resolve. It stays in the same root (its `context/`
+  or `logs/`), never in a repository's tracked files from a workspace.
+- **Retiring rules, or moving more than one file, starts with a short plan
+  the user agrees to.**
+- When you're done, tell the user (and any session working alongside you)
+  what moved and where.
+
+## Move, rename, split
+
+1. Move or split with targeted edits. A split file becomes several files by
+   topic in the same area, each with its own header and index coverage.
+2. Give each old path a row under *Old names* (old path → new paths). Search
+   the root for the old path and update what mentions it: context files'
+   text and `superseded-by`, the root's `AGENTS.md`, new log entries (never
+   rewrite old ones), untracked notes in the repositories, tool memory.
+   `context-lint --audit <root>` lists links that no longer resolve.
+3. A file that is no longer current: `status: history`, `superseded-by` its
+   successor, and an `old/` home if it moves.
+
+## Tidy a state file
+
+When finished sections (relabelled `## Done: …` by the `workbench-plan`
+skill) crowd a state file, move them verbatim to `context/<area>/old/` (a
+file with `status: history` and index coverage), leaving a pointer.
+
+## Roll over a long log
+
+When a log nears the size budget, move its oldest entries, verbatim, to
+`context/old/<topic>-log-<YYYY-MM>.md` (YYYY-MM: the month of the newest
+entry moved), with a header (`status: history`) and index coverage. The
+log keeps its newer entries; append an entry saying where the older ones
+went.
+
+## Slim an AGENTS.md
+
+For an `AGENTS.md` that has grown past what every session should load.
+
+1. **Back up first, and take a baseline.** In a repository with everything
+   committed, Git is the backup. Otherwise copy `AGENTS.md` and every file
+   you will edit to a folder outside the root (ask the user where), under
+   names no tool loads (`AGENTS.md.bak`); don't lint the copies. Run
+   `context-lint --audit <root>` and note the links already broken.
+2. **Classify each paragraph** as rule, prohibition, privacy, standing
+   permission, pointer, procedure, background, state or history, and each
+   rule or prohibition inside a procedure. Find the headings other files
+   link to (search the root for `AGENTS.md#`).
+3. **Plan, and get the user's agreement.** For each section: keep, shorten,
+   move (to which file) or retire; for each rule, prohibition or permission
+   affected, what happens to it. Show word for word any line whose wording
+   would change (a shortened section, the one-line rule left behind a moved
+   procedure). Retiring anything needs the user's explicit decision.
+4. **Do it in small steps**, linting each:
+   - Procedures and background move verbatim into the topic file they
+     belong to, under an appended heading "Moved from AGENTS.md
+     (YYYY-MM-DD)". `AGENTS.md` keeps a pointer, and the agreed one-line
+     rule where one applies; every prohibition inside the procedure keeps
+     its own line.
+   - State that is still true moves to the state file; the rest is
+     history and goes verbatim to a log.
+   - Retired text: a finished piece of work's rules go through *Retire a
+     finished piece of work*, an ended permission through *End a standing
+     permission*, and anything else the user retires verbatim into a log,
+     with the reason and the user's decision.
+   - The first line, *Third-party checkouts* (its table and its sentence)
+     and *Frozen instruction copies* stay exactly as they are.
+   - Keep the headings other files link to, or repoint those links.
+5. **Check.** Compare with the backup: no rule, prohibition, privacy clause
+   or permission lost or reworded. `context-lint --audit <root>` shows no
+   broken link beyond the baseline; open each pointer written in backticks,
+   which the link check doesn't read. For a large slimming, ask for an
+   independent review (a fresh session given the plan, the backup and the
+   result).
+6. **Record** in the session log: what moved where, and the size of
+   `AGENTS.md` before and after.
+
+## Retire a finished piece of work
+
+Only when the user decides to (standard, *Standing permissions and finished
+work*). Back up first, as for slimming.
+
+1. With the user, list the rules that applied only to that work. Privacy
+   rules and prohibitions that still apply stay. Permissions that applied
+   only to it have ended: take each through *End a standing permission*.
+2. Move the retired rules verbatim into the work's record, under a heading
+   "Retired rules (YYYY-MM-DD)". The record is its state or topic file; if
+   it has none, create one in its area with a header and an index row.
+3. In `AGENTS.md`, under `## Finished work`, add the short prohibition:
+   "<The work> is finished: do nothing for it without a new request from
+   the user, and read its record before acting on one. Its retired rules
+   are in <record>."
+4. Check against the backup that nothing else changed, and record the
+   user's decision in the session log. The work's state file says where it
+   ended. The record grants nothing: old permissions don't come back.
+
+## End a standing permission
+
+When its date or event has come, or the user withdraws it. It stops at
+once, before any edit. Move its text verbatim from `AGENTS.md` into a log,
+with the date it ended and why; no plan is needed for one permission. If it
+ended by its own terms, tell the user; if it isn't clear that it has ended,
+ask first.
+
+## Upgrade a project to the latest change
+
+When the user asks, or at the end of a migration. Before upgrading a root
+other people share (a repository), ask the user to update their Workbench
+(`git pull`, then `install`), or do it with their go-ahead.
+
+1. Read the checkpoint at the end of the first line of the root's
+   `AGENTS.md` (` · change N`, or nothing: unrecorded) and the latest change
+   M in the CHANGELOG. If N is M, there is nothing to do; if N is later than
+   M, the Workbench is behind: ask the user to update it first.
+2. Take the numbered changes after N (every one from 0 if there is no
+   checkpoint), in order. For each, read *What existing roots must do*,
+   decide whether it applies, and check whether the root already does it,
+   reusing evidence you have (a migration plan, earlier logs,
+   `context-lint --audit <root>`). Do what remains, with the user where the
+   entry asks for it.
+3. Only when every required action through M is done and plain
+   `context-lint <root>` (without `--audit`) prints nothing: reread
+   `AGENTS.md`, change only its first line so it ends with ` · change M`,
+   and lint that path. Otherwise keep the old checkpoint (or its absence)
+   and tell the user what remains and why.
+4. Record the upgrade in the session log: each change checked, what was
+   done, what didn't apply.

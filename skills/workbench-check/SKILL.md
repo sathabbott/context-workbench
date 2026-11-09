@@ -54,7 +54,7 @@ project clean.
      - *Near the budget*: a file over 75% of the size budget. Split it
        before it fails (standard, *The size budget*).
      - *Adoption*: the root hasn't recorded the latest change. The
-       `context-files` skill's *Upgrade a project* takes it through.
+       `workbench-maintain` skill's *Upgrade a project* takes it through.
      - *Third-party checkouts over the budget* and *frozen copies that
        match*: for information; nothing to fix in this project.
    - **The installation** (`install --check`). No output means it is
@@ -69,7 +69,8 @@ project clean.
      what they say is true.
 5. **Offer repairs.** Make them only when the user asks: targeted edits,
    then lint every path you changed, as the always-loaded rules say.
-   Moving, splitting and upgrading are the `context-files` skill's.
+   Moving, splitting, slimming and upgrading are the `workbench-maintain`
+   skill's.
 
 ## A fuller check, when asked
 

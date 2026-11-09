@@ -184,7 +184,7 @@ also `.git`, `.gitignore`, `.gitattributes` and `.gitmodules`), the first
 line ends with ` · change M`, the CHANGELOG's latest change: a new root has
 nothing to adopt. In a folder that already held something (a migration), it
 never writes this checkpoint, and the to-do says the migration records it at
-the end, with the `context-files` skill's *Upgrade a project*.
+the end, with the `workbench-maintain` skill's *Upgrade a project*.
 
 It never overwrites: existing files stay as they are, and it prints what to
 add by hand. An existing `AGENTS.md` whose first line is the marker, with or

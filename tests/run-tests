@@ -1666,7 +1666,7 @@ class InitCheckpointTests(Base):
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.read(agents).splitlines()[0], self.marker(root, None))
         self.assertIn("to do: AGENTS.md has no adoption checkpoint, as in any migration: the migration records "
-                      "it at the end, with the context-files skill's \"Upgrade a project\"", out)
+                      "it at the end, with the workbench-maintain skill's \"Upgrade a project\"", out)
         self.assertEqual(self.lint("--audit", cwd=root),
                          (1, f"{agents}: audit: adoption unrecorded; the latest change is {self.latest}\n", ""))
 
@@ -1712,9 +1712,9 @@ class InstallTests(Base):
         os.makedirs(os.path.join(self.home, ".claude"), exist_ok=True)
         self.claude_md = os.path.join(self.home, ".claude", "CLAUDE.md")
         self.codex_md = os.path.join(self.home, ".codex", "AGENTS.md")
-        self.claude_link = os.path.join(self.home, ".claude", "skills", "context-files")
-        self.codex_link = os.path.join(self.home, ".agents", "skills", "context-files")
-        self.skill = os.path.join(self.agents, "skills", "context-files")
+        self.claude_link = os.path.join(self.home, ".claude", "skills", "workbench-setup")
+        self.codex_link = os.path.join(self.home, ".agents", "skills", "workbench-setup")
+        self.skill = os.path.join(self.agents, "skills", "workbench-setup")
 
     def install(self, *args, script=None):
         r = subprocess.run([script or os.path.join(self.agents, "install"), *args], capture_output=True,
@@ -1776,7 +1776,7 @@ class InstallTests(Base):
         os.symlink(self.path("elsewhere"), self.codex_link)
         code, out, err = self.install()
         self.assertEqual(code, 2)
-        self.assertIn("context-files is a symlink to", err)
+        self.assertIn("workbench-setup is a symlink to", err)
         self.assertFalse(os.path.lexists(self.claude_link))
         self.assertFalse(os.path.exists(self.claude_md))
         self.assertFalse(os.path.exists(self.codex_md))
@@ -1818,7 +1818,7 @@ class InstallTests(Base):
         self.write(self.claude_md, "# emptied\n")
         code, out, err = self.install("--check")
         self.assertEqual((code, err), (1, ""))
-        for fragment in ("local changes (stray.txt)", "~/.claude/skills/context-files: missing (run install)",
+        for fragment in ("local changes (stray.txt)", "~/.claude/skills/workbench-setup: missing (run install)",
                          f"~/.claude/CLAUDE.md: no line {self.IMPORT}", "AGENTS.override.md exists"):
             self.assertIn(fragment, out)
 
@@ -1917,7 +1917,7 @@ class InstallTests(Base):
         os.makedirs(codex_home)
         self.env["CLAUDE_CONFIG_DIR"], self.env["CODEX_HOME"] = claude_home, codex_home
         self.assertEqual(self.install()[0], 0)
-        self.assertEqual(os.readlink(os.path.join(claude_home, "skills", "context-files")), self.skill)
+        self.assertEqual(os.readlink(os.path.join(claude_home, "skills", "workbench-setup")), self.skill)
         self.assertEqual(os.readlink(self.codex_link), self.skill)  # Codex's skills stay in ~/.agents/skills
         self.assertIn(self.IMPORT, self.read(os.path.join(claude_home, "CLAUDE.md")))
         self.assertIn("BEGIN context-workbench", self.read(os.path.join(codex_home, "AGENTS.md")))

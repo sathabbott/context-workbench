@@ -158,10 +158,9 @@ Start a new session.
 
 2. **Tidy the state file now that the fit is done.**
 
-   *Placeholder:* this will use the `workbench-maintain` skill. Until then,
-   expect the finished section to be relabelled (for example
-   `## Done: fit the peak`) or moved out with the `context-files` skill's
-   *Reorganise*, and the lint still clean.
+   The agent uses the `workbench-maintain` skill. Expect the finished
+   section to be relabelled (for example `## Done: fit the peak
+   (2026-11-12)`) or moved to a history file, and the lint still clean.
 
 3. **Where should a note about trying a different background model go?**
 

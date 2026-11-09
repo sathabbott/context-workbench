@@ -3,8 +3,8 @@
 Numbered changes are the ones existing context roots must act on. A root
 records the last change it has taken on at the end of the first line of its
 `AGENTS.md`: ` · change N`. A new root starts at the latest change. The
-`context-files` skill's *Upgrade a project* goes through the changes after a
-root's number.
+`workbench-maintain` skill's *Upgrade a project* goes through the changes
+after a root's number.
 Unnumbered notes ask nothing of existing roots. How entries are written and
 reviewed: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -55,3 +55,10 @@ What existing roots must do, with the user:
 
 Record ` · change 1` only when all of this is done and a plain
 `context-lint <root>` prints nothing.
+
+## Note: the context-files skill retired (2026-11-09)
+
+Nothing for existing roots to do. Its parts moved: setting up and migrating
+to `workbench-setup`, checking a project and the installation to
+`workbench-check`, reorganising and upgrading to `workbench-maintain`.
+`install` removes its links on the next run.

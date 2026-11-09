@@ -70,4 +70,4 @@ work as part of planning unless they ask.
 - When the task is done, say so in the section and relabel its heading (for
   example `## Done: fit the signal peak (2026-11-12)`), keeping its content
   as dated history. To move finished sections out of a crowded state file,
-  use the `context-files` skill's *Reorganise*.
+  use the `workbench-maintain` skill.

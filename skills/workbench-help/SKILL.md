@@ -59,4 +59,6 @@ before this one ends.
   state file.
 - `workbench-check`: check a project's context and the installation, and
   explain what needs attention.
-- `context-files`: reorganise or upgrade a project's context.
+- `workbench-maintain`: reorganise, split or slim a project's context,
+  retire finished work, end a standing permission, or upgrade the project
+  to the latest change.

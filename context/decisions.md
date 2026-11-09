@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-11-08
+as-of: 2026-11-09
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -11,9 +11,8 @@ superseded-by: —
 ## Scope
 
 - **The standard is the product.** The first release ships the context-file
-  standard, cleaned up, with its scripts, its templates and its own skill
-  (`context-files`). Further skills come in the next milestone, small and in
-  plain language.
+  standard, cleaned up, with its scripts, its templates and its skills,
+  small and in plain language.
 - **Audience:** close collaborators first (scientists, many of them new to
   LLM tools); broader sharing later. Publishing the repository is not broad
   sharing.
@@ -24,13 +23,14 @@ superseded-by: —
 - Small separate skills with a `workbench-` prefix, each for one kind of
   request, so each description picks it for the right requests and none
   collides with a user's own skills. Each procedure lives in one skill.
-- `context-files` keeps what no `workbench-` skill covers yet, and retires
-  once they all exist.
+- The first skill, `context-files`, retired once `workbench-setup`,
+  `workbench-check` and `workbench-maintain` covered all of it; install
+  removes its links on the next update.
 
 ## Shared and personal layers
 
 - **Shared layer:** the Workbench itself: rules, standard, templates,
-  scripts, skill. It will be installed from a clone. Nobody edits it locally;
+  scripts, skills. It will be installed from a clone. Nobody edits it locally;
   updates arrive with `git pull`.
 - **Personal layer:** each person's own additions to their Claude Code and
   Codex instructions, and their own skills. Personal rules add to the shared

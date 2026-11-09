@@ -77,14 +77,14 @@ come from GitHub.
 It prints one line for each change it makes. With both tools, that is:
 
 ```
-linked ~/.claude/skills/context-files
 linked ~/.claude/skills/workbench-check
 linked ~/.claude/skills/workbench-help
+linked ~/.claude/skills/workbench-maintain
 linked ~/.claude/skills/workbench-plan
 linked ~/.claude/skills/workbench-setup
-linked ~/.agents/skills/context-files
 linked ~/.agents/skills/workbench-check
 linked ~/.agents/skills/workbench-help
+linked ~/.agents/skills/workbench-maintain
 linked ~/.agents/skills/workbench-plan
 linked ~/.agents/skills/workbench-setup
 added the import line to ~/.claude/CLAUDE.md

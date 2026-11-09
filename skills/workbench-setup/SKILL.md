@@ -49,7 +49,7 @@ Only when the user asks for one. First decide with the user which kind
 5. `context-lint <root>` must print nothing.
 6. In a folder that already held files (an existing repository, say), the
    first line has no adoption checkpoint yet: finish with the
-   `context-files` skill's *Upgrade a project*. Tell the user what was
+   `workbench-maintain` skill's *Upgrade a project*. Tell the user what was
    created, and how a new session will find it.
 
 ## Migrate an existing project
@@ -85,6 +85,6 @@ Only when the user asks for one. First decide with the user which kind
    *Third-party checkouts*). Any other problem you can't fix goes to the
    user, never around the lint.
 6. Record the migration in the session log, record the root's adoption
-   checkpoint with the `context-files` skill's *Upgrade a project* (going
+   checkpoint with the `workbench-maintain` skill's *Upgrade a project* (going
    through every change from 0, with the migration as evidence), and tell
    the user what moved.

@@ -412,8 +412,9 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
   `~/.agents/skills/` (where Codex finds personal skills):
   `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
   piece of work into the state file), `workbench-check` (check a project's
-  context and the installation), `workbench-help` (explain the Workbench)
-  and `context-files` (reorganise, upgrade).
+  context and the installation), `workbench-maintain` (reorganise, slim,
+  retire finished work, upgrade) and `workbench-help` (explain the
+  Workbench).
 - **The templates** in `templates/`. They aren't named `AGENTS.md` or
   `CLAUDE.md`, so no tool loads them as instructions.
 
@@ -430,7 +431,7 @@ act on, each with what they must do. A root records the last change it has
 taken on at the end of its `AGENTS.md` first line: ` · change N`. That number
 never pins anything: every root runs the current Workbench. No number means
 adoption is unrecorded. `context-init` writes the latest number in a new,
-empty root, never in a migration. The `context-files` skill's *Upgrade a
+empty root, never in a migration. The `workbench-maintain` skill's *Upgrade a
 project* takes a root through the changes since its number, and
 `context-lint --audit` reports a missing or older one.
 
