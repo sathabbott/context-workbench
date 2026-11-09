@@ -1239,6 +1239,30 @@ class LinkTests(Base):
             "",
             "[In notes](../../Notes/secret.md), [in NOTES](../../NOTES/missing.md).",
             "",
+            "<!-- An old section, commented out:",
+            "",
+            "## Old plan",
+            "",
+            "See [the old plan](old-plan.md).",
+            "[old]: old-ref.md",
+            "",
+            "-->",
+            "",
+            "```markdown",
+            "An example with an indented fence inside:",
+            "",
+            "    ```",
+            "    [inside the example](gone.md)",
+            "    ```",
+            "[still inside](gone.md)",
+            "```",
+            "",
+            "- Bins: [0, 5",
+            "- Note: 1](see.md)",
+            "",
+            "| a [0, 5 | b |",
+            "| c 1](see.md) | d |",
+            "",
         ])
         root = self.make_root(areas=[("main", [("main/", "active", "x")])],
                               files={"main/state.md": body, "main/file(1).md": header(), "main/run.sh": "echo\n"})
@@ -1260,6 +1284,9 @@ class LinkTests(Base):
             "",
             "[odd name](a%00b.md), [long name](" + "n" * 300 + ".md)",
             "",
+            "    ```",
+            "an indented line at the top level opens no fence: [after](gone-later.md)",
+            "",
         ])
         root = self.make_root(files={"main/state.md": body})
         out = self.assertProblems(self.lint("--audit", cwd=root),
@@ -1269,8 +1296,10 @@ class LinkTests(Base):
                                   "line 14: broken link (../../../elsewhere/missing.md): "
                                   f"{self.path('elsewhere', 'missing.md')} does not exist",
                                   "line 16: broken link (STATE.md): ",
-                                  "line 18: broken link (a%00b.md): ", "line 18: broken link (nnnn")
-        self.assertEqual(len(out.splitlines()), 7)
+                                  "line 18: broken link (a%00b.md): ", "line 18: broken link (nnnn",
+                                  "line 21: broken link (gone-later.md)")
+        self.assertNotIn("\x00", out)
+        self.assertEqual(len(out.splitlines()), 8)
         if os.path.exists(os.path.join(root, "context", "main", "STATE.md")):  # names ignore case here
             self.assertIn("on disk it is context/main/state.md; the link works only where file names ignore case", out)
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")

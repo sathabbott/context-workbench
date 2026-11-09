@@ -107,9 +107,11 @@ SETEXT = re.compile(r" {0,3}(?:=+|-+)[ \t]*")
 LINE_SUFFIX = re.compile(r"(.+?):L?\d+(?:[-:]L?\d+)?")
 NOT_SCHEME = re.compile(r"[^:/]+:L?\d+(?:[-:]L?\d+)?(?:[#?].*)?")  # name.sh:12 is a file and a line, not a URL
 QUOTE = re.compile(r" {0,3}>")
-# Fences for the link check: any indentation, as inside list items.
-LOOSE_FENCE = re.compile(r"[ \t]*(`{3,}|~{3,})(.*)")
-LOOSE_FENCE_CLOSE = re.compile(r"[ \t]*(`{3,}|~{3,})[ \t]*")
+# Fences for the link check: indented more than 3 spaces only inside a list.
+LOOSE_FENCE = re.compile(r"([ \t]*)(`{3,}|~{3,})(.*)")
+LOOSE_FENCE_CLOSE = re.compile(r"([ \t]*)(`{3,}|~{3,})[ \t]*")
+LIST_ITEM = re.compile(r"[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
+TABLE_ROW = re.compile(r"[ \t]*\|")
 HTML_ID = re.compile(r"<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
 
 
@@ -667,18 +669,34 @@ def slugs(text):
     return out
 
 
-def loose_fence(line):
-    """The run that opens a fenced code block on this line, at any
-    indentation, or None (a backtick fence's info string holds no backtick)."""
+def indent(text):
+    return len(text.expandtabs(4))
+
+
+def loose_fence(line, in_list):
+    """(run, indentation) of a fence opening on this line, or None: up to 3
+    spaces, or more inside a list (a backtick fence's info string holds no
+    backtick)."""
     match = LOOSE_FENCE.fullmatch(line)
-    if match is None or (match.group(1)[0] == "`" and "`" in match.group(2)):
+    if match is None or (match.group(2)[0] == "`" and "`" in match.group(3)):
         return None
-    return match.group(1)
+    if indent(match.group(1)) > 3 and not in_list:
+        return None
+    return match.group(2), indent(match.group(1))
 
 
-def loose_close(line, run):
+def loose_close(line, fence):
+    """The line closes the fence: the same character, at least as many, at
+    most 3 spaces deeper than the opening."""
+    run, depth = fence
     match = LOOSE_FENCE_CLOSE.fullmatch(line)
-    return match is not None and match.group(1)[0] == run[0] and len(match.group(1)) >= len(run)
+    return (match is not None and match.group(2)[0] == run[0] and len(match.group(2)) >= len(run)
+            and indent(match.group(1)) <= depth + 3)
+
+
+def printable(text):
+    """Text for a message, with control characters escaped."""
+    return "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
 
 
 def blanked(match):
@@ -698,10 +716,12 @@ def links_in(text, first):
 
 def link_targets(lines):
     """(line number, target, last level-1 or level-2 heading) for each link
-    outside fenced code blocks, HTML comments, code spans and quoted lines (a
-    quote's links belong to where it came from). A paragraph's lines are read
-    together, so a link whose text wraps is found."""
+    outside fenced code blocks, HTML comments (across lines too), code spans
+    and quoted lines (a quote's links belong to where it came from). A
+    paragraph's lines are read together, so a link whose text wraps is
+    found; a list item or a table row starts a new one."""
     found, fence, heading, paragraph, first = [], None, "", [], 0
+    comment, in_list = False, False
 
     def flush():
         if paragraph:
@@ -710,14 +730,30 @@ def link_targets(lines):
             paragraph.clear()
 
     for number, line in enumerate(lines, start=1):
+        if comment:
+            end = line.find("-->")
+            if end < 0:
+                continue
+            comment = False
+            line = " " * (end + 3) + line[end + 3:]
         if fence:
             if loose_close(line, fence):
                 fence = None
             continue
-        fence = loose_fence(line)
+        fence = loose_fence(line, in_list)
         if fence or not line.strip() or QUOTE.match(line):
             flush()
             continue
+        opening = HTML_COMMENT.sub(blanked, line).find("<!--")
+        if opening >= 0:  # a comment that ends on a later line
+            comment = True
+            line = line[:opening]
+            if not line.strip():
+                continue
+        if LIST_ITEM.match(line):
+            in_list = True
+        elif not line[:1].isspace():
+            in_list = False
         if HEADING.fullmatch(line):
             flush()
             if re.match(r" {0,3}#{1,2}(\s|$)", line):
@@ -725,14 +761,17 @@ def link_targets(lines):
             text = CODE_SPAN.sub(blanked, HTML_COMMENT.sub(blanked, line))
             found.extend((n, target, heading) for n, target in links_in(text, number))
             continue
-        definition = REFERENCE.fullmatch(line)
+        definition = REFERENCE.fullmatch(line) if not paragraph else None
         if definition:
-            flush()
             found.append((number, definition.group(1), heading))
             continue
+        if LIST_ITEM.match(line) or TABLE_ROW.match(line):
+            flush()
         if not paragraph:
             first = number
         paragraph.append(line)
+        if TABLE_ROW.match(line):
+            flush()
     flush()
     return found
 
@@ -794,6 +833,7 @@ class Root:
         self._frozen_checked = False
         self._mains = {}
         self._anchors = {}
+        self._listings = {}
 
     @property
     def index(self):
@@ -1196,7 +1236,7 @@ class Root:
         if file_part.startswith(("/", "~")):
             return  # absolute: not checked
         dest = os.path.normpath(os.path.join(os.path.dirname(path), file_part)) if file_part else path
-        where = f"line {number}: broken link ({raw})"
+        where = f"line {number}: broken link ({printable(raw)})"
         st = self.look_up(dest, path, where)
         if st == "skip":
             return  # under notes/, or reached through a symlink: never inspected
@@ -1204,19 +1244,19 @@ class Root:
             suffix = LINE_SUFFIX.fullmatch(dest)
             if suffix and self.look_up(suffix.group(1), path, where) not in (None, "skip"):
                 return  # file:line, as editors and agents write it
-        named = os.path.relpath(dest, self.path) if inside(dest, self.path) else show(dest)
+        named = printable(os.path.relpath(dest, self.path) if inside(dest, self.path) else show(dest))
         if st is None:
             self.report.heuristic(path, f"{where}: {named} does not exist")
             return
         actual = self.spelled_on_disk(dest)
         if actual:
-            self.report.heuristic(path, f"{where}: on disk it is {actual}; the link works only where file "
+            self.report.heuristic(path, f"{where}: on disk it is {printable(actual)}; the link works only where file "
                                         "names ignore case")
             return
         if not fragment or not stat.S_ISREG(st.st_mode) or not self.holds_anchors(dest):
             return  # anchors are read only in the root's AGENTS.md, context/ and logs/
         if fragment.casefold() not in self.anchors(dest):
-            self.report.heuristic(path, f"{where}: {named} has no heading or anchor '{fragment}'")
+            self.report.heuristic(path, f"{where}: {named} has no heading or anchor '{printable(fragment)}'")
 
     def look_up(self, dest, path, where):
         """A link target's lstat, None if it doesn't exist (a name the system
@@ -1247,22 +1287,32 @@ class Root:
             return None
         current, spelled, differs = self.path, [], False
         for part in os.path.relpath(dest, self.path).split(os.sep):
-            try:
-                names = os.listdir(current)
-            except OSError:
+            listing = self.listing(current)
+            if listing is None:
                 return None
-            nfc = unicodedata.normalize("NFC", part)
-            exact = [n for n in names if unicodedata.normalize("NFC", n) == nfc]
-            if exact:
-                name = exact[0]
-            else:
-                close = [n for n in names if folded(n) == folded(part)]
-                if not close:
+            exact, close = listing
+            name = exact.get(unicodedata.normalize("NFC", part))
+            if name is None:
+                name = close.get(folded(part))
+                if name is None:
                     return None
-                name, differs = close[0], True
+                differs = True
             spelled.append(name)
             current = os.path.join(current, name)
         return "/".join(spelled) if differs else None
+
+    def listing(self, folder):
+        """A folder's names, by NFC form and by folded form (cached for the
+        run), or None if it can't be listed."""
+        if folder not in self._listings:
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                self._listings[folder] = None
+            else:
+                self._listings[folder] = ({unicodedata.normalize("NFC", n): n for n in names},
+                                          {folded(n): n for n in names})
+        return self._listings[folder]
 
     def holds_anchors(self, path):
         return is_markdown(path) and (path == self.agents or inside(path, self.context)
@@ -1274,7 +1324,7 @@ class Root:
         -1, -2, ...) and HTML id or name attributes, outside fenced code
         blocks."""
         if path not in self._anchors:
-            found, counts, fence, previous = set(), {}, None, None
+            found, counts, fence, previous, in_list = set(), {}, None, None, False
 
             def add(text):
                 forms = [form.casefold() for form in slugs(text)]
@@ -1288,10 +1338,14 @@ class Root:
                     if loose_close(line, fence):
                         fence = None
                     continue
-                fence = loose_fence(line)
+                fence = loose_fence(line, in_list)
                 if fence:
                     previous = None
                     continue
+                if LIST_ITEM.match(line):
+                    in_list = True
+                elif line.strip() and not line[:1].isspace():
+                    in_list = False
                 found.update(m.group(1).casefold() for m in HTML_ID.finditer(line))
                 match = HEADING.fullmatch(line)
                 if match:

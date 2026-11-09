@@ -18,14 +18,15 @@ clear. `bin/` isn't on your PATH:
 
 What each line of their output means exactly is in
 `~/.agents/context-workbench/scripts.md`. A message starting
-`context-lint:` or `install:` (exit status 2) is an error: that check
-didn't run. Report the message, and never call the project clean.
+`context-root:`, `context-lint:` or `install:` (exit status 2) is an
+error: that check didn't run. Report the message, and never call the
+project clean.
 
 ## Steps
 
 1. **Find the root.** Run `context-root` with the project's folder. If it
    prints nothing, the folder has no context root: say so, and offer the
-   `workbench-setup` skill. Then go on with step 3 only.
+   `workbench-setup` skill. Then skip step 2.
 2. **Run `context-lint --audit <root>`** once, on the whole root.
 3. **Run `install --check`** once. Skip it only if the user asked about
    the project's files alone.

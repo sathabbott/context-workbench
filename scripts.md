@@ -133,12 +133,15 @@ path, so a development clone or the tests' fake home uses its own.
 - **`--audit`'s link check** reads the links in the root's `AGENTS.md` and
   in Markdown files in `context/` (not `history` files, not the index's
   *Old names* section, not logs): inline links `[text](target)` (the text
-  may wrap within a paragraph; images inside it count; `\[` is plain
-  text; backslash escapes in the target are undone) and reference
-  definitions (a whole line `[label]: target`, optionally a title; not a
-  footnote `[^1]:`), outside fenced code blocks (at any indentation), HTML
-  comments, code spans and quoted lines (starting `>`, whose links belong
-  to where the quote came from). A target written `file:12`, `file:12:3`,
+  may wrap within a paragraph, which a list item or a table row ends;
+  images inside it count; `\[` is plain text; backslash escapes in the
+  target are undone) and reference definitions (a whole line
+  `[label]: target` starting a paragraph, optionally a title; not a
+  footnote `[^1]:`), outside fenced code blocks (indented more than 3
+  spaces only inside a list; closed by a fence at most 3 spaces deeper),
+  HTML comments (across lines too), code spans and quoted lines (starting
+  `>`, whose links belong to where the quote came from). Control
+  characters in its messages are escaped. A target written `file:12`, `file:12:3`,
   `file:12-20` or `file:L12` counts as `file` when only that exists. A
   relative target that doesn't exist (or whose name the system can't look
   up) is reported as
