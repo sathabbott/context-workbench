@@ -37,7 +37,8 @@ Only when the user asks for one. First decide with the user which kind
    roots inside roots (except a repository's own root inside a workspace).
 2. With the user, fill in `AGENTS.md`: what the project is, its rules and
    prohibitions, any standing permissions (in the user's words, each with
-   the date given and the date or event that ends it), privacy (what is
+   the date given and the date or event that ends it, or "indefinitely"
+   only if the user explicitly confirms it), privacy (what is
    private, and where it must never go), and what is where. Keep it to
    rules and pointers; state goes into context files.
 3. If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
@@ -78,8 +79,8 @@ Only when the user asks for one. First decide with the user which kind
    `AGENTS.md`, never only in context files; every prohibition in force
    keeps its own line. Keep the user's wording where it carries a decision.
    For each standing permission, the user confirms its wording and the date
-   or event that ends it (standard, *Standing permissions and finished
-   work*).
+   or event that ends it, or explicitly confirms that it runs indefinitely
+   (standard, *Standing permissions and finished work*).
 5. `context-lint <root>` prints nothing. A checkout of someone
    else's repository whose instructions are over the budget can be listed
    under *Third-party checkouts* with the user's agreement (standard,

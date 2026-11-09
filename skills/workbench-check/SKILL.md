@@ -53,6 +53,15 @@ project clean.
        `reference`).
      - *Near the budget*: a file over 75% of the size budget. Split it
        before it fails (standard, *The size budget*).
+     - *Permissions that run indefinitely*: each line marked
+       `Permission duration: indefinite`. Nothing is wrong; list them so
+       the user can say whether each should still stand. A *malformed
+       permission marker*: show the line to the user and correct it only
+       to what they confirm, never filling in "indefinite" or a date
+       yourself; a permission that ends at a date or an event needs no
+       marker. Reading `AGENTS.md`, also point out any standing permission
+       with no ending, or one that only restates withdrawal ("until I say
+       so").
      - *Adoption*: the root hasn't recorded the latest change. The
        `workbench-maintain` skill's *Upgrade a project* takes it through.
      - *Third-party checkouts over the budget* and *frozen copies that

@@ -87,6 +87,9 @@ SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 OUTSIDE_FROZEN = ("context", "logs", "notes")  # never hold a frozen copy; notes/ is never inspected
 CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{2})\)")
 CHECKPOINT = re.compile(r"change (0|[1-9][0-9]*)")
+INDEFINITE = re.compile(r"Permission duration: indefinite; user-confirmed: (\d{4}-\d{2}-\d{2})(?![\w-])")
+MARKER_LABEL = re.compile(r"permission\s+duration\s*:", re.IGNORECASE)
+LIST_QUOTE = re.compile(r"[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+>")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Links: inline [text](target "title") and ![alt](target), and reference
@@ -717,6 +720,37 @@ def links_in(text, first):
     return found
 
 
+def marker_lines(lines):
+    """(line number, text) for each line outside fenced code blocks, HTML
+    comments (across lines too) and quoted lines, with code spans blanked:
+    where a permission marker counts (an example or a quotation doesn't)."""
+    found, fence, comment, in_list = [], None, False, False
+    for number, line in enumerate(lines, start=1):
+        if comment:
+            end = line.find("-->")
+            if end < 0:
+                continue
+            comment = False
+            line = " " * (end + 3) + line[end + 3:]
+        if fence:
+            if loose_close(line, fence):
+                fence = None
+            continue
+        fence = loose_fence(line, in_list)
+        if fence or QUOTE.match(line) or LIST_QUOTE.match(line):
+            continue
+        if LIST_ITEM.match(line):
+            in_list = True
+        elif line.strip() and not line[:1].isspace():
+            in_list = False
+        text = CODE_SPAN.sub(blanked, HTML_COMMENT.sub(blanked, line))
+        start = text.find("<!--")
+        if start >= 0:
+            text, comment = text[:start], True
+        found.append((number, text))
+    return found
+
+
 def link_targets(lines):
     """(line number, target, last level-1 or level-2 heading) for each link
     outside fenced code blocks, HTML comments (across lines too), code spans
@@ -879,6 +913,7 @@ class Root:
         self.check_checkpoint(first, latest)
         check_size(self.report, self.agents, st.st_size, self.budget)
         self.check_links(self.agents)
+        self.check_permissions()
         self.third_party  # parses the list
         for text in self._third_party_problems:
             self.report.problem(self.agents, text)
@@ -1212,6 +1247,30 @@ class Root:
                     dirnames.remove(name)
             files.extend(os.path.join(dirpath, n) for n in sorted(filenames) if n not in IGNORED_NAMES)
         return files
+
+    # Permissions (--audit): marker lines in the root's AGENTS.md.
+
+    def check_permissions(self):
+        """--audit lists each standing permission marked to run indefinitely,
+        and each malformed marker, in the root's AGENTS.md."""
+        if not self.report.audit:
+            return
+        for number, text in marker_lines(read_lines(self.agents)):
+            if not MARKER_LABEL.search(text):
+                continue
+            match = INDEFINITE.search(text)
+            try:
+                valid = bool(match) and len(MARKER_LABEL.findall(text)) == 1 and \
+                    bool(datetime.date.fromisoformat(match.group(1)))
+            except ValueError:
+                valid = False
+            if valid:
+                self.report.heuristic(self.agents, f"line {number}: a standing permission runs indefinitely "
+                                                   f"(user-confirmed {match.group(1)})")
+            else:
+                self.report.heuristic(self.agents, f"line {number}: malformed permission marker (its only form is "
+                                                   "'Permission duration: indefinite; user-confirmed: YYYY-MM-DD', "
+                                                   "for a permission the user confirmed runs indefinitely)")
 
     # Links (--audit): relative links and #anchors in the root's AGENTS.md and
     # its context files (not history files, not logs) that don't resolve.

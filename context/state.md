@@ -18,8 +18,9 @@ superseded-by: —
   `workbench-help` skills, a getting-started guide and a tutorial skeleton.
   Shaped by the first real project's findings: the `workbench-check` skill
   with a link check in `context-lint --audit`; change 1 (standing
-  permissions and finished work), which this repository adopted (its
-  `AGENTS.md` has no standing permissions, and every prohibition in force
+  permissions and finished work, amended to allow a permission to run
+  indefinitely when the user explicitly confirms it), which this
+  repository adopted (its `AGENTS.md` has no standing permissions, and every prohibition in force
   has its own line); and the `workbench-maintain` skill, which took over
   the rest of `context-files` (now retired).
   The `workbench-refresh` skill saves where things stand before a session

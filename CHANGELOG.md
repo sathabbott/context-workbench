@@ -30,9 +30,11 @@ prints nothing.
 
 `AGENTS.md` now also holds the standing permissions in force, each recorded
 only when the user gave it, in their words, with the date given and the date
-or event that ends it. A permission doesn't change a tool's limits. Finished
-work can leave only a short prohibition behind, and every prohibition in
-force keeps its own line in `AGENTS.md`
+or event that ends it, or "indefinitely" when the user explicitly confirms
+that (recorded on a marker line that `context-lint --audit` lists). A
+permission doesn't change a tool's limits. Finished work can leave only a
+short prohibition behind, and every prohibition in force keeps its own line
+in `AGENTS.md`
 ([standard](standard.md#standing-permissions-and-finished-work)).
 
 What existing roots must do, with the user:
@@ -41,8 +43,12 @@ What existing roots must do, with the user:
    context files. For each, check that the user gave it, and keep its full
    wording and conditions. Ask the user only for what is missing or unclear
    (the date given, the date or event that ends it); never invent a date or
-   wording. If you can't establish that the user gave it, ask them to
-   confirm it again, or retire it.
+   wording. For a missing ending, or "until withdrawn" (not an ending), ask
+   for a date or an event, or whether it runs indefinitely; if the user
+   confirms that, add the line, as plain text,
+   `Permission duration: indefinite; user-confirmed: YYYY-MM-DD`.
+   If you can't establish that the user gave it, ask them to confirm it
+   again, or retire it.
 2. Move a permission in force that lives only in a context file into
    `AGENTS.md`. Note an ended one in an existing log, with the date it
    ended. Leave historical records as they are.
@@ -55,6 +61,12 @@ What existing roots must do, with the user:
 
 Record ` · change 1` only when all of this is done and a plain
 `context-lint <root>` prints nothing.
+
+*Amended 2026-11-09, before any root in use had adopted it:* permissions may
+run indefinitely when the user explicitly confirms it. This entry was
+changed in place, an exception to never editing a released entry, because
+only this repository (which has no standing permissions) and throwaway
+test roots had recorded change 1.
 
 ## Note: the context-files skill retired (2026-11-09)
 

@@ -126,9 +126,9 @@ work*). Back up first, as for slimming.
 
 ## End a standing permission
 
-When its date or event has come, or the user withdraws it. It stops at
-once, before any edit. Move its text verbatim from `AGENTS.md` into a log,
-with the date it ended and why; no plan is needed for one permission. If it
+When its date or event has come, or the user withdraws it (a permission
+marked indefinite ends only that way). It stops at once, before any edit.
+Move its text verbatim from `AGENTS.md` into a log, with the date it ended and why; no plan is needed for one permission. If it
 ended by its own terms, tell the user; if it isn't clear that it has ended,
 ask first.
 

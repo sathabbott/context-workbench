@@ -128,8 +128,16 @@ path, so a development clone or the tests' fake home uses its own.
   instruction copy whose hash matches; and the root's adoption checkpoint
   when it is missing (`audit: adoption unrecorded; the latest change is M`)
   or older than the CHANGELOG's latest (`audit: adoption recorded through
-  change N; changes N+1 to M since`). It does not judge whether claims are
-  true: a clean lint means well-formed, not verified.
+  change N; changes N+1 to M since`); and in the root's `AGENTS.md`,
+  outside fenced code, comments, quotes and code spans (one line at a
+  time), every line holding one
+  `Permission duration: indefinite; user-confirmed: YYYY-MM-DD` with a real
+  calendar date (`audit: line L: a standing permission runs indefinitely
+  (user-confirmed DATE)`), and every other line holding the label
+  `Permission duration:` in any letter case or spacing, including a line
+  with two (`audit: line L: malformed permission marker …`). It reads no
+  other prose and never ends or renews a permission. It does not judge
+  whether claims are true: a clean lint means well-formed, not verified.
 - **`--audit`'s link check** reads the links in the root's `AGENTS.md` and
   in Markdown files in `context/` (not `history` files, not the index's
   *Old names* section, not logs): inline links `[text](target)` (the text

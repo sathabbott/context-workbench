@@ -18,8 +18,9 @@ Context root: {{ROOT}} · standard: {{STANDARD}}{{CHECKPOINT}}
 ## Standing permissions
 
 <Permissions the user gave beyond a single request, in their words: what each
-covers, the date given, and the date or event that ends it. Leave this
-section out if there are none.>
+covers, the date given, and the date or event that ends it (or
+"indefinitely", only if the user explicitly confirms it, with the marker
+line the standard gives). Leave this section out if there are none.>
 
 ## Privacy
 

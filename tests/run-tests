@@ -1119,6 +1119,75 @@ class AuditTests(Base):
         self.assertEqual(len(self.lint("--audit", cwd=root)[1].splitlines()), 12)
 
 
+MALFORMED = ("malformed permission marker (its only form is 'Permission duration: indefinite; "
+             "user-confirmed: YYYY-MM-DD', for a permission the user confirmed runs indefinitely)")
+
+
+class PermissionMarkerTests(Base):
+    """--audit lists standing permissions marked to run indefinitely, and
+    malformed markers, in the root's AGENTS.md only, outside examples."""
+
+    def with_agents(self, body):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        with open(agents, encoding="utf-8") as f:
+            first = f.readline()
+        self.write(agents, first + "\n" + body)
+        return root, agents
+
+    def test_markers(self):
+        good = "Permission duration: indefinite; user-confirmed: 2026-11-09"
+        root, agents = self.with_agents(
+            "## Standing permissions\n\n- Push to the repository (2026-11-08).\n  " + good + "\n"
+            "- Delete old outputs (2026-11-01).\n  " + good.replace("2026-11-09", "2026-11-02") + "\n"
+            "- Bad: Permission duration: forever\n"
+            "- Bad date: Permission duration: indefinite; user-confirmed: 2026-13-40\n"
+            "\n> " + good + "\n\n```\n" + good + "\n```\n\nIn code: `" + good + "`\n"
+            "<!-- " + good + " -->\n<!--\n" + good + "\n-->\n")
+        self.assertClean(self.lint(cwd=root))
+        code, out, err = self.lint("--audit", cwd=root)
+        self.assertEqual((code, err), (1, ""))
+        lines = out.splitlines()
+        self.assertEqual(lines, [
+            f"{agents}: audit: line 6: a standing permission runs indefinitely (user-confirmed 2026-11-09)",
+            f"{agents}: audit: line 8: a standing permission runs indefinitely (user-confirmed 2026-11-02)",
+            f"{agents}: audit: line 9: " + MALFORMED,
+            f"{agents}: audit: line 10: " + MALFORMED,
+        ])
+
+    def test_edge_cases(self):
+        good = "Permission duration: indefinite; user-confirmed: 2026-11-09"
+        root, agents = self.with_agents(
+            "<!-- ` --> `\n\n" + good + "\n"
+            "- > " + good + "\n"
+            "Permission duration: until the paper is submitted\n"
+            "Permission duration: indefinite; user-confirmed: 2026-11-090\n"
+            "permission  Duration : indefinite\n"
+            + good + " and " + good + "\n")
+        out = self.lint("--audit", cwd=root)[1]
+        self.assertEqual(out.splitlines(), [
+            f"{agents}: audit: line 5: a standing permission runs indefinitely (user-confirmed 2026-11-09)",
+            f"{agents}: audit: line 7: " + MALFORMED,
+            f"{agents}: audit: line 8: " + MALFORMED,
+            f"{agents}: audit: line 9: " + MALFORMED,
+            f"{agents}: audit: line 10: " + MALFORMED,
+        ])
+        self.assertNotIn("write", out)
+
+    def test_single_file_audit_and_context_files(self):
+        good = "Permission duration: indefinite; user-confirmed: 2026-11-09"
+        root, agents = self.with_agents("- A permission.\n  " + good + "\n")
+        self.write(os.path.join(root, "context", "main", "state.md"), header() + good + "\n")
+        code, out, err = self.lint("--audit", agents)
+        self.assertIn("line 4: a standing permission runs indefinitely", out)
+        code, out, err = self.lint("--audit", cwd=root)
+        self.assertNotIn("state.md", out)
+
+    def test_no_markers_is_clean(self):
+        root, agents = self.with_agents("## Rules\n\n- Be careful.\n")
+        self.assertClean(self.lint("--audit", cwd=root))
+
+
 class LinkTests(Base):
     """--audit reports relative links and #anchors that don't resolve, in the
     root's AGENTS.md and its context files; the plain lint ignores them."""
