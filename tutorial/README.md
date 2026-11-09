@@ -112,7 +112,8 @@ Start a new session.
 
 4. **Do the first two steps of the plan.**
 
-   The agent writes and runs the analysis code. Steps that are done are
+   The agent writes and runs the analysis code. If it needs Python
+   packages, see *About Python packages* in session 2. Steps that are done are
    marked `[x]` in the state file.
 
 5. **Update the state file and the log before we stop.**

@@ -104,9 +104,9 @@ What else you might see:
 - `skipped Codex: ~/.codex doesn't exist …` (or Claude Code): you haven't
   started that tool. If you use it, start it once and run install again;
   if you don't, ignore the line.
-- **Any message starting with `install:` means it stopped before changing
-  anything** (unless it says the changes printed above were made). It
-  names the path and what to do. The two you're most likely to meet:
+- **A message starting with `install:` means it stopped.** Any lines
+  printed above it are changes it made; nothing else changed. It names the
+  path and what to do. The two you're most likely to meet:
   - `install: neither ~/.claude nor ~/.codex exists: …`: start Claude Code
     or Codex once, then rerun.
   - `install: … but the Workbench has a skill named '…' that goes there;
@@ -117,7 +117,9 @@ What else you might see:
 - `env: invalid option -- 'S'` (some older Linux versions): run
   `python3 ~/.agents/context-workbench/install` instead, and tell your
   agent to run the Workbench's scripts the same way
-  (`python3 ~/.agents/context-workbench/bin/context-lint …`).
+  (`python3 ~/.agents/context-workbench/bin/context-lint …`). To avoid
+  repeating that, put it in your personal rules ([Make it
+  yours](make-it-yours.md)).
 
 ### Step 3: check it
 
@@ -180,10 +182,10 @@ and you get a workspace. If you're unsure, choose a workspace.
    - *Repository:* go to the repository's top folder, the one that holds
      its `.git`.
 2. Start your agent there and ask: **"Set up context files for this
-   project."** The `workbench-setup` skill asks which kind of root you want,
-   then creates `AGENTS.md`, `CLAUDE.md`, `context/README.md` and `logs/`
-   (and `notes/` in a workspace). Expect it to ask permission to run the
-   Workbench's scripts: allow them.
+   project."** The `workbench-setup` skill confirms which kind of root this
+   is, then creates `AGENTS.md`, `CLAUDE.md`, `context/README.md` and
+   `logs/` (and `notes/` in a workspace). Expect it to ask permission to run
+   the Workbench's scripts: allow them.
 3. Fill in `AGENTS.md` with the agent: what the project is, your rules, and
    **what is private and where it must never go**. Rules live here, not in
    other files, because this is the file every session reads.
