@@ -58,5 +58,4 @@ before this one ends.
   state file.
 - `workbench-check`: check a project's context and the installation, and
   explain what needs attention.
-- `context-files`: reorganise or upgrade a project's context, and
-  check the Workbench installation.
+- `context-files`: reorganise or upgrade a project's context.

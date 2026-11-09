@@ -108,10 +108,10 @@ path, so a development clone or the tests' fake home uses its own.
   reads only names and sizes, plus the bytes of eligible listed frozen
   copies, which it hashes and never parses. `--audit`'s link check also
   looks up whether link targets exist (never under `notes/`), and reads
-  anchors only in the root's `AGENTS.md`, `context/` and `logs/`. It never follows a symlink,
-  except to size an instruction file as Codex reads it. A symlink in
-  `context/` or `logs/`, or a symlinked folder a path goes through below the
-  root, is a problem.
+  anchors only in the root's `AGENTS.md`, `context/` and `logs/`. It never
+  follows a symlink, except to size an instruction file as Codex reads it.
+  A symlink in `context/` or `logs/`, or a symlinked folder a path goes
+  through below the root, is a problem.
 - **Output:** clean is no output and exit 0. Problems: one line each
   (`path: problem`, with paths under the home folder written `~/…`), at most
   ten, then `… N more`, exit 1. An error: a message on stderr, exit 2. Errors
@@ -132,24 +132,35 @@ path, so a development clone or the tests' fake home uses its own.
   true: a clean lint means well-formed, not verified.
 - **`--audit`'s link check** reads the links in the root's `AGENTS.md` and
   in Markdown files in `context/` (not `history` files, not the index's
-  *Old names* section, not logs): inline links `[text](target)`, images,
-  and reference definitions `[label]: target`, outside fenced code blocks,
-  code spans and quoted lines (starting `>`, whose links belong to where
-  the quote came from). A target written `file:line` or `file:line:column`
-  counts as `file` when only that exists. A relative target that doesn't
-  exist is reported as
+  *Old names* section, not logs): inline links `[text](target)` (the text
+  may wrap within a paragraph; images inside it count; `\[` is plain
+  text; backslash escapes in the target are undone) and reference
+  definitions (a whole line `[label]: target`, optionally a title; not a
+  footnote `[^1]:`), outside fenced code blocks (at any indentation), HTML
+  comments, code spans and quoted lines (starting `>`, whose links belong
+  to where the quote came from). A target written `file:12`, `file:12:3`,
+  `file:12-20` or `file:L12` counts as `file` when only that exists. A
+  relative target that doesn't exist (or whose name the system can't look
+  up) is reported as
   `audit: line L: broken link (TARGET): PATH does not exist`, with PATH
   relative to the root when it is inside it. A `#anchor` is checked when
   the target (or the file itself, for `#anchor` alone) is a Markdown file in
   the root's `AGENTS.md`, `context/` or `logs/`: it must match, ignoring
-  case, a heading's GitHub-style anchor (lower case, punctuation dropped,
-  spaces as `-`, a repeated heading getting `-1`, `-2`, …) or an HTML `id`
-  or `name` attribute, outside fenced code blocks; otherwise
+  case, a heading's GitHub-style anchor (lower case, entities decoded,
+  punctuation dropped, spaces as `-`, a repeated heading getting `-1`, `-2`,
+  …; `#` headings and lines underlined with `=` or `-`) or an HTML `id` or
+  `name` attribute, outside fenced code blocks; otherwise
   `audit: line L: broken link (TARGET): PATH has no heading or anchor 'A'`.
-  Not checked: URLs and other targets with a scheme (`name:12`, a colon
-  followed only by digits, is a file and a line, not a scheme), absolute paths,
-  targets under `notes/`, targets reached through a symlink, and anchors in
-  other files. A link check never fails the plain lint.
+  A target inside the root that resolves only because file names ignore
+  case is reported as
+  `audit: line L: broken link (TARGET): on disk it is PATH; the link works
+  only where file names ignore case`. Not checked: URLs and other targets
+  with a scheme (`name:12`, a colon followed by a line number, is a file
+  and a line, not a scheme), absolute paths, targets under `notes/` (in any
+  spelling the filesystem could take for it), targets reached through a
+  symlink, and anchors in other files. A link check never fails the plain
+  lint; a lookup that fails for another reason (no permission) is an error
+  naming the linking file and line.
 
 ## `context-init [dir]`
 

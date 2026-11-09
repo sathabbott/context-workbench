@@ -1210,6 +1210,73 @@ class LinkTests(Base):
         self.write(os.path.join(root, "logs", "work.md"), header() + "\n[gone](gone.md)\n")
         self.assertClean(self.lint("--audit", cwd=root))
 
+    def test_markdown_that_is_not_a_broken_link(self):
+        body = header() + "\n".join([
+            "",
+            "Title underlined",
+            "================",
+            "",
+            "## Q&amp;A",
+            "",
+            "- [setext](#title-underlined), [entity](#qa)",
+            "- \\[escaped](gone.md), [escaped parens](file\\(1\\).md)",
+            "- [line range](run.sh:12-20), [L line](run.sh:L12), [line and anchor](state.md:5#a)",
+            "- [deeper range](../../code/run.sh:12-20)",
+            "",
+            "<!-- [in a comment](gone.md) -->",
+            "",
+            "1. A list item with an indented fence:",
+            "",
+            "    ```js",
+            "    handlers[key](event)",
+            "    ```",
+            "",
+            "Prose that cites a paper[^1], and a decision:",
+            "",
+            "[^1]: Smith and Jones, 2020, page 4.",
+            "[Decision 3]: we keep the old binning.",
+            "[2026-11-08]: fit converged after two tries.",
+            "",
+            "[In notes](../../Notes/secret.md), [in NOTES](../../NOTES/missing.md).",
+            "",
+        ])
+        root = self.make_root(areas=[("main", [("main/", "active", "x")])],
+                              files={"main/state.md": body, "main/file(1).md": header(), "main/run.sh": "echo\n"})
+        self.write(os.path.join(root, "code", "run.sh"), "echo\n")
+        self.write(os.path.join(root, "Notes", "secret.md"), "secret\n")
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_more_broken_links(self):
+        body = header() + "\n".join([
+            "",
+            "A link whose text [wraps onto",
+            "the next line](../../AGENTS.md#nope) is still read.",
+            "",
+            "[ref]: gone.md \"a title\"",
+            "",
+            "[![badge](missing.png)](state.md) and [outside](../../../elsewhere/missing.md)",
+            "",
+            "[wrong case](STATE.md)",
+            "",
+            "[odd name](a%00b.md), [long name](" + "n" * 300 + ".md)",
+            "",
+        ])
+        root = self.make_root(files={"main/state.md": body})
+        out = self.assertProblems(self.lint("--audit", cwd=root),
+                                  "line 10: broken link (../../AGENTS.md#nope): AGENTS.md has no heading or anchor 'nope'",
+                                  "line 12: broken link (gone.md): context/main/gone.md does not exist",
+                                  "line 14: broken link (missing.png): context/main/missing.png does not exist",
+                                  "line 14: broken link (../../../elsewhere/missing.md): "
+                                  f"{self.path('elsewhere', 'missing.md')} does not exist",
+                                  "line 16: broken link (STATE.md): ",
+                                  "line 18: broken link (a%00b.md): ", "line 18: broken link (nnnn")
+        self.assertEqual(len(out.splitlines()), 7)
+        if os.path.exists(os.path.join(root, "context", "main", "STATE.md")):  # names ignore case here
+            self.assertIn("on disk it is context/main/state.md; the link works only where file names ignore case", out)
+        self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")
+        self.assertProblems(self.lint("--audit", os.path.join(root, "AGENTS.md")),
+                            "AGENTS.md: audit: line 5: broken link (context/nope.md)")
+
     def test_symlinks_not_followed(self):
         root = self.make_root(files={"main/state.md": header() + "\n[through](../../linked/x.md#nope)\n"
                                                                  "[to](../../link.md#nope)\n"})

@@ -45,7 +45,9 @@ if sys.version_info < (3, 11):
     sys.exit(2)
 
 import datetime
+import errno
 import hashlib
+import html
 import os
 import re
 import stat
@@ -86,15 +88,28 @@ FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Links: inline [text](target "title") and ![alt](target), and reference
 # definitions [label]: target. Code spans are blanked before matching.
-LINK = re.compile(r"!?\[(?:[^\[\]\\]|\\.|\[[^\[\]]*\])*\]\(\s*(<[^<>\n]*>|[^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)"
+# The link text (group 1) may hold one level of brackets and run over several
+# lines of a paragraph; the target (group 2) is on one line, backslash escapes
+# allowed. A backslash before the [ makes it plain text.
+LINK = re.compile(r"(?<!\\)!?\[((?:[^\[\]\\]|\\.|\[(?:[^\[\]\\]|\\.)*\])*)\]\(\s*"
+                  r"(<[^<>\n]*>|(?:[^\s()<>\\]|\\.)*(?:\((?:[^\s()\\]|\\.)*\)(?:[^\s()<>\\]|\\.)*)*)"
                   r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)")
-REFERENCE = re.compile(r" {0,3}\[(?:[^\[\]\\]|\\.)+\]:[ \t]*(<[^<>\n]*>|\S+)")
-CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
+# A reference definition is a whole line: [label]: target, an optional title.
+# A footnote ([^1]: ...) is not one, nor is prose after a bracketed label.
+REFERENCE = re.compile(r" {0,3}\[(?!\^)(?:[^\[\]\\]|\\.)+\]:[ \t]*(<[^<>\n]*>|\S+)"
+                       r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*")
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", re.DOTALL)
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
 HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*")
-LINE_SUFFIX = re.compile(r"(.+?):\d+(?::\d+)?")  # an editor-style file:line or file:line:column
-NOT_SCHEME = re.compile(r"[^:/]+:\d+(?::\d+)?(?:[#?].*)?")  # name.sh:12 is a file and a line, not a URL
+SETEXT = re.compile(r" {0,3}(?:=+|-+)[ \t]*")
+# Editor-style line numbers after a file: name.sh:12, :12:3, :12-20, :L12.
+LINE_SUFFIX = re.compile(r"(.+?):L?\d+(?:[-:]L?\d+)?")
+NOT_SCHEME = re.compile(r"[^:/]+:L?\d+(?:[-:]L?\d+)?(?:[#?].*)?")  # name.sh:12 is a file and a line, not a URL
 QUOTE = re.compile(r" {0,3}>")
+# Fences for the link check: any indentation, as inside list items.
+LOOSE_FENCE = re.compile(r"[ \t]*(`{3,}|~{3,})(.*)")
+LOOSE_FENCE_CLOSE = re.compile(r"[ \t]*(`{3,}|~{3,})[ \t]*")
 HTML_ID = re.compile(r"<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
 
 
@@ -639,10 +654,11 @@ def read_lines(path):
 def slugs(text):
     """The anchors a heading's text may get, GitHub-style: lower case,
     punctuation dropped (letters, digits, '_' and '-' kept), each space a
-    '-'. Links and HTML tags count by their text; the second form also drops
-    emphasis markers, so either spelling of a link is accepted."""
+    '-'. Links and HTML tags count by their text, entities by their
+    character; the second form also drops emphasis markers, so either
+    spelling of a link is accepted."""
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    text = re.sub(r"<[^>]*>", "", text).strip()
+    text = html.unescape(re.sub(r"<[^>]*>", "", text)).strip()
     out = []
     for form in (text, re.sub(r"[*_~]", "", text)):
         slug = re.sub(r"[^\w\- ]", "", form.lower()).replace(" ", "-")
@@ -651,27 +667,73 @@ def slugs(text):
     return out
 
 
+def loose_fence(line):
+    """The run that opens a fenced code block on this line, at any
+    indentation, or None (a backtick fence's info string holds no backtick)."""
+    match = LOOSE_FENCE.fullmatch(line)
+    if match is None or (match.group(1)[0] == "`" and "`" in match.group(2)):
+        return None
+    return match.group(1)
+
+
+def loose_close(line, run):
+    match = LOOSE_FENCE_CLOSE.fullmatch(line)
+    return match is not None and match.group(1)[0] == run[0] and len(match.group(1)) >= len(run)
+
+
+def blanked(match):
+    """A match with everything but its line breaks turned into spaces."""
+    return re.sub(r"[^\n]", " ", match.group(0))
+
+
+def links_in(text, first):
+    """(line number, target) for each link in text, whose first line is
+    number first; images inside a link's text included."""
+    found = []
+    for match in LINK.finditer(text):
+        found.append((first + text.count("\n", 0, match.start(2)), match.group(2)))
+        found.extend(links_in(match.group(1), first + text.count("\n", 0, match.start(1))))
+    return found
+
+
 def link_targets(lines):
     """(line number, target, last level-1 or level-2 heading) for each link
-    outside fenced code blocks, code spans and quoted lines (a quote's links
-    belong to where it came from)."""
-    found, fence, heading = [], None, ""
+    outside fenced code blocks, HTML comments, code spans and quoted lines (a
+    quote's links belong to where it came from). A paragraph's lines are read
+    together, so a link whose text wraps is found."""
+    found, fence, heading, paragraph, first = [], None, "", [], 0
+
+    def flush():
+        if paragraph:
+            text = CODE_SPAN.sub(blanked, HTML_COMMENT.sub(blanked, "\n".join(paragraph)))
+            found.extend((number, target, heading) for number, target in links_in(text, first))
+            paragraph.clear()
+
     for number, line in enumerate(lines, start=1):
         if fence:
-            if closes_fence(line, fence):
+            if loose_close(line, fence):
                 fence = None
             continue
-        fence = opens_fence(line)
-        if fence or QUOTE.match(line):
+        fence = loose_fence(line)
+        if fence or not line.strip() or QUOTE.match(line):
+            flush()
             continue
-        if re.match(r" {0,3}#{1,2}\s", line):
-            heading = line.strip()
-        text = CODE_SPAN.sub(lambda m: " " * len(m.group(0)), line)
-        targets = [m.group(1) for m in LINK.finditer(text)]
-        match = REFERENCE.match(text)
-        if match:
-            targets.append(match.group(1))
-        found.extend((number, target, heading) for target in targets)
+        if HEADING.fullmatch(line):
+            flush()
+            if re.match(r" {0,3}#{1,2}(\s|$)", line):
+                heading = line.strip()
+            text = CODE_SPAN.sub(blanked, HTML_COMMENT.sub(blanked, line))
+            found.extend((n, target, heading) for n, target in links_in(text, number))
+            continue
+        definition = REFERENCE.fullmatch(line)
+        if definition:
+            flush()
+            found.append((number, definition.group(1), heading))
+            continue
+        if not paragraph:
+            first = number
+        paragraph.append(line)
+    flush()
     return found
 
 
@@ -1124,7 +1186,8 @@ class Root:
             self.check_link(path, number, raw)
 
     def check_link(self, path, number, raw):
-        target = raw[1:-1] if raw.startswith("<") and raw.endswith(">") else raw
+        angle = raw.startswith("<") and raw.endswith(">")
+        target = raw[1:-1] if angle else re.sub(r"\\(.)", r"\1", raw)
         if not target or (SCHEME.match(target) and not NOT_SCHEME.fullmatch(target)) or target.startswith("//"):
             return  # empty, or a URL
         file_part, _, fragment = target.partition("#")
@@ -1133,24 +1196,73 @@ class Root:
         if file_part.startswith(("/", "~")):
             return  # absolute: not checked
         dest = os.path.normpath(os.path.join(os.path.dirname(path), file_part)) if file_part else path
-        if inside(dest, self.notes):
-            return  # notes/ is never inspected
-        link = first_link(dest, include_last=False)
-        if link:
-            return  # never followed, so not checked
-        st = lstat(dest)
-        suffix = LINE_SUFFIX.fullmatch(dest) if st is None and not fragment else None
-        if suffix and not first_link(suffix.group(1), include_last=False) and lstat(suffix.group(1)):
-            return  # file:line, as editors and agents write it
+        where = f"line {number}: broken link ({raw})"
+        st = self.look_up(dest, path, where)
+        if st == "skip":
+            return  # under notes/, or reached through a symlink: never inspected
+        if st is None:
+            suffix = LINE_SUFFIX.fullmatch(dest)
+            if suffix and self.look_up(suffix.group(1), path, where) not in (None, "skip"):
+                return  # file:line, as editors and agents write it
         named = os.path.relpath(dest, self.path) if inside(dest, self.path) else show(dest)
         if st is None:
-            self.report.heuristic(path, f"line {number}: broken link ({raw}): {named} does not exist")
+            self.report.heuristic(path, f"{where}: {named} does not exist")
+            return
+        actual = self.spelled_on_disk(dest)
+        if actual:
+            self.report.heuristic(path, f"{where}: on disk it is {actual}; the link works only where file "
+                                        "names ignore case")
             return
         if not fragment or not stat.S_ISREG(st.st_mode) or not self.holds_anchors(dest):
             return  # anchors are read only in the root's AGENTS.md, context/ and logs/
         if fragment.casefold() not in self.anchors(dest):
-            self.report.heuristic(path, f"line {number}: broken link ({raw}): {named} has no heading or anchor "
-                                        f"'{fragment}'")
+            self.report.heuristic(path, f"{where}: {named} has no heading or anchor '{fragment}'")
+
+    def look_up(self, dest, path, where):
+        """A link target's lstat, None if it doesn't exist (a name the system
+        can't look up counts), or "skip" for one never inspected: under
+        notes/, in any spelling the filesystem could take for it, or reached
+        through a symlink. Any other failure is an error naming the link."""
+        if inside(folded(dest), folded(self.notes)):
+            return "skip"
+        try:
+            current = os.sep
+            for part in dest.strip(os.sep).split(os.sep)[:-1]:
+                current = os.path.join(current, part)
+                if stat.S_ISLNK(os.lstat(current).st_mode):
+                    return "skip"
+            return os.lstat(dest)
+        except (FileNotFoundError, NotADirectoryError, ValueError):
+            return None
+        except OSError as e:
+            if e.errno == errno.ENAMETOOLONG:
+                return None
+            raise LintError(f"{show(path)}: {where}: {show(dest)}: {e.strerror}")
+
+    def spelled_on_disk(self, dest):
+        """For a target inside the root whose path differs only in case from
+        the names on disk (it resolves where names ignore case), the path as
+        it is on disk, relative to the root; otherwise None."""
+        if not inside(dest, self.path) or dest == self.path:
+            return None
+        current, spelled, differs = self.path, [], False
+        for part in os.path.relpath(dest, self.path).split(os.sep):
+            try:
+                names = os.listdir(current)
+            except OSError:
+                return None
+            nfc = unicodedata.normalize("NFC", part)
+            exact = [n for n in names if unicodedata.normalize("NFC", n) == nfc]
+            if exact:
+                name = exact[0]
+            else:
+                close = [n for n in names if folded(n) == folded(part)]
+                if not close:
+                    return None
+                name, differs = close[0], True
+            spelled.append(name)
+            current = os.path.join(current, name)
+        return "/".join(spelled) if differs else None
 
     def holds_anchors(self, path):
         return is_markdown(path) and (path == self.agents or inside(path, self.context)
@@ -1158,26 +1270,39 @@ class Root:
 
     def anchors(self, path):
         """The anchors in a Markdown file, folded to lower case: its headings'
-        (a repeated one gets -1, -2, ...) and HTML id or name attributes,
-        outside fenced code blocks."""
+        (# headings, and a line underlined with = or -; a repeated one gets
+        -1, -2, ...) and HTML id or name attributes, outside fenced code
+        blocks."""
         if path not in self._anchors:
-            found, counts, fence = set(), {}, None
+            found, counts, fence, previous = set(), {}, None, None
+
+            def add(text):
+                forms = [form.casefold() for form in slugs(text)]
+                n = counts.get(forms[0], 0)
+                counts[forms[0]] = n + 1
+                found.add(forms[0] if n == 0 else f"{forms[0]}-{n}")
+                found.update(forms[1:])
+
             for line in read_lines(path):
                 if fence:
-                    if closes_fence(line, fence):
+                    if loose_close(line, fence):
                         fence = None
                     continue
-                fence = opens_fence(line)
+                fence = loose_fence(line)
                 if fence:
+                    previous = None
                     continue
                 found.update(m.group(1).casefold() for m in HTML_ID.finditer(line))
                 match = HEADING.fullmatch(line)
-                if match and match.group(1):
-                    forms = [form.casefold() for form in slugs(match.group(1))]
-                    n = counts.get(forms[0], 0)
-                    counts[forms[0]] = n + 1
-                    found.add(forms[0] if n == 0 else f"{forms[0]}-{n}")
-                    found.update(forms[1:])
+                if match:
+                    if match.group(1):
+                        add(match.group(1))
+                    previous = None
+                elif SETEXT.fullmatch(line) and previous:
+                    add(previous)
+                    previous = None
+                else:
+                    previous = line.strip() if line.strip() and not QUOTE.match(line) else None
             self._anchors[path] = found
         return self._anchors[path]
 

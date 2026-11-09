@@ -8,21 +8,24 @@ description: Check a project's Context Workbench files and the Workbench install
 A check reads and reports. It changes nothing unless the user then asks for
 repairs.
 
-Run the scripts by their full path, each as a bare command with absolute
-paths (`bin/` isn't on your PATH):
+Run the scripts by their full path, with absolute paths, each on its own
+(not chained with `;`, `&&` or a pipe), so its output and exit status stay
+clear. `bin/` isn't on your PATH:
 
 - `~/.agents/context-workbench/bin/context-root <folder>`
 - `~/.agents/context-workbench/bin/context-lint --audit <root>`
 - `~/.agents/context-workbench/install --check`
 
 What each line of their output means exactly is in
-`~/.agents/context-workbench/scripts.md`.
+`~/.agents/context-workbench/scripts.md`. A message starting
+`context-lint:` or `install:` (exit status 2) is an error: that check
+didn't run. Report the message, and never call the project clean.
 
 ## Steps
 
 1. **Find the root.** Run `context-root` with the project's folder. If it
    prints nothing, the folder has no context root: say so, and offer the
-   `workbench-setup` skill. Stop there.
+   `workbench-setup` skill. Then go on with step 3 only.
 2. **Run `context-lint --audit <root>`** once, on the whole root.
 3. **Run `install --check`** once. Skip it only if the user asked about
    the project's files alone.
@@ -34,13 +37,19 @@ What each line of their output means exactly is in
      budget, a wrong first line in `AGENTS.md`, a symlink in `context/`.
    - **Advisories** (`audit:` lines), grouped:
      - *Broken links*: a link in `AGENTS.md` or a context file points to a
-       file that doesn't exist, or to a heading that isn't there. Usually a
-       file moved or a heading was renamed. Fix the link; if other files
-       link to the old heading, keep it, or add an anchor with the old name
-       (`<a id="old-name"></a>`) above the new one.
+       file that doesn't exist, to a heading that isn't there, or to a name
+       whose upper and lower case differ from the file's. Common causes: a
+       file moved, a heading was renamed, a path was written from the root
+       instead of from the linking file's folder, or the file is kept
+       elsewhere (not downloaded, ignored by Git). The check is a
+       heuristic: look at the target before proposing a fix. Usually the
+       fix is to correct the link. If a renamed heading is linked from
+       several files, an anchor with the old name above it
+       (`<a id="old-name"></a>`) keeps them all working.
      - *Stale files*: an `active` file whose `as-of` is over 30 days old.
-       Someone should recheck what it claims. If it is no longer current,
-       it becomes `history` (or `reference`).
+       Someone should recheck what it claims: if it is still right, update
+       its `as-of`; if it is no longer current, it becomes `history` (or
+       `reference`).
      - *Near the budget*: a file over 75% of the size budget. Split it
        before it fails (standard, *The size budget*).
      - *Adoption*: the root hasn't recorded the latest change. The
@@ -48,12 +57,13 @@ What each line of their output means exactly is in
      - *Third-party checkouts over the budget* and *frozen copies that
        match*: for information; nothing to fix in this project.
    - **The installation** (`install --check`). No output means it is
-     installed correctly. Otherwise report each line: local edits in the
-     clone, missing or foreign skill links, a missing import line, an
-     out-of-date Codex block. The fix is usually
-     `git -C ~/.agents/context-workbench pull`, then
-     `~/.agents/context-workbench/install`; local edits in the clone are
-     the user's to keep or discard.
+     installed correctly. Otherwise report each line with the fix it names,
+     usually running `~/.agents/context-workbench/install`. Local edits in
+     the clone are the user's to keep or discard. An
+     `AGENTS.override.md` line means Codex ignores the Workbench rules; what
+     to do with that file is the user's call. To get the latest Workbench
+     (an update, not a repair): `git -C ~/.agents/context-workbench pull`,
+     then `install`.
    - **What a clean run means**: the files are well-formed. It doesn't mean
      what they say is true.
 5. **Offer repairs.** Make them only when the user asks: targeted edits,
