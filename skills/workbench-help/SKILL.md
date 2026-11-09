@@ -13,8 +13,9 @@ skill that fits (below).
 
 All in `~/.agents/context-workbench/`:
 
-- `getting-started.md`: for newcomers: what the tools are, the install
+- `getting-started.md`, for newcomers: what the tools are, the install
   walkthrough with what you should see, a first project, the daily routine.
+- `tutorial/README.md`: a toy analysis across several sessions.
 - `README.md`: what the Workbench is; install, update, check, uninstall.
 - `standard.md`: the standard itself. Start with *Principles*, *Layout*
   and *Headers and the index*.
@@ -43,10 +44,11 @@ Read the section you need before answering, and point the user to it.
 
 ## How a new session picks up
 
-It reads the always-loaded rules, finds the context root, reads the root's
-`AGENTS.md`, the index, the current state file, then the last log entries.
-So whatever the next session needs must be in the state file before this
-one ends.
+The tool loads the always-loaded rules and the root's `AGENTS.md` by
+itself. Asking it to pick up ("Pick up where we left off") makes it read
+the index, the current state file and the last log entries, and name the
+next step. So whatever the next session needs must be in the state file
+before this one ends.
 
 ## Other skills
 
