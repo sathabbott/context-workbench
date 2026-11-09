@@ -1,9 +1,9 @@
 ---
 name: context-files
-description: Reorganise, audit or upgrade a project's context files (context/, logs/, the root AGENTS.md) under the Context Workbench standard, or check the Workbench installation. Use when the user asks to move, rename or split context files, check a project's context, record its adoption of the latest change, or check that the Workbench is installed correctly. Setting up or migrating a project is the workbench-setup skill. Routine edits and the lint need only the always-loaded rules.
+description: Reorganise or upgrade a project's context files (context/, logs/, the root AGENTS.md) under the Context Workbench standard. Use when the user asks to move, rename or split context files, or to record a project's adoption of the latest change. Setting up or migrating a project is the workbench-setup skill, and checking a project or the installation is workbench-check. Routine edits and the lint need only the always-loaded rules.
 ---
 
-# Context files: reorganise, audit, upgrade
+# Context files: reorganise, upgrade
 
 The standard is `~/.agents/context-workbench/standard.md`; read the sections a
 task needs. The scripts' exact behaviour is in
@@ -20,9 +20,7 @@ are named short. Templates:
 `~/.agents/context-workbench/templates/`. Changes:
 `~/.agents/context-workbench/CHANGELOG.md`. Never edit the installed
 Workbench: it is a clone, updated with `git pull` and then
-`~/.agents/context-workbench/install`. To check the installation itself
-(the skill links, the rules import, the Codex block), run
-`~/.agents/context-workbench/install --check` and report its lines.
+`~/.agents/context-workbench/install`.
 
 ## Set up or migrate
 
@@ -45,15 +43,9 @@ Use the `workbench-setup` skill.
    it must print nothing.
 6. Tell the user (and any session working alongside you) what moved.
 
-## Audit: when the user asks to check a project's context
+## Check a project's context or the installation
 
-Read-only unless the user asks for repairs. Run `context-lint --audit <root>`
-once and report its lines to the user, grouped as problems (to fix) and
-`audit:` advisories (for example: stale `active` files, files near the
-budget, a missing or older adoption checkpoint, third-party checkouts over
-the budget, matching frozen copies). A clean lint means
-well-formed, not that the claims are true. Make repairs only when the user
-asks for them, and lint the paths you change.
+Use the `workbench-check` skill.
 
 ## Upgrade a project: record its adoption of the latest change
 

@@ -74,8 +74,11 @@ another skill's name), in Codex type `$workbench-setup`.
   carry on.
 - **Help:** ask how the Workbench works, or where something belongs
   (`workbench-help`).
-- **Tidy and check:** ask it to reorganise, audit or upgrade the project's
-  context files (`context-files`).
+- **Check:** ask it to check the project's context files. The
+  `workbench-check` skill reports broken links, stale or oversized files and
+  install problems in plain words, and changes nothing unless you ask.
+- **Tidy:** ask it to reorganise or upgrade the project's context files
+  (`context-files`).
 
 ## Update
 

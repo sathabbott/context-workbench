@@ -359,8 +359,9 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
 - **The skills** in `skills/`, each linked into `~/.claude/skills/` and
   `~/.agents/skills/` (where Codex finds personal skills):
   `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
-  piece of work into the state file), `workbench-help` (explain the
-  Workbench) and `context-files` (reorganise, audit, upgrade).
+  piece of work into the state file), `workbench-check` (check a project's
+  context and the installation), `workbench-help` (explain the Workbench)
+  and `context-files` (reorganise, upgrade).
 - **The templates** in `templates/`. They aren't named `AGENTS.md` or
   `CLAUDE.md`, so no tool loads them as instructions.
 

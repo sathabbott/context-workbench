@@ -78,10 +78,12 @@ It prints one line for each change it makes. With both tools, that is:
 
 ```
 linked ~/.claude/skills/context-files
+linked ~/.claude/skills/workbench-check
 linked ~/.claude/skills/workbench-help
 linked ~/.claude/skills/workbench-plan
 linked ~/.claude/skills/workbench-setup
 linked ~/.agents/skills/context-files
+linked ~/.agents/skills/workbench-check
 linked ~/.agents/skills/workbench-help
 linked ~/.agents/skills/workbench-plan
 linked ~/.agents/skills/workbench-setup
@@ -225,6 +227,10 @@ nothing; if it prints problems, ask the agent to fix them.
 - **The agent doesn't seem to know the project.** Ask it to "find the
   context root and read the state file". If it still has no rules, run
   `~/.agents/context-workbench/install --check`.
+- **Something in the project looks wrong or out of date.** Ask the agent to
+  "check this project's context files". The `workbench-check` skill reports
+  broken links, stale or oversized files and install problems in plain
+  words, and changes nothing unless you ask.
 - **The agent doesn't use the skill you expected.** Name it: "Use the
   workbench-plan skill to …", or type `/workbench-plan` in Claude Code or
   `$workbench-plan` in Codex. (Claude Code also has its own "plan mode",

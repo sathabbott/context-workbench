@@ -25,7 +25,7 @@ scripts and templates that support it. The project follows its own standard.
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring. |
 | `bin/` | `context-root`, `context-init`, `context-lint`. |
-| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-help`, `context-files`. |
+| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-check`, `workbench-help`, `context-files`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `CHANGELOG.md` | Numbered changes existing roots must act on. |

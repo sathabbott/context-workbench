@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-08
+as-of: 2026-11-09
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -13,13 +13,15 @@ superseded-by: —
 - **Milestone 1 is done:** the standard, the rules, the scripts and tests,
   install, the guide to personal rules and skills; the maintainer's own
   setup runs on the Workbench.
-- **Working on:** milestone 2, ready for close collaborators. First the
-  parts that real projects' experience is unlikely to change: install
+- **Working on:** milestone 2, ready for close collaborators. Done: install
   handling several skills, the `workbench-setup`, `workbench-plan` and
   `workbench-help` skills, a getting-started guide and a tutorial skeleton.
-- **Next:** the skills for checking and maintaining context and for
-  handing off between sessions, shaped by what the first real project
-  finds; then the finished tutorial and a run through it in both tools.
+  Now, shaped by the first real project's findings: the `workbench-check`
+  skill with a link check in `context-lint --audit`, and a proposed
+  standard change on standing permissions and finished work.
+- **Next:** the skills for maintaining context and for handing off between
+  sessions; then the finished tutorial and a run through it in both
+  tools.
 
 ## Milestones
 

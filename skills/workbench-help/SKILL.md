@@ -56,5 +56,7 @@ before this one ends.
   project onto it.
 - `workbench-plan`: plan one person's piece of work and record it in the
   state file.
-- `context-files`: reorganise, audit or upgrade a project's context, and
+- `workbench-check`: check a project's context and the installation, and
+  explain what needs attention.
+- `context-files`: reorganise or upgrade a project's context, and
   check the Workbench installation.

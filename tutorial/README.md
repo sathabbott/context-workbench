@@ -152,9 +152,9 @@ Start a new session.
 
 1. **Check this project's context files.**
 
-   *Placeholder:* this will use the `workbench-check` skill. Until then the
-   agent uses `context-files` (*Audit*) and reports what the lint says. A
-   clean project prints nothing, or only advisories.
+   The agent uses the `workbench-check` skill and reports in plain words
+   what needs attention. A tidy project has no problems, and perhaps a few
+   advisories.
 
 2. **Tidy the state file now that the fit is done.**
 
