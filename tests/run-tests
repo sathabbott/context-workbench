@@ -1468,7 +1468,7 @@ class InitCheckpointTests(Base):
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.read(agents).splitlines()[0], self.marker(root, None))
         self.assertIn("to do: AGENTS.md has no adoption checkpoint, as in any migration: the migration records "
-                      "it at the end, with the skill's \"Upgrade a project\"", out)
+                      "it at the end, with the context-files skill's \"Upgrade a project\"", out)
         self.assertEqual(self.lint("--audit", cwd=root),
                          (1, f"{agents}: audit: adoption unrecorded; the latest change is {self.latest}\n", ""))
 
@@ -1930,6 +1930,28 @@ class InstallTests(Base):
         self.env["GIT_WORK_TREE"] = other
         self.assertEqual(self.install("--check"), (0, "", ""))
 
+
+
+class SkillTests(unittest.TestCase):
+    """Every skill's frontmatter is simple enough for any YAML reader."""
+
+    def test_frontmatter(self):
+        folder = os.path.join(AGENTS, "skills")
+        names = [n for n in sorted(os.listdir(folder)) if os.path.isfile(os.path.join(folder, n, "SKILL.md"))]
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(name):
+                with open(os.path.join(folder, name, "SKILL.md"), encoding="utf-8") as f:
+                    lines = f.read().split("\n")
+                self.assertEqual(lines[0], "---")
+                end = lines.index("---", 1)
+                fields = dict(line.split(": ", 1) for line in lines[1:end])
+                self.assertEqual(set(fields), {"name", "description"})
+                self.assertEqual(fields["name"], name)
+                description = fields["description"]
+                self.assertTrue(0 < len(description) <= 1024)
+                self.assertNotIn(": ", description)  # unquoted, a colon and space would break YAML
+                self.assertNotIn(" #", description)
 
 if __name__ == "__main__":
     unittest.main()

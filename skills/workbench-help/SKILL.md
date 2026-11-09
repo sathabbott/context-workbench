@@ -1,6 +1,6 @@
 ---
 name: workbench-help
-description: Explain Context Workbench and answer questions about using it: what context files are for, where something belongs (a rule, a decision, a result, a session note, a personal preference), how a new session picks up, and how to install, update or check the Workbench. Use when someone asks how the Workbench works, where to put something, or what to do next with their context files.
+description: Explain Context Workbench and answer questions about using it, such as what context files are for, where something belongs (a rule, a decision, a result, someone else's document, a personal preference), how a new session picks up, and which Workbench skill or document to use. Use when someone asks how the Workbench works or where to put something.
 ---
 
 # Help with the Workbench
@@ -13,12 +13,15 @@ skill that fits (below).
 
 All in `~/.agents/context-workbench/`:
 
+- `getting-started.md`: for newcomers: what the tools are, the install
+  walkthrough with what you should see, a first project, the daily routine.
 - `README.md`: what the Workbench is; install, update, check, uninstall.
 - `standard.md`: the standard itself. Start with *Principles*, *Layout*
   and *Headers and the index*.
 - `make-it-yours.md`: personal rules and skills.
 - `rules.md`: what agents load in every session.
 - `scripts.md`: exactly what each script does.
+- `CHANGELOG.md`: changes existing projects must act on.
 
 Read the section you need before answering, and point the user to it.
 
@@ -28,24 +31,28 @@ Read the section you need before answering, and point the user to it.
 |---|---|
 | A rule, prohibition or privacy limit for agents in this project | The root's `AGENTS.md` |
 | Where things stand now, the next step | `context/<area>/state.md` (one current section per task) |
-| A decision | The state file of its area, or the area's decisions file, as soon as it is made |
-| Reasoning, evidence, a comparison | A file in `context/<area>/` with `status: reference` |
+| A decision | The state file of its area (or a decisions file the index lists), as soon as it is made |
+| A result (a number, a plot) | The task's current section in the state file, pointing to the file that holds it |
+| Reasoning, evidence, a comparison | A file in `context/<area>/` (or its `reference/` folder) with `status: reference` |
 | What a session did | `logs/<topic>.md`, appended at the end |
-| Something finished or replaced | `status: history`, in `old/`, with an *Old names* row |
+| A finished task | Its section stays in the state file, relabelled as done, with its date |
+| A file that is replaced | `status: history` and `superseded-by`; to `old/` with an *Old names* row if it moves |
+| Someone else's paper, copied documentation, a checkout of their code | Outside `context/` and `logs/`, unchanged; your notes about it in `context/` with `status: reference` |
 | Your own private notes | `notes/` (in a workspace root only; never in a repository) |
 | A preference for all your projects | Your own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (`make-it-yours.md`) |
 
 ## How a new session picks up
 
-It reads the always-loaded rules, finds the context root, reads the index,
-then the current state file, then the last log entries. So whatever the
-next session needs must be in the state file before this one ends.
+It reads the always-loaded rules, finds the context root, reads the root's
+`AGENTS.md`, the index, the current state file, then the last log entries.
+So whatever the next session needs must be in the state file before this
+one ends.
 
 ## Other skills
 
 - `workbench-setup`: set up a project's context, or move an existing
   project onto it.
-- `workbench-plan`: plan a piece of work and record it in the state file.
-- `context-files`: reorganise, audit or upgrade a project's context.
-- To check the installation: `~/.agents/context-workbench/install --check`
-  (no output means all is well).
+- `workbench-plan`: plan one person's piece of work and record it in the
+  state file.
+- `context-files`: reorganise, audit or upgrade a project's context, and
+  check the Workbench installation.

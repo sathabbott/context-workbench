@@ -1,6 +1,6 @@
 ---
 name: workbench-setup
-description: Set up a project's context files under Context Workbench, or move an existing project onto them. Use when someone asks to set up context files, start using the Workbench in a folder or repository, make it a context root, or migrate an existing project's notes and agent instructions onto the standard.
+description: Set up a project's context files under Context Workbench, or move an existing project onto them. Use when someone asks to set up context files, start using the Workbench in a folder or repository, make it a context root, migrate an existing project's notes and agent instructions onto the standard, or plan such a migration.
 ---
 
 # Set up a project's context
@@ -13,11 +13,13 @@ and the index* before starting. The always-loaded rules still apply.
 
 Scripts (always by their full path; `bin/` isn't on your PATH):
 `~/.agents/context-workbench/bin/context-init <folder>` and
-`~/.agents/context-workbench/bin/context-lint <path>...` (a root's folder
-checks the whole root). Templates: `~/.agents/context-workbench/templates/`.
+`~/.agents/context-workbench/bin/context-lint <absolute path>...` (a root's
+folder checks the whole root). What they do and refuse, exactly:
+`~/.agents/context-workbench/scripts.md`. Templates:
+`~/.agents/context-workbench/templates/`.
 
-If the folder already has agent instructions, notes or logs, it is a
-migration: use *Migrate an existing project* below.
+If the folder already has notes, logs or agent instructions beyond a short
+`CLAUDE.md`, it is a migration: use *Migrate an existing project* below.
 
 ## Set up a new context root
 

@@ -19,6 +19,14 @@ superseded-by: —
   sharing.
 - **Pre-release (0.x):** no compatibility promises.
 
+## Skills
+
+- Small separate skills with a `workbench-` prefix, each for one kind of
+  request, so each description picks it for the right requests and none
+  collides with a user's own skills. Each procedure lives in one skill.
+- `context-files` keeps what no `workbench-` skill covers yet, and retires
+  once they all exist.
+
 ## Shared and personal layers
 
 - **Shared layer:** the Workbench itself: rules, standard, templates,

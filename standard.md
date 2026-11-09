@@ -377,7 +377,8 @@ act on, each with what they must do. A root records the last change it has
 taken on at the end of its `AGENTS.md` first line: ` · change N`. That number
 never pins anything: every root runs the current Workbench. No number means
 adoption is unrecorded. `context-init` writes the latest number in a new,
-empty root, never in a migration. The skill's *Upgrade a project* takes a
+empty root, never in a migration. The `context-files` skill's *Upgrade a
+project* takes a
 root through the changes since its number, and `context-lint --audit`
 reports a missing or older one.
 

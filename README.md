@@ -56,7 +56,9 @@ tool may ask for permission; allow it if you're happy to.
 ## Use it
 
 The Workbench works through skills: instructions your agent loads when a
-request matches. You ask in your own words; the agent picks the skill.
+request matches. You ask in your own words; the agent picks the skill. If
+it doesn't, name the skill: in Claude Code type `/workbench-setup` (or
+another skill's name), in Codex type `$workbench-setup`.
 
 - **Set up:** in a project folder, ask your agent to set up context files.
   The `workbench-setup` skill asks whether the folder is a **workspace** (a

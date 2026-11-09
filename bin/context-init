@@ -25,7 +25,8 @@ Git metadata files count as nothing), the first line ends with " · change M",
 the latest change in its installation's CHANGELOG.md: a new root has nothing
 to adopt. In a dir that already held something (a migration), it never
 writes this adoption checkpoint; the migration records it at the end, with
-the skill's "Upgrade a project". Prints what it created and what is left to
+the context-files skill's "Upgrade a project". Prints what it created and
+what is left to
 do. Standard: ~/.agents/context-workbench/standard.md.
 """
 import sys
@@ -48,7 +49,7 @@ CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{
 CHECKPOINT = re.compile(r" · change (0|[1-9][0-9]*)")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
-UPGRADE = "the migration records it at the end, with the skill's \"Upgrade a project\""
+UPGRADE = "the migration records it at the end, with the context-files skill's \"Upgrade a project\""
 
 
 class InitError(Exception):
