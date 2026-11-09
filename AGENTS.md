@@ -1,4 +1,4 @@
-Context root: . · standard: ~/.agents/context-workbench/standard.md · change 0
+Context root: . · standard: ~/.agents/context-workbench/standard.md · change 1
 
 # Context Workbench: instructions for agents
 

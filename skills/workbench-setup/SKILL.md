@@ -36,9 +36,10 @@ Only when the user asks for one. First decide with the user which kind
    It refuses a folder inside a Git checkout below the checkout's top, and
    roots inside roots (except a repository's own root inside a workspace).
 2. With the user, fill in `AGENTS.md`: what the project is, its rules and
-   prohibitions, privacy (what is private, and where it must never go), and
-   what is where. Keep it to rules and pointers; state goes into context
-   files.
+   prohibitions, any standing permissions (in the user's words, each with
+   the date given and the date or event that ends it), privacy (what is
+   private, and where it must never go), and what is where. Keep it to
+   rules and pointers; state goes into context files.
 3. If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
    notes, moving everything both tools need into `AGENTS.md`.
 4. If there is content for it, create the first area:
@@ -56,8 +57,8 @@ Only when the user asks for one. First decide with the user which kind
 1. **Take stock first, change nothing.** List the instruction files
    (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, nested ones), the notes
    and documents agents use, the logs, and their sizes (standard, *The size
-   budget*). Note which parts of each are rules, state, history, and what is
-   private.
+   budget*). Note which parts of each are rules, prohibitions, standing
+   permissions, state, history, and what is private.
 2. **Write a migration plan and agree it with the user** before moving
    anything. It says: the kind of root and its folder; the areas; where each
    existing file or section goes, under which name and status; what stays in
@@ -72,8 +73,12 @@ Only when the user asks for one. First decide with the user which kind
    is over the budget; add *Old names* rows; update references to moved
    files (search the root, the repositories' untracked notes, and tool memory
    for the old paths).
-4. Rules, prohibitions and privacy stay in `AGENTS.md`, never only in context
-   files. Keep the user's wording where it carries a decision.
+4. Rules, prohibitions, privacy and standing permissions in force stay in
+   `AGENTS.md`, never only in context files; every prohibition in force
+   keeps its own line. Keep the user's wording where it carries a decision.
+   For each standing permission, the user confirms its wording and the date
+   or event that ends it (standard, *Standing permissions and finished
+   work*).
 5. `context-lint <root>` prints nothing. A checkout of someone
    else's repository whose instructions are over the budget can be listed
    under *Third-party checkouts* with the user's agreement (standard,

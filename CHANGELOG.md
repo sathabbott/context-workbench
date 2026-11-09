@@ -25,3 +25,33 @@ created by `context-init` or migrated with the `workbench-setup` skill's
 the root (its absolute path, or `.` at the top of a repository) and
 `standard: ~/.agents/context-workbench/standard.md`. A whole-root lint
 prints nothing.
+
+## Change 1: standing permissions and finished work (2026-11-09)
+
+`AGENTS.md` now also holds the standing permissions in force, each recorded
+only when the user gave it, in their words, with the date given and the date
+or event that ends it. A permission doesn't change a tool's limits. Finished
+work can leave only a short prohibition behind, and every prohibition in
+force keeps its own line in `AGENTS.md`
+([standard](standard.md#standing-permissions-and-finished-work)).
+
+What existing roots must do, with the user:
+
+1. Find the standing permissions agents rely on now, in `AGENTS.md` and in
+   context files. For each, check that the user gave it, and keep its full
+   wording and conditions. Ask the user only for what is missing or unclear
+   (the date given, the date or event that ends it); never invent a date or
+   wording. If you can't establish that the user gave it, ask them to
+   confirm it again, or retire it.
+2. Move a permission in force that lives only in a context file into
+   `AGENTS.md`. Note an ended one in an existing log, with the date it
+   ended. Leave historical records as they are.
+3. For a permission written to work around a tool's limit, explain the
+   limit to the user (and a supported setting, if the tool has one), and
+   retire the permission when they agree.
+4. Check that every prohibition in force has its own line in `AGENTS.md`;
+   restore any that moved out with a procedure.
+5. Retiring finished work is optional.
+
+Record ` · change 1` only when all of this is done and a plain
+`context-lint <root>` prints nothing.

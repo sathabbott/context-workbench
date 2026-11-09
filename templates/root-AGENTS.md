@@ -24,6 +24,12 @@ Context root: {{ROOT}} · standard: {{STANDARD}}{{CHECKPOINT}}
 
 <Prohibitions and project rules. They live here, never only in context files.>
 
+## Standing permissions
+
+<Permissions the user gave beyond a single request, in their words: what each
+covers, the date given, and the date or event that ends it. Leave this
+section out if there are none.>
+
 ## Privacy
 
 <What is private, and where it must never go.>

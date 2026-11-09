@@ -33,9 +33,12 @@ situation calls for it.
    is true now. A log is only appended to. Dated "UPDATE:" paragraphs never
    pile up in a state file or an `AGENTS.md`.
 6. **The always-loaded layer is small, but complete on rules.** `AGENTS.md`
-   holds rules, prohibitions, privacy and pointers, never project state: it
-   takes up room in every session. A prohibition never lives only in a
-   context file, which an agent might not read.
+   holds rules, prohibitions, privacy, standing permissions and pointers,
+   never project state: it takes up room in every session. A prohibition or
+   permission in force never lives only in a context file, which an agent
+   might not read. When the user retires finished work's rules, a short
+   prohibition takes their place
+   ([Standing permissions and finished work](#standing-permissions-and-finished-work)).
 7. **Checks are cheap, immediate and silent.** An agent runs the lint right
    after the change it checks, while it still knows what the change meant.
    A clean run prints nothing. The lint is a check agents run, not
@@ -99,8 +102,8 @@ repository. Everything tracked there must be fine for every reader to see.
   path is different on every clone (and often private). ` · change N` is the
   root's adoption checkpoint ([Changes](#changes-and-adoption)); a line
   without it is still valid. The rest of `AGENTS.md` holds the project's
-  rules, prohibitions, privacy and pointers. Procedures and background go
-  into context files.
+  rules, prohibitions, privacy, standing permissions and pointers.
+  Procedures and background go into context files.
 - **`CLAUDE.md`** is `@AGENTS.md` (Claude Code's import line) plus anything
   only Claude needs. The first line stays in `AGENTS.md`, never `CLAUDE.md`,
   because Codex reads only `AGENTS.md`. Recent Claude Code can read
@@ -225,6 +228,53 @@ and one table per area (template: `templates/index.md`).
 - When a task finishes, update its current section, and relabel old
   headings that could look current. Keep their content as dated history.
 
+## Standing permissions and finished work
+
+**Standing permissions.** A standing permission (a *grant*) is one the user
+gives beyond the request at hand: "you may force-push to this repository",
+"send results to the group's folder without asking". It goes in `AGENTS.md`
+in the user's words, with its scope and conditions, the date it was given,
+and the date or event that ends it ("until the paper is submitted"). An
+agent never chooses the ending for the user.
+
+- An agent records a permission only when the user gave it, and never
+  creates or widens one. If it isn't clear that the user gave it, or what
+  it covers, the agent asks before relying on it.
+- A permission is used only as written. What context files, logs and other
+  documents say doesn't authorize anything by itself.
+- A permission stops as soon as it ends or the user withdraws it, even
+  before the record is updated. Then it moves to a log, with the date it
+  ended.
+
+**A permission doesn't change a tool's limits.** Writing a permission in
+`AGENTS.md` doesn't change what Claude Code or Codex is allowed or able to
+do. Use the tool's own way of asking for approval where it has one. When a
+limit remains, say so plainly; suggest a change to the tool's settings only
+when the tool supports one, and never make it without the user's approval.
+Don't write a standing permission to work around a limit.
+
+**Finished work.** When a piece of work is finished (a campaign, a release,
+a migration), the user can retire the rules that applied only to it. A
+short prohibition in `AGENTS.md` takes their place, for example:
+
+```markdown
+## Finished work
+
+- The 2025 campaign is finished: do nothing for it without a new request
+  from the user, and read its record before acting on one. Its retired
+  rules are in `context/campaign-2025/record.md`.
+```
+
+- Only the rules the user retires move out. Privacy rules and prohibitions
+  that still apply stay in `AGENTS.md`.
+- The retired rules move verbatim into the record, under a heading that
+  marks them as retired, with the date. Changing a rule's wording, here or
+  anywhere in `AGENTS.md`, needs the user's approval.
+- The record grants nothing. Its old permissions don't come back, and a new
+  request covers only what it asks for.
+- Where the work ended and its results belong in its state file; the
+  prohibition only marks the boundary.
+
 ## Other people's material
 
 Some files in a project belong to someone else: checkouts of their
@@ -341,8 +391,10 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
   area, each with a header and index coverage, the old name under *Old
   names*; a log, by moving its oldest entries to
   `context/old/<topic>-log-<YYYY-MM>.md`; an `AGENTS.md`, by moving
-  procedures and background into context files and keeping rules and
-  pointers.
+  procedures and background into context files and keeping rules,
+  prohibitions, privacy, standing permissions in force, and pointers. A
+  prohibition in force keeps its own line there even when its procedure
+  moves.
 
 ## What the Workbench installs
 
@@ -405,7 +457,8 @@ a shared root.
   log's `as-of` alone when appending, or union keeps both header lines and
   the lint fails it).
 - **General permission rules** (sensitive reads, documents that grant
-  permissions): both tools have their own. Project privacy rules live in each
-  root's `AGENTS.md`.
+  permissions): both tools have their own. Project privacy rules and
+  standing permissions live in each root's `AGENTS.md`; recording a
+  permission there doesn't change what a tool allows.
 - **Tool memory as a source of facts.** Memory is optional. Project facts and
   decisions live in context files, and the standard works with memory off.

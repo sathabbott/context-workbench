@@ -31,6 +31,7 @@ Read the section you need before answering, and point the user to it.
 | You have… | It goes in |
 |---|---|
 | A rule, prohibition or privacy limit for agents in this project | The root's `AGENTS.md` |
+| A standing permission (something agents may do without asking each time) | The root's `AGENTS.md`, in the user's words, with the date given and the date or event that ends it |
 | Where things stand now, the next step | `context/<area>/state.md` (one current section per task) |
 | A decision | The state file of its area (or a decisions file the index lists), as soon as it is made |
 | A result (a number, a plot) | The task's current section in the state file, pointing to the file that holds it |

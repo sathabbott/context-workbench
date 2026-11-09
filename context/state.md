@@ -16,9 +16,11 @@ superseded-by: —
 - **Working on:** milestone 2, ready for close collaborators. Done: install
   handling several skills, the `workbench-setup`, `workbench-plan` and
   `workbench-help` skills, a getting-started guide and a tutorial skeleton.
-  Now, shaped by the first real project's findings: the `workbench-check`
-  skill with a link check in `context-lint --audit`, and a proposed
-  standard change on standing permissions and finished work.
+  Shaped by the first real project's findings: the `workbench-check` skill
+  with a link check in `context-lint --audit`, and change 1 (standing
+  permissions and finished work). This repository adopted change 1: its
+  `AGENTS.md` has no standing permissions, and every prohibition in force
+  has its own line.
 - **Next:** the skills for maintaining context and for handing off between
   sessions; then the finished tutorial and a run through it in both
   tools.
