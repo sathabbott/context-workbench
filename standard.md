@@ -356,9 +356,10 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
   through a marked block in its own `AGENTS.md`.
 - **The scripts** in `bin/`: `context-root`, `context-init` and
   `context-lint` ([scripts.md](scripts.md)).
-- **The skill** `context-files`, linked into `~/.claude/skills/` and
-  `~/.agents/skills/` (where Codex finds personal skills): setting up,
-  migrating, reorganising, auditing and upgrading a project's context.
+- **The skills** in `skills/`, each linked into `~/.claude/skills/` and
+  `~/.agents/skills/` (where Codex finds personal skills). Today that is
+  `context-files`: setting up, migrating, reorganising, auditing and
+  upgrading a project's context.
 - **The templates** in `templates/`. They aren't named `AGENTS.md` or
   `CLAUDE.md`, so no tool loads them as instructions.
 

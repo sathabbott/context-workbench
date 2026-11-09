@@ -35,7 +35,7 @@ ways that need you to adjust your projects.
    ```
 
    It prints each change it makes. For each tool you have, it links the
-   `context-files` skill into that tool's skill folder and makes the tool
+   Workbench's skills into that tool's skill folder and makes the tool
    load the Workbench's rules: an import line in `~/.claude/CLAUDE.md` for
    Claude Code, a marked block in `~/.codex/AGENTS.md` for Codex. (If you
    set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, it uses those folders instead.)

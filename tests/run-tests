@@ -1741,6 +1741,39 @@ class InstallTests(Base):
         self.assertEqual(self.install()[0], 0)
         self.assertEqual(os.stat(self.claude_md).st_mode & 0o777, 0o600)
 
+    def test_every_skill_is_linked_and_retired_ones_removed(self):
+        second = os.path.join(self.agents, "skills", "second")
+        self.write(os.path.join(second, "SKILL.md"), "---\nname: second\n---\n")
+        os.makedirs(os.path.join(self.agents, "skills", "not-a-skill"))
+        self.git(self.agents, "add", "-A")
+        self.git(self.agents, "commit", "-q", "-m", "second skill")
+        self.assertEqual(self.install()[0], 0)
+        for folder in (os.path.dirname(self.claude_link), os.path.dirname(self.codex_link)):
+            self.assertEqual(os.readlink(os.path.join(folder, "second")), second)
+            self.assertFalse(os.path.lexists(os.path.join(folder, "not-a-skill")))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+        shutil.rmtree(second)
+        self.git(self.agents, "add", "-A")
+        self.git(self.agents, "commit", "-q", "-m", "retire it")
+        code, out, _ = self.install("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("skills/second: a link to a skill the Workbench no longer has (run install)", out)
+        code, out, err = self.install()
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.count("a link to a skill the Workbench no longer has"), 2)
+        self.assertFalse(os.path.lexists(os.path.join(os.path.dirname(self.claude_link), "second")))
+        self.assertEqual(self.install("--check"), (0, "", ""))
+
+    def test_uninstall_leaves_other_skills(self):
+        mine = self.path("my-skills", "mine")
+        self.write(os.path.join(mine, "SKILL.md"), "x\n")
+        os.makedirs(os.path.dirname(self.claude_link), exist_ok=True)
+        os.symlink(mine, os.path.join(os.path.dirname(self.claude_link), "mine"))
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install("--uninstall")[0], 0)
+        self.assertTrue(os.path.islink(os.path.join(os.path.dirname(self.claude_link), "mine")))
+        self.assertFalse(os.path.lexists(self.claude_link))
+
     def test_one_shared_skills_folder(self):
         shared = os.path.join(self.home, ".agents", "skills")
         os.makedirs(shared)

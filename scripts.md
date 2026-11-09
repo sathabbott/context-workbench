@@ -178,9 +178,10 @@ by default `~/.codex`); with neither, it stops. Either variable, when set,
 must be an absolute path. When both skill folders are the same folder,
 there is one link.
 
-- **`install`** links `<claude home>/skills/context-files` and
-  `~/.agents/skills/context-files` (where Codex reads personal skills) to
-  the clone's `skills/context-files`; adds the line
+- **`install`** links each of the Workbench's skills (a folder in the
+  clone's `skills/` holding a `SKILL.md`) as `<claude home>/skills/<name>`
+  and `~/.agents/skills/<name>` (where Codex reads personal skills), and
+  removes links it made to skills the clone no longer has; adds the line
   `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`
   unless it is already there (outside fenced code blocks, not indented as
   code); and writes `rules.md` into `<codex home>/AGENTS.md` between
@@ -199,10 +200,10 @@ there is one link.
 - **`install --check`** changes nothing. It reports, one line each: local
   changes in the clone (`git status`, listing the paths; Git's own
   environment variables are ignored), a missing or foreign skill link, a
-  missing import line, a missing or out-of-date Codex block, and an
+  leftover link to a skill the clone no longer has, a missing import line, a missing or out-of-date Codex block, and an
   `AGENTS.override.md` that hides it. No output and exit 0 means healthy;
   findings exit 1; errors exit 2.
-- **`install --uninstall`** removes only what install adds: links to the
-  clone's skill, the import line (with the blank line install put before
+- **`install --uninstall`** removes only what install adds: links into the
+  clone's `skills/` (current or retired), the import line (with the blank line install put before
   it), the Codex block (with its blank line). A file left empty is removed.
   It checks everything first, as install does.
