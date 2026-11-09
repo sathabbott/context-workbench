@@ -118,9 +118,9 @@ Start a new session.
 
 5. **Update the state file and the log before we stop.**
 
-   *Placeholder:* when the Workbench's `workbench-refresh` skill exists, this
-   step uses it. Check that the state file names the next step, and that
-   `logs/` has an entry for today.
+   The agent uses the `workbench-refresh` skill. Check that the state file
+   names the next step, and that `logs/` has an entry for today. The agent
+   ends by telling you what to say in the next session.
 
 End the session.
 

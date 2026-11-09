@@ -22,8 +22,9 @@ superseded-by: —
   `AGENTS.md` has no standing permissions, and every prohibition in force
   has its own line); and the `workbench-maintain` skill, which took over
   the rest of `context-files` (now retired).
-- **Next:** the skill for handing off between sessions; then the finished
-  tutorial and a run through it in both tools.
+  The `workbench-refresh` skill saves where things stand before a session
+  stops or a long conversation starts fresh, and picks up in the new one.
+- **Next:** the finished tutorial and a run through it in both tools.
 
 ## Milestones
 
@@ -32,5 +33,5 @@ superseded-by: —
    uninstall script; a guide to adding personal rules and skills.
 2. **Ready for close collaborators.** Small skills on top of the standard, a
    getting-started guide and a short tutorial for people new to LLM tools.
-3. **Later.** Keeping long conversations on track, an optional Claude Code
-   plugin, broader sharing.
+3. **Later.** Several agents working together (owners, succession), an
+   optional Claude Code plugin, broader sharing.

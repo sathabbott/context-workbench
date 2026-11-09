@@ -77,6 +77,10 @@ another skill's name), in Codex type `$workbench-setup`.
 - **Check:** ask it to check the project's context files. The
   `workbench-check` skill reports broken links, stale or oversized files and
   install problems in plain words, and changes nothing unless you ask.
+- **Stop or start fresh:** before you stop, or when a conversation has
+  grown long, ask it to update the state file and the log. The
+  `workbench-refresh` skill saves where things stand, and the next session
+  picks up from the files.
 - **Tidy:** ask it to reorganise, split or slim the project's context
   files, or upgrade them to the latest change (`workbench-maintain`).
 

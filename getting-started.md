@@ -81,11 +81,13 @@ linked ~/.claude/skills/workbench-check
 linked ~/.claude/skills/workbench-help
 linked ~/.claude/skills/workbench-maintain
 linked ~/.claude/skills/workbench-plan
+linked ~/.claude/skills/workbench-refresh
 linked ~/.claude/skills/workbench-setup
 linked ~/.agents/skills/workbench-check
 linked ~/.agents/skills/workbench-help
 linked ~/.agents/skills/workbench-maintain
 linked ~/.agents/skills/workbench-plan
+linked ~/.agents/skills/workbench-refresh
 linked ~/.agents/skills/workbench-setup
 added the import line to ~/.claude/CLAUDE.md
 added the rules block in ~/.codex/AGENTS.md
@@ -215,8 +217,11 @@ sessions there, not in a repository inside it.
 3. **Work.** When you decide something, the agent records it where it
    belongs. You can always say "record that decision".
 4. **Before you stop,** ask: "Update the state file and the log before we
-   stop." Open the state file (listed in `context/README.md`) and check
-   that it names the next step: that is what the next session starts from.
+   stop." The `workbench-refresh` skill saves where things stand and tells
+   you how to pick up. Open the state file (listed in `context/README.md`)
+   and check that it names the next step: that is what the next session
+   starts from. Do the same when a conversation has grown long: save, then
+   start a fresh session and pick up.
 5. **End the session** with `/quit`.
 
 The agent runs the lint after changing context files. A clean run prints

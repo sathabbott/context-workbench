@@ -413,8 +413,9 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
   `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
   piece of work into the state file), `workbench-check` (check a project's
   context and the installation), `workbench-maintain` (reorganise, slim,
-  retire finished work, upgrade) and `workbench-help` (explain the
-  Workbench).
+  retire finished work, upgrade), `workbench-refresh` (save where things
+  stand before stopping or starting fresh, and pick up) and `workbench-help`
+  (explain the Workbench).
 - **The templates** in `templates/`. They aren't named `AGENTS.md` or
   `CLAUDE.md`, so no tool loads them as instructions.
 

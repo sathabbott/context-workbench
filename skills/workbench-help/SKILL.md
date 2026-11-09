@@ -49,7 +49,7 @@ The tool loads the always-loaded rules and the root's `AGENTS.md` by
 itself. Asking it to pick up ("Pick up where we left off") makes it read
 the index, the current state file and the last log entries, and name the
 next step. So whatever the next session needs must be in the state file
-before this one ends.
+before this one ends; the `workbench-refresh` skill puts it there.
 
 ## Other skills
 
@@ -59,6 +59,8 @@ before this one ends.
   state file.
 - `workbench-check`: check a project's context and the installation, and
   explain what needs attention.
+- `workbench-refresh`: save where things stand before stopping or starting
+  a fresh session, and pick up in the new one.
 - `workbench-maintain`: reorganise, split or slim a project's context,
   retire finished work, end a standing permission, or upgrade the project
   to the latest change.
