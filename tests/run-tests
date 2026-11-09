@@ -1284,6 +1284,8 @@ class LinkTests(Base):
             "",
             "[odd name](a%00b.md), [long name](" + "n" * 300 + ".md)",
             "",
+            "HTML comments start with `<!--` in Markdown, and an arrow like <!-- isn't one.",
+            "",
             "    ```",
             "an indented line at the top level opens no fence: [after](gone-later.md)",
             "",
@@ -1297,7 +1299,7 @@ class LinkTests(Base):
                                   f"{self.path('elsewhere', 'missing.md')} does not exist",
                                   "line 16: broken link (STATE.md): ",
                                   "line 18: broken link (a%00b.md): ", "line 18: broken link (nnnn",
-                                  "line 21: broken link (gone-later.md)")
+                                  "line 23: broken link (gone-later.md)")
         self.assertNotIn("\x00", out)
         self.assertEqual(len(out.splitlines()), 8)
         if os.path.exists(os.path.join(root, "context", "main", "STATE.md")):  # names ignore case here

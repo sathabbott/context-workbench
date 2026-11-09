@@ -744,12 +744,9 @@ def link_targets(lines):
         if fence or not line.strip() or QUOTE.match(line):
             flush()
             continue
-        opening = HTML_COMMENT.sub(blanked, line).find("<!--")
-        if opening >= 0:  # a comment that ends on a later line
-            comment = True
-            line = line[:opening]
-            if not line.strip():
-                continue
+        if line.lstrip().startswith("<!--") and "<!--" in HTML_COMMENT.sub(blanked, CODE_SPAN.sub(blanked, line)):
+            comment = True  # a comment that starts the line and ends on a later one
+            continue
         if LIST_ITEM.match(line):
             in_list = True
         elif not line[:1].isspace():
@@ -1277,7 +1274,7 @@ class Root:
         except OSError as e:
             if e.errno == errno.ENAMETOOLONG:
                 return None
-            raise LintError(f"{show(path)}: {where}: {show(dest)}: {e.strerror}")
+            raise LintError(f"{show(path)}: {where}: {printable(show(dest))}: {e.strerror}")
 
     def spelled_on_disk(self, dest):
         """For a target inside the root whose path differs only in case from

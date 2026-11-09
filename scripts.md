@@ -139,10 +139,11 @@ path, so a development clone or the tests' fake home uses its own.
   `[label]: target` starting a paragraph, optionally a title; not a
   footnote `[^1]:`), outside fenced code blocks (indented more than 3
   spaces only inside a list; closed by a fence at most 3 spaces deeper),
-  HTML comments (across lines too), code spans and quoted lines (starting
-  `>`, whose links belong to where the quote came from). Control
-  characters in its messages are escaped. A target written `file:12`, `file:12:3`,
-  `file:12-20` or `file:L12` counts as `file` when only that exists. A
+  HTML comments (one starting a line may run over several), code spans and
+  quoted lines (starting `>`, whose links belong to where the quote came
+  from). Control characters in its messages are escaped. A target written
+  `file:12`, `file:12:3`, `file:12-20` or `file:L12` counts as `file` when
+  only that exists. A
   relative target that doesn't exist (or whose name the system can't look
   up) is reported as
   `audit: line L: broken link (TARGET): PATH does not exist`, with PATH
