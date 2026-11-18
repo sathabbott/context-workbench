@@ -474,7 +474,8 @@ def install():
     apply(steps)
     for tool, home in (("Claude Code", CLAUDE_HOME), ("Codex", CODEX_HOME)):
         if tool.split()[0].lower() not in found:
-            print(f"skipped {tool}: {show(home)} doesn't exist (start {tool} once, then rerun install)")
+            print(f"skipped {tool}: {show(home)} doesn't exist. "
+                  f"If you want to use {tool} later, start it once and rerun install.")
     warn_override(found)
     if not steps:
         print("nothing to do: already installed")

@@ -1880,6 +1880,7 @@ class InstallTests(Base):
     def test_from_scratch_and_again(self):
         code, out, err = self.install()
         self.assertEqual((code, err), (0, ""), out)
+        self.assertFalse(any(line.startswith("skipped") for line in out.splitlines()))
         self.assertEqual(os.readlink(self.claude_link), self.skill)
         self.assertEqual(os.readlink(self.codex_link), self.skill)
         self.assertEqual(self.read(self.claude_md), self.IMPORT + "\n")
@@ -1945,16 +1946,39 @@ class InstallTests(Base):
         self.assertEqual(self.read(self.codex_md), before)
         self.assertFalse(os.path.lexists(self.claude_link))
 
-    def test_only_the_tools_that_exist(self):
-        shutil.rmtree(os.path.join(self.home, ".codex"))
-        code, out, _ = self.install()
-        self.assertEqual(code, 0)
-        self.assertIn("skipped Codex", out)
-        self.assertFalse(os.path.lexists(self.codex_link))
-        self.assertFalse(os.path.exists(self.codex_md))
+    def check_optional_tool(self, tool, dirname, link):
+        home = os.path.join(self.home, dirname)
+        shutil.rmtree(home)
+        code, out, err = self.install()
+        self.assertEqual((code, err), (0, ""), out)
+        skipped = [line for line in out.splitlines() if line.startswith("skipped")]
+        self.assertEqual(skipped, [f"skipped {tool}: ~/{dirname} doesn't exist. "
+                                   f"If you want to use {tool} later, start it once and rerun install."])
+        self.assertFalse(os.path.lexists(home))
+        self.assertFalse(os.path.lexists(link))
         self.assertEqual(self.install("--check"), (0, "", ""))
+        self.assertFalse(os.path.lexists(home))
+        os.mkdir(home)  # Starting the other client makes its settings folder.
+        code, out, err = self.install()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertNotIn("skipped", out)
+        self.assertEqual(os.readlink(link), self.skill)
+        self.assertEqual(self.install("--check"), (0, "", ""))
+
+    def test_claude_only(self):
+        self.check_optional_tool("Codex", ".codex", self.codex_link)
+
+    def test_codex_only(self):
+        self.check_optional_tool("Claude Code", ".claude", self.claude_link)
+
+    def test_neither_tool_started(self):
+        shutil.rmtree(os.path.join(self.home, ".codex"))
         shutil.rmtree(os.path.join(self.home, ".claude"))
-        self.assertEqual(self.install()[0], 2)
+        for args in ((), ("--check",)):
+            self.assertEqual(self.install(*args), (2, "", "install: neither ~/.claude nor ~/.codex exists: "
+                                                    "install Claude Code or Codex and start it once, then rerun\n"))
+            self.assertFalse(os.path.lexists(os.path.join(self.home, ".codex")))
+            self.assertFalse(os.path.lexists(os.path.join(self.home, ".claude")))
 
     def test_runs_only_from_the_installed_clone(self):
         elsewhere = self.path("clone")

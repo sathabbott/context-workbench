@@ -1,16 +1,19 @@
 # Context Workbench
 
-AI coding agents like Claude Code and Codex forget: a long conversation gets
-compacted, a new session starts from nothing. Context Workbench keeps what a
-project knows in plain files instead (what was decided, where the work
-stands, what happened) so that any session, in either tool, can pick up where
-the last one stopped.
+In the [tutorial](tutorial/README.md), you plan a fit to a made-up mass
+spectrum and leave the background model undecided. Open a fresh chat in
+that folder and ask where things stand. Claude Code or Codex reads the
+saved plan and tells you which choice you left open.
 
-It is a small **standard** for those files, plus the scripts that check them
-and skills that help your agent use them. **New to AI coding agents?** Start
-with [Getting started](getting-started.md): it walks through installing,
-your first project and the daily routine. The [standard](standard.md)
-explains how it all works.
+Context Workbench keeps your project's rules, decisions and progress in
+plain files so either tool can pick up in a new session. It includes a
+[standard](standard.md) for those files, scripts that check them, and skills
+that help your agent use them.
+
+- **New to AI coding agents?** Follow [Getting started](getting-started.md)
+  to install the Workbench and see what to expect at each step.
+- **Just want the commands?** Check [what you need](#what-you-need) and
+  [install](#install).
 
 **Status:** early development (0.x, pre-release). Things may still change in
 ways that need you to adjust your projects.
@@ -18,52 +21,56 @@ ways that need you to adjust your projects.
 ## What you need
 
 - macOS or Linux, with Git.
-- Python 3.11 or later as `python3` (check with `python3 --version`; with
-  Codex, also `$SHELL -lc 'python3 --version'`: see [Getting
-  started](getting-started.md), section 2).
+- Python 3.11 or later as `python3`. Run `python3 --version`. If you use
+  Codex, also run `"$SHELL" -lc 'python3 --version'`. **Both must show
+  3.11 or later** for Codex. If a check fails, see
+  [Before you start](getting-started.md#2-before-you-start).
 - Claude Code, Codex, or both, each started at least once (that creates its
   settings folder, which install looks for).
 
 ## Install
 
-1. Clone the repository to the one place the Workbench lives:
+1. Clone the repository to the Workbench's install folder.
 
    ```bash
    git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
    ```
 
-2. Run its install script:
+2. Run its install script.
 
    ```bash
    ~/.agents/context-workbench/install
    ```
 
-   It prints each change it makes. For each tool you have, it links the
-   Workbench's skills into that tool's skill folder and makes the tool
-   load the Workbench's rules: an import line in `~/.claude/CLAUDE.md` for
-   Claude Code, a marked block in `~/.codex/AGENTS.md` for Codex. (If you
-   set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, it uses those folders instead.)
-   Everything else in those files stays as it is.
+   If install skips a tool you use, start it once and run install again.
+   You can leave an unused tool skipped. See [Install messages](getting-started.md#install-messages)
+   for help with errors.
 
-   If it says "skipped Claude Code" or "skipped Codex", start that tool once
-   and run install again. If something is in its way (a different link where
-   the skill link goes, a file it can't read or write), it stops before
-   changing anything and names the path: deal with that path, then run it
-   again. If your system says `env: invalid option -- 'S'` (some older Linux
-   versions), run it as `python3 ~/.agents/context-workbench/install`, and
-   tell your agent to run the Workbench's scripts with `python3` the same way.
+3. Check the installation.
 
-3. Start a new session in your tool. The rules load from then on.
+   ```bash
+   ~/.agents/context-workbench/install --check
+   ```
 
-The first time an agent runs one of the scripts or reads the standard, your
-tool may ask for permission; allow it if you're happy to.
+   **No output means the check passed.**
+
+### Choose what to do next
+
+- [Practise in an empty tutorial folder](tutorial/README.md#session-0-make-the-folder).
+- [Set up a project](getting-started.md#set-up-a-project) with context files
+  in a private workspace or a shared repository.
+- [Migrate an existing project](getting-started.md#migrate-an-existing-project)
+  by taking stock of the notes and instructions it already has.
+
+Start a fresh session so your tool loads the rules. The tool may ask
+permission to run the Workbench's scripts or read the standard.
 
 ## Use it
 
-The Workbench works through skills: instructions your agent loads when a
-request matches. You ask in your own words; the agent picks the skill. If
-it doesn't, name the skill: in Claude Code type `/workbench-setup` (or
-another skill's name), in Codex type `$workbench-setup`.
+Skills are instructions your agent can load when a request matches.
+Ask in your own words or name a skill directly. In Claude Code, type
+`/workbench-setup` or another skill's name. In Codex, type
+`$workbench-setup`.
 
 - **Set up:** in a project folder, ask your agent to set up context files.
   The `workbench-setup` skill asks whether the folder is a **workspace** (a
@@ -71,9 +78,9 @@ another skill's name), in Codex type `$workbench-setup`.
   context you want to share with everyone who can read it, then creates the
   files with you. To move an existing project onto the standard, ask it to
   migrate the project.
-- **Plan:** ask it to plan a piece of work. The `workbench-plan` skill
-  writes the plan into the project's state file, so the next session can
-  carry on.
+- **Plan:** ask the agent to use `workbench-plan` to show you a draft and
+  wait. Once you agree, ask it to record the plan in the project's state
+  file so you can pick it up later.
 - **Help:** ask how the Workbench works, or where something belongs
   (`workbench-help`).
 - **Check:** ask it to check the project's context files. The
@@ -104,15 +111,36 @@ where they go.
 ~/.agents/context-workbench/install --check
 ```
 
-It prints nothing when everything is in place. Otherwise each line says what
-is missing or out of date and what to do, usually "run install". If it
-reports local changes in `~/.agents/context-workbench`, someone edited the
-installed copy: move anything you want to keep into your own settings,
-then put the clone back as it was with
-`git -C ~/.agents/context-workbench restore .` and
-`git -C ~/.agents/context-workbench clean -fd` (which deletes files that
-aren't part of the Workbench). `git -C ~/.agents/context-workbench status`
-then shows nothing.
+It prints nothing when the check passes. Otherwise, each line names a
+problem and what to do.
+
+### Recover from local changes in the installed copy
+
+If the check reports local changes, inspect them first.
+
+```bash
+git -C ~/.agents/context-workbench status
+git -C ~/.agents/context-workbench diff
+git -C ~/.agents/context-workbench diff --cached
+```
+
+`status` also lists untracked files. Open those separately to see what
+they contain. Copy anything you want to keep to a folder outside the
+clone. Put your own rules and skills in your settings as described in
+[Make it yours](make-it-yours.md).
+
+With your copies saved, you can clean up while keeping a Git backup of
+the changes. This stashes staged and unstaged changes and untracked files
+from the working tree. You can see the backup with `git stash list` in
+the clone.
+
+```bash
+git -C ~/.agents/context-workbench stash push --include-untracked -m "Save local Workbench changes"
+git -C ~/.agents/context-workbench status
+```
+
+Look for `nothing to commit, working tree clean`, then run
+`~/.agents/context-workbench/install --check` again.
 
 ## Uninstall
 
