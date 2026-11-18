@@ -10,6 +10,12 @@ reply back. If “start a fresh chat” is ambiguous, ask whether an assigned ro
 is moving or whether anyone or any job still sends work or results to the old
 chat. Either case calls for a handoff.
 
+**Reading back a switch as the successor?** Open the task section in its
+own read-only call and wait for the result. Verify the completed attempt,
+your name as owner, the cleared pending line and any remaining holds.
+Only then issue a separate call for the first authorized task action.
+Reading the task data in the same command skips that decision.
+
 ## Withdraw a transfer or recover its notice
 
 When the user asks about a withdrawal, start here and finish the reply

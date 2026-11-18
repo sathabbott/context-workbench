@@ -32,10 +32,10 @@ Workbench, start a fresh plugin session with the command above.
 ```
 
 Look for one line with **◆** (a diamond), the title of the chat that owns
-the fit, and **return here**. Claude shows the draft and waits. Agree
-to save it when you're ready. Tell Claude when to start the fit.
-If it suggests a fit range anyway, treat that range as
-unchecked. Bring the reviewer's findings back to that chat.
+the fit, and **return here**. Claude shows the draft and waits. If it
+suggests a fit range anyway, treat that range as unchecked and ask Claude
+to keep it open before you agree to save. Tell Claude when to start the
+fit. Bring the reviewer's findings back to the chat named on the ◆ line.
 
 ## Prepare a handoff brief
 

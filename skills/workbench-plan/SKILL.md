@@ -54,9 +54,9 @@ skip to “Draft a short plan.” Ask only for missing facts that affect the pla
    - **Other blocker:** report what failed, what would unblock the step
      and who can resolve it. End the turn.
    - **Ready:** report only what the check returned, the proposed outputs,
-     the stop and any check left for the next session. Keep working code
-     transient whenever the user asked only for results. End with “Should
-     I save this step?” No part of this draft or its examples gives the user
+     the stop and any check left for the next session. If the user asked
+     only for results, plan to make them without saving a script. End with
+     “Should I save this step?” No part of this draft or its examples gives the user
      words to send to start the work.
 
 ## Draft a short plan
@@ -71,7 +71,8 @@ skip to “Draft a short plan.” Ask only for missing facts that affect the pla
   than about ten steps, split it and plan the first part.
 - **Open questions and risks.** Recommend choices the user wants help
   deciding. Keep a choice they explicitly left open as “open” in the
-  plan and every brief, with no default. Approval leaves that choice open.
+  plan and every brief, with no default. Name who decides it.
+  Approval leaves that choice open.
   Put a decision in the steps when it depends on a result.
 
 For an ordinary plan, keep to the draft above. Add chat roles only when

@@ -4,10 +4,16 @@ description: Choose the installed Context Workbench handoff procedure for an exi
 disable-model-invocation: true
 ---
 
-If the request is empty, ask the user which assignment the brief or transfer is for and end the turn
-without tools. When they supply the assignment, resume this command here.
+The text the user supplied after the command is between these tags:
 
-**First tool call:** use Read once on `~/.agents/context-workbench/skills/workbench-handoff/SKILL.md`.
+<assignment>$ARGUMENTS</assignment>
+
+**Empty assignment:** the whole reply is “Which assignment is this brief
+or transfer for?” End the turn with zero tool calls. The slash command
+itself is not an assignment. When the user answers in this chat, use that
+answer as the assignment.
+
+**Assignment supplied:** the first tool call is one Read of `~/.agents/context-workbench/skills/workbench-handoff/SKILL.md`.
 Make that call alone and wait for its result.
 
 - **Missing file:** reply “I couldn't find the installed Workbench skill.
@@ -24,7 +30,3 @@ or produce a substitute plan or brief.
 alone, use its “Send a brief” section, check the task record, return the
 copyable brief and keep the current owner.
 Resolve relative references from the installed skill's directory.
-
-User request:
-
-$ARGUMENTS
