@@ -2,11 +2,15 @@
 
 Follow a procedure explicitly chosen by the user or the project. A named
 plugin command handles its own request, including an unsuccessful read.
-Otherwise, load `workbench-plan` when the user asks for a new or revised
-plan, even for one chat or outside a context root. Before the first tool
-call for a draft, tell the user you'll show it in chat and wait before
-saving. For a fresh pickup of the same owner's work in a context root,
-load `workbench-refresh`.
+Otherwise, load `workbench-plan` for a plan, a plan revision, or a
+request to prepare or check what can run. This includes an existing
+plan, a single chat and a folder without a context root. **Before calling
+the skill or any other tool**, tell the user what you'll check and that
+you'll wait before saving or starting. Keep draft decisions in chat,
+including a new choice the user supplied during a readiness check.
+
+For a fresh pickup of the same owner's work in a context root, load
+`workbench-refresh` unless the user or project chose another procedure.
 
 ## Context files (Context Workbench)
 

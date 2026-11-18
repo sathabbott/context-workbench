@@ -10,6 +10,35 @@ reply back. If “start a fresh chat” is ambiguous, ask whether an assigned ro
 is moving or whether anyone or any job still sends work or results to the old
 chat. Either case calls for a handoff.
 
+## Withdraw a transfer or recover its notice
+
+When the user asks about a withdrawal, start here and finish the reply
+here. Read the task section and its log. Match the owner, attempt label
+and saved version there. Leave the task's data and analysis alone.
+Choose the matching case before writing any notice.
+
+- **Absent or conflicting record.** Tell the user which attempt you
+  could not verify and ask where it was saved. That is the whole reply.
+  Leave the files alone and give them nothing to forward, including a
+  substitute brief or a precautionary message to the other chat.
+- **Matching transfer still pending.** Only its publisher can record an
+  authorized withdrawal. Keep the current owner and other holds. In the
+  same task edit, clear the pending transfer, mark its acknowledgment
+  expired and mark the notice as awaiting delivery. Read the edit back,
+  log the withdrawal once with the attempt label and lint the changed paths.
+- **Matching withdrawal already recorded.** Preserve that withdrawal and
+  its original log entry. Check the task record for confirmation from the
+  recipient, delivery route or user. If delivery was confirmed, report
+  that result. Otherwise delivery is unverified, including when the old
+  log says “notice in reply.”
+
+For a verified withdrawal with delivery outstanding, use an authorized
+route or give the user a notice to carry. Name the recipient, withdrawn
+attempt and current owner. Tell the user delivery is still pending.
+Returning the text proves only that the user has a copy. When the route
+or user later confirms receipt, record that in the task section and lint
+the change. Leave the earlier log entry as written.
+
 ## Pause, confirm, switch
 
 1. **Pause and save the slice you're moving.** Find the context root and the
@@ -59,7 +88,7 @@ chat. Either case calls for a handoff.
 Use shareable labels in project files. Carry private identifiers, paths and
 grant details only through an appropriate route. See [chat roles, where to return and when to archive](../../chat-planning.md).
 The installed reference is at `~/.agents/context-workbench/chat-planning.md`.
-For an interrupted switch, a withdrawal or a running job, see [what to check before continuing](exceptions.md).
+For an interrupted switch or a running job, see [what to check before continuing](exceptions.md).
 
 ## Hand over a fit
 

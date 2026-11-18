@@ -5,10 +5,11 @@ description: Draft and save a plan for a task, including how to split work acros
 
 # Plan a piece of work
 
-**A draft stays in chat.** If you haven't already told the user, say
-you'll wait for agreement before saving. Use only the read-only root
-lookup and the reads needed to draft.
-Wait before attempting any write, including a session log or a readiness update.
+**A draft stays in chat.** Before the first root lookup or project read,
+tell the user what you'll check and that you'll wait before saving or
+starting. If you've already said so, go straight to the check. Use only
+the read-only root lookup and the reads needed to draft. Wait before
+attempting any write, including a session log or a readiness update.
 Once the user agrees to save, record the plan where the next session can
 find it. Follow the always-loaded rules and
 [State, logs and tasks](../../standard.md#state-logs-and-tasks).
@@ -34,6 +35,38 @@ or a route for incoming work or results is moving to the new chat.
    like, limits (time, data, tools, what must not change), and what is out
    of scope. Use what the context files already say instead of asking again.
 
+## Get a task ready to run while the user is away
+
+If the user is preparing a task or asking which part of an agreed plan
+can run, use this section for the whole reply. The four-part plan format
+below is for ordinary planning. Keep a readiness check in chat.
+
+Read the task section **before** opening its inputs. If a handoff is
+pending, the reply for the held step ends with its current owner and
+the publisher who must record a verified switch or authorized withdrawal.
+Leave the data and log alone. A new decision about the work, or a request
+for a start sentence if anything is ready, still leaves this step on hold.
+
+1. Identify the first step that can run on its own and the decision where
+   it must stop. Keep the user's named inputs and outputs. If they asked
+   only for results, run any code needed to make them without saving a script.
+2. Check only the prerequisite that could block that step. For a CSV where
+   the column names suffice, check the **named file's first line once**.
+   Set the read tool's line limit to `1` or use `head -n 1` on that path.
+   A preview, a row count and a checksum all read beyond the header. Leave
+   them for execution, even when the eventual output must include a checksum.
+   **Missing input ends this turn.** The entire reply is “I couldn't find
+   `<named path>`. Please restore it there and ask me to recheck.”
+   Use the actual path. Skip all remaining steps, including the draft
+   and the save question. Search for a substitute only on a new request.
+3. Report what the check actually returned. Describe the proposed outputs,
+   the open decision and who will make it. Say what a different session
+   still has to verify. If checking a prerequisite would itself begin work
+   or need a new grant, leave it open.
+4. **End a ready draft by asking whether to save it.** The question is
+   the last line. Omit the launch prompt everywhere in this reply,
+   including examples, previews and conditional instructions.
+
 ## Draft a short plan
 
 - **Goal and scope.** State what the work is for, what it covers and its
@@ -48,8 +81,8 @@ or a route for incoming work or results is moving to the new chat.
   and briefly say what could change the plan. Put a decision in the steps
   when it depends on a result.
 
-Use the optional sections below only when their triggers apply. For an
-ordinary plan, keep to the draft above.
+For an ordinary plan, keep to the draft above. Add chat roles only when
+the work needs them.
 
 Show the draft in chat before writing anything to the project. If the user
 asks to revise just one part, return that part and flag any dependency it
@@ -79,36 +112,6 @@ return line and in the reviewer's brief.
 Use the settings available in the user's tool. Treat suggested titles,
 settings and owners as proposed until confirmed. Creating, messaging,
 renaming, transferring or archiving chats requires its own authority.
-
-## Get a task ready to run while the user is away
-
-Use these steps for a new task or a readiness check on an agreed plan.
-Both are drafts. Checking off a prerequisite or logging a change waits
-for agreement on this update.
-
-Check the task section for a pending handoff before inspecting its inputs.
-If the proposed step is on hold, name its current owner and the publisher
-who must record a verified switch or an authorized withdrawal. End the
-readiness check for that step here. A decision about the analysis leaves
-the handoff pending.
-
-1. Identify the first step that can run on its own and the decision where
-   it must stop. Keep the user's named inputs and outputs. If they asked
-   only for results, run any code needed to make them without saving a script.
-2. Check only the prerequisite that could block that step. For a CSV where
-   the column names suffice, check the **named file's first line once**.
-   Set the read tool's line limit to `1` or use `head -n 1` on that path.
-   A preview, a row count and a checksum all read beyond the header. Leave
-   them for execution, even when the eventual output must include a checksum.
-   If the named input is missing, report its path, ask the user to restore
-   it and stop. Searching other folders for a replacement needs a new request.
-3. Report what the check actually returned. Describe the proposed outputs,
-   the open decision and who will make it. Say what a different session
-   still has to verify. If checking a prerequisite would itself begin work
-   or need a new grant, leave it open.
-4. **End a ready draft by asking whether to save it.** The question is
-   the last line. Omit the launch prompt everywhere in this reply,
-   including examples, previews and conditional instructions.
 
 ## Record only the agreed plan
 
