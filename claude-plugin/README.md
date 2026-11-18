@@ -19,7 +19,7 @@ app and a [working Workbench installation](../README.md#install).
 ## Try a draft plan
 
 ```text
-/context-workbench:plan Help me plan a peak fit and an independent review in a second chat. Show me a draft and wait before saving anything or starting the fit.
+/context-workbench:plan Use this chat to plan a peak fit and one new chat to review it. Leave the fit range open. Show me a draft and wait before saving or starting the fit.
 ```
 
 Look for **◆** beside the name of the chat that owns the fit and **return
