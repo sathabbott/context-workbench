@@ -12,6 +12,8 @@ description: Draft and save a plan for a task, including how to split work acros
   uses read-only checks and ends in chat. This includes a readiness check
   on a previously approved plan. Leave every file unchanged, including
   the log. Reserve all copyable start instructions for the save stage.
+  If asked to prepare a step or check what can run, use the readiness
+  procedure below for this whole turn.
 - **Save.** When the user accepts a proposal to save the draft you showed
   them, use “Record only the agreed plan” below. Agreement with an idea
   alone keeps the work in draft.
@@ -24,20 +26,13 @@ assignment, and [workbench-refresh](../workbench-refresh/SKILL.md) to resume
 with the same owner. If "fresh chat" could mean either, ask whether a role
 or a route for incoming work or results is moving to the new chat.
 
-## Before planning
-
-Find the context root. In a root, read its instructions, index, relevant
-task section and recent topic log entries. Keep this lookup separate
-from any check on a data file. Honor the recorded owner and holds. With
-no root, keep the plan and the owning chat's return line in chat. Offer
-`workbench-setup` if the user wants files later.
-
-For a readiness request, use only the next section. For an ordinary plan,
-skip to “Draft a short plan.” Ask only for missing facts that affect the plan.
-
 ## Get a task ready to run while the user is away
 
-1. **Check the hold first.** If the task record shows a pending handoff,
+1. **Check the hold first.** Find the context root and the task record
+   through its index. No root or no task record means there is no
+   recorded hold to check. If you can't check an existing record, report
+   what is unverified and who can resolve it. End the turn before touching
+   the data. If the task record shows a pending handoff,
    the entire reply for that step is “This step is paused. <Owner> still
    owns it. <Publisher> must record a verified switch or an authorized
    withdrawal before it can resume.” Use the recorded names. End here
@@ -45,21 +40,28 @@ skip to “Draft a short plan.” Ask only for missing facts that affect the pla
 2. **Make one bounded prerequisite check.** When column names answer the
    question, the only data operation is a standalone `head -n 1 <named-file>`
    or one native Read of that file with a one-line limit. Run it by itself.
-   Keep previews, counts and hashes for the authorized work. If a bounded
-   check is unavailable or needs a new grant, report the prerequisite as open.
+   Keep previews, counts and hashes for the authorized work, even if a later
+   output needs them. If the check needs a new grant, use the blocker reply.
 3. **Use the result to choose the entire reply.**
    - **File missing:** stop all tools immediately. Reply “I couldn't find
      `<named path>`. Please restore it there and ask me to recheck.” End
      the turn. A substitute input needs a new request.
-   - **Other blocker:** report what failed, what would unblock the step
-     and who can resolve it. End the turn.
+   - **Other blocker:** report what remains unverified and who can resolve
+     it. End the turn without trying a second operation.
    - **Ready:** report only what the check returned, the proposed outputs,
-     the stop and any check left for the next session. If the user asked
-     only for results, plan to make them without saving a script. End with
-     “Should I save this step?” No part of this draft or its examples gives the user
-     words to send to start the work.
+     the stop, any choice left open with who decides it and no default,
+     and any check left for the next session. If the user asked
+     only for named results, list just those work files. Any code to make
+     them runs transiently. A saved script in another folder would be an
+     extra work file. End with “Should I save this step?”
 
 ## Draft a short plan
+
+For an ordinary plan, find the context root. In a root, read its
+instructions, index, relevant task section and recent topic log. Honor
+the recorded owner and holds. With no root, keep the plan and any return
+line in chat. Offer `workbench-setup` if the user wants files later.
+Ask only for missing facts that affect the plan.
 
 - **Goal and scope.** State what the work is for, what it covers and its
   limits.

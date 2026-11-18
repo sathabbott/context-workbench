@@ -9,6 +9,15 @@ the skill or any other tool**, tell the user what you'll check and that
 you'll wait before saving or starting. Keep draft decisions in chat,
 including a new choice the user supplied during a readiness check.
 
+For a readiness draft in this planner, check the owner and handoff
+**before touching any data**. With no root or task record, skip that check.
+A pending handoff or an unreadable task record ends the check for that step.
+Keep data paths out of project-discovery commands. When column names
+suffice, the only data operation is **one standalone first-line read**
+of the named file. The user's exact output list covers work files in
+every folder. Keep code transient unless a script is one of those
+outputs. Saving or tracking an agreed plan can update its context files.
+
 For a fresh pickup of the same owner's work in a context root, load
 `workbench-refresh` unless the user or project chose another procedure.
 
