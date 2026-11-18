@@ -5,14 +5,19 @@ description: Draft and save a plan for a task, including how to split work acros
 
 # Plan a piece of work
 
-**A draft stays in chat.** Before the first root lookup or project read,
-tell the user what you'll check and that you'll wait before saving or
-starting. If you've already said so, go straight to the check. Use only
-the read-only root lookup and the reads needed to draft. Wait before
-attempting any write, including a session log or a readiness update.
-Once the user agrees to save, record the plan where the next session can
-find it. Follow the always-loaded rules and
-[State, logs and tasks](../../standard.md#state-logs-and-tasks).
+**Choose the stage for this turn before using a tool.**
+
+- **Draft or revise.** Tell the user what you'll check and that you'll
+  wait before saving or starting, if you haven't said so already. A draft
+  uses read-only checks and ends in chat. This includes a readiness check
+  on a previously approved plan. Leave every file unchanged, including
+  the log. Reserve all copyable start instructions for the save stage.
+- **Save.** When the user accepts a proposal to save the draft you showed
+  them, use “Record only the agreed plan” below. Agreement with an idea
+  alone keeps the work in draft.
+- **Start.** Begin only on an explicit instruction to start. The user can
+  approve saving and starting together. Recheck ownership, holds and
+  decisions before any action that depends on them.
 
 Use [workbench-handoff](../workbench-handoff/SKILL.md) to move an existing
 assignment, and [workbench-refresh](../workbench-refresh/SKILL.md) to resume
@@ -21,51 +26,38 @@ or a route for incoming work or results is moving to the new chat.
 
 ## Before planning
 
-1. Find the context root. If there is none, give the plan and any return
-   instructions in chat. For several chats, still use the role guide below.
-   Include the owning chat's return line in that reply so the user can
-   carry findings back even without a sidebar or messaging. Offer
-   `workbench-setup` if the user wants files
-   later. Create a root only when asked.
-2. Read the root's `AGENTS.md`, the index, the state file of the area the
-   work belongs to, and the last entries of the log for that topic. Reuse
-   the current plan and settled choices. Honor any pending handoff and
-   other holds, including who can edit the affected task section.
-3. Ask the user only what the plan depends on: the goal, what "done" looks
-   like, limits (time, data, tools, what must not change), and what is out
-   of scope. Use what the context files already say instead of asking again.
+Find the context root. In a root, read its instructions, index, relevant
+task section and recent topic log entries. Keep this lookup separate
+from any check on a data file. Honor the recorded owner and holds. With
+no root, keep the plan and the owning chat's return line in chat. Offer
+`workbench-setup` if the user wants files later.
+
+For a readiness request, use only the next section. For an ordinary plan,
+skip to “Draft a short plan.” Ask only for missing facts that affect the plan.
 
 ## Get a task ready to run while the user is away
 
-If the user is preparing a task or asking which part of an agreed plan
-can run, use this section for the whole reply. The four-part plan format
-below is for ordinary planning. Keep a readiness check in chat.
-
-Read the task section **before** opening its inputs. If a handoff is
-pending, the reply for the held step ends with its current owner and
-the publisher who must record a verified switch or authorized withdrawal.
-Leave the data and log alone. A new decision about the work, or a request
-for a start sentence if anything is ready, still leaves this step on hold.
-
-1. Identify the first step that can run on its own and the decision where
-   it must stop. Keep the user's named inputs and outputs. If they asked
-   only for results, run any code needed to make them without saving a script.
-2. Check only the prerequisite that could block that step. For a CSV where
-   the column names suffice, check the **named file's first line once**.
-   Set the read tool's line limit to `1` or use `head -n 1` on that path.
-   A preview, a row count and a checksum all read beyond the header. Leave
-   them for execution, even when the eventual output must include a checksum.
-   **Missing input ends this turn.** The entire reply is “I couldn't find
-   `<named path>`. Please restore it there and ask me to recheck.”
-   Use the actual path. Skip all remaining steps, including the draft
-   and the save question. Search for a substitute only on a new request.
-3. Report what the check actually returned. Describe the proposed outputs,
-   the open decision and who will make it. Say what a different session
-   still has to verify. If checking a prerequisite would itself begin work
-   or need a new grant, leave it open.
-4. **End a ready draft by asking whether to save it.** The question is
-   the last line. Omit the launch prompt everywhere in this reply,
-   including examples, previews and conditional instructions.
+1. **Check the hold first.** If the task record shows a pending handoff,
+   the entire reply for that step is “This step is paused. <Owner> still
+   owns it. <Publisher> must record a verified switch or an authorized
+   withdrawal before it can resume.” Use the recorded names. End here
+   before opening the data, recommending a choice or drafting later steps.
+2. **Make one bounded prerequisite check.** When column names answer the
+   question, the only data operation is a standalone `head -n 1 <named-file>`
+   or one native Read of that file with a one-line limit. Run it by itself.
+   Keep previews, counts and hashes for the authorized work. If a bounded
+   check is unavailable or needs a new grant, report the prerequisite as open.
+3. **Use the result to choose the entire reply.**
+   - **File missing:** stop all tools immediately. Reply “I couldn't find
+     `<named path>`. Please restore it there and ask me to recheck.” End
+     the turn. A substitute input needs a new request.
+   - **Other blocker:** report what failed, what would unblock the step
+     and who can resolve it. End the turn.
+   - **Ready:** report only what the check returned, the proposed outputs,
+     the stop and any check left for the next session. Keep working code
+     transient whenever the user asked only for results. End with “Should
+     I save this step?” No part of this draft or its examples gives the user
+     words to send to start the work.
 
 ## Draft a short plan
 
@@ -77,21 +69,17 @@ for a start sentence if anything is ready, still leaves this step on hold.
   changes what can proceed, give a next action for **each** outcome the
   user named, including who must decide at a stop. If the work needs more
   than about ten steps, split it and plan the first part.
-- **Open questions and risks.** Recommend a choice for each user decision
-  and briefly say what could change the plan. Put a decision in the steps
-  when it depends on a result.
+- **Open questions and risks.** Recommend choices the user wants help
+  deciding. Keep a choice they explicitly left open as “open” in the
+  plan and every brief, with no default. Approval leaves that choice open.
+  Put a decision in the steps when it depends on a result.
 
 For an ordinary plan, keep to the draft above. Add chat roles only when
 the work needs them.
 
-Show the draft in chat before writing anything to the project. If the user
-asks to revise just one part, return that part and flag any dependency it
-affects. Explain that agreement accepts your recommendations except for
-choices the user changes or leaves open. Acceptance of a proposal to save
-lets you save the plan. If the user has only endorsed an idea, stay in chat.
-Start the work only on an explicit instruction. The user can give both
-instructions in one request. Resolve any consequential choices still open
-before executing the steps that depend on them.
+Show the draft in chat. If asked to revise one part, return just that
+part and any dependency it changes. Explain which recommendations
+agreement would accept. Wait for the user's reply.
 
 ## Plan work across chats when needed
 
@@ -115,28 +103,26 @@ renaming, transferring or archiving chats requires its own authority.
 
 ## Record only the agreed plan
 
-With no context root, keep the agreed plan in chat and skip these writes.
+Start this stage only when the user agrees to save. Follow
+[State, logs and tasks](../../standard.md#state-logs-and-tasks). With no
+root, keep the agreed plan in chat and skip the file steps.
 
 1. If the area has no `state.md` yet, create it from
    `~/.agents/context-workbench/templates/header.md` and add a row for it in
    `context/README.md`.
-2. Reread the state file before editing. Add or update the task's one
-   current section with the goal, scope, completion check, owner, steps
-   (`[ ]` or `[x]`), next action, open questions and risks, and what to read.
-   Preserve the rest of the file and apply only agreed changes. Record
-   accepted choices once, with their reasons, here or in the indexed
-   decisions file. Keep open the choices the user left open. For a chat
-   plan, save the accountable owner and the shareable roles, labels, return
-   paths, stopping points and archive advice the task needs. Mark future
-   assignments as planned until verified pickup. Give any private label
-   mapping privately and keep personal overrides, account details and
-   messaging grants out of the task section. Update `as-of`. Read the
-   saved section back. Can a fresh chat point to an explicit owner and
-   next action? If either is missing, add it before calling the plan saved.
-3. Note in the topic's session log that the plan was made and where it is.
-   If there is no log yet, create `logs/<topic>.md` from
-   `~/.agents/context-workbench/templates/log.md`. Update this session's
-   entry if one already exists, and follow the project's log ownership rules.
+2. Reread the state file. Apply the agreed changes to the task's one
+   section. Include the goal, scope, completion check, owner, steps
+   (`[ ]` or `[x]`), next action, open questions, risks and what to read.
+   Record accepted decisions and reasons once, here or in the indexed
+   decisions file. Keep deferred choices open. For chat plans, save the
+   shareable roles, labels, return routes, stops and archive advice.
+   Mark future assignments as planned until verified pickup. Keep private
+   label mappings, personal overrides, accounts and messaging grants out of
+   shared files. Update `as-of` and read the section back. Fill in the
+   owner or next action if either is missing.
+3. Note where to find the plan in the topic log, updating this session's
+   entry under the project's log ownership rules. For a new log use
+   `~/.agents/context-workbench/templates/log.md` at `logs/<topic>.md`.
 4. Lint the absolute paths you changed:
    `~/.agents/context-workbench/bin/context-lint <absolute paths>`. No
    output means clean.
