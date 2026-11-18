@@ -1,0 +1,153 @@
+#!/usr/bin/env -S python3 -IB
+"""Run the Workbench checks for explicitly listed projects, or check one
+known tool-memory location against its original project folder."""
+import sys
+
+sys.dont_write_bytecode = True
+
+if sys.version_info < (3, 11):
+    print("context-audit: needs Python 3.11 or later", file=sys.stderr)
+    sys.exit(2)
+
+import argparse
+import os
+from pathlib import Path
+import stat
+import subprocess
+
+BIN = Path(__file__).resolve().parent
+
+
+def check(command, allow_findings=True):
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"Unavailable ({error})")
+        return 2, ""
+    # A resolver result is a filesystem path. Preserve its original bytes
+    # (including carriage returns) when passing it back to the OS.
+    output = os.fsdecode(result.stdout)
+    findings = allow_findings and result.returncode == 1 and result.stdout
+    if not result.stderr and (result.returncode == 0 or findings):
+        return result.returncode, output
+    name = Path(command[0]).name
+    if result.stderr:
+        print(os.fsdecode(result.stderr), end="", file=sys.stderr)
+        reason = f"{name} reported a diagnostic on stderr, exit {result.returncode}"
+    else:
+        reason = f"{name} exited {result.returncode}"
+    if result.stdout:
+        print(output, end="")
+    print(f"Unavailable ({reason})")
+    return 2, ""
+
+
+def audit(folders):
+    checked = set()
+    status = 0
+    for folder in folders:
+        folder = Path(os.path.expanduser(folder)).absolute()
+        print(f"\nProject folder {str(folder)!r}", flush=True)
+        state, reason = folder_status(folder)
+        if state != "present":
+            print(f"Project folder {state} ({reason})")
+            status = 2
+            continue
+        code, output = check([BIN / "context-root", folder], allow_findings=False)
+        if code != 0:
+            status = 2
+            continue
+        # An explicitly named root with a damaged index still needs lint.
+        # The resolver has already checked for links and read errors here.
+        try:
+            if (folder / "context" / "README.md").is_file():
+                root = folder
+            elif output:
+                root = Path(output.removesuffix("\n"))
+            else:
+                print("No context root found")
+                status = max(status, 1)
+                continue
+            identity = root.stat()
+        except OSError as error:
+            print(f"Unavailable ({error})")
+            status = 2
+            continue
+        key = (identity.st_dev, identity.st_ino)
+        if key in checked:
+            print(f"Already checked root {str(root)!r}")
+            continue
+        checked.add(key)
+        print(f"Checking root {str(root)!r}", flush=True)
+        code, output = check([BIN / "context-lint", "--audit", root])
+        if output:
+            print(output, end="")
+        if code == 0:
+            print("No lint findings")
+        status = max(status, code)
+
+    print("\nWorkbench installation", flush=True)
+    code, output = check([BIN.parent / "install", "--check"])
+    if output:
+        print(output, end="")
+    if code == 0:
+        print("No installation findings")
+    return max(status, code)
+
+
+def folder_status(value):
+    path = Path(os.path.expanduser(value))
+    if not path.is_absolute() or ".." in path.parts:
+        return "unknown", "use the absolute path without '..'"
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current /= part
+        try:
+            mode = current.lstat().st_mode
+        except FileNotFoundError:
+            if current == path:
+                return "missing", "the parent folder is present"
+            return "unknown", "an ancestor is missing"
+        except OSError as error:
+            return "unknown", error.strerror
+        if stat.S_ISLNK(mode):
+            return "unknown", "the path crosses a symlink. Pass the real path"
+        if not stat.S_ISDIR(mode):
+            return "unknown", "the path crosses something other than a directory"
+    return "present", ""
+
+
+def memory_location(memory, project):
+    status, reason = folder_status(memory)
+    if status != "present":
+        print(f"Memory folder unavailable ({status}: {reason})")
+        return 2
+    if not project:
+        print("Original project path unknown. Confirm the mapping.")
+        return 2
+    status, reason = folder_status(project)
+    if status == "present":
+        print("Original project folder is present")
+        return 0
+    if status == "missing":
+        print("Original project folder is missing and its parent is present")
+        return 1
+    print(f"Original project folder unavailable ({reason})")
+    return 2
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folders", metavar="FOLDER", nargs="*")
+    parser.add_argument("--memory", metavar="MEMORY", help="check this memory directory without reading its contents")
+    parser.add_argument("--original-project", metavar="PROJECT", help="verified original project folder for --memory")
+    args = parser.parse_args()
+    if args.memory and not args.folders:
+        return memory_location(args.memory, args.original_project)
+    if args.folders and not (args.memory or args.original_project):
+        return audit(args.folders)
+    parser.error("pass project folders, or use --memory with an optional --original-project")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

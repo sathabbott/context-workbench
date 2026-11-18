@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-11-09
+as-of: 2026-11-17 · America/Chicago · configurable defaults
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -34,7 +34,8 @@ superseded-by: —
   updates arrive with `git pull`.
 - **Personal layer:** each person's own additions to their Claude Code and
   Codex instructions, and their own skills. Personal rules add to the shared
-  ones and never quietly override them.
+  ones. Where the standard offers a choice, the user can set a personal
+  default, such as a time zone or requiring decisions directly from them.
 - [Make it yours](../make-it-yours.md) shows where personal rules and
   skills go, with worked examples.
 

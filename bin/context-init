@@ -287,8 +287,9 @@ def main(argv):
 
     named = "." if repository else root
     marker = f"Context root: {named} · standard: {STANDARD}"
+    now = datetime.datetime.now().astimezone()
     values = {"ROOT": named, "NAME": os.path.basename(root) or root,
-              "DATE": datetime.date.today().isoformat(), "STANDARD": STANDARD,
+              "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": STANDARD,
               "CHECKPOINT": f" · change {latest}" if fresh else ""}
     created, todo = [], []
 

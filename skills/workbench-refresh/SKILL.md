@@ -1,6 +1,6 @@
 ---
 name: workbench-refresh
-description: End a session, or move a long conversation to a fresh one, without losing anything, in a project with Context Workbench context files. Save where one person's work stands into the project's state file and log, then tell the user how the next session picks up. Use when someone asks to update the state file and log before stopping, wrap up, hand off to a fresh session, start fresh or continue in a new session, or when the conversation has grown long or been compacted. In a new session, use it for "Pick up where we left off". Not for handing work to another person or coordinating agents; explaining how picking up works is workbench-help.
+description: End a session or start fresh on one person's own work within a Context Workbench project. Save the state and log when asked to wrap up or start fresh, or when a conversation grows long or is compacted. Use this for "Pick up where we left off" in the new session. Use workbench-handoff when an existing assignment or continuing role moves to another chat or person, or workbench-help to explain pickup.
 ---
 
 # Refresh: save, start fresh, pick up
@@ -8,6 +8,10 @@ description: End a session, or move a long conversation to a fresh one, without 
 A conversation is temporary; the project's files last. A fresh session
 reads the files, not this conversation, so everything it needs goes into
 them before this session ends.
+
+If “start fresh” could mean moving an assigned role or redirecting work or
+results that still go to the old chat, ask which the user means. Use
+[handoff](../workbench-handoff/SKILL.md) if either applies.
 
 ## Save (before stopping or starting fresh)
 
@@ -22,7 +26,12 @@ anything you can't confirm.
    offer the `workbench-setup` skill; never create context files unasked.
 2. **Find the task's state file**: the one the index (`context/README.md`)
    points to for this work. Reread it just before editing; other sessions
-   may be working. If the work has no state file yet, create the area's
+   may be working. If the task section has a pending handoff, leave its
+   named owner, stop and saved version in place. Report the pause. Stop
+   here for that task and continue only for other work you're authorized
+   to save. The publisher handles any change to the transfer through
+   [handoff](../workbench-handoff/SKILL.md).
+   If the work has no state file yet, create the area's
    `state.md` from `~/.agents/context-workbench/templates/header.md`, with a
    row in the index. If the topic has no log, create `logs/<topic>.md` from
    `~/.agents/context-workbench/templates/log.md`.
@@ -64,6 +73,10 @@ anything you can't confirm.
    log. The files are the record, not an old conversation. If several
    tasks have current sections and the user didn't name one, ask which. If
    nothing is recorded yet, say so and ask what to work on.
+   If a handoff is pending, report the named owner and the stopped scope.
+   Keep that scope read-only even if the user asked you to carry on, and
+   stop pickup there for that task. Use [handoff](../workbench-handoff/SKILL.md)
+   for the publisher's verified switch or authorized withdrawal.
 2. Check what is cheap to check: do the files and results it names exist,
    is the work it calls half-done still in that state (for example, what
    `git status` shows)? If the state file and what you find disagree, tell

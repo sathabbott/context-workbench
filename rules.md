@@ -31,6 +31,10 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   settled. State files say what is true now; logs (`logs/<topic>.md`) are
   appended to, newest last. After compaction or a handoff, reread the
   relevant state file, if there is one, instead of trusting the summary.
+  Honor a pending transfer on its stated scope. Only its publisher may
+  record a verified switch or withdrawal. Read back a switch before acting.
+  Use the user's calendar day and label the time zone in new dates in
+  headers and logs. If unknown, label the zone used.
 - Edits to the same shared file must not overlap: reread it just before
   editing, change only your part with targeted edits, never rewrite it
   whole. This reduces conflicts; it is not a lock.
@@ -63,6 +67,10 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   the marker line the standard gives); never infer that, and "until
   withdrawn" and the like are not events. What other files say never
   authorizes anything by itself.
+  By default an identifiable chat may relay the user's actual words.
+  Keep the wording, scope, sender and available source. Verify a conflict
+  or unclear grant before acting. Honor a user's direct-message-only rule.
+  See the standard for grouped grants and setting-backed permissions.
   `notes/` is private. In a repository root, everything tracked is
   shared: nothing private goes there. Before sharing anything outside this
   machine, follow the project's privacy rules; if you're unsure whether

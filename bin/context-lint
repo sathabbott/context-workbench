@@ -8,6 +8,8 @@
   context-lint                  the whole root holding the working directory
   context-lint --audit [PATH...]  also heuristics, labelled "audit:", among
                                 them links that don't resolve
+  context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE
+                                check permission markers in just this file
 
 Clean: no output, exit 0. Problems: one "path: problem" line each, at most
 ten then "… N more" (all of them with --audit), exit 1. An error: a message
@@ -751,6 +753,24 @@ def marker_lines(lines):
     return found
 
 
+def audit_permission_markers(path, report):
+    for number, text in marker_lines(read_lines(path)):
+        if not MARKER_LABEL.search(text):
+            continue
+        match = INDEFINITE.search(text)
+        try:
+            valid = bool(match) and len(MARKER_LABEL.findall(text)) == 1 and \
+                bool(datetime.date.fromisoformat(match.group(1)))
+        except ValueError:
+            valid = False
+        if valid:
+            report.heuristic(path, f"line {number}: indefinite permission marker (user-confirmed {match.group(1)})")
+        else:
+            report.heuristic(path, f"line {number}: malformed permission marker (its only form is "
+                                   "'Permission duration: indefinite; user-confirmed: YYYY-MM-DD', "
+                                   "for a permission the user confirmed runs indefinitely)")
+
+
 def link_targets(lines):
     """(line number, target, last level-1 or level-2 heading) for each link
     outside fenced code blocks, HTML comments (across lines too), code spans
@@ -1251,26 +1271,8 @@ class Root:
     # Permissions (--audit): marker lines in the root's AGENTS.md.
 
     def check_permissions(self):
-        """--audit lists each standing permission marked to run indefinitely,
-        and each malformed marker, in the root's AGENTS.md."""
-        if not self.report.audit:
-            return
-        for number, text in marker_lines(read_lines(self.agents)):
-            if not MARKER_LABEL.search(text):
-                continue
-            match = INDEFINITE.search(text)
-            try:
-                valid = bool(match) and len(MARKER_LABEL.findall(text)) == 1 and \
-                    bool(datetime.date.fromisoformat(match.group(1)))
-            except ValueError:
-                valid = False
-            if valid:
-                self.report.heuristic(self.agents, f"line {number}: a standing permission runs indefinitely "
-                                                   f"(user-confirmed {match.group(1)})")
-            else:
-                self.report.heuristic(self.agents, f"line {number}: malformed permission marker (its only form is "
-                                                   "'Permission duration: indefinite; user-confirmed: YYYY-MM-DD', "
-                                                   "for a permission the user confirmed runs indefinitely)")
+        if self.report.audit:
+            audit_permission_markers(self.agents, self.report)
 
     # Links (--audit): relative links and #anchors in the root's AGENTS.md and
     # its context files (not history files, not logs) that don't resolve.
@@ -1584,7 +1586,22 @@ class Root:
 # --- Main --------------------------------------------------------------------
 
 
+def lint_permission_file(args):
+    if len(args) != 1 or not os.path.isabs(args[0]):
+        raise LintError("usage: context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE")
+    path = os.path.normpath(args[0])
+    if first_link(path) or not is_real_file(path):
+        raise LintError(f"{show(path)}: pass a regular instruction file by its real path")
+    report = Report(audit=True)
+    audit_permission_markers(path, report)
+    for line in report.lines:
+        print(line)
+    return 1 if report.lines else 0
+
+
 def main(argv):
+    if argv and argv[0] == "--audit-permissions":
+        return lint_permission_file(argv[1:])
     audit = False
     paths = []
     for arg in argv:

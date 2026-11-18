@@ -1,12 +1,15 @@
 ---
 name: workbench-check
-description: Check a project's Context Workbench files and the Workbench installation, and explain in plain words what needs attention. Use when someone asks to check, audit or health-check a project's context, look for broken links, stale or oversized files, or check that the Workbench is installed correctly. It changes nothing unless the user asks for repairs.
+description: Check Context Workbench files in one or several projects and explain what needs attention. Use for a context audit or health check, broken links, stale or oversized files, or to check the Workbench installation. A check is read-only.
 ---
 
-# Check a project's context
+# Check project context
 
-A check reads and reports. It changes nothing unless the user then asks for
-repairs (a session log entry, if the project's rules ask for one, is fine).
+- If you're checking **one project**, use the steps below.
+- If you're checking **several projects from one place**, use
+  [Check several projects](#check-several-projects).
+
+## Check one project
 
 Run the scripts by their full path, with absolute paths, each on its own
 (not chained with `;`, `&&` or a pipe), so its output and exit status stay
@@ -21,8 +24,6 @@ What each line of their output means exactly is in
 `context-root:`, `context-lint:` or `install:` (exit status 2) is an
 error: that check didn't run. Report the message, and never call the
 project clean.
-
-## Steps
 
 1. **Find the root.** Run `context-root` with the project's folder. If it
    prints nothing, the folder has no context root: say so, and offer the
@@ -53,15 +54,13 @@ project clean.
        `reference`).
      - *Near the budget*: a file over 75% of the size budget. Split it
        before it fails (standard, *The size budget*).
-     - *Permissions that run indefinitely*: each line marked
-       `Permission duration: indefinite`. Nothing is wrong; list them so
-       the user can say whether each should still stand. A *malformed
-       permission marker*: show the line to the user and correct it only
-       to what they confirm, never filling in "indefinite" or a date
-       yourself; a permission that ends at a date or an event needs no
-       marker. Reading `AGENTS.md`, also point out any standing permission
-       with no ending, or one that only restates withdrawal ("until I say
-       so").
+     - *Standing permissions*: use the marker lines to find their records
+       in `AGENTS.md`. A marker can cover several explicitly named grants.
+       List the covered grants and report malformed markers, missing or
+       unclear endings, and missing evidence of the grant. Confirm any
+       correction with the user. A permission that ends at a date or
+       event needs no marker. For a named setting, see
+       [Check a setting](settings-and-memory.md#check-a-setting).
      - *Adoption*: the root hasn't recorded the latest change. The
        `workbench-maintain` skill's *Upgrade a project* takes it through.
      - *Third-party checkouts over the budget* and *frozen copies that
@@ -80,6 +79,44 @@ project clean.
    then lint every path you changed, as the always-loaded rules say.
    Moving, splitting, slimming and upgrading are the `workbench-maintain`
    skill's.
+
+## Check several projects
+
+1. **Get the folders from the user.** Use the paths they give you or the
+   list they keep in global instructions or another private file they
+   identify. If you have no list, ask which projects to include. Keep
+   private paths in the user's local report.
+2. **Check their roots and the installation.** Run
+   `~/.agents/context-workbench/bin/context-audit <folder> <folder> ...`
+   with the selected paths. It resolves folders, audits each distinct
+   root, reports missing folders and errors, and checks the installation
+   once. An unavailable check stays on the report even when the other
+   checks pass. Review each root's audit results and the permission
+   records in its applicable instructions.
+3. **Check global grants and tool memory once.** Follow
+   [Check settings and memory](settings-and-memory.md) for the global
+   instructions, setting pointers in them or in the listed roots, and
+   memory folders in scope. Report evidence you couldn't check and why.
+4. **Give the user one report.** Include each root's result and the
+   installation and global results. Keep excerpts and identifiers local
+   and give counts or safe summaries for anything shared. Organize the
+   follow-up by who can act.
+   - **For you to decide.** Include permissions that need confirmation,
+     settings with conflicting evidence, unclear memory paths and checks
+     that need access or another folder.
+   - **Housekeeping you can approve together.** Group like fixes with their
+     projects and scope, such as correcting links whose targets you
+     verified. Leave project judgment, rule changes and ownership with
+     each project.
+   - **For each project's owner.** Give a short request the user can copy.
+     For example, "Use workbench-maintain to roll over the session log.
+     Use our existing upkeep log, lint the changed files, and tell me
+     where the older entries went." Name only the work supported by that
+     project's findings and leave out unrelated private details.
+
+The report changes no files or settings. The user's later repair request
+sets the scope. Follow the project's rules and assigned writers for repairs
+and log entries.
 
 ## A fuller check, when asked
 

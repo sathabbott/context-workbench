@@ -21,6 +21,12 @@ folder checks the whole root). What they do and refuse, exactly:
 If the folder already has notes, logs or agent instructions beyond a short
 `CLAUDE.md`, it is a migration: use *Migrate an existing project* below.
 
+Use the user's calendar day and label the time zone in new headers and
+log entries. If the user chose a time zone in their personal instructions,
+use it for this run of `context-init` or correct the generated date and
+zone to match. Apply the choice to this project without editing the
+global instructions.
+
 ## Set up a new context root
 
 Only when the user asks for one. First decide with the user which kind
@@ -40,7 +46,10 @@ Only when the user asks for one. First decide with the user which kind
    the date given and the date or event that ends it, or "indefinitely"
    only if the user explicitly confirms it), privacy (what is
    private, and where it must never go), and what is where. Keep it to
-   rules and pointers; state goes into context files.
+   rules and pointers; state goes into context files. For a grant enforced
+   by a tool setting, record the owning entry and its scope in the
+   appropriate project or global instructions, with the grant's date and
+   source. Bring any needed global edit to the user.
 3. If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
    notes, moving everything both tools need into `AGENTS.md`.
 4. If there is content for it, create the first area:
@@ -60,12 +69,19 @@ Only when the user asks for one. First decide with the user which kind
    (`AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, nested ones), the notes
    and documents agents use, the logs, and their sizes (standard, *The size
    budget*). Note which parts of each are rules, prohibitions, standing
-   permissions, state, history, and what is private.
+   permissions, state, history, and what is private. Check any relevant
+   setting-backed grants and identify tool-memory locations that belong
+   to this project, including any old folder it's moving from. Follow
+   [Check settings and memory](../workbench-check/settings-and-memory.md)
+   for the evidence and path checks. If a location looks stale or its
+   project is unclear, bring it to the user before opening or moving any
+   memory files. Offer to preserve useful material with its owner.
 2. **Write a migration plan and agree it with the user** before moving
    anything. It says: the kind of root and its folder; the areas; where each
    existing file or section goes, under which name and status; what stays in
    `AGENTS.md`; what gets split and how; what happens to large data files;
-   the *Old names* rows.
+   the *Old names* rows. Include any memory the user wants you to read or
+   preserve, along with where it can go.
 3. **Do it in small steps, linting each:** `context-init` for the missing
    pieces (in a folder that already holds files it writes no adoption
    checkpoint; don't add one during the migration); move state out of
@@ -73,8 +89,8 @@ Only when the user asks for one. First decide with the user which kind
    `context/` and `logs/` a header (`as-of`: when its claims were last
    checked, not today unless you checked them); index every file; split what
    is over the budget; add *Old names* rows; update references to moved
-   files (search the root, the repositories' untracked notes, and tool memory
-   for the old paths).
+   files. Search the root, the repositories' untracked notes, and any
+   tool-memory files included in the agreed plan for the old paths.
 4. Rules, prohibitions, privacy and standing permissions in force stay in
    `AGENTS.md`, never only in context files; every prohibition in force
    keeps its own line. Keep the user's wording where it carries a decision.

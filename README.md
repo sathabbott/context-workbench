@@ -80,10 +80,15 @@ Ask in your own words or name a skill directly. In Claude Code, type
   migrate the project.
 - **Plan:** ask the agent to use `workbench-plan` to show you a draft and
   wait. Once you agree, ask it to record the plan in the project's state
-  file so you can pick it up later.
+  file so you can pick it up later. You can also ask which chats you need
+  or what you can safely start before stepping away. [Plan with another chat](chat-planning.md)
+- **Hand work to another chat:** say “Have another chat take over this
+  task.” The `workbench-handoff` skill keeps the old owner paused until the
+  new chat has checked the saved work and read back the change.
 - **Help:** ask how the Workbench works, or where something belongs
   (`workbench-help`).
-- **Check:** ask it to check the project's context files. The
+- **Check:** ask it to check this project, or list the project folders
+  you want it to check together. The
   `workbench-check` skill reports broken links, stale or oversized files and
   install problems in plain words, and changes nothing unless you ask.
 - **Stop or start fresh:** before you stop, or when a conversation has

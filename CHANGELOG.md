@@ -74,3 +74,30 @@ Nothing for existing roots to do. Its parts moved: setting up and migrating
 to `workbench-setup`, checking a project and the installation to
 `workbench-check`, reorganising and upgrading to `workbench-maintain`.
 `install` removes its links on the next run.
+
+## Change 2: decisions, dates and task handoffs (2026-11-17)
+
+One chat can carry a user's decision to another. A pending task transfer
+keeps the outgoing owner paused while the incoming chat checks the saved work.
+New dates in context headers and logs use the user's calendar day and label
+the time zone. The date format in permission markers stays the same.
+[Decisions carried between chats](standard.md#decisions-carried-between-chats) · [Task ownership](standard.md#state-logs-and-tasks)
+
+To adopt this change:
+
+1. Review the defaults for relayed decisions and time zones. If the user
+   chooses direct-only decisions or a particular time zone, put their choice
+   in their global instructions. [Two examples](make-it-yours.md#choose-your-defaults)
+2. Check active grants, including grants enforced by a tool setting. Keep
+   the grant, its source, scope and ending in the appropriate instructions.
+   For a setting, include a dated pointer. For grants that share one
+   indefinite marker, name each grant immediately before it. Keep private
+   sources and sensitive settings out of tracked files. If the original date
+   is unknown, record that and keep the actual confirmation date.
+   [Standing permissions](standard.md#standing-permissions-and-finished-work)
+3. Keep earlier entries as written. Use labelled dates for new entries.
+   When a project uses several writers, use its existing task sections
+   for transfers and its own upkeep log for repairs.
+4. Run `context-lint <root>`. When it exits successfully without output,
+   record ` · change 2` on the first line of the root's `AGENTS.md` and
+   lint that file.

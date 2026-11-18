@@ -1123,6 +1123,104 @@ MALFORMED = ("malformed permission marker (its only form is 'Permission duration
              "user-confirmed: YYYY-MM-DD', for a permission the user confirmed runs indefinitely)")
 
 
+class CentralAuditTests(Base):
+    def test_selected_roots_continue_after_failures_and_do_not_change_files(self):
+        shutil.copy(os.path.join(AGENTS, "install"), self.agents)
+        shutil.copy(os.path.join(AGENTS, "rules.md"), self.agents)
+        shutil.copytree(os.path.join(AGENTS, "skills"), os.path.join(self.agents, "skills"))
+        self.git(self.agents, "init", "-q")
+        self.git(self.agents, "add", "-A")
+        self.git(self.agents, "commit", "-q", "-m", "fixture")
+        failed = self.make_root(self.path("failed"))
+        self.write(os.path.join(failed, ".git"), "gitdir: missing\n")
+        resolver_error = self.path("resolver-error")
+        os.mkdir(resolver_error)
+        os.symlink(failed, os.path.join(resolver_error, "context"))
+        no_root = self.path("no-context")
+        os.mkdir(no_root)
+        good = self.make_root(self.path("good"))
+        alias = self.path("good-alias")
+        os.symlink(good, alias)
+        finding = self.make_root(self.path("finding"))
+        self.write(os.path.join(finding, "context", "README.md"), "# Damaged index\n")
+        targets = [failed, resolver_error, self.path("missing"), no_root, alias, good,
+                   os.path.join(good, "context"), finding]
+
+        def snapshot():
+            entries = {}
+            for directory, dirs, files in os.walk(self.tmp):
+                for name in dirs + files:
+                    path = os.path.join(directory, name)
+                    if os.path.islink(path):
+                        entries[path] = os.readlink(path)
+                    elif os.path.isfile(path):
+                        with open(path, "rb") as file:
+                            entries[path] = hashlib.sha256(file.read()).hexdigest()
+                    else:
+                        entries[path] = None
+            return entries
+
+        before = snapshot()
+        code, out, err = self.run_bin("context-audit", *targets)
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(out.count(f"Checking root {good!r}"), 1)
+        self.assertIn(f"Already checked root {good!r}", out)
+        self.assertIn(f"Checking root {finding!r}", out)
+        self.assertIn("context/README.md: ", out)
+        self.assertIn("Project folder missing", out)
+        self.assertIn("No context root found", out)
+        self.assertIn("Pass the real path", out)
+        self.assertIn("context-lint:", err)
+        self.assertIn("context-root:", err)
+        self.assertEqual(out.count("Workbench installation"), 1)
+        self.assertEqual(out.count("no rules block"), 1)
+        self.assertEqual(snapshot(), before)
+
+    def test_selected_root_keeps_carriage_return_in_its_path(self):
+        chosen = self.make_root(self.path("spectrum\rdata"))
+        other = self.make_root(self.path("spectrum\ndata"))
+        _, out, err = self.run_bin("context-audit", os.path.join(chosen, "context"))
+        self.assertIn(f"Checking root {chosen!r}", out, err)
+        self.assertNotIn(f"Checking root {other!r}", out)
+
+    def test_audit_does_not_call_unreported_checks_clean(self):
+        # The child commands normally explain any nonzero exit or error.
+        # If a child fails to do so, the wrapper must still surface it.
+        for stderr, exit_code in (("", 1), ("unexpected diagnostic", 0)):
+            with self.subTest(stderr=stderr, exit_code=exit_code):
+                script = os.path.join(self.agents, "install")
+                self.write(script, f"#!/bin/sh\nprintf '%s' '{stderr}' >&2\nexit {exit_code}\n")
+                os.chmod(script, 0o755)
+                code, out, err = self.run_bin("context-audit", self.make_root())
+                self.assertEqual((code, err), (2, stderr), out + err)
+                self.assertIn("Unavailable (install", out)
+                self.assertNotIn("No installation findings", out)
+
+    def test_memory_path_check_uses_only_verified_folder_paths(self):
+        memory = self.path("memory")
+        self.write(os.path.join(memory, "MEMORY.md"), "private memory text")
+        present = self.path("present")
+        os.mkdir(present)
+        alias = self.path("alias")
+        os.symlink(present, alias)
+        for project, code, message in (
+            (present, 0, "Original project folder is present"),
+            (self.path("gone"), 1, "Original project folder is missing"),
+            (self.path("gone", "child"), 2, "an ancestor is missing"),
+            (alias, 2, "the path crosses a symlink"),
+            (None, 2, "Original project path unknown"),
+        ):
+            with self.subTest(project=project):
+                args = ["--memory", memory]
+                if project is not None:
+                    args.extend(["--original-project", project])
+                actual, out, err = self.run_bin("context-audit", *args)
+                self.assertEqual((actual, err), (code, ""), out + err)
+                self.assertIn(message, out)
+                self.assertNotIn("private memory text", out)
+        self.assertEqual(self.read(os.path.join(memory, "MEMORY.md")), "private memory text")
+
+
 class PermissionMarkerTests(Base):
     """--audit lists standing permissions marked to run indefinitely, and
     malformed markers, in the root's AGENTS.md only, outside examples."""
@@ -1149,8 +1247,8 @@ class PermissionMarkerTests(Base):
         self.assertEqual((code, err), (1, ""))
         lines = out.splitlines()
         self.assertEqual(lines, [
-            f"{agents}: audit: line 6: a standing permission runs indefinitely (user-confirmed 2026-11-09)",
-            f"{agents}: audit: line 8: a standing permission runs indefinitely (user-confirmed 2026-11-02)",
+            f"{agents}: audit: line 6: indefinite permission marker (user-confirmed 2026-11-09)",
+            f"{agents}: audit: line 8: indefinite permission marker (user-confirmed 2026-11-02)",
             f"{agents}: audit: line 9: " + MALFORMED,
             f"{agents}: audit: line 10: " + MALFORMED,
         ])
@@ -1166,7 +1264,7 @@ class PermissionMarkerTests(Base):
             + good + " and " + good + "\n")
         out = self.lint("--audit", cwd=root)[1]
         self.assertEqual(out.splitlines(), [
-            f"{agents}: audit: line 5: a standing permission runs indefinitely (user-confirmed 2026-11-09)",
+            f"{agents}: audit: line 5: indefinite permission marker (user-confirmed 2026-11-09)",
             f"{agents}: audit: line 7: " + MALFORMED,
             f"{agents}: audit: line 8: " + MALFORMED,
             f"{agents}: audit: line 9: " + MALFORMED,
@@ -1179,13 +1277,31 @@ class PermissionMarkerTests(Base):
         root, agents = self.with_agents("- A permission.\n  " + good + "\n")
         self.write(os.path.join(root, "context", "main", "state.md"), header() + good + "\n")
         code, out, err = self.lint("--audit", agents)
-        self.assertIn("line 4: a standing permission runs indefinitely", out)
+        self.assertIn("line 4: indefinite permission marker", out)
         code, out, err = self.lint("--audit", cwd=root)
         self.assertNotIn("state.md", out)
 
     def test_no_markers_is_clean(self):
         root, agents = self.with_agents("## Rules\n\n- Be careful.\n")
         self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_global_marker_covers_named_grants_before_and_after_partial_revocation(self):
+        instructions = os.path.join(self.home, ".codex", "AGENTS.md")
+        marker = "Permission duration: indefinite; user-confirmed: 2026-11-09"
+        exports = "- Summary exports, given 2026-11-08. Setting: reports.toml, exports.\n"
+        uploads = "- Report uploads. The date given was not recorded.\n"
+        for grants, records in (
+            ("summary exports and report uploads", exports + uploads),
+            ("summary exports", exports),
+        ):
+            with self.subTest(grants=grants):
+                text = f"{records}Covered grants: {grants}.\n{marker}\n\n> {marker}\n"
+                self.write(instructions, text)
+                out = self.assertProblems(self.lint("--audit-permissions", instructions),
+                                          "indefinite permission marker (user-confirmed 2026-11-09)")
+                self.assertEqual(len(out.splitlines()), 1)
+                self.assertNotIn("reports.toml", out)
+                self.assertEqual(self.read(instructions), text)
 
 
 class LinkTests(Base):
@@ -1387,6 +1503,18 @@ class LinkTests(Base):
 
 
 class InitTests(Base):
+    def test_generated_index_labels_the_local_date(self):
+        self.env["TZ"] = "UTC0"
+        root = self.path("fresh")
+        os.makedirs(root)
+        before = datetime.datetime.now(datetime.timezone.utc).date()
+        code, _, err = self.run_bin("context-init", root)
+        after = datetime.datetime.now(datetime.timezone.utc).date()
+        self.assertEqual((code, err), (0, ""))
+        line = self.read(os.path.join(root, "context", "README.md")).splitlines()[3]
+        self.assertIn(line, {f"as-of: {date.isoformat()} · UTC+0000" for date in (before, after)})
+        self.assertClean(self.lint(root))
+
     def test_scaffolds_a_clean_root(self):
         root = self.path("project")
         os.makedirs(root)
@@ -2339,7 +2467,7 @@ class OldPythonTests(unittest.TestCase):
 
     def test_scripts_parse_on_python_3_8(self):
         import ast
-        for name in ("bin/context-root", "bin/context-init", "bin/context-lint", "install"):
+        for name in ("bin/context-root", "bin/context-init", "bin/context-lint", "bin/context-audit", "install"):
             with self.subTest(name):
                 with open(os.path.join(AGENTS, name), encoding="utf-8") as f:
                     ast.parse(f.read(), filename=name, feature_version=(3, 8))

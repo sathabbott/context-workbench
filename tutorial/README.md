@@ -116,13 +116,47 @@ Then start a new session in the same folder. In chat:
    the accepted choices as decisions and leave only the background model
    open. Keep the fit for the next session.**
 
+### Try another chat or a step while you're away
+
+These are optional. You can skip straight to [Session 3](#session-3-decide-do-the-work-record)
+with the background model still open.
+
+- **Plan a second opinion.** Ask “How should I split this up if another
+  chat checks my fit plot?” Look for the chat that owns the fit, the one
+  that checks it, and where you bring the findings back.
+  [See the two-chat example](../chat-planning.md#example-with-a-fit-plot-and-independent-review).
+- **Try a handoff.** Give one chat a small task separate from the fit:
+  “Count the events in the four bins from 110 to 114 GeV. Save the count
+  and leave its independent check for another chat.” You should get 1,930.
+  Ask “Help me hand the count check to another chat.” Use the [four-bin handoff example](../skills/workbench-handoff/SKILL.md#hand-over-a-fit)
+  to see how the two chats confirm a transfer. The example moves a fit.
+  For this exercise, name just the count check as the task to transfer.
+  Continue the fit in your original chat.
+- **Get one step ready to run while you're away.** Send “Prepare a step
+  that summarizes the spectrum and plots its bin counts. Use the CSV and
+  Python from this project. Leave the background open and stop before the
+  fit. Show me the plan and wait.” Check that the plan names the input,
+  two new output paths, and where the agent will stop. If the CSV is
+  missing, restore it and ask the agent to recheck. Once the step is ready,
+  send “I agree. Save just that step and give me the start sentence.”
+  Check the state file for the saved step and its stopping point.
+
+For the last option, open a new chat in this project and send the start
+sentence when you want it to run. It should say what to do on its own,
+for example “Use the saved plan to create the spectrum summary and
+bin-count plot now. Stop before fitting.” Open the two new files, compare
+the summary against the CSV, and check that the background choice is still
+open in the state file. Session 3 is where you choose that model.
+
 ### If your agent starts the fit early
 
 Press Esc in the terminal or use the stop button in the app. If it already saved
 fit results, a plot, or a background choice you hadn't made, keep this
 folder and [start another attempt](#start-another-attempt). If it hasn't
 saved those, start a fresh chat in the same folder. Send the planning
-prompt again and wait for the draft before approving any work.
+prompt again and wait for the draft before approving any work. Check
+the draft as in step 1 of [Session 2](#session-2-plan-the-analysis),
+then continue with step 2.
 
 End the session.
 

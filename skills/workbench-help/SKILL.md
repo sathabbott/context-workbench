@@ -19,7 +19,8 @@ All in `~/.agents/context-workbench/`:
 - `README.md`: what the Workbench is; install, update, check, uninstall.
 - `standard.md`: the standard itself. Start with *Principles*, *Layout*
   and *Headers and the index*.
-- `make-it-yours.md`: personal rules and skills.
+- `make-it-yours.md`: personal rules, including time zone and direct-only decisions.
+- `chat-planning.md`: how to choose chats, carry a review back and retire an assignment.
 - `rules.md`: what agents load in every session.
 - `scripts.md`: exactly what each script does.
 - `CHANGELOG.md`: changes existing projects must act on.
@@ -57,10 +58,12 @@ before this one ends; the `workbench-refresh` skill puts it there.
 
 - `workbench-setup`: set up a project's context, or move an existing
   project onto it.
-- `workbench-plan`: plan one person's piece of work and record it in the
-  state file.
-- `workbench-check`: check a project's context and the installation, and
-  explain what needs attention.
+- `workbench-plan`: draft and record a plan, choose future roles, or
+  prepare one bounded step to start while the user is away.
+- `workbench-handoff`: brief another chat or transfer an existing assignment.
+  A pending transfer stays paused when the user opens a new session.
+- `workbench-check`: check the named projects and installation, explain
+  findings, and return proposed repairs to each project's owner.
 - `workbench-refresh`: save where things stand before stopping or starting
   a fresh session, and pick up in the new one.
 - `workbench-maintain`: reorganise, split or slim a project's context,

@@ -4,7 +4,7 @@ What each script in `bin/` does, exactly: the one copy of their contracts.
 The standard (`standard.md`) points here. Read this for a script's details,
 or before working on one.
 
-All three scripts use Python 3.11 or later and only its standard library, one
+The scripts use Python 3.11 or later and only its standard library, one
 file each, with no network and no bytecode written. `context-root` and
 `context-lint` run Git read-only (with `GIT_OPTIONAL_LOCKS=0`), and only
 inside a checkout; `context-init` doesn't run Git. The installed copy lives
@@ -132,7 +132,7 @@ path, so a development clone or the tests' fake home uses its own.
   outside fenced code, comments, quotes and code spans (one line at a
   time), every line holding one
   `Permission duration: indefinite; user-confirmed: YYYY-MM-DD` with a real
-  calendar date (`audit: line L: a standing permission runs indefinitely
+  calendar date (`audit: line L: indefinite permission marker
   (user-confirmed DATE)`), and every other line holding the label
   `Permission duration:` in any letter case or spacing, including a line
   with two (`audit: line L: malformed permission marker …`). It reads no
@@ -174,10 +174,54 @@ path, so a development clone or the tests' fake home uses its own.
   lint; a lookup that fails for another reason (no permission) is an error
   naming the linking file and line.
 
+## `context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE`
+
+Find indefinite and malformed permission markers in the one instruction file
+you name, using the same rules as `--audit` for a root. Use this for a global
+instruction file. Pass a regular file by its real path. The result gives
+marker line numbers and confirmation dates. Read the record at each marker
+to see which grants it covers. This mode reads only the named file. Check
+the source of the grant separately. It exits 0 with no markers, 1 with
+marker findings, or 2 if the file can't be checked.
+
+## `context-audit FOLDER [FOLDER...]`
+
+Pass the real paths to the project folders you want to check. Tilde paths
+expand and relative paths are taken from your working directory. Paths
+that cross a symlink or contain `..` are reported as unavailable. Pass
+the real folder path without a parent-directory step. Use `workbench-check`
+for the full multi-project report.
+
+- Finds the root for each folder with `context-root`. For a named folder
+  that holds a regular `context/README.md` with an invalid header, it
+  audits that folder so the damaged index can be reported.
+- Runs `context-lint --audit` on each distinct root. A second path to
+  the same root is reported as already checked. A missing or inaccessible
+  folder or a resolver or lint error is reported and the next check runs.
+- Runs `install --check` once from the same installation. The skill
+  handles global grant records, settings and session evidence separately.
+- Changes no files. It exits 0 when every check passed, 1 when lint or
+  installation produced findings or a folder had no root, and 2 when some
+  check was unavailable. The report keeps any diagnostics from the
+  individual commands.
+
+## `context-audit --memory DIRECTORY [--original-project PROJECT]`
+
+Check a memory directory and its verified original project folder by their
+absolute paths. Get the path pair from reliable metadata or the user.
+Omit the project path if the mapping is unknown. The script checks
+directory paths only and stops at symlinks. It never opens memory files.
+It exits 0 when both folders are present, 1 when the original project
+folder is absent and its parent is present, or 2 when the check can't
+establish either result. Check for offline or moved storage before using
+an absent path to propose cleanup.
+
 ## `context-init [dir]`
 
 Scaffolds a context root in `dir` (default: the working directory) from the
-templates. Two kinds:
+templates. The new index labels its calendar date with the local UTC
+offset, for example `as-of: 2026-11-17 · UTC-0600`. Set `TZ` for the
+invocation if the user chooses a different time zone. Two kinds:
 
 - **A plain folder** (a workspace that holds checkouts): `AGENTS.md` whose
   first line is `Context root: <dir> · standard: …`, `CLAUDE.md`

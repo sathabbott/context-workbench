@@ -1,7 +1,7 @@
 ---
 status: active
 topic: index of the context files: what each holds, its status, and where old names went
-as-of: {{DATE}}
+as-of: {{DATE}} · {{ZONE}}
 read-when: first, when looking for context; then read only the files you need
 superseded-by: —
 ---

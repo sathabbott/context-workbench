@@ -26,6 +26,10 @@ lint every path you touch (old paths of moved files included).
   or `logs/`), never in a repository's tracked files from a workspace.
 - **Retiring rules, or moving more than one file, starts with a short plan
   the user agrees to.**
+- **Use the project's upkeep log.** Follow any assigned log writer and use
+  the existing upkeep log. Start one from `templates/log.md` when you need
+  to record upkeep and the project has none. If an assigned writer owns the
+  log, give them the entry or ask the user for an assignment when needed.
 - When you're done, tell the user (and any session working alongside you)
   what moved and where.
 
@@ -102,7 +106,7 @@ For an `AGENTS.md` that has grown past what every session should load.
    which the link check doesn't read. For a large slimming, ask for an
    independent review (a fresh session given the plan, the backup and the
    result).
-6. **Record** in the session log: what moved where, and the size of
+6. **Record** in the upkeep log what moved where and the size of
    `AGENTS.md` before and after.
 
 ## Retire a finished piece of work
@@ -121,16 +125,31 @@ work*). Back up first, as for slimming.
    the user, and read its record before acting on one. Its retired rules
    are in <record>."
 4. Check against the backup that nothing else changed, and record the
-   user's decision in the session log. The work's state file says where it
+   user's decision in the upkeep log. The work's state file says where it
    ended. The record grants nothing: old permissions don't come back.
 
 ## End a standing permission
 
 When its date or event has come, or the user withdraws it (a permission
 marked indefinite ends only that way). It stops at once, before any edit.
-Move its text verbatim from `AGENTS.md` into a log, with the date it ended
-and why; no plan is needed for one permission. If it ended by its own
-terms, tell the user; if it isn't clear that it has ended, ask first.
+Move its text verbatim from the project or global instructions into the
+appropriate upkeep log, with the date it ended and why. Use a private
+record for global grants and any private text. If it ended by its own
+terms, tell the user. If it isn't clear that it has ended, ask first. A
+single permission can be retired without a separate plan.
+
+- **If it shares an indefinite marker**, remove only the ended grant's
+  record and name from the list above the marker. Keep the surviving
+  grants' wording, scope and confirmation date. For example, if report
+  uploads end, change `Covered grants: summary exports and report uploads.`
+  to `Covered grants: summary exports.` and keep the same marker. Log
+  the ending for report uploads. When the last grant ends, move the
+  marker with it.
+- **If a setting also backed the grant**, flag that setting for whoever
+  is authorized to change it. Check whether it still lists the permission
+  using [Check settings and memory](../workbench-check/settings-and-memory.md).
+  The end of the user's grant takes effect when it ends, even if the
+  setting still allows the action.
 
 ## Upgrade a project to the latest change
 
@@ -143,18 +162,20 @@ other people share (a repository), ask the user to update their Workbench
    M in the CHANGELOG. If N is M, there is nothing to do; if N is later than
    M, the Workbench is behind: ask the user to update it first.
 2. Take the numbered changes after N (every one from 0 if there is no
-   checkpoint), in order. For each, read *What existing roots must do*,
+   checkpoint), in order. For each, read the steps for existing roots,
    decide whether it applies, and check whether the root already does it,
    reusing evidence you have (a migration plan, earlier logs,
    `context-lint --audit <root>`). Do what remains, with the user where the
    entry asks for it. For change 1, also follow *Finding and recording
-   standing permissions* below.
+   standing permissions* below. For change 2, use
+   [Check settings and memory](../workbench-check/settings-and-memory.md)
+   for setting-backed grants. Bring any needed global edit to the user.
 3. Only when every required action through M is done and plain
    `context-lint <root>` (without `--audit`) prints nothing: reread
    `AGENTS.md`, change only its first line so it ends with ` · change M`,
    and lint that path. Otherwise keep the old checkpoint (or its absence)
    and tell the user what remains and why.
-4. Record the upgrade in the session log: each change checked, what was
+4. Record the upgrade in the upkeep log: each change checked, what was
    done, what didn't apply.
 
 **Finding and recording standing permissions** (change 1):

@@ -1,4 +1,4 @@
-Context root: . · standard: ~/.agents/context-workbench/standard.md · change 1
+Context root: . · standard: ~/.agents/context-workbench/standard.md · change 2
 
 # Context Workbench: instructions for agents
 
@@ -19,13 +19,14 @@ scripts and templates that support it. The project follows its own standard.
 |---|---|
 | `getting-started.md` | For newcomers: install walkthrough, first project, daily routine. |
 | `tutorial/` | A toy analysis across several sessions, and the script that makes its data. |
+| `chat-planning.md` | Choose chat roles and models, return findings and close an assignment. |
 | `standard.md` | The standard: the reference for people and agents. |
 | `rules.md` | The rules both tools load in every session. |
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring. |
-| `bin/` | `context-root`, `context-init`, `context-lint`. |
-| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
+| `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`. |
+| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `CHANGELOG.md` | Numbered changes existing roots must act on. |

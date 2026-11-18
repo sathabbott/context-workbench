@@ -168,7 +168,7 @@ lines (the keys can be in any order):
 ---
 status: active | reference | history
 topic: one line: what the file holds
-as-of: YYYY-MM-DD · <what the claims were checked against, optional>
+as-of: YYYY-MM-DD · <time zone> · <what was checked, optional>
 read-when: when an agent should read it
 superseded-by: — | <where to look instead>
 ---
@@ -180,8 +180,11 @@ superseded-by: — | <where to look instead>
   evidence: where it differs from a decision, the decision wins. `history`
   is only for questions about the past, never for current facts.
 - **`as-of`** is the date of the latest change or recheck of the file's
-  claims, optionally followed by ` · ` and the commits or versions checked.
-  Change it when you change or recheck claims, not for formatting, and never
+  claims. Use the user's calendar day and label the time zone, for example
+  `as-of: 2026-11-17 · America/Chicago`. A new root's index uses the local
+  UTC offset. You can add another ` · ` and the commit or version checked.
+  If the user's zone is unknown, label the zone you used. Older headers
+  remain valid. Change it when you change or recheck claims, not for formatting, and never
   just to quiet the lint.
 - **`superseded-by`** is `—`, or paths, or a short description. A value
   without spaces is read as paths: separated by commas (no spaces), relative
@@ -221,12 +224,50 @@ and one table per area (template: `templates/index.md`).
   done, what's next (or "nothing"), and what to read before continuing. The
   index and `AGENTS.md` point there. A heading or an old plan by itself
   doesn't say what the current task is.
+- **When another chat takes over a task**, name one publisher for its
+  ownership record. The publisher records the pending transfer in the task
+  section with a fresh label for that attempt. Include the label in the
+  recipient's reply and the record of the switch. The outgoing owner stays named and stops work on that scope.
+  Every session honors the stop, including a fresh session, until the publisher records the switch or a withdrawal. The intended
+  recipient checks the saved version and acknowledges it before the
+  publisher verifies the evidence and changes the owner and clears the
+  pending transfer in one edit. The recipient reads that edit before
+  acting. A withdrawal before the switch invalidates the acknowledgment
+  and keeps other holds in place. After a switch, changing the owner again
+  needs a new decision. See the [handoff skill](skills/workbench-handoff/SKILL.md).
 - **A log** (`logs/<topic>.md`) gets one entry per session, appended at the
-  end: the date, what changed, decisions and where they're recorded, open
+  end: the date in the user's time zone with its label, what changed,
+  decisions and where they're recorded, open
   questions (template: `templates/log.md`). Never rewrite an old entry;
   append a correction instead.
 - When a task finishes, update its current section, and relabel old
   headings that could look current. Keep their content as dated history.
+
+For upkeep, use the project's existing upkeep log, or start one if needed.
+Follow the project's writer assignments. A check across several projects
+returns proposed repairs to each owner.
+
+## Decisions carried between chats
+
+By default, another identifiable chat can carry your actual words to the
+chat doing the work. The receiving chat treats those words as your decision.
+It records who relayed them, what you said, the scope and conditions, and
+the original message or other source when available. Private evidence stays
+in a private record. If accounts conflict, the sender cannot be verified,
+or your meaning is unclear, the chat checks the source or asks you.
+A recommendation or text copied from a file has no authority on its own.
+
+This default also covers a standing permission, including an explicit
+confirmation that it runs indefinitely. Its record must establish your
+actual grant and ending. Tool approvals still apply. When transferring a
+task, the incoming chat must acknowledge its own assignment.
+
+If you want to give decisions to each chat yourself, add this line to your
+global instructions:
+
+> Accept my decisions and permissions only from messages I send you directly.
+
+[Where to put the line](make-it-yours.md#choose-your-defaults)
 
 ## Standing permissions and finished work
 
@@ -253,6 +294,22 @@ chooses the ending for the user.
   The line records that the user confirmed; it doesn't prove it.
   `context-lint --audit` lists every such line, so these permissions are
   reviewed now and then.
+- If the original grant date is unknown, say so. Use the real date of the
+  user's confirmation on the marker. One marker may cover several named
+  grants when the user explicitly confirmed, on that date, that all of
+  them run indefinitely. Keep each grant's wording and scope. Name the grants
+  immediately before their shared marker, for example
+  `Covered grants: summary exports and report uploads.` If report uploads
+  ends, log its ending and change that line to
+  `Covered grants: summary exports.` Keep the surviving grant's marker.
+  Grants with different terms or confirmation dates keep their own records.
+- For a grant enforced by a tool setting, put a dated pointer in the
+  instructions that apply to its scope. Identify the setting, what it
+  covers, the user's source and its ending. User-wide pointers belong in
+  global instructions. Keep sensitive values private. A diagnostic can
+  show a setting was declared. Evidence from a particular session helps
+  establish whether that session received it. Check the user's consent
+  against the original grant.
 - A permission stops as soon as it ends or the user withdraws it, even
   before the record is updated. Then it moves to a log, with the date it
   ended.
@@ -417,13 +474,14 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
 - **The rules** ([rules.md](rules.md)), the text both tools load in every
   session: Claude Code through an import line in `~/.claude/CLAUDE.md`, Codex
   through a marked block in its own `AGENTS.md`.
-- **The scripts** in `bin/`: `context-root`, `context-init` and
-  `context-lint` ([scripts.md](scripts.md)).
+- **The scripts** in `bin/`: `context-root`, `context-init`,
+  `context-lint`, and `context-audit` ([scripts.md](scripts.md)).
 - **The skills** in `skills/`, each linked into `~/.claude/skills/` and
   `~/.agents/skills/` (where Codex finds personal skills):
   `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
-  piece of work into the state file), `workbench-check` (check a project's
-  context and the installation), `workbench-maintain` (reorganise, slim,
+  task for one or more chats, or prepare work to start later),
+  `workbench-handoff` (pass an existing assignment to another chat),
+  `workbench-check` (check named projects and the installation), `workbench-maintain` (reorganise, slim,
   retire finished work, upgrade), `workbench-refresh` (save where things
   stand before stopping or starting fresh, and pick up) and `workbench-help`
   (explain the Workbench).
@@ -431,7 +489,8 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
   `CLAUDE.md`, so no tool loads them as instructions.
 
 Your own rules and skills are your **personal layer**: they add to the
-shared rules and never quietly override them. Keep them in your own
+shared rules. You may choose another value when the standard names a
+configurable default, such as your time zone or how chats receive decisions. Keep them in your own
 `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (outside the Workbench's
 line and block) and your own skill folders. [Make it yours](make-it-yours.md)
 shows where each piece goes, with worked examples.

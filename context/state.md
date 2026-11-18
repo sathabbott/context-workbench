@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-09
+as-of: 2026-11-17 · America/Chicago · Milestone 3 candidate
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -35,7 +35,10 @@ superseded-by: —
   `context-init` counts a `.claude` folder holding only Claude Code's
   settings as a new project, and setup upgrades whenever `context-init`
   says the checkpoint is missing.
-- **Next:** milestone 3, when the maintainer starts it (see *Milestones*).
+- **Milestone 3 is in verification.** Try planning a review, preparing a
+  step to start later, or handing one task to a new owner in the
+  [practice project](../tutorial/README.md#try-another-chat-or-a-step-while-youre-away).
+  The maintainer reviews the tested implementation before broader sharing.
 
 ## Milestones
 
@@ -44,5 +47,6 @@ superseded-by: —
    uninstall script; a guide to adding personal rules and skills.
 2. **Ready for close collaborators.** Small skills on top of the standard, a
    getting-started guide and a short tutorial for people new to LLM tools.
-3. **Later.** Several agents working together (owners, succession), an
-   optional Claude Code plugin, broader sharing.
+3. **Work with another chat.** Plan future roles, transfer existing work
+   and prepare a bounded task to run while away. Check several named
+   projects from one place. A plugin is optional after the core works.
