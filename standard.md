@@ -112,8 +112,9 @@ repository. Everything tracked there must be fine for every reader to see.
   root without one, inside a workspace that has one (a repository root,
   say), would have its `AGENTS.md` skipped; and a workspace's own
   `CLAUDE.md` keeps its rules loading the same way in every session.
-- Projects without a context root are left alone: the rules don't apply
-  there, and agents never create `context/` unless asked.
+- In a project without a context root, you can still ask for a plan in
+  chat. The context-file rules start when the project has a root. An
+  agent creates `context/` only when you ask.
 
 ## How an agent finds the root
 

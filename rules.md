@@ -1,10 +1,12 @@
 ## Choosing a Workbench skill
 
-When the user asks you to plan or revise work, load `workbench-plan` before
-drafting, even for one chat or outside a context root. For a fresh pickup
-of the same owner's work in a context root, load `workbench-refresh`.
 Follow a procedure explicitly chosen by the user or the project. A named
 plugin command handles its own request, including an unsuccessful read.
+Otherwise, load `workbench-plan` when the user asks for a new or revised
+plan, even for one chat or outside a context root. Before the first tool
+call for a draft, tell the user you'll show it in chat and wait before
+saving. For a fresh pickup of the same owner's work in a context root,
+load `workbench-refresh`.
 
 ## Context files (Context Workbench)
 

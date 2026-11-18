@@ -5,9 +5,10 @@ description: Draft and save a plan for a task, including how to split work acros
 
 # Plan a piece of work
 
-**A draft stays in chat.** From the first tool call, use only the read-only
-root lookup and the reads needed to draft. Wait for agreement before
-attempting any write, including a session log or a readiness update.
+**A draft stays in chat.** If you haven't already told the user, say
+you'll wait for agreement before saving. Use only the read-only root
+lookup and the reads needed to draft.
+Wait before attempting any write, including a session log or a readiness update.
 Once the user agrees to save, record the plan where the next session can
 find it. Follow the always-loaded rules and
 [State, logs and tasks](../../standard.md#state-logs-and-tasks).
@@ -81,45 +82,33 @@ renaming, transferring or archiving chats requires its own authority.
 
 ## Get a task ready to run while the user is away
 
-Use this route when the user asks to prepare a task or asks whether the rest
-of a plan can run without them. A new task uses the same draft and agreement
-above. On an existing plan, the readiness check is also a draft. Report
-what you found in chat and wait for agreement on the proposed update before
-checking off a prerequisite, editing the task section or writing a log entry.
-An earlier agreement to the original plan does not approve these changes.
+Use these steps for a new task or a readiness check on an agreed plan.
+Both are drafts. Checking off a prerequisite or logging a change waits
+for agreement on this update.
 
-For either draft, stay within the user's named outputs. If a header answers
-the readiness question, read just that header and stop. Leave data rows,
-counts, scripts and plots for the authorized work. If the user asked for
-transient code, keep it transient when the work starts. End a ready draft
-by asking whether to save the proposed step. Give its start sentence only
-after approval and saving (or after agreement in a folder without context files).
+Check the task section for a pending handoff before inspecting its inputs.
+If the proposed step is on hold, name its current owner and the publisher
+who must record a verified switch or an authorized withdrawal. End the
+readiness check for that step here. A decision about the analysis leaves
+the handoff pending.
 
-1. Find the first decision or approval the user must make. Check only the
-   prerequisites that can change what is ready. Use the smallest authorized,
-   read-only check in the intended session when possible, such as reading
-   an input header. If the header establishes readiness, stop reading there.
-   Leave counts, fits and plots for the authorized analysis. Leave a
-   dependency open if checking it would start the
-   work or need a new grant. If they will launch in another session, name
-   what is still unverified there.
-2. Recommend a bounded choice for each consequential decision the user can
-   make now. Keep routine choices within scope. Identify what can finish
-   independently of an open choice, what to check and save, where to stop,
-   and what would unblock the rest.
-3. Present your readiness findings in chat. Say what you checked, what is
-   ready and what still needs the user. If every step is blocked, explain
-   how to restore the prerequisite and ask for a recheck. End there,
-   without a start sentence. If a step is ready, ask for agreement on
-   its scope and stop. Wait here before saving a new or revised plan.
-4. On agreement, save only the agreed changes using the steps below.
-   Give the user a separate start sentence for the ready step, naming the
-   task, outputs and stopping point. For example, “Run the spectrum-summary
-   step in our peak-fit plan. Save the summary and plot, then stop before
-   fitting.” With no context root, put the agreed inputs, checks, outputs
-   and stop in a copyable brief. End the turn after saving and giving
-   the sentence. Begin work when the user instructs you to start. They
-   may explicitly approve the plan and start the work in one message.
+1. Identify the first step that can run on its own and the decision where
+   it must stop. Keep the user's named inputs and outputs. If they asked
+   only for results, run any code needed to make them without saving a script.
+2. Check only the prerequisite that could block that step. For a CSV where
+   the column names suffice, check the **named file's first line once**.
+   Set the read tool's line limit to `1` or use `head -n 1` on that path.
+   A preview, a row count and a checksum all read beyond the header. Leave
+   them for execution, even when the eventual output must include a checksum.
+   If the named input is missing, report its path, ask the user to restore
+   it and stop. Searching other folders for a replacement needs a new request.
+3. Report what the check actually returned. Describe the proposed outputs,
+   the open decision and who will make it. Say what a different session
+   still has to verify. If checking a prerequisite would itself begin work
+   or need a new grant, leave it open.
+4. **End a ready draft by asking whether to save it.** The question is
+   the last line. Omit the launch prompt everywhere in this reply,
+   including examples, previews and conditional instructions.
 
 ## Record only the agreed plan
 
@@ -148,6 +137,11 @@ With no context root, keep the agreed plan in chat and skip these writes.
 4. Lint the absolute paths you changed:
    `~/.agents/context-workbench/bin/context-lint <absolute paths>`. No
    output means clean.
+
+After saving an agreed readiness step, give the user one start sentence
+naming the task, outputs and stopping point. With no context root, give it
+after agreement with a copyable brief of the inputs, checks, outputs and
+stop. End the turn there unless the user also explicitly asked to start.
 
 ## While the work goes on
 

@@ -21,20 +21,28 @@ entry, even if the same two chats have transferred this task before.
 
 For an **authorized withdrawal before the switch**:
 
-1. The publisher verifies the old owner and pending attempt. Keep that owner,
-   clear the pending transfer and mark the notice to the proposed owner as
-   awaiting delivery in the same task section. The old acknowledgment expires.
+1. Read the task section and log. Match the attempt label, version and
+   owner to a pending transfer or a recorded withdrawal. If the records
+   conflict or neither case matches, report what's missing or disagrees
+   and ask where the attempt was saved.
+   Keep the task paused and stop here without writing or composing a notice.
+2. For a matching pending attempt, the publisher keeps the old owner.
+   In one edit clear the transfer, record that its acknowledgment has expired, and
+   mark the notice to the proposed owner as awaiting delivery.
    Read back the change, record the withdrawal once in the topic log and lint
    the changed paths. Other limits on the old owner's work still apply.
-2. Use an authorized delivery route if one exists. For manual delivery,
+3. Use an authorized delivery route if one exists. For manual delivery,
    return a copyable notice naming the recipient, withdrawn attempt and
    current owner. Leave delivery pending until the route or user confirms
    receipt. Record that confirmation in the task section. The original log
    entry records only what happened by the time it was written.
-3. If interrupted, read the task section and log. When they show the
-   withdrawal already happened, return the outstanding notice without
-   repeating the withdrawal or adding a second entry. In older records,
-   “notice in reply” alone leaves delivery unverified.
+4. If the matching withdrawal is already recorded, check separately for
+   confirmation that the recipient received its notice. If the only record
+   says “notice in reply” or there is no receipt, tell the user delivery
+   is unverified and return the copyable notice. The earlier acknowledgment
+   was about the transfer. Only confirmation of this notice settles
+   delivery. If delivery is already confirmed, report that result.
+   Preserve the withdrawal and its single log entry.
 
 If the outcome of a command, submission, write or message is unknown, check
 the actual job, files or destination. Carry a confirmed result forward.

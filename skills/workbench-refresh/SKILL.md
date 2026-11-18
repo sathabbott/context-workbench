@@ -68,17 +68,18 @@ anything you can't confirm.
 
 ## Pick up (in the new session)
 
-1. Read the index, then the task's current section in the state file and
-   what it says to read before continuing, then the last entries of the
+1. Read the index, the task's current section and the last entries of the
    log. The files are the record, not an old conversation. If several
    tasks have current sections and the user didn't name one, ask which. If
    nothing is recorded yet, say so and ask what to work on.
    If a handoff is pending, report the current owner, the publisher and the
    scope on hold. Only the publisher's verified switch or authorized
-   withdrawal can release the handoff. Resolving another open choice
-   leaves that hold in place. Keep the task read-only and end its pickup
-   here. The publisher uses [handoff](../workbench-handoff/SKILL.md).
-2. Check what is cheap to check: do the files and results it names exist,
+   withdrawal can release the handoff. End this task's reply with that
+   next step for the publisher. Keep every held action, including a
+   suggested read-only check, out of the pickup. The publisher uses
+   [handoff](../workbench-handoff/SKILL.md).
+2. Once the task is clear to resume, read what its section says to read.
+   Check what is cheap to check: do the files and results it names exist,
    is the work it calls half-done still in that state (for example, what
    `git status` shows)? If the state file and what you find disagree, tell
    the user before acting.
