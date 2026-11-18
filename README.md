@@ -98,6 +98,9 @@ Ask in your own words or name a skill directly. In Claude Code, type
 - **Tidy:** ask it to reorganise, split or slim the project's context
   files, or upgrade them to the latest change (`workbench-maintain`).
 
+In Claude Code, you can also [try the optional planning and handoff commands
+for one session](claude-plugin/README.md).
+
 ## Update
 
 ```bash

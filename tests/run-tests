@@ -14,7 +14,9 @@ sys.dont_write_bytecode = True
 
 import datetime
 import hashlib
+import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -2457,6 +2459,27 @@ class SkillTests(unittest.TestCase):
                 self.assertNotIn(" #", description)
                 self.assertNotIn(description[0], "&*!|>'\"%@`#[]{},-?:")  # a YAML indicator
                 self.assertFalse(description.endswith(":"))
+
+    def test_manual_plugin_commands_use_installed_skills(self):
+        root = Path(AGENTS)
+        plugin = root / "claude-plugin"
+        manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["name"], "context-workbench")
+        self.assertEqual({p.name for p in plugin.iterdir() if p.is_dir()},
+                         {".claude-plugin", "skills"})
+        self.assertEqual({p.name for p in (plugin / "skills").iterdir()}, {"plan", "handoff"})
+        for name in ("plan", "handoff"):
+            with self.subTest(name=name):
+                wrapper = (plugin / "skills" / name / "SKILL.md").read_text()
+                start, header, body = wrapper.split("---\n", 2)
+                self.assertEqual(start, "")
+                fields = dict(line.split(": ", 1) for line in header.splitlines())
+                self.assertEqual(fields["name"], name)
+                self.assertEqual(fields["disable-model-invocation"], "true")
+                self.assertNotIn("allowed-tools", fields)
+                target = f"skills/workbench-{name}/SKILL.md"
+                self.assertTrue((root / target).is_file())
+                self.assertIn(f"~/.agents/context-workbench/{target}", body)
 
 class OldPythonTests(unittest.TestCase):
     """The scripts must still parse on an old Python: context-lint and install
