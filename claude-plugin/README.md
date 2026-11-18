@@ -27,14 +27,15 @@ here** beside its title. Bring the reviewer's findings back to that chat.
 
 ## Prepare a handoff brief
 
-If your fit is recorded in `context/state.md`, try this request. Use your
-own task, file and chat names.
+Start with a count already saved in `context/state.md` and an owner named
+in that entry. If your record is in a different file, use its name below.
 
 ```text
-/context-workbench:handoff Read the fit entry in context/state.md. Draft a brief for another chat to check the saved count. Keep the count chat as owner. Wait before starting a transfer.
+/context-workbench:handoff Read the saved count in context/state.md. Give me just a brief I can copy to another chat to check that count. Keep the current owner.
 ```
 
-You should get a brief you can copy. The count chat still owns the fit.
+You should get a brief you can copy. The owner named in your task entry
+still owns the work.
 
 To leave, type `/exit`. Next time, start `claude` on its own to use your
 usual Workbench setup.
