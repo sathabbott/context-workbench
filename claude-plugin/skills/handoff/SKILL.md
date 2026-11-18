@@ -9,8 +9,10 @@ handing off and wait.
 
 Read `~/.agents/context-workbench/skills/workbench-handoff/SKILL.md` in
 the current user's home. Follow that skill for the request. Resolve its
-relative links from the installed skill's directory. If the user asks
-only for a brief, give them the brief and keep the current owner.
+relative links from the installed skill's directory. For a brief alone,
+use the skill's “Send a brief” section. Ground the brief in the current
+task record when available. Keep the current owner and leave transfer
+steps for a request to change owners.
 
 If you cannot read the skill, stop and report the reason. For a missing
 installation, point to the Install section of the Context Workbench README.

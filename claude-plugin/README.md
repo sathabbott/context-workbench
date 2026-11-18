@@ -27,8 +27,11 @@ here** beside its title. Bring the reviewer's findings back to that chat.
 
 ## Prepare a handoff brief
 
+If your fit is recorded in `context/state.md`, try this request. Use your
+own task, file and chat names.
+
 ```text
-/context-workbench:handoff The count chat owns the fit. Draft a brief for a second chat to check the count. Keep the current owner and wait.
+/context-workbench:handoff Read the fit entry in context/state.md. Draft a brief for another chat to check the saved count. Keep the count chat as owner. Wait before starting a transfer.
 ```
 
 You should get a brief you can copy. The count chat still owns the fit.
