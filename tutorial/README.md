@@ -131,7 +131,7 @@ with the background model still open.
   Ask “Help me hand the count check to another chat.” Use the [four-bin handoff example](../skills/workbench-handoff/SKILL.md#hand-over-a-fit)
   to see how the two chats confirm a transfer. The example moves a fit.
   For this exercise, name just the count check as the task to transfer.
-  Continue the fit in your original chat.
+  Your fit still waits for Session 3.
 - **Get one step ready to run while you're away.** Send “Prepare a step
   that summarizes the spectrum and plots its bin counts. Use the CSV and
   Python from this project. Leave the background open and stop before the
