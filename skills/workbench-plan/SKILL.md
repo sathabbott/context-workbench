@@ -5,8 +5,11 @@ description: Draft and save a plan for a task, including how to split work acros
 
 # Plan a piece of work
 
-Draft the plan in chat. Once the user agrees, save it where the next
-session can find it. Follow the always-loaded rules and
+**A draft stays in chat.** From the first tool call, use only the read-only
+root lookup and the reads needed to draft. Wait for agreement before
+attempting any write, including a session log or a readiness update.
+Once the user agrees to save, record the plan where the next session can
+find it. Follow the always-loaded rules and
 [State, logs and tasks](../../standard.md#state-logs-and-tasks).
 
 Use [workbench-handoff](../workbench-handoff/SKILL.md) to move an existing
@@ -18,9 +21,9 @@ or a route for incoming work or results is moving to the new chat.
 
 1. Find the context root. If there is none, give the plan and any return
    instructions in chat. For several chats, still use the role guide below.
-   Write `◆ <accountable chat title> — return here` in that reply so the
-   user can carry findings back even without a sidebar or messages between
-   chats. Offer `workbench-setup` if the user wants files
+   Include the owning chat's return line in that reply so the user can
+   carry findings back even without a sidebar or messaging. Offer
+   `workbench-setup` if the user wants files
    later. Create a root only when asked.
 2. Read the root's `AGENTS.md`, the index, the state file of the area the
    work belongs to, and the last entries of the log for that topic. Reuse
@@ -37,9 +40,9 @@ or a route for incoming work or results is moving to the new chat.
 - **Done when.** Give an observable result or check.
 - **Steps.** Number the steps and give each a result you can verify. Keep
   one owner for ordinary work, including routine sign-off. If a result
-  changes what can proceed, say what that owner does in each case and
-  where they stop for a decision. If the work needs more than about ten
-  steps, split it and plan the first part.
+  changes what can proceed, give a next action for **each** outcome the
+  user named, including who must decide at a stop. If the work needs more
+  than about ten steps, split it and plan the first part.
 - **Open questions and risks.** Recommend a choice for each user decision
   and briefly say what could change the plan. Put a decision in the steps
   when it depends on a result.
@@ -50,7 +53,8 @@ ordinary plan, keep to the draft above.
 Show the draft in chat before writing anything to the project. If the user
 asks to revise just one part, return that part and flag any dependency it
 affects. Explain that agreement accepts your recommendations except for
-choices the user changes or leaves open. Agreement lets you save the plan.
+choices the user changes or leaves open. Acceptance of a proposal to save
+lets you save the plan. If the user has only endorsed an idea, stay in chat.
 Start the work only on an explicit instruction. The user can give both
 instructions in one request. Resolve any consequential choices still open
 before executing the steps that depend on them.
@@ -67,7 +71,10 @@ Use the smallest set of owners that meets the goal. Put the proposed chats
 in start order with their prerequisites, suggested titles, model and effort
 with a reason, assignments, recipients, stopping points and archive advice.
 Show who receives findings, makes fixes, rechecks the result, and takes
-the final action. Give a copyable brief and a named chat to return to.
+the final action. Give copyable briefs and include this line in the draft:
+`◆ <owning chat's title> — return here`. Use the title from the request or
+task record. If it has no title, label a proposed title and use it on the
+return line and in the reviewer's brief.
 Use the settings available in the user's tool. Treat suggested titles,
 settings and owners as proposed until confirmed. Creating, messaging,
 renaming, transferring or archiving chats requires its own authority.
@@ -80,6 +87,13 @@ above. On an existing plan, the readiness check is also a draft. Report
 what you found in chat and wait for agreement on the proposed update before
 checking off a prerequisite, editing the task section or writing a log entry.
 An earlier agreement to the original plan does not approve these changes.
+
+For either draft, stay within the user's named outputs. If a header answers
+the readiness question, read just that header and stop. Leave data rows,
+counts, scripts and plots for the authorized work. If the user asked for
+transient code, keep it transient when the work starts. End a ready draft
+by asking whether to save the proposed step. Give its start sentence only
+after approval and saving (or after agreement in a folder without context files).
 
 1. Find the first decision or approval the user must make. Check only the
    prerequisites that can change what is ready. Use the smallest authorized,

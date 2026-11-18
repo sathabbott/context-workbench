@@ -4,19 +4,26 @@ description: Choose the installed Context Workbench planner to draft a plan.
 disable-model-invocation: true
 ---
 
-If the request below is empty, ask what the user wants to plan and wait.
+If the request is empty, ask the user what they want to plan and end the turn
+without tools. When they supply the assignment, resume this command here.
 
-Read `~/.agents/context-workbench/skills/workbench-plan/SKILL.md` in the
-current user's home. Follow that skill for the request. Resolve its
-relative links from the installed skill's directory. For a multi-chat
-draft, include the planner's `◆ <accountable chat title> — return here`
-line in the reply. Use the same title in the plan and the reviewer's return
-instructions. If a task record already names the owner and the user wants
-that chat to keep the work, use its recorded name throughout.
+**First tool call:** use Read once on `~/.agents/context-workbench/skills/workbench-plan/SKILL.md`.
+Make that call alone and wait for its result.
 
-If you cannot read the skill, stop and report the reason. For a missing
-installation, point to the Install section of the Context Workbench README.
-For denied access, let the user decide whether to allow the read.
+- **Missing file:** reply “I couldn't find the installed Workbench skill.
+  See the Install section of the Context Workbench README.” End the turn.
+- **Permission denied:** name the file and say the user can allow that read
+  if they want to continue. End the turn.
+- **Other read error:** report the error and end the turn.
+
+On any failed read, make no further tool calls. The error message is the
+whole reply. Do not use an alternate path or skill, inspect the project,
+or produce a substitute plan or brief.
+
+**Successful read:** Follow the installed planner. For several chats, include
+its `◆ <owning chat title> — return here` line in the draft and use the same
+title in the reviewer’s return instructions.
+Resolve relative references from the installed skill's directory.
 
 User request:
 

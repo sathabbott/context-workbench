@@ -1,6 +1,14 @@
+## Choosing a Workbench skill
+
+When the user asks you to plan or revise work, load `workbench-plan` before
+drafting, even for one chat or outside a context root. For a fresh pickup
+of the same owner's work in a context root, load `workbench-refresh`.
+Follow a procedure explicitly chosen by the user or the project. A named
+plugin command handles its own request, including an unsuccessful read.
+
 ## Context files (Context Workbench)
 
-These rules apply only inside a context root: a folder holding
+The file rules below apply only inside a context root: a folder holding
 `context/README.md` (the standard: `~/.agents/context-workbench/standard.md`).
 Never create one unasked. Below, `context/` and `logs/` mean the root's.
 
@@ -13,7 +21,7 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   files, run `~/.agents/context-workbench/bin/context-root <folder>` once per
   root, with the folder of the files you work on. A path: keep it, and read
   `<path>/AGENTS.md` if you don't have it. No output and exit 0: no root;
-  ignore these rules. Anything else is an error: report it.
+  skip the file rules below. Anything else is an error: report it.
 - When the root is a repository, check whether its main checkout sits
   inside a workspace root: `context-root <the parent folder of the main
   checkout>` prints it (in a linked worktree, `git worktree list` shows the

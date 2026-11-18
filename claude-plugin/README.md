@@ -21,7 +21,9 @@ and a [working Workbench installation](../README.md#install).
 
 Claude may ask for permission to read the installed skill in
 `~/.agents/context-workbench`. You can allow that read to continue or
-decline it to stop the command.
+decline it to stop the command. If the file is missing, follow the
+[Workbench install steps](../README.md#install). After updating the
+Workbench, start a fresh plugin session with the command above.
 
 ## Try a draft plan
 
@@ -30,8 +32,9 @@ decline it to stop the command.
 ```
 
 Look for one line with **◆** (a diamond), the title of the chat that owns
-the fit, and **return here**. Claude then shows the draft and waits for
-your answer. If it suggests a fit range anyway, treat that range as
+the fit, and **return here**. Claude shows the draft and waits. Agree
+to save it when you're ready. Tell Claude when to start the fit.
+If it suggests a fit range anyway, treat that range as
 unchecked. Bring the reviewer's findings back to that chat.
 
 ## Prepare a handoff brief

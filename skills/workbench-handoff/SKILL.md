@@ -53,7 +53,8 @@ chat. Either case calls for a handoff.
    `templates/log.md` in the Workbench installation if you need a log, then
    lint the changed paths. Pass the verified switch to the new owner. They
    read it back from the state file before acting, within the authority and
-   holds already in force.
+   holds already in force. The earlier acknowledgment checked the pending
+   record. Claim a readback of the completed switch only after it happens.
 
 Use shareable labels in project files. Carry private identifiers, paths and
 grant details only through an appropriate route. See [chat roles, where to return and when to archive](../../chat-planning.md).

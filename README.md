@@ -79,8 +79,9 @@ Ask in your own words or name a skill directly. In Claude Code, type
   files with you. To move an existing project onto the standard, ask it to
   migrate the project.
 - **Plan:** ask the agent to use `workbench-plan` to show you a draft and
-  wait. Once you agree, ask it to record the plan in the project's state
-  file so you can pick it up later. You can also ask which chats you need
+  wait. You can do this outside a Workbench project too. In a project,
+  you can agree to save the plan and come back to it later. Tell the agent
+  when to start the work. You can also ask which chats you need
   or what you can safely start before stepping away. [Plan with another chat](chat-planning.md)
 - **Hand work to another chat:** say “Have another chat take over this
   task.” The `workbench-handoff` skill keeps the old owner paused until the
@@ -108,7 +109,8 @@ git -C ~/.agents/context-workbench pull
 ~/.agents/context-workbench/install
 ```
 
-Running install again refreshes the copy of the rules Codex reads. Never
+Running install again refreshes the copy of the rules Codex reads.
+Start a fresh session to use the updated instructions. Never
 edit the files in `~/.agents/context-workbench` yourself: your own rules and
 skills belong in your own settings. [Make it yours](make-it-yours.md) shows
 where they go.

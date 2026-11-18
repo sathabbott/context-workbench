@@ -19,13 +19,22 @@ entry, even if the same two chats have transferred this task before.
 | Successor named and pending line cleared | The successor owns the task and reads back the switch before acting. If only the log entry is missing, the publisher adds it once after checking the log. |
 | Partial or conflicting edit, stale reply, or no evidence that the old owner stopped | Keep the affected work paused. Resolve the evidence and authority before repairing the record. An unavailable successor after a verified switch needs a new explicit decision before anyone else takes over. |
 
-For an **authorized withdrawal before the switch**, the publisher verifies
-that the old owner and the affected pending line are still there, clears the
-pending line and reads the section back. Record the withdrawal and notify the
-proposed owner, or record that the notice is pending. The old reply expires.
-The old owner can continue only after the verified withdrawal and within
-existing authority and other holds. Lint the paths changed by a repair or
-withdrawal.
+For an **authorized withdrawal before the switch**:
+
+1. The publisher verifies the old owner and pending attempt. Keep that owner,
+   clear the pending transfer and mark the notice to the proposed owner as
+   awaiting delivery in the same task section. The old acknowledgment expires.
+   Read back the change, record the withdrawal once in the topic log and lint
+   the changed paths. Other limits on the old owner's work still apply.
+2. Use an authorized delivery route if one exists. For manual delivery,
+   return a copyable notice naming the recipient, withdrawn attempt and
+   current owner. Leave delivery pending until the route or user confirms
+   receipt. Record that confirmation in the task section. The original log
+   entry records only what happened by the time it was written.
+3. If interrupted, read the task section and log. When they show the
+   withdrawal already happened, return the outstanding notice without
+   repeating the withdrawal or adding a second entry. In older records,
+   “notice in reply” alone leaves delivery unverified.
 
 If the outcome of a command, submission, write or message is unknown, check
 the actual job, files or destination. Carry a confirmed result forward.

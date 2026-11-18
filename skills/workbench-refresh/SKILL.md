@@ -73,10 +73,11 @@ anything you can't confirm.
    log. The files are the record, not an old conversation. If several
    tasks have current sections and the user didn't name one, ask which. If
    nothing is recorded yet, say so and ask what to work on.
-   If a handoff is pending, report the named owner and the stopped scope.
-   Keep that scope read-only even if the user asked you to carry on, and
-   stop pickup there for that task. Use [handoff](../workbench-handoff/SKILL.md)
-   for the publisher's verified switch or authorized withdrawal.
+   If a handoff is pending, report the current owner, the publisher and the
+   scope on hold. Only the publisher's verified switch or authorized
+   withdrawal can release the handoff. Resolving another open choice
+   leaves that hold in place. Keep the task read-only and end its pickup
+   here. The publisher uses [handoff](../workbench-handoff/SKILL.md).
 2. Check what is cheap to check: do the files and results it names exist,
    is the work it calls half-done still in that state (for example, what
    `git status` shows)? If the state file and what you find disagree, tell

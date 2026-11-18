@@ -233,7 +233,10 @@ and one table per area (template: `templates/index.md`).
   publisher verifies the evidence and changes the owner and clears the
   pending transfer in one edit. The recipient reads that edit before
   acting. A withdrawal before the switch invalidates the acknowledgment
-  and keeps other holds in place. After a switch, changing the owner again
+  and keeps other holds in place. For a manual withdrawal notice, record
+  delivery as pending in the task section and give the user text to pass
+  along. Update that section when delivery is confirmed. The earlier
+  withdrawal log entry stays as written. After a switch, changing the owner again
   needs a new decision. See the [handoff skill](skills/workbench-handoff/SKILL.md).
 - **A log** (`logs/<topic>.md`) gets one entry per session, appended at the
   end: the date in the user's time zone with its label, what changed,
@@ -473,7 +476,9 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
 
 - **The rules** ([rules.md](rules.md)), the text both tools load in every
   session: Claude Code through an import line in `~/.claude/CLAUDE.md`, Codex
-  through a marked block in its own `AGENTS.md`.
+  through a marked block in its own `AGENTS.md`. These rules direct planning
+  requests to the planner, including outside a context root. The context-file
+  procedures apply inside a root.
 - **The scripts** in `bin/`: `context-root`, `context-init`,
   `context-lint`, and `context-audit` ([scripts.md](scripts.md)).
 - **The skills** in `skills/`, each linked into `~/.claude/skills/` and
