@@ -1,12 +1,13 @@
 # Try the Workbench commands in Claude Code
 
-Use these two optional commands when you want to choose the Workbench planner
-or prepare a handoff in Claude Code. You'll need the Claude Code terminal
-app and a [working Workbench installation](../README.md#install).
+These two optional commands start the Workbench planner or handoff skill by
+name for one Claude Code session. You'll need the Claude Code terminal app
+and a [working Workbench installation](../README.md#install).
 
 ## Start in your practice folder
 
-1. Open a terminal in the folder where you want to plan your work.
+1. Open a terminal in a practice folder that already has Workbench context
+   files, such as your [tutorial folder](../tutorial/README.md).
 2. Start Claude Code with the plugin for this session.
 
    ```bash
@@ -15,6 +16,12 @@ app and a [working Workbench installation](../README.md#install).
 
 3. At the Claude Code prompt, type `/context-workbench:`. Look for
    `plan` and `handoff` in the command list.
+   If Claude Code can't find the plugin or the commands don't appear,
+   [update the Workbench](../README.md#update) and start again.
+
+Claude may ask for permission to read the installed skill in
+`~/.agents/context-workbench`. You can allow that read to continue or
+decline it to stop the command.
 
 ## Try a draft plan
 
@@ -22,20 +29,25 @@ app and a [working Workbench installation](../README.md#install).
 /context-workbench:plan Use this chat to plan a peak fit and one new chat to review it. Leave the fit range open. Show me a draft and wait before saving or starting the fit.
 ```
 
-Look for **◆** beside the name of the chat that owns the fit and **return
-here** beside its title. Bring the reviewer's findings back to that chat.
+Look for one line with **◆** (a diamond), the title of the chat that owns
+the fit, and **return here**. Claude then shows the draft and waits for
+your answer. If it suggests a fit range anyway, treat that range as
+unchecked. Bring the reviewer's findings back to that chat.
 
 ## Prepare a handoff brief
 
-Start with a count already saved in `context/state.md` and an owner named
-in that entry. If your record is in a different file, use its name below.
+This example needs a count already saved in `context/state.md`, with its
+owner named in the same task entry. If you saved it in another file, use
+that file's name in the command. If nothing is saved yet, skip this example.
 
 ```text
 /context-workbench:handoff Read the saved count in context/state.md. Give me just a brief I can copy to another chat to check that count. Keep the current owner.
 ```
 
-You should get a brief you can copy. The owner named in your task entry
-still owns the work.
+You should get a brief you can copy, and Claude stops there. Your task
+entry still names the same owner.
 
-To leave, type `/exit`. Next time, start `claude` on its own to use your
-usual Workbench setup.
+## Leave the session
+
+To leave, type `/exit`. The two commands end with the session. Next time,
+start `claude` on its own to use your usual Workbench setup.
