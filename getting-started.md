@@ -140,6 +140,9 @@ terminal and run `claude` or `codex`. A fresh session picks up the new
 rules. If prompted to trust a folder, check the full path before you
 confirm.
 
+To set a preference across projects, you can [add your own instructions
+and try them in a fresh chat](make-it-yours.md#choose-your-defaults).
+
 <details>
 <summary>Optional check that your agent can see the Workbench</summary>
 

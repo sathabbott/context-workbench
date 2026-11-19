@@ -54,9 +54,33 @@ After editing your global instructions, check the wiring.
 
 ## Choose your defaults
 
-Write a preference in `~/.claude/CLAUDE.md` beside the Workbench import
-and in `~/.codex/AGENTS.md` outside the Workbench block. If you use one
-tool, its file is enough. Here are two examples.
+**What do you keep having to remind the agent to do?** Personal instructions
+tell your local coding agent how you'd like it to work with you across
+projects. If any of these sound familiar, pick one or two to copy or
+adapt.
+
+- Start with the smallest change that meets my goal. If it needs something
+  more complicated, explain the cost and the simpler option.
+- Evaluate my idea and your own suggestion. Tell me where you're uncertain
+  and what evidence would change your answer.
+- Use the names in my code and the notation in my notes. When code represents
+  a physics quantity, give me both names. Show the steps when a calculation helps.
+- Give me the answer first. When reporting work, tell me what you decided,
+  what failed or was skipped, and what you need me to decide. Use these
+  preferences for replies. Keep the format I requested for the deliverable.
+
+For Claude Code, put your chosen line in `~/.claude/CLAUDE.md` beside the
+Workbench import. For Codex, put it in `~/.codex/AGENTS.md` outside the
+managed Workbench block. If you use both tools, add the line to both files.
+
+**Try it in a fresh local chat.** If you added “Show the steps when a
+calculation helps,” ask this question.
+
+> Four of my 20 events pass the cut. What fraction passed?
+
+Look for the calculation, such as `4/20 = 0.20 = 20%`, without repeating
+your instruction in the question. This lets you see how the agent answers.
+`install --check` checks the Workbench wiring.
 
 **Who can carry your decision?** By default, one chat can pass your words
 to another. It records who relayed them and checks anything unclear. If

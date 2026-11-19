@@ -53,6 +53,7 @@ sections. Find the one you want to pick up.
 | Pending transfer on the **count check** | [Finish that handoff](#hand-over-the-four-bin-check), or ask its publisher to record an authorized withdrawal. The count check stays paused until the record changes. |
 | A saved spectrum-summary step with no verified outputs | [Return to the saved step](#prepare-one-step-to-run-while-youre-away). Use its start sentence only if you want it to run and its checks still pass. |
 | Falling exponential recorded, fit still ahead | [Continue the plan and save](#continue-the-plan-and-save). If you already saved this stopping point to switch tools, [open Session 4](#session-4-switch-tools-and-finish). |
+| Session 4 paused with a fit decision for you | [Return to the open question](#session-4-switch-tools-and-finish). The plot may already be on disk. |
 | Fitted position and width with uncertainties, saved plot, fit marked done | [Check and tidy](#session-5-check-and-tidy). |
 
 ## Session 1: set up the project
@@ -125,12 +126,13 @@ Then start a new session in the same folder. In chat:
    for a fit script or plot and the chat for fitted numbers. If the agent
    started work, [stop it here](#if-your-agent-starts-the-fit-early).
 
-2. **That looks right, but leave the background model open for now. Record
-   the plan in the state file, then stop. Don't start the fit.**
+2. **That looks right, but leave the background model open for now. Save
+   the plan in the state file with me as the fit owner across chats.
+   Stop there. Don't start the fit.**
 
    - Open the state file listed in `context/README.md` (it might be
-     `context/analysis/state.md`). Look for unchecked steps, your accepted
-     choices, and the background model marked **open**.
+     `context/analysis/state.md`). Look for yourself as the fit owner,
+     unchecked steps, your accepted choices, and the background model marked **open**.
    - Find the entry in `logs/` that records where the plan lives.
    - If the chat left other recommendations open or also marked the
      background as decided, send this correction before you leave.
@@ -159,10 +161,10 @@ question you left open before you give it your answer.
 
 2. **Which background model should we use for the fit, and why?**
 
-   Read its reasoning. It may suggest a different model. For this
-   exercise, choose the falling exponential used to generate the toy data.
+   Read its reasoning. It may suggest a different model.
 
-3. **Use the falling exponential. Record that decision and the reason.**
+3. **Use a falling exponential because that's how the toy background was
+   generated. Record that choice and reason in the project.**
 
    Open the state file or its linked decisions file. Find the falling
    exponential and the reason you chose it.
@@ -213,7 +215,7 @@ End the session.
 ## Session 4: switch tools and finish
 
 Your state file should now name the background and the remaining fit work.
-This is your chance to see whether another tool can pick up the thread.
+You still own the fit. See whether another tool can pick up where you stopped.
 
 If you have both tools, use the other one this time: if you used Claude
 Code before, run `codex`, and the other way round. With only one tool, use
@@ -225,12 +227,17 @@ send these prompts in chat:
 
    It should name the same next step the last session left.
 
-2. **Finish the plan.**
+2. **Run the remaining steps in the fit plan. If a step needs my decision,
+   leave the fit open and ask me. Mark it done when the work and my decisions
+   are complete.**
 
-   Open the fit plot and find both estimates with uncertainties. The toy
-   generator put the peak at 125 GeV with a Gaussian width of 2.5 GeV, so
-   look for fitted values close to those numbers. In the state file, check
-   that the fit is marked done and you can find the result again.
+   - **If the chat pauses**, find the open question in the state file.
+     For example, if the fitted width changes with the background model,
+     review the comparison before telling the chat what you decide.
+   - **When the fit is finished**, open the plot and find both estimates
+     with uncertainties. The toy generator put the peak at 125 GeV with a
+     Gaussian width of 2.5 GeV. Before tidying in Session 5, check that
+     the result is saved and there are no decisions left for you.
 
 End the session.
 
@@ -304,12 +311,14 @@ or step 4 if you already have that reply. While the transfer is pending,
 the named recipient may verify the count when asked. The owner stays paused.
 
 1. **Count the events in the four bins of data/spectrum.csv whose mass_low
-   values are 110, 111, 112 and 113 GeV. Save the count in a separate
-   count-check task section. Own the pending check for now. Leave the fit
-   and its background choice alone.**
+   values are 110, 111, 112 and 113 GeV. Save the preliminary count in a
+   separate count-check task section. Own that check for now and leave
+   it open for another chat to verify independently. Leave the fit and
+   its background choice alone.**
 
-   Look for **1,930 events**, that chat named as owner, and the check still
-   to do. You can add the four counts yourself directly from the CSV.
+   Look for **1,930 events**, that chat named as owner, and independent
+   verification still to do. You can add the four counts yourself directly
+   from the CSV.
 
 2. **Help me hand just the count check to another chat in this tool.
    Be the publisher of the transfer.** The *publisher* is the one chat
