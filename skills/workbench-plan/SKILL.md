@@ -33,8 +33,9 @@ or a route for incoming work or results is moving to the new chat.
    own and wait for the result. A confirmed absence of a root or task
    record skips this check. If ownership is unverified or a transfer is
    pending, report the blocker and stop checking that scope. For a pending
-   transfer, name the current owner and the publisher who must record a
-   verified switch or an authorized withdrawal. The recipient named on the
+   transfer, give only this sentence for that step, using the recorded names.
+   “This step stays paused with [current owner] until [publisher] records
+   a verified switch or an authorized withdrawal.” The recipient named on the
    pending line, when explicitly asked to acknowledge the transfer, uses
    [the handoff procedure](../workbench-handoff/SKILL.md#pause-confirm-switch).
 2. For each independent step the user asked about, reuse the saved evidence
