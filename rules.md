@@ -2,9 +2,11 @@
 
 Follow the procedure the user or project chose. Otherwise, for a plan,
 a revision or a check of what can run, say what you'll check and that
-you'll wait before saving or starting. Open `workbench-plan` before
-drafting, even for one chat or outside a context root. For a fresh
-pickup by the same owner in a context root, open `workbench-refresh`.
+you'll wait before saving or starting. Open `workbench-plan` before any
+other tool, even for one chat or outside a context root. For readiness,
+check the task's ownership before searching the project or inspecting
+inputs. For a fresh pickup by the same owner in a context root, open
+`workbench-refresh`.
 
 ## Context files (Context Workbench)
 

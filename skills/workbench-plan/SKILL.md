@@ -28,14 +28,14 @@ or a route for incoming work or results is moving to the new chat.
 
 ## Get a task ready to run while the user is away
 
-1. Find the root and use its index to locate the task. Read the existing
-   task section on its own and wait for the ownership result before listing
-   input directories or opening data. A confirmed absence of a root or task
-   record skips this check. If ownership cannot be verified, report the
-   blocker and stop on that scope. For a pending transfer, name the current
-   owner and the publisher who must record a verified switch or an
-   authorized withdrawal. Leave the held work paused. A recipient explicitly
-   asked to acknowledge a transfer uses
+1. Find the root and locate the task through its index. Leave project-wide
+   searches, logs and inputs alone. Read the existing task section on its
+   own and wait for the result. A confirmed absence of a root or task
+   record skips this check. If ownership is unverified or a transfer is
+   pending, report the blocker and stop checking that scope. For a pending
+   transfer, name the current owner and the publisher who must record a
+   verified switch or an authorized withdrawal. The recipient named on the
+   pending line, when explicitly asked to acknowledge the transfer, uses
    [the handoff procedure](../workbench-handoff/SKILL.md#pause-confirm-switch).
 2. For each independent step the user asked about, reuse the saved evidence
    and make the smallest authorized check needed to determine readiness.
@@ -45,10 +45,10 @@ or a route for incoming work or results is moving to the new chat.
    step that can still run from its own inputs. Only use a substitute
    the user has authorized.
 3. Report the ready work, its exact outputs and stopping point, any check
-   left for the next session, and who decides each open choice. Keep a
-   new choice in the draft until the user agrees to save it. Ask whether
-   to save the ready step and wait. If nothing is ready, give the blocker
-   and what would let the user try again.
+   left for the next session, and who decides each open choice. Leave open
+   choices without defaults. Keep a new choice in the draft until the user
+   agrees to save it. Ask whether to save the ready step and wait. If
+   nothing is ready, give the blocker and what would let the user try again.
 
 ## Draft a short plan
 

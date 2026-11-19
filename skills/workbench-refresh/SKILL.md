@@ -75,8 +75,9 @@ anything you can't confirm.
    If a handoff is pending, report the current owner, the publisher and the
    scope on hold. Only the publisher's verified switch or authorized
    withdrawal can release the handoff. End this task's reply with that
-   next step for the publisher. Leave held actions out of this pickup.
-   A recipient asked to verify the saved work for acknowledgment follows
+   next step for the publisher. Leave held actions, including suggested
+   read-only checks, out of this pickup. The recipient named on the pending
+   line, when asked to verify the saved work for acknowledgment, follows
    [the handoff procedure](../workbench-handoff/SKILL.md#pause-confirm-switch).
 2. Once the task is clear to resume, read what its section says to read.
    Check what is cheap to check: do the files and results it names exist,

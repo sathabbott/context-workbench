@@ -28,10 +28,12 @@ is inconclusive.
 ## Withdraw a transfer or recover its notice
 
 Read the task section and its log. Match the owner, attempt label and
-saved version before touching the record or preparing a notice.
+saved version before touching the record or preparing a notice. Leave
+the task data alone.
 
-- **No matching record.** Report what you could not verify and ask where
-  it was saved. Stop before editing or giving the user anything to forward.
+- **Missing or conflicting record.** Report what you could not verify and
+  ask where it was saved. Stop before editing or giving the user anything
+  to forward.
 - **Transfer still pending.** Only its publisher can record an authorized
   withdrawal. Keep the owner and other holds. In one edit, clear the
   pending transfer, expire the acknowledgment and mark delivery pending.
