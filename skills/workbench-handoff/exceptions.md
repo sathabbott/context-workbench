@@ -37,17 +37,23 @@ the task data alone.
 - **Transfer still pending.** Only its publisher can record an authorized
   withdrawal. Keep the owner and other holds. In one edit, clear the
   pending transfer, expire the acknowledgment and mark delivery pending.
-  Read back that edit, log the withdrawal once with its attempt label,
-  then lint the changed paths.
+  Before writing to the log, reopen the task section and check that it
+  shows the withdrawal. Then log it once with its attempt label and lint
+  the changed paths.
 - **Withdrawal already recorded.** Check the task section for delivery
   confirmation from the recipient, route or user. Report a confirmed
   delivery. A log saying “notice in reply” leaves delivery unverified.
 
+Recording the withdrawal releases the transfer hold. The current owner can
+continue authorized work within any other holds. The recipient's earlier
+acknowledgment only confirmed that they checked the saved work.
+
 For a verified withdrawal awaiting delivery, send the notice by an
 authorized route or give the user the actual text to pass along. Name
-the recipient, attempt and current owner. Keep delivery pending until
-receipt is confirmed. Record confirmation in the task section, leave
-the original log entry as written and lint the change.
+the recipient, attempt and current owner, and ask the recipient to confirm
+receipt. Keep delivery pending until receipt is confirmed. Record
+confirmation in the task section, leave the original log entry as written
+and lint the change.
 
 ## When work or routing is still active
 

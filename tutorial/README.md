@@ -54,6 +54,7 @@ sections. Find the one you want to pick up.
 | A saved spectrum-summary step with no verified outputs | [Return to the saved step](#prepare-one-step-to-run-while-youre-away). Use its start sentence only if you want it to run and its checks still pass. |
 | Falling exponential recorded, fit still ahead | [Continue the plan and save](#continue-the-plan-and-save). If you already saved this stopping point to switch tools, [open Session 4](#session-4-switch-tools-and-finish). |
 | Session 4 paused with a fit decision for you | [Return to the open question](#session-4-switch-tools-and-finish). The plot may already be on disk. |
+| Results saved, fit still open for your review | [Check the results and close the fit](#session-4-switch-tools-and-finish) before tidying. |
 | Fitted position and width with uncertainties, saved plot, fit marked done | [Check and tidy](#session-5-check-and-tidy). |
 
 ## Session 1: set up the project
@@ -233,11 +234,17 @@ send these prompts in chat:
 
    - **If the chat pauses**, find the open question in the state file.
      For example, if the fitted width changes with the background model,
-     review the comparison before telling the chat what you decide.
-   - **When the fit is finished**, open the plot and find both estimates
-     with uncertainties. The toy generator put the peak at 125 GeV with a
-     Gaussian width of 2.5 GeV. Before tidying in Session 5, check that
-     the result is saved and there are no decisions left for you.
+     review the comparison. Send your answer and the request below in one message.
+
+     **Save my decision before continuing. Save the results, link to them
+     from the log, and leave the fit open so I can check them.**
+   - **When the results are ready**, follow the links from the log or find
+     the results in the fit's state file. Check that they reflect your
+     decision. Open the plot and find both estimates with uncertainties.
+     The toy generator put the peak at 125 GeV with a
+     Gaussian width of 2.5 GeV. If the fit is still open and you have
+     no decisions left, say **Mark the fit done and keep the log links
+     to the results working.**
 
 End the session.
 

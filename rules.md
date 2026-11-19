@@ -8,6 +8,14 @@ check the task's ownership before searching the project or inspecting
 inputs. For a fresh pickup by the same owner in a context root, open
 `workbench-refresh`.
 
+“Hold off on running the fit” leaves the fit paused while you answer a
+question. If the user asks which columns a CSV contains, you may read its
+first line to answer. “Pause all work on the fit” pauses inspection too.
+If the pause could mean either, as in “hold the fit for now,” ask whether
+you may inspect the file before reading it to answer the question.
+Ownership checks and pending transfers still take precedence. A named
+recipient asked to verify the saved work follows the handoff procedure.
+
 ## Context files (Context Workbench)
 
 The file rules below apply only inside a context root: a folder holding
