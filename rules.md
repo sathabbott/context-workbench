@@ -8,6 +8,9 @@ plan, a single chat and a folder without a context root. **Before calling
 the skill or any other tool**, tell the user what you'll check and that
 you'll wait before saving or starting. Keep draft decisions in chat,
 including a new choice the user supplied during a readiness check.
+For an ordinary draft, open the planner **in this same turn**, before
+writing the plan. A request to show a draft and wait means stop after
+showing it. Continue directly from the announcement to the skill call.
 
 For a readiness draft in this planner, read an existing task's owner and
 handoff in **one call by itself**. Wait for its result before inspecting

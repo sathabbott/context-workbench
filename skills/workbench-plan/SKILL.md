@@ -133,10 +133,21 @@ root, keep the agreed plan in chat and skip the file steps.
    `~/.agents/context-workbench/bin/context-lint <absolute paths>`. No
    output means clean.
 
-After saving an agreed readiness step, give the user one start sentence
-naming the task, outputs and stopping point. With no context root, give it
-after agreement with a copyable brief of the inputs, checks, outputs and
-stop. End the turn there unless the user also explicitly asked to start.
+After saving an agreed readiness step, give one start sentence for the
+new chat. Tell it first to read the actual project-relative state file
+at the saved task heading, and to stop and report before opening any
+input if that file or heading is missing or unreadable. Put the path and
+heading in the sentence. Name the agreed step and its exact output
+paths, and require verifying the outputs against every requirement and
+check in the saved section. Only when all of them pass, have it tick
+that step, update the section's next action and log the verified result
+under the project's rules; otherwise have it leave the step open and
+report what failed. Finish with the agreed stop. With no context root,
+give the start sentence after agreement with a copyable brief of the
+inputs, checks, outputs and stop; that sentence tells the new chat to
+work from the brief instead of a state file and to report the verified
+result in chat. End the turn unless the user also explicitly asked to
+start.
 
 ## While the work goes on
 
