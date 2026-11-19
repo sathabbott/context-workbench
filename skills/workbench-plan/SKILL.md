@@ -29,10 +29,13 @@ or a route for incoming work or results is moving to the new chat.
 ## Get a task ready to run while the user is away
 
 1. **Check the hold first.** Find the context root and the task record
-   through its index. No root or no task record means there is no
-   recorded hold to check. If you can't check an existing record, report
-   what is unverified and who can resolve it. End the turn before touching
-   the data. If the task record shows a pending handoff,
+   through its index. Open an existing task section in a separate call
+   and wait for its result. Keep log reads, directory listings and data
+   out of that call and out of its tool batch. A held or unreadable task
+   gets only a reply from here. With no root or task record, there is no
+   recorded hold to check. If the root lookup, index or record can't be
+   checked, use the blocker reply before touching the data. If the task
+   record shows a pending handoff,
    the entire reply for that step is “This step is paused. <Owner> still
    owns it. <Publisher> must record a verified switch or an authorized
    withdrawal before it can resume.” Use the recorded names. End here

@@ -9,9 +9,11 @@ the skill or any other tool**, tell the user what you'll check and that
 you'll wait before saving or starting. Keep draft decisions in chat,
 including a new choice the user supplied during a readiness check.
 
-For a readiness draft in this planner, check the owner and handoff
-**before touching any data**. With no root or task record, skip that check.
-A pending handoff or an unreadable task record ends the check for that step.
+For a readiness draft in this planner, read an existing task's owner and
+handoff in **one call by itself**. Wait for its result before inspecting
+any input, including a listing of its directory. A pending handoff or
+unverified ownership check ends the turn with a reply and no more tools.
+Only a confirmed absence of a root or task record skips this check.
 Keep data paths out of project-discovery commands. When column names
 suffice, the only data operation is **one standalone first-line read**
 of the named file. The user's exact output list covers work files in
