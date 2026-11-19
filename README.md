@@ -78,14 +78,16 @@ Ask in your own words or name a skill directly. In Claude Code, type
   context you want to share with everyone who can read it, then creates the
   files with you. To move an existing project onto the standard, ask it to
   migrate the project.
-- **Plan:** ask the agent to use `workbench-plan` to show you a draft and
-  wait. You can do this outside a Workbench project too. In a project,
+- **Plan:** ask for a draft or type `/workbench-plan` in Claude Code.
+  The agent shows you the draft and waits. You can plan outside a
+  Workbench project too. In a project,
   you can agree to save the plan and come back to it later. Tell the agent
   when to start the work. You can also ask which chats you need
   or what you can safely start before stepping away. [Plan with another chat](chat-planning.md)
 - **Hand work to another chat:** say “Have another chat take over this
-  task.” The `workbench-handoff` skill keeps the old owner paused until the
-  new chat has checked the saved work and read back the change.
+  task,” or type `/workbench-handoff` in Claude Code. The old owner stays
+  paused until the new chat has checked the saved work and the publisher
+  records the switch. The new owner reads it back before starting.
 - **Help:** ask how the Workbench works, or where something belongs
   (`workbench-help`).
 - **Check:** ask it to check this project, or list the project folders
@@ -99,9 +101,6 @@ Ask in your own words or name a skill directly. In Claude Code, type
 - **Tidy:** ask it to reorganise, split or slim the project's context
   files, or upgrade them to the latest change (`workbench-maintain`).
 
-In Claude Code, you can also [try the optional planning and handoff commands
-for one session](claude-plugin/README.md).
-
 ## Update
 
 ```bash
@@ -110,6 +109,8 @@ git -C ~/.agents/context-workbench pull
 ```
 
 Running install again refreshes the copy of the rules Codex reads.
+If you used the Workbench prototype with `claude --plugin-dir`, start
+plain `claude` and use `/workbench-plan` or `/workbench-handoff`.
 Start a fresh session to use the updated instructions. Never
 edit the files in `~/.agents/context-workbench` yourself: your own rules and
 skills belong in your own settings. [Make it yours](make-it-yours.md) shows

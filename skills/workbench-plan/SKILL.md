@@ -28,35 +28,27 @@ or a route for incoming work or results is moving to the new chat.
 
 ## Get a task ready to run while the user is away
 
-1. **Check the hold first.** Find the context root and the task record
-   through its index. Open an existing task section in a separate call
-   and wait for its result. Keep log reads, directory listings and data
-   out of that call and out of its tool batch. A held or unreadable task
-   gets only a reply from here. With no root or task record, there is no
-   recorded hold to check. If the root lookup, index or record can't be
-   checked, use the blocker reply before touching the data. If the task
-   record shows a pending handoff,
-   the entire reply for that step is “This step is paused. <Owner> still
-   owns it. <Publisher> must record a verified switch or an authorized
-   withdrawal before it can resume.” Use the recorded names. End here
-   before opening the data, recommending a choice or drafting later steps.
-2. **Make one bounded prerequisite check.** When column names answer the
-   question, the only data operation is a standalone `head -n 1 <named-file>`
-   or one native Read of that file with a one-line limit. Run it by itself.
-   Keep previews, counts and hashes for the authorized work, even if a later
-   output needs them. If the check needs a new grant, use the blocker reply.
-3. **Use the result to choose the entire reply.**
-   - **File missing:** stop all tools immediately. Reply “I couldn't find
-     `<named path>`. Please restore it there and ask me to recheck.” End
-     the turn. A substitute input needs a new request.
-   - **Other blocker:** report what remains unverified and who can resolve
-     it. End the turn without trying a second operation.
-   - **Ready:** report only what the check returned, the proposed outputs,
-     the stop, any choice left open with who decides it and no default,
-     and any check left for the next session. If the user asked
-     only for named results, list just those work files. Any code to make
-     them runs transiently. A saved script in another folder would be an
-     extra work file. End with “Should I save this step?”
+1. Find the root and use its index to locate the task. Read the existing
+   task section on its own and wait for the ownership result before listing
+   input directories or opening data. A confirmed absence of a root or task
+   record skips this check. If ownership cannot be verified, report the
+   blocker and stop on that scope. For a pending transfer, name the current
+   owner and the publisher who must record a verified switch or an
+   authorized withdrawal. Leave the held work paused. A recipient explicitly
+   asked to acknowledge a transfer uses
+   [the handoff procedure](../workbench-handoff/SKILL.md#pause-confirm-switch).
+2. For each independent step the user asked about, reuse the saved evidence
+   and make the smallest authorized check needed to determine readiness.
+   If column names suffice, read only the header of the named file.
+   If an input is missing, say which step needs it and where to restore it.
+   Leave that step and its dependents blocked. Identify any independent
+   step that can still run from its own inputs. Only use a substitute
+   the user has authorized.
+3. Report the ready work, its exact outputs and stopping point, any check
+   left for the next session, and who decides each open choice. Keep a
+   new choice in the draft until the user agrees to save it. Ask whether
+   to save the ready step and wait. If nothing is ready, give the blocker
+   and what would let the user try again.
 
 ## Draft a short plan
 
@@ -139,8 +131,10 @@ at the saved task heading, and to stop and report before opening any
 input if that file or heading is missing or unreadable. Put the path and
 heading in the sentence. Name the agreed step and its exact output
 paths, and require verifying the outputs against every requirement and
-check in the saved section. Only when all of them pass, have it tick
-that step, update the section's next action and log the verified result
+check in the saved section. If the user specified an exact output list,
+check the paths the step created, including temporary helpers, and verify
+that only the requested work files remain. Once all checks pass, have it
+tick that step, update the section's next action and log the verified result
 under the project's rules; otherwise have it leave the step open and
 report what failed. Finish with the agreed stop. With no context root,
 give the start sentence after agreement with a copyable brief of the

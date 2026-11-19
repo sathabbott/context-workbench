@@ -1,30 +1,10 @@
 ## Choosing a Workbench skill
 
-Follow a procedure explicitly chosen by the user or the project. A named
-plugin command handles its own request, including an unsuccessful read.
-Otherwise, load `workbench-plan` for a plan, a plan revision, or a
-request to prepare or check what can run. This includes an existing
-plan, a single chat and a folder without a context root. **Before calling
-the skill or any other tool**, tell the user what you'll check and that
-you'll wait before saving or starting. Keep draft decisions in chat,
-including a new choice the user supplied during a readiness check.
-For an ordinary draft, open the planner **in this same turn**, before
-writing the plan. A request to show a draft and wait means stop after
-showing it. Continue directly from the announcement to the skill call.
-
-For a readiness draft in this planner, read an existing task's owner and
-handoff in **one call by itself**. Wait for its result before inspecting
-any input, including a listing of its directory. A pending handoff or
-unverified ownership check ends the turn with a reply and no more tools.
-Only a confirmed absence of a root or task record skips this check.
-Keep data paths out of project-discovery commands. When column names
-suffice, the only data operation is **one standalone first-line read**
-of the named file. The user's exact output list covers work files in
-every folder. Keep code transient unless a script is one of those
-outputs. Saving or tracking an agreed plan can update its context files.
-
-For a fresh pickup of the same owner's work in a context root, load
-`workbench-refresh` unless the user or project chose another procedure.
+Follow the procedure the user or project chose. Otherwise, for a plan,
+a revision or a check of what can run, say what you'll check and that
+you'll wait before saving or starting. Open `workbench-plan` before
+drafting, even for one chat or outside a context root. For a fresh
+pickup by the same owner in a context root, open `workbench-refresh`.
 
 ## Context files (Context Workbench)
 

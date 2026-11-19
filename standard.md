@@ -234,11 +234,10 @@ and one table per area (template: `templates/index.md`).
   publisher verifies the evidence and changes the owner and clears the
   pending transfer in one edit. The recipient reads that edit before
   acting. A withdrawal before the switch invalidates the acknowledgment
-  and keeps other holds in place. For a manual withdrawal notice, record
-  delivery as pending in the task section and give the user text to pass
-  along. Update that section when delivery is confirmed. The earlier
-  withdrawal log entry stays as written. After a switch, changing the owner again
-  needs a new decision. See the [handoff skill](skills/workbench-handoff/SKILL.md).
+  and keeps other holds in place. A notice given to the user to forward
+  stays pending until receipt is confirmed. See [withdrawal and delivery
+  recovery](skills/workbench-handoff/exceptions.md#withdraw-a-transfer-or-recover-its-notice).
+  After a switch, changing the owner again needs a new decision.
 - **A log** (`logs/<topic>.md`) gets one entry per session, appended at the
   end: the date in the user's time zone with its label, what changed,
   decisions and where they're recorded, open

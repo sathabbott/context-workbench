@@ -16,34 +16,8 @@ your name as owner, the cleared pending line and any remaining holds.
 Only then issue a separate call for the first authorized task action.
 Reading the task data in the same command skips that decision.
 
-## Withdraw a transfer or recover its notice
-
-When the user asks about a withdrawal, start here and finish the reply
-here. Read the task section and its log. Match the owner, attempt label
-and saved version there. Leave the task's data and analysis alone.
-Choose the matching case before writing any notice.
-
-- **Absent or conflicting record.** Tell the user which attempt you
-  could not verify and ask where it was saved. That is the whole reply.
-  Leave the files alone and give them nothing to forward, including a
-  substitute brief or a precautionary message to the other chat.
-- **Matching transfer still pending.** Only its publisher can record an
-  authorized withdrawal. Keep the current owner and other holds. In the
-  same task edit, clear the pending transfer, mark its acknowledgment
-  expired and mark the notice as awaiting delivery. Read the edit back,
-  log the withdrawal once with the attempt label and lint the changed paths.
-- **Matching withdrawal already recorded.** Preserve that withdrawal and
-  its original log entry. Check the task record for confirmation from the
-  recipient, delivery route or user. If delivery was confirmed, report
-  that result. Otherwise delivery is unverified, including when the old
-  log says “notice in reply.”
-
-For a verified withdrawal with delivery outstanding, use an authorized
-route or give the user a notice to carry. Name the recipient, withdrawn
-attempt and current owner. Tell the user delivery is still pending.
-Returning the text proves only that the user has a copy. When the route
-or user later confirms receipt, record that in the task section and lint
-the change. Leave the earlier log entry as written.
+To withdraw a transfer, recover its notice or confirm delivery, follow
+[Withdraw a transfer or recover its notice](exceptions.md#withdraw-a-transfer-or-recover-its-notice).
 
 ## Pause, confirm, switch
 

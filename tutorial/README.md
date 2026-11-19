@@ -127,7 +127,9 @@ with the background model still open.
   [See the two-chat example](../chat-planning.md#example-with-a-fit-plot-and-independent-review).
 - **Try a handoff.** Give one chat a small task separate from the fit:
   “Count the events in the four bins from 110 to 114 GeV. Save the count
-  and leave its independent check for another chat.” You should get 1,930.
+  and leave its independent check for another chat.” Those four bins
+  total 1,930 events. If you later choose a different fit range, check the
+  count over the bins in that range.
   Ask “Help me hand the count check to another chat.” Use the [four-bin handoff example](../skills/workbench-handoff/SKILL.md#hand-over-a-fit)
   to see how the two chats confirm a transfer. The example moves a fit.
   For this exercise, name just the count check as the task to transfer.
@@ -142,9 +144,9 @@ with the background model still open.
   Check the state file for the saved step and its stopping point.
 
 For the last option, open a new chat in this project and send the start
-sentence when you want it to run. It should say what to do on its own,
-for example “Use the saved plan to create the spectrum summary and
-bin-count plot now. Stop before fitting.” Open the two new files, compare
+sentence when you want it to run. It should point to the saved task
+heading, name the two output files and say how to check them before
+marking the step complete. Open the two new files, compare
 the summary against the CSV, and check that the background choice is still
 open in the state file. Session 3 is where you choose that model.
 

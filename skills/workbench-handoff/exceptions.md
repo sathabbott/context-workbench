@@ -19,13 +19,33 @@ entry, even if the same two chats have transferred this task before.
 | Successor named and pending line cleared | The successor owns the task and reads back the switch before acting. If only the log entry is missing, the publisher adds it once after checking the log. |
 | Partial or conflicting edit, stale reply, or no evidence that the old owner stopped | Keep the affected work paused. Resolve the evidence and authority before repairing the record. An unavailable successor after a verified switch needs a new explicit decision before anyone else takes over. |
 
-For a withdrawal, use [Withdraw a transfer or recover its notice](SKILL.md#withdraw-a-transfer-or-recover-its-notice).
-
 If the outcome of a command, submission, write or message is unknown, check
 the actual job, files or destination. Carry a confirmed result forward.
 Retry only if you can verify the action never happened and authority still
 covers it. Keep that action and any work that depends on it held if the check
 is inconclusive.
+
+## Withdraw a transfer or recover its notice
+
+Read the task section and its log. Match the owner, attempt label and
+saved version before touching the record or preparing a notice.
+
+- **No matching record.** Report what you could not verify and ask where
+  it was saved. Stop before editing or giving the user anything to forward.
+- **Transfer still pending.** Only its publisher can record an authorized
+  withdrawal. Keep the owner and other holds. In one edit, clear the
+  pending transfer, expire the acknowledgment and mark delivery pending.
+  Read back that edit, log the withdrawal once with its attempt label,
+  then lint the changed paths.
+- **Withdrawal already recorded.** Check the task section for delivery
+  confirmation from the recipient, route or user. Report a confirmed
+  delivery. A log saying “notice in reply” leaves delivery unverified.
+
+For a verified withdrawal awaiting delivery, send the notice by an
+authorized route or give the user the actual text to pass along. Name
+the recipient, attempt and current owner. Keep delivery pending until
+receipt is confirmed. Record confirmation in the task section, leave
+the original log entry as written and lint the change.
 
 ## When work or routing is still active
 

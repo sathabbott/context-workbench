@@ -1,6 +1,0 @@
-{
-  "name": "context-workbench",
-  "version": "0.1.0",
-  "description": "Choose the installed Context Workbench planner or handoff procedure for this Claude Code session.",
-  "author": { "name": "Context Workbench maintainers" }
-}
