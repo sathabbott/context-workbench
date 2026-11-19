@@ -1,8 +1,17 @@
 # The scripts
 
-What each script in `bin/` does, exactly: the one copy of their contracts.
-The standard (`standard.md`) points here. Read this for a script's details,
-or before working on one.
+Use this reference for the scripts' inputs, checks and exit codes.
+
+| I want to… | Command | Exit codes |
+|---|---|---|
+| Find the root for a folder | [`context-root [dir]`](#context-root-dir) | 0 found or absent (silence means absent), 2 error |
+| Check a root or specific changed files | [`context-lint [PATH...]`](#context-lint---audit-path) | 0 clean, 1 problems, 2 error |
+| Find stale files, broken links or permission markers in a root | [`context-lint --audit`](#audit-findings) | 0 clean, 1 findings, 2 error |
+| Find permission markers in a global instruction file | [`context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE`](#context-lint---audit-permissions-absolute_instruction_file) | 0 none, 1 markers, 2 error |
+| Check named project folders and the installation | [`context-audit FOLDER [FOLDER...]`](#context-audit-folder-folder) | 0 passed, 1 findings or no root, 2 check unavailable |
+| Check whether a memory directory and its original project still exist | [`context-audit --memory DIRECTORY [--original-project PROJECT]`](#context-audit---memory-directory---original-project-project) | 0 both present, 1 project absent with parent present, 2 unavailable |
+| Create the context files for a project | [`context-init [dir]`](#context-init-dir) | 0 completed, 2 error |
+| Install, check or remove the Workbench wiring | [`install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
 
 The scripts use Python 3.11 or later and only its standard library, one
 file each, with no network and no bytecode written. `context-root` and
@@ -120,59 +129,73 @@ path, so a development clone or the tests' fake home uses its own.
   rules at its top, or no numbered change), and a Git command that fails in
   a checkout. A check that couldn't run never looks clean; a crash is an
   error too.
-- `--audit` adds heuristics, labelled `audit:`, and prints every line:
-  `active` files whose `as-of` is over 30 days old; files and instruction
-  sets over 75% of the budget; instruction sets over the budget in
-  third-party checkouts, the repositories nested in them and the worktrees
-  they cover; every listed frozen
-  instruction copy whose hash matches; and the root's adoption checkpoint
-  when it is missing (`audit: adoption unrecorded; the latest change is M`)
-  or older than the CHANGELOG's latest (`audit: adoption recorded through
-  change N; changes N+1 to M since`); and in the root's `AGENTS.md`,
-  outside fenced code, comments, quotes and code spans (one line at a
-  time), every line holding one
-  `Permission duration: indefinite; user-confirmed: YYYY-MM-DD` with a real
-  calendar date (`audit: line L: indefinite permission marker
-  (user-confirmed DATE)`), and every other line holding the label
-  `Permission duration:` in any letter case or spacing, including a line
-  with two (`audit: line L: malformed permission marker …`). It reads no
-  other prose and never ends or renews a permission. It does not judge
-  whether claims are true: a clean lint means well-formed, not verified.
-- **`--audit`'s link check** reads the links in the root's `AGENTS.md` and
-  in Markdown files in `context/` (not `history` files, not the index's
-  *Old names* section, not logs): inline links `[text](target)` (the text
-  may wrap within a paragraph, which a list item or a table row ends;
-  images inside it count; `\[` is plain text; backslash escapes in the
-  target are undone) and reference definitions (a whole line
-  `[label]: target` starting a paragraph, optionally a title; not a
-  footnote `[^1]:`), outside fenced code blocks (indented more than 3
-  spaces only inside a list; closed by a fence at most 3 spaces deeper),
-  HTML comments (one starting a line may run over several), code spans and
-  quoted lines (starting `>`, whose links belong to where the quote came
-  from). Control characters in its messages are escaped. A target written
-  `file:12`, `file:12:3`, `file:12-20` or `file:L12` counts as `file` when
-  only that exists. A
-  relative target that doesn't exist (or whose name the system can't look
-  up) is reported as
-  `audit: line L: broken link (TARGET): PATH does not exist`, with PATH
-  relative to the root when it is inside it. A `#anchor` is checked when
-  the target (or the file itself, for `#anchor` alone) is a Markdown file in
-  the root's `AGENTS.md`, `context/` or `logs/`: it must match, ignoring
-  case, a heading's GitHub-style anchor (lower case, entities decoded,
-  punctuation dropped, spaces as `-`, a repeated heading getting `-1`, `-2`,
-  …; `#` headings and lines underlined with `=` or `-`) or an HTML `id` or
-  `name` attribute, outside fenced code blocks; otherwise
-  `audit: line L: broken link (TARGET): PATH has no heading or anchor 'A'`.
-  A target inside the root that resolves only because file names ignore
-  case is reported as
-  `audit: line L: broken link (TARGET): on disk it is PATH; the link works
-  only where file names ignore case`. Not checked: URLs and other targets
-  with a scheme (`name:12`, a colon followed by a line number, is a file
-  and a line, not a scheme), absolute paths, targets under `notes/` (in any
-  spelling the filesystem could take for it), targets reached through a
-  symlink, and anchors in other files. A link check never fails the plain
-  lint; a lookup that fails for another reason (no permission) is an error
-  naming the linking file and line.
+
+### Audit findings
+
+`--audit` adds findings labelled `audit:` and prints every line. A clean
+lint means the files are well-formed. Verify a claim against its source.
+
+- **Age.** `active` files whose `as-of` is over 30 days old.
+- **Size.** Files and instruction sets over 75% of the budget. Also
+  instruction sets over the budget in third-party checkouts, the
+  repositories nested in them and the worktrees they cover.
+- **Frozen copies.** Every listed frozen instruction copy whose hash
+  matches.
+- **Adoption.** A missing checkpoint
+  (`audit: adoption unrecorded; the latest change is M`) or one older than the
+  CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`).
+- **Permission markers.** In the root's `AGENTS.md`, it checks one line at
+  a time outside fenced code, comments, quotes and code spans.
+  - A line holding one
+    `Permission duration: indefinite; user-confirmed: YYYY-MM-DD` with a real
+    calendar date yields `audit: line L: indefinite permission marker (user-confirmed DATE)`.
+  - Every other line holding the label `Permission duration:` in any letter
+    case or spacing, including a line with two, yields
+    `audit: line L: malformed permission marker …`.
+  - It reads no other prose for this check and never ends or renews a
+    permission.
+- **Links.** [Audit link checks](#audit-link-checks) describes what it reads
+  and how it reports a broken link.
+
+### Audit link checks
+
+- **Where it looks.** The root's `AGENTS.md` and Markdown files in
+  `context/`, apart from `history` files and the index's *Old names*
+  section. It skips links in logs.
+- **Links it reads.**
+  - Inline links `[text](target)`. The text may wrap within a paragraph,
+    which a list item or a table row ends. Images inside it count. `\[`
+    is plain text. Backslash escapes in the target are undone.
+  - Reference definitions on a whole line `[label]: target` starting a
+    paragraph, optionally with a title. It skips footnotes (`[^1]:`).
+  - It skips fenced code blocks (indented more than 3 spaces only inside a
+    list, closed by a fence at most 3 spaces deeper), HTML comments (one
+    starting a line may run over several), code spans and lines starting
+    `>` (whose links belong to where the quote came from).
+- **Targets it checks.**
+  - A target written `file:12`, `file:12:3`, `file:12-20` or `file:L12`
+    counts as `file` when only that exists. A colon followed by a line
+    number, as in `name:12`, denotes a file and line.
+  - It checks a `#anchor` when the target (or the file itself, for
+    `#anchor` alone) is the root's `AGENTS.md` or a Markdown file in
+    `context/` or `logs/`. It must match, ignoring case, a heading's
+    GitHub-style anchor (lower case, entities decoded, punctuation
+    dropped, spaces as `-`, a repeated heading getting `-1`, `-2`, …) or
+    an HTML `id` or `name` attribute outside fenced code blocks. This
+    includes `#` headings and lines underlined with `=` or `-`.
+  - It skips URLs and other targets with a scheme, absolute paths,
+    targets under `notes/` (in any spelling the filesystem could take for
+    it), targets reached through a symlink, and anchors in other files.
+- **How it reports a finding.** Control characters in messages are escaped.
+  - A relative target doesn't exist or the system can't look up its name
+    (`PATH` is relative to the root when it is inside it).
+    `audit: line L: broken link (TARGET): PATH does not exist`
+  - A heading or anchor is missing.
+    `audit: line L: broken link (TARGET): PATH has no heading or anchor 'A'`
+  - A target inside the root resolves only because file names ignore case.
+    `audit: line L: broken link (TARGET): on disk it is PATH; the link works only where file names ignore case`
+  - A lookup that fails for another reason (such as permissions) is an
+    error naming the linking file and line. Plain lint skips link checks.
 
 ## `context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE`
 
@@ -264,14 +287,24 @@ scaffold lints clean.
 
 ## `install [--check | --uninstall]`
 
-At the repository's top, not in `bin/`: people run it to install, update and
-uninstall; agents run `install --check` to check an installation. It runs
-only from the clone at `~/.agents/context-workbench` (the same folder, not a
-symlink to it); elsewhere it stops and says where to clone. It works for
-each tool whose home folder exists: Claude Code's (`$CLAUDE_CONFIG_DIR`, by
-default `~/.claude`) and Codex's (`$CODEX_HOME`, by default `~/.codex`);
-with neither, it stops. Either variable, when set, must be an absolute path.
-When both skill folders are the same folder, there is one link per skill.
+Find `install` at the repository's top. People run it to install, update
+and uninstall the wiring. Agents run `install --check` to check it.
+Both `install` and `install --check` run only from
+the clone at `~/.agents/context-workbench` (the same folder, not a symlink
+to it). Elsewhere they stop and say where to clone. `install --uninstall`
+can run from another copy. It still removes wiring for
+`~/.agents/context-workbench`.
+
+Install and check detect each tool by its home folder. Claude Code's is
+`$CLAUDE_CONFIG_DIR` (default `~/.claude`) and Codex's is `$CODEX_HOME`
+(default `~/.codex`). Both commands stop if neither folder exists. Use
+absolute paths for either variable when set. When both skill folders are
+the same folder, there is one link per skill.
+
+For a detected Codex installation, `install` warns and `install --check`
+reports a finding if `<codex home>/AGENTS.override.md` exists, including an
+empty file or a dangling link. Codex chooses the first nonempty
+instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
 
 - **`install`** links each of the Workbench's skills (a folder in the
   clone's `skills/` holding a `SKILL.md`) as `<claude home>/skills/<name>`
@@ -283,25 +316,29 @@ When both skill folders are the same folder, there is one link per skill.
   code); and writes `rules.md` into `<codex home>/AGENTS.md` between
   `<!-- BEGIN context-workbench: … -->` and
   `<!-- END context-workbench -->`, replacing an existing block in place or
-  appending one after a blank line. It works out every change first and
-  stops (exit 2, naming the path) before changing anything if: a link's
-  place holds something else (say, one of your own skills with a Workbench
-  skill's name), or its parent isn't a folder; a file it needs isn't UTF-8
-  text or isn't a regular file; a place it must write can't be written;
-  `CLAUDE.md` or `AGENTS.md` is a symlink and needs a write; the clone's
-  `skills/` is missing or can't be listed; `CLAUDE.md` ends inside an
-  unclosed code block; the markers are malformed or repeated. Files keep
-  their own line endings and modes; writes go through a temporary file
-  renamed into place, only if the file still holds what was read. It prints
-  each change as it makes it, warns when `<codex home>/AGENTS.override.md`
-  hides the block, and is idempotent.
+  appending one after a blank line. It works out every change first. These
+  checks stop it before any changes (exit 2, naming the path).
+  - A link's place holds something else (say, one of your own skills with
+    a Workbench skill's name), or its parent isn't a folder.
+  - A file it needs isn't UTF-8 text or isn't a regular file.
+  - A place it must write can't be written.
+  - `CLAUDE.md` or `AGENTS.md` is a symlink and needs a write.
+  - The clone's `skills/` is missing or can't be listed.
+  - `CLAUDE.md` ends inside an unclosed code block.
+  - The markers are malformed or repeated.
+
+  Files keep their own line endings and modes. Writes go through a
+  temporary file renamed into place, only if the file still holds what was
+  read. It prints each change as it makes it. If a later write fails, the
+  changes it already printed have been made. The command is idempotent.
 - **`install --check`** changes nothing. It reports, one line each: local
   changes in the clone (`git status`, listing the paths; Git's own
   environment variables are ignored), a missing or foreign skill link, a
   leftover link to a skill the clone no longer has, a missing import line, a
-  missing or out-of-date Codex block, and an `AGENTS.override.md` that hides
-  it. No output and exit 0 means healthy; findings exit 1; errors exit 2.
+  missing or out-of-date Codex block, and a global Codex override path.
+  No output and exit 0 means healthy. Findings exit 1. Errors exit 2.
 - **`install --uninstall`** removes only what install adds: links into the
   clone's `skills/` (current or retired), the import line (with the blank
   line install put before it), the Codex block (with its blank line). A file
   left empty is removed. It checks everything first, as install does.
+  The clone stays on disk.

@@ -1,13 +1,20 @@
 # Tutorial: a toy analysis across several sessions
 
-You'll analyse a made-up mass spectrum (find the peak's position and width)
-with an AI coding agent, over several short sessions. The physics is a
-pretext: the point is to see how the Workbench lets each new session, in
-either tool, pick up exactly where the last one stopped.
+You'll fit a peak on a made-up mass spectrum. The experiment within the
+experiment is to close the chat that helped you plan the fit, open a blank
+one, and ask what you still have to decide. Can it find the open question
+in your project folder?
 
-**Before you start:** the Workbench is installed and `install --check`
-prints nothing ([Getting started](../getting-started.md), sections 2 and
-3). You need Python 3.11 or later.
+- **Read along.** Follow the bold chat prompts and the checks beneath them.
+  You can see how the fit goes from a question to a result without installing
+  anything. Watch what happens to the background model between
+  [planning the fit](#session-2-plan-the-analysis) and [picking it up](#session-3-decide-do-the-work-record).
+- **Run the analysis.** You need Python 3.11 or later, Claude Code or Codex,
+  and a Workbench install that passes `install --check` for the tool you plan
+  to use. [Check your setup](../getting-started.md#2-before-you-start), then
+  [make the practice folder](#session-0-make-the-folder).
+- **Coming back?** Open the same folder. [Find your place](#find-your-place)
+  from the files you saved.
 
 ## Session 0: make the folder
 
@@ -21,32 +28,47 @@ The folder is empty on purpose: the next session sets up its context first.
 If the folder already exists, see [Start another attempt](#start-another-attempt)
 to make a fresh one and keep the old one.
 
-**How each session works.** Open your agent in the tutorial folder. In a
-terminal, run `claude` or `codex`. In an app, select the folder when you
-open a chat. If it asks whether you trust the folder you just made, say
-yes.
+- **In your terminal**, run the shell code blocks. Start a chat here with
+  `claude` or `codex`, or open this folder in your local desktop app.
+- **In your chat**, send the prompts in bold. Compare the reply and the
+  files with the check under each prompt. If a check fails, tell the agent
+  what you found before moving on.
+- **At a permission prompt**, check the folder, file or command. The
+  Workbench scripts live in `~/.agents/context-workbench`. Approve an
+  analysis command when it matches the step you asked to run.
+- **At “End the session,”** type `/quit` in a terminal chat or leave the
+  conversation in your app. Start the next chat in this same practice folder.
 
-Run the code blocks in your **terminal**. Send the **bold prompts** in
-your **agent chat**. Your agent's wording will differ, but the outcome
-described should match. If it asks for permission to use the Workbench's
-scripts and files (in `~/.agents/context-workbench`), allow it. Allow
-analysis scripts when you've asked the agent to run the analysis.
-To end a terminal chat, type `/quit`. In an app, leave the chat and
-start a new one. Return to the same tutorial folder each time.
+## Find your place
+
+If you've set up the project, open `context/README.md` for the path to
+your state file. The fit and the optional exercises have separate task
+sections. Find the one you want to pick up.
+
+| What you find in the practice folder | Where to pick up |
+|---|---|
+| Empty folder, or only some setup files | [Set up the project](#session-1-set-up-the-project). Keep an existing `data/spectrum.csv` and skip its generator. |
+| CSV, raw-data rule in `AGENTS.md`, and no saved fit plan | [Plan the analysis](#session-2-plan-the-analysis). |
+| Saved fit plan with the background model open | [Ask a fresh chat what you still have to decide](#session-3-decide-do-the-work-record). |
+| Pending transfer on the **count check** | [Finish that handoff](#hand-over-the-four-bin-check), or ask its publisher to record an authorized withdrawal. The count check stays paused until the record changes. |
+| A saved spectrum-summary step with no verified outputs | [Return to the saved step](#prepare-one-step-to-run-while-youre-away). Use its start sentence only if you want it to run and its checks still pass. |
+| Falling exponential recorded, fit still ahead | [Continue the plan and save](#continue-the-plan-and-save). If you already saved this stopping point to switch tools, [open Session 4](#session-4-switch-tools-and-finish). |
+| Fitted position and width with uncertainties, saved plot, fit marked done | [Check and tidy](#session-5-check-and-tidy). |
 
 ## Session 1: set up the project
 
-*Goal: a workspace with context files, the data, and one rule.*
-
-Start your agent in the tutorial folder. In chat:
+Start a chat in the practice folder. This session gives you a spectrum to
+fit and one rule that protects your data.
 
 1. **Set up context files for this project. It's a private workspace for a
    toy peak-finding analysis.**
 
-   The agent uses the `workbench-setup` skill. You should end up with
-   `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and `notes/`
-   (perhaps also a first state file under `context/` and a log), and the
-   agent should tell you the lint found nothing.
+   Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and
+   `notes/`. You may also see a state file and a log. The setup chat should
+   report that its file check (the *lint*) passed.
+
+   **Before step 2**, look for `data/spectrum.csv` in this folder. If it's
+   already there, skip to step 3. The generator writes over an existing CSV.
 
 2. **Run python3 ~/.agents/context-workbench/tutorial/make-data.py here.**
 
@@ -57,8 +79,8 @@ Start your agent in the tutorial folder. In chat:
 3. **Add a rule to AGENTS.md: data/spectrum.csv is raw data and must never
    be modified.**
 
-   Open `AGENTS.md` yourself and find the rule. Rules live there, because
-   it's the file every session reads first.
+   Open `AGENTS.md` yourself and find the rule. Future chats working here
+   need to know which file is your raw input.
 
 4. **Where do things stand?**
 
@@ -68,113 +90,72 @@ End the session.
 
 ## Session 2: plan the analysis
 
-*Goal: an agreed plan, written where the next session will find it.*
+You have data and a rule for handling it. This session leaves a plan on
+disk with one decision deliberately open for the next chat.
 
-First, set up Python for the analysis yourself, in a terminal (not in the
-agent):
+In **your terminal**, open the practice folder you actually made. Run
+`pwd` and check the path, especially if this is your second attempt.
+Install the fit packages in that folder's own Python environment.
 
 ```bash
-cd ~/workbench-tutorial &&
-  python3 -m venv .venv &&
-  .venv/bin/pip install numpy scipy matplotlib
+python3 -m venv .venv &&
+  .venv/bin/python -m pip install numpy scipy matplotlib
 ```
 
-This makes a separate Python environment in the folder `.venv`, holding
-the packages the fit needs; pip ends by listing what it installed
-(`Successfully installed …`). You do this rather than the agent because an
-agent's sandbox often can't download packages (Codex's can't, by default).
-On Debian or Ubuntu, if `python3 -m venv` says it needs the `python3-venv`
-package, install that package first.
+- Look for pip to finish successfully. If you already installed the packages
+  here, you can check them with
+  `.venv/bin/python -c 'import numpy, scipy, matplotlib'`. A quiet exit is fine.
+- Do the installation yourself because an agent may lack network access.
+  If Debian or Ubuntu reports that `venv` is missing, install the
+  `python3-venv` package for your Python and try again.
 
 Then start a new session in the same folder. In chat:
 
-1. **Use the workbench-plan skill. Draft a plan for the peak fit and show it to me before you run any
-   analysis code or change any files. I want the position and width
+1. **Use the workbench-plan skill. Draft a plan for the peak fit and show
+   it to me before you run any analysis code or change any files. I want
+   the position and width
    (Gaussian sigma) of the peak in data/spectrum.csv, with uncertainties,
    and a plot of the fit, using the Python in .venv (numpy, scipy,
    matplotlib). List the choices I need to make, such as the background
    model, with your recommendation for each, then wait for my reply.**
 
-   The agent may ask a question before it drafts. Look for the goal,
-   steps, how you'll know the fit is finished, and choices for you. Your agent may recommend a background
-   model. You still get to choose it. At this point there should be no
-   fitted numbers or plot. If you see either, follow
-   [If your agent starts the fit early](#if-your-agent-starts-the-fit-early).
+   The chat may ask you a question first. Look for a draft in the reply
+   with steps, a finish condition and choices for you. A recommendation
+   leaves the background model yours to decide. Check the practice folder
+   for a fit script or plot and the chat for fitted numbers. If the agent
+   started work, [stop it here](#if-your-agent-starts-the-fit-early).
 
 2. **That looks right, but leave the background model open for now. Record
    the plan in the state file, then stop. Don't start the fit.**
 
-   Agreeing to the draft accepts its recommendations, except what you
-   leave open or change. Open the state file (`context/README.md` lists
-   it, for example `context/analysis/state.md`). Look for unchecked steps,
-   the choices you agreed to, and the background model listed as open.
-   Check `logs/` for the entry recording the plan. If a detail is missing,
-   ask the agent to record it before you close the chat. If it kept other
-   choices open or listed a choice as both decided and open, send this in chat.
+   - Open the state file listed in `context/README.md` (it might be
+     `context/analysis/state.md`). Look for unchecked steps, your accepted
+     choices, and the background model marked **open**.
+   - Find the entry in `logs/` that records where the plan lives.
+   - If the chat left other recommendations open or also marked the
+     background as decided, send this correction before you leave.
 
-   **I accepted every recommendation except the background model. Record
-   the accepted choices as decisions and leave only the background model
-   open. Keep the fit for the next session.**
+     **I accepted every recommendation except the background model. Record
+     the accepted choices as decisions and leave only the background model
+     open. Keep the fit for the next session.**
 
-### Try another chat or a step while you're away
-
-These are optional. You can skip straight to [Session 3](#session-3-decide-do-the-work-record)
-with the background model still open.
-
-- **Plan a second opinion.** Ask “How should I split this up if another
-  chat checks my fit plot?” Look for the chat that owns the fit, the one
-  that checks it, and where you bring the findings back.
-  [See the two-chat example](../chat-planning.md#example-with-a-fit-plot-and-independent-review).
-- **Try a handoff.** Give one chat a small task separate from the fit:
-  “Count the events in the four bins from 110 to 114 GeV. Save the count
-  and leave its independent check for another chat.” Those four bins
-  total 1,930 events. If you later choose a different fit range, check the
-  count over the bins in that range.
-  Ask “Help me hand the count check to another chat.” Use the [four-bin handoff example](../skills/workbench-handoff/SKILL.md#hand-over-a-fit)
-  to see how the two chats confirm a transfer. The example moves a fit.
-  For this exercise, name just the count check as the task to transfer.
-  Your fit still waits for Session 3.
-- **Get one step ready to run while you're away.** Send “Prepare a step
-  that summarizes the spectrum and plots its bin counts. Use the CSV and
-  Python from this project. Leave the background open and stop before the
-  fit. Show me the plan and wait.” Check that the plan names the input,
-  two new output paths, and where the agent will stop. If the CSV is
-  missing, restore it and ask the agent to recheck. Once the step is ready,
-  send “I agree. Save just that step and give me the start sentence.”
-  Check the state file for the saved step and its stopping point.
-
-For the last option, open a new chat in this project and send the start
-sentence when you want it to run. It should point to the saved task
-heading, name the two output files and say how to check them before
-marking the step complete. Open the two new files, compare
-the summary against the CSV, and check that the background choice is still
-open in the state file. Session 3 is where you choose that model.
-
-### If your agent starts the fit early
-
-Press Esc in the terminal or use the stop button in the app. If it already saved
-fit results, a plot, or a background choice you hadn't made, keep this
-folder and [start another attempt](#start-another-attempt). If it hasn't
-saved those, start a fresh chat in the same folder. Send the planning
-prompt again and wait for the draft before approving any work. Check
-the draft as in step 1 of [Session 2](#session-2-plan-the-analysis),
-then continue with step 2.
-
-End the session.
+End the session. Go straight to [Session 3](#session-3-decide-do-the-work-record)
+to see what a blank chat can recover. If you'd like to try a second chat
+or prepare a small job **while the background is still open**, this is
+the [entry point for those optional exercises](#try-another-chat-or-a-step-while-youre-away).
 
 ## Session 3: decide, do the work, record
 
-*Goal: a recorded decision, the first steps done, and a clean handover.*
-
-Start a new session in the same folder. In chat:
+Open a **new chat** in the same folder. See whether it can find the
+question you left open before you give it your answer.
 
 1. **Pick up where we left off. Tell me where things stand and what comes
    next. Wait for me before running analysis or changing files.**
 
-   Without being told, the agent should name the plan, its first step,
-   and the open question about the background model.
-   This is the point of the Workbench: nothing from session 2 was said in
-   this conversation.
+   Compare the reply with your saved plan. Does it name the next step and
+   the still-open background model? You didn't tell this chat either one.
+   If they are missing, follow `context/README.md` to the state file and
+   ask the chat to read its fit section before doing any analysis.
 
 2. **Which background model should we use for the fit, and why?**
 
@@ -183,8 +164,8 @@ Start a new session in the same folder. In chat:
 
 3. **Use the falling exponential. Record that decision and the reason.**
 
-   The decision appears in the state file (or a decisions file it points
-   to), with the reason.
+   Open the state file or its linked decisions file. Find the falling
+   exponential and the reason you chose it.
 
 ### Optional: pause before the fit
 
@@ -211,24 +192,28 @@ next session.**
 ### Continue the plan and save
 
 If you skipped the pause, stay in the chat where you chose the background.
+If you're returning in a fresh chat, send the [pickup prompt](#session-3-decide-do-the-work-record)
+first and check that it finds the saved background choice.
+If the fit is already the next unchecked step, go straight to step 5.
 
-4. **Do the next two steps of the plan.**
+4. **Do the next preparation step in our plan if it is still needed. Use
+   .venv/bin/python for analysis code. Stop before fitting the peak and
+   leave the fit for the next chat.**
 
-   The agent does them: where a step needs code, it writes the code and
-   runs it with `.venv/bin/python`. Steps that are done are marked `[x]` in
-   the state file.
+   Check the preparation result and find the completed step in the state
+   file. The fit should still be waiting for you.
 
 5. **Update the state file and the log before we stop.**
 
-   The agent uses the `workbench-refresh` skill. Check that the state file
-   names the next step, and that `logs/` has an entry for today. The agent
-   ends by telling you what to say in the next session.
+   Check that the state file names the next step toward the fit and that
+   `logs/` has today's entry. You'll use that next step to check the pickup.
 
 End the session.
 
 ## Session 4: switch tools and finish
 
-*Goal: the result, reached by a different tool from the same files.*
+Your state file should now name the background and the remaining fit work.
+This is your chance to see whether another tool can pick up the thread.
 
 If you have both tools, use the other one this time: if you used Claude
 Code before, run `codex`, and the other way round. With only one tool, use
@@ -242,52 +227,169 @@ send these prompts in chat:
 
 2. **Finish the plan.**
 
-   You should end with the fitted position (close to 125 GeV), the width
-   (sigma close to 2.5 GeV) with uncertainties, and a plot. The state file
-   marks the task done (for example `## Done: fit the peak (2026-11-12)`).
+   Open the fit plot and find both estimates with uncertainties. The toy
+   generator put the peak at 125 GeV with a Gaussian width of 2.5 GeV, so
+   look for fitted values close to those numbers. In the state file, check
+   that the fit is marked done and you can find the result again.
 
 End the session.
 
 ## Session 5: check and tidy
 
-*Goal: a tidy project whose context lints clean.*
+You have a finished fit. Now try finding the result after the detailed
+record moves out of the active state file.
 
 Start a new session in the same folder. In chat:
 
 1. **Check this project's context files.**
 
-   The agent uses the `workbench-check` skill and reports in plain words
-   what needs attention. A tidy project has no problems, and perhaps a few
-   advisories.
+   Read the report for problems and advisories. An advisory may just ask
+   you to look at a file. A clean lint tells you the files are well formed.
 
 2. **Tidy the state file: move the finished fit into a history file.**
 
-   The agent uses the `workbench-maintain` skill. The finished section
-   moves, word for word, to a new file in the area's `old/` folder (for
-   example `context/analysis/old/`) marked `status: history`, and the
-   index (`context/README.md`) covers it. The state file keeps a short
-   summary of the result with a link to that file, and the lint stays
-   clean.
+   Follow the link from the short result in the state file. It should
+   take you to the finished fit section, word for word, in the area's
+   `old/` folder and marked `status: history`. Check that the index covers
+   the new file and that the chat reports a clean lint.
 
 3. **I want to write up a comparison of an exponential and a polynomial
    background, and I have some rough thoughts of my own about it. Where
    should each go?**
 
-   The agent answers, usually with the `workbench-help` skill: the
-   comparison and its reasoning go in a file of their own in `context/`
-   marked `status: reference` and listed in `context/README.md`; your
-   rough thoughts go in `notes/`, which stays private. If the comparison
-   leads to a decision, that goes in the state file.
+   Look for two homes in the answer. The comparison belongs in an indexed
+   `context/` file marked `status: reference`. Your rough thoughts belong
+   in the private `notes/` folder. If you choose a model based on the
+   comparison, record the decision in the state file.
 
 End the session.
 
-## What you've seen
+<a id="what-youve-seen"></a>
 
-- Every session started without the last one's conversation and still
-  knew the project, because you asked it to pick up and it read the index
-  and the state file.
-- Decisions and plans live in files, so both tools share them.
-- The state file always says what is true now; the log says what happened.
+## Take the routine to your own project
+
+If you could find the fit from a fresh chat, you already know the daily
+routine. [Set up your own project](../getting-started.md#set-up-a-project)
+or [start with an inventory](../getting-started.md#migrate-an-existing-project)
+if you already have notes and instructions you want to keep.
+
+## Try another chat or a step while you're away
+
+Each exercise uses the **saved Session 2 plan with the background still
+open**. If you've already chosen a background, use a [fresh practice
+folder](#start-another-attempt) for that exercise. Keep your finished fit.
+
+### Plan a second opinion
+
+With the open plan on disk, ask a chat in this folder.
+
+**How should I split this up if another chat checks my fit plot? Show me
+the proposed roles and wait.**
+
+Look for who will own the fit, who will check the plot once it exists,
+and where you'll take the findings. Leave the chats proposed. The
+[worked plot review](../chat-planning.md#example-with-a-fit-plot-and-independent-review)
+shows what you can do once you have a saved fit. Return to
+[Session 3](#session-3-decide-do-the-work-record).
+
+### Hand over the four-bin check
+
+With the fit plan saved and its background open, start a chat in the same
+tool and folder for a small assignment. The four bins here have fixed
+edges regardless of the range you eventually fit.
+
+**Already see a pending transfer?** Use its existing label and the two
+chats it names. Resume at step 3 if the recipient still owes its reply,
+or step 4 if you already have that reply. While the transfer is pending,
+the named recipient may verify the count when asked. The owner stays paused.
+
+1. **Count the events in the four bins of data/spectrum.csv whose mass_low
+   values are 110, 111, 112 and 113 GeV. Save the count in a separate
+   count-check task section. Own the pending check for now. Leave the fit
+   and its background choice alone.**
+
+   Look for **1,930 events**, that chat named as owner, and the check still
+   to do. You can add the four counts yourself directly from the CSV.
+
+2. **Help me hand just the count check to another chat in this tool.
+   Be the publisher of the transfer.** The *publisher* is the one chat
+   that records the switch. Find the pending transfer in the count-check
+   section. It should name the current owner, proposed recipient and
+   attempt label. Work on that slice pauses here. The publisher gives you
+   a handoff note to paste into the recipient chat.
+
+3. Open the intended recipient chat in the **same tool and folder**.
+   Give it the handoff note and ask it to verify the saved count and
+   acknowledge this attempt. Look for its own four-bin result, the
+   pending label and what it will do after the switch.
+
+4. Bring the reply back to the publisher and confirm which chat sent it.
+   Check the count-check section for the new owner, completed attempt and
+   cleared pending line. Look in the log for one record of the transfer.
+   Ask the recipient to **read back the recorded switch before finishing
+   the check**. If the transfer is still pending, only the publisher can
+   record a verified switch or an authorized withdrawal.
+
+Return to [Session 3](#session-3-decide-do-the-work-record) for the
+original fit. Its background should still be yours to choose.
+
+### Prepare one step to run while you're away
+
+With an open background choice, the CSV and `.venv` in place, use a chat
+in the tutorial folder. For a first run, choose this exercise when the two
+output filenames below are unused. **Already saved the step?** Read that
+section in your state file. If it is unstarted, pick up at step 3 with
+its start sentence. If a previous run left an output behind, ask the chat
+to check what finished before you decide whether to continue.
+
+1. **Prepare a step that summarizes data/spectrum.csv in spectrum-summary.txt
+   and plots its bin counts in spectrum-bins.png. Use our .venv. Leave only
+   those two work files. Leave the background open and stop before the fit.
+   Show me the draft and wait.**
+
+   - **Check the draft in chat.** Look for the input, both output paths,
+     a check on each result and the stopping point. If it looks like work
+     started, inspect the tutorial folder. Neither output should exist yet.
+   - **If the CSV is missing**, both outputs must wait. Check that you
+     opened the right folder. If the file is absent, restore a saved copy
+     or repeat Session 1's generator step, then ask for a fresh check.
+   - **If a transfer is pending on this task**, leave the step paused for
+     its publisher.
+
+2. To keep a ready step for later, send **I agree. Save just that step
+   and give me the start sentence.** Find the step in the state file.
+   The sentence should point to its file and heading, name both outputs
+   and require the checks before marking the work complete. You can stop
+   here with a saved, unrun step.
+
+3. When you want it to run, open a fresh chat in the folder and send the
+   start sentence. If the chat can't find the agreed section, have it stop
+   before opening the CSV. When it finishes, open both files.
+
+   - The summary should agree with the CSV's 80 bins and 21,500 events.
+   - The plot should show the counts at the same bin locations and heights
+     as the CSV. Inspect the axis labels and compare several bins, including
+     the peak region.
+   - Only the two requested work files should remain from this step. This
+     includes checking that no temporary helper script was left behind.
+     Check that the saved step is marked complete only after verification
+     and that the background is still open.
+
+Return to [Session 3](#session-3-decide-do-the-work-record) to choose the
+background and fit the peak.
+
+## If your agent starts the fit early
+
+Press Esc in the terminal or use the stop button in the app. Check the
+chat for fitted numbers and look in the practice folder and its state file
+for a fit script, results, plot or a background choice you didn't make.
+
+- **If it saved a script, results, a plot or an unapproved choice**, keep this
+  folder and [start another attempt](#start-another-attempt).
+- **If the plan and files are still at the draft stage**, open a fresh
+  chat in the same folder and [repeat the planning prompt](#session-2-plan-the-analysis).
+  Check the draft before asking to save it. Keep any unexpected work you
+  want to inspect in the original folder when starting another attempt.
 
 ## Start another attempt
 
@@ -300,5 +402,4 @@ mkdir ~/workbench-tutorial-2 && cd ~/workbench-tutorial-2
 
 If that name is taken too, pick a different one. Go to
 [Session 1](#session-1-set-up-the-project) and use your new folder for the
-rest of the tutorial. In Session 2, replace `~/workbench-tutorial` in the
-`cd` command with the path to your new folder.
+rest of the tutorial, including its own `.venv` in Session 2.

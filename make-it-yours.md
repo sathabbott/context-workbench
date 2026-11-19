@@ -1,34 +1,56 @@
 # Make it yours
 
-Context Workbench gives everyone the same shared rules. You'll also have
-habits of your own: how you want commits labelled, a skill you wrote, a tool
-you always want an agent to check first. This guide shows where those go so
-that they work alongside the Workbench, and so that `git pull` never
-collides with them.
+Keep your own rules and skills outside the Workbench clone so you can update
+it without running into your personal edits.
+
+## Where things go
+
+| You want… | Put it in |
+|---|---|
+| A rule for every Claude Code session | `~/.claude/CLAUDE.md`, on its own line or in its own section beside the Workbench import |
+| A rule for every Codex session | `~/.codex/AGENTS.md`, above or below the Workbench block |
+| A rule for one project | The project's `AGENTS.md`. In a shared repository, everyone who can read the repository can see the rule. Keep private rules out of it. |
+| A skill you wrote | Keep the skill folder with your own files. Link it into `~/.claude/skills/` for Claude Code and `~/.agents/skills/` for Codex. [Worked example](#worked-example-wiring-in-a-skill-of-your-own) |
+
+If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/CLAUDE.md` and
+`$CLAUDE_CONFIG_DIR/skills/`. If you set `CODEX_HOME`, use
+`$CODEX_HOME/AGENTS.md`.
 
 ## Two layers
 
 - **The shared layer** is the Workbench clone at
   `~/.agents/context-workbench/`. You never edit it. The
   [README](README.md#update) says how to update it.
-- **Your personal layer** is everything else in your tool settings:
-  - your own lines in `~/.claude/CLAUDE.md` (Claude Code reads this in every
-    session; or `$CLAUDE_CONFIG_DIR/CLAUDE.md` if you set
-    `CLAUDE_CONFIG_DIR`);
-  - your own sections in `~/.codex/AGENTS.md` (Codex's equivalent; or
-    `$CODEX_HOME/AGENTS.md` if you set `CODEX_HOME`), outside the
-    Workbench's block;
-  - your own skills. A skill is a folder with a `SKILL.md` file that tells
-    an agent how to do one kind of task; the agent loads it when the task
-    comes up. Yours go in `~/.claude/skills/` and `~/.agents/skills/`.
+- **Your personal layer** is your own lines, sections and skills. A
+  personal rule can add to the shared rules or make them stricter. You can
+  also change a default where the standard gives you that choice.
+  A skill is a folder with a `SKILL.md` file that tells an agent how to do
+  one kind of task.
 
-In `~/.codex/AGENTS.md`, the Workbench's block is everything from the line
-starting `<!-- BEGIN context-workbench` to the line
-`<!-- END context-workbench -->`. In `~/.claude/CLAUDE.md`, the Workbench
-adds one line: `@~/.agents/context-workbench/rules.md`.
+Keep Claude Code's Workbench import line,
+`@~/.agents/context-workbench/rules.md`, in `CLAUDE.md`. For Codex,
+`install` writes and replaces the block in `AGENTS.md` from
+`<!-- BEGIN context-workbench` through `<!-- END context-workbench -->`.
+Put your own rules above or below those markers.
 
-A personal rule can add to the shared rules or make them stricter. You can
-also change a default where the standard gives you that choice.
+After editing your global instructions, check the wiring.
+
+```bash
+~/.agents/context-workbench/install --check
+```
+
+- **“The rules block is out of date.”** If you accidentally edited inside
+  the block, save your rule outside it before rerunning `install`, which
+  replaces the block. If an update already replaced your rule, look in your
+  editor's history or a backup, then put it outside the block.
+- **`AGENTS.override.md` warning.** The installer flags the global override
+  path whenever it exists, including an empty file or a dangling link.
+  Codex chooses the first nonempty instruction file, checking
+  `AGENTS.override.md` before `AGENTS.md`. To use `AGENTS.md`, save any
+  personal rules you still want from the override in `AGENTS.md`, move the
+  override aside and rerun the check.
+- **No output and exit 0.** The check passed. Open a fresh session after
+  editing your instructions to try the rule.
 
 ## Choose your defaults
 
@@ -52,25 +74,6 @@ zone you want. For example:
 
 Your agent uses that calendar day and labels the zone in new entries.
 [How dates appear in headers](standard.md#the-header)
-
-## Where things go
-
-| You want… | Put it in | Notes |
-|---|---|---|
-| A rule for every Claude Code session | `~/.claude/CLAUDE.md`, as its own line or section | Keep the Workbench's import line as it is. |
-| The same rule for Codex | `~/.codex/AGENTS.md`, above or below the Workbench's block | Codex has no import, so you write the rule there too. Never edit inside the block: install overwrites it. Never create `~/.codex/AGENTS.override.md`: Codex then ignores `AGENTS.md`, block and all. |
-| A rule for one project only | That project's `AGENTS.md` | Project rules belong to the project, not to you. In a shared repository everyone sees that file: keep private rules out of it. |
-| Your own skill | A skill folder wherever you keep it, linked into each tool's skill folder | See the skill example below. Don't give it the name of one of the Workbench's skills (`workbench-…`): install puts its links in that name's place. |
-
-After any edit to these files, check that the Workbench's own pieces are
-still intact:
-
-```bash
-~/.agents/context-workbench/install --check
-```
-
-It prints nothing when all is well. A rule you accidentally put inside the
-block shows up as "the rules block is out of date".
 
 ## Worked example: labelling AI-assisted commits
 
@@ -109,8 +112,28 @@ Suppose you keep a skill in one of your own projects, say
 `~/projects/my-tools/usage-check/SKILL.md`, and you want both tools to find
 it.
 
-1. Link it into each tool's skill folder (install made these folders). For
-   Claude Code:
+Use a name of your own. `install` needs the names of the Workbench's skills
+(`workbench-…`) for its own links.
+
+1. Check that the source folder holds your `SKILL.md`. Then inspect the
+   exact destination for each tool you use.
+
+   ```bash
+   ls -ld ~/.claude/skills/usage-check  # Claude Code
+   ls -ld ~/.agents/skills/usage-check  # Codex
+   ```
+
+   Use the `skills/` folder under `CLAUDE_CONFIG_DIR` for Claude Code if
+   you set it. The installer creates the parent `skills/` folder for each
+   tool it finds. If that parent exists, `No such file or directory` for
+   the exact destination means the name is free. `ls -ld` shows a link
+   itself, even if its target is missing.
+   Keep a link that already points to your skill. If you find a different
+   link (including a dangling link), a file or a directory, move it aside
+   or choose another name before making a link.
+
+2. Once the destination is free, link the skill into that tool's skill
+   folder. For Claude Code, substitute your configured folder if needed.
 
    ```bash
    ln -sn ~/projects/my-tools/usage-check ~/.claude/skills/usage-check
@@ -122,21 +145,17 @@ it.
    ln -sn ~/projects/my-tools/usage-check ~/.agents/skills/usage-check
    ```
 
-   Run the one for each tool you have. (If you set `CLAUDE_CONFIG_DIR`, use
-   that folder's `skills/` instead of `~/.claude/skills/`.)
-
-   If `ln` says "File exists", the link is already there. Check with
-   `ls -l ~/.claude/skills ~/.agents/skills`: each should show
+   Recheck the destination with `ls -ld`. The entry should show
    `usage-check -> …/my-tools/usage-check`.
 
-2. If the skill should run at particular moments, say so in your personal
+3. If the skill should run at particular moments, say so in your personal
    rules. For example, in both `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`:
 
    ```markdown
    - Before substantial work, use the `usage-check` skill.
    ```
 
-3. Start a new session and type `/skills` (in either tool): `usage-check`
+4. Start a new session and type `/skills` in either tool. `usage-check`
    should be in the list.
 
 Editing the skill in its own folder updates it for both tools at once.

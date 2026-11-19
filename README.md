@@ -1,22 +1,23 @@
 # Context Workbench
 
-In the [tutorial](tutorial/README.md), you plan a fit to a made-up mass
-spectrum and leave the background model undecided. Open a fresh chat in
-that folder and ask where things stand. Claude Code or Codex reads the
-saved plan and tells you which choice you left open.
+A fresh chat shouldn't mean explaining your whole project again. Context
+Workbench keeps your rules, decisions and progress in plain files that
+Claude Code and Codex can both read. It provides a standard for those
+files, scripts to check them, and skills that help your agent use them.
 
-Context Workbench keeps your project's rules, decisions and progress in
-plain files so either tool can pick up in a new session. It includes a
-[standard](standard.md) for those files, scripts that check them, and skills
-that help your agent use them.
+In the tutorial, you save a plan to fit a made-up mass spectrum and leave
+the background model undecided. Open a fresh chat in that folder, ask
+where things stand and see if the agent finds the choice you left open.
 
-- **New to AI coding agents?** Follow [Getting started](getting-started.md)
-  to install the Workbench and see what to expect at each step.
-- **Just want the commands?** Check [what you need](#what-you-need) and
-  [install](#install).
+- **See how it works.** Read through the [tutorial](tutorial/README.md)
+  without installing anything.
+- **Install with a walkthrough.** Follow [Getting started](getting-started.md)
+  for each step and what to look for.
+- **Go straight to the commands.** Check [what you need](#what-you-need),
+  then [install](#install).
 
-**Status:** early development (0.x, pre-release). Things may still change in
-ways that need you to adjust your projects.
+The Workbench is in early development (0.x, pre-release). Changes may
+require you to adjust your projects.
 
 ## What you need
 
@@ -24,7 +25,7 @@ ways that need you to adjust your projects.
 - Python 3.11 or later as `python3`. Run `python3 --version`. If you use
   Codex, also run `"$SHELL" -lc 'python3 --version'`. **Both must show
   3.11 or later** for Codex. If a check fails, see
-  [Before you start](getting-started.md#2-before-you-start).
+  [Python and login shells](getting-started.md#python-and-login-shells).
 - Claude Code, Codex, or both, each started at least once (that creates its
   settings folder, which install looks for).
 
@@ -52,7 +53,12 @@ ways that need you to adjust your projects.
    ~/.agents/context-workbench/install --check
    ```
 
-   **No output means the check passed.**
+   **No output and exit status 0** mean the installed clone and wiring
+   passed the check for the tools whose settings folders the installer found.
+
+4. Open a fresh Claude Code or Codex session so it loads the rules.
+   It may ask for permission to run the Workbench's scripts or read the
+   standard.
 
 ### Choose what to do next
 
@@ -62,59 +68,47 @@ ways that need you to adjust your projects.
 - [Migrate an existing project](getting-started.md#migrate-an-existing-project)
   by taking stock of the notes and instructions it already has.
 
-Start a fresh session so your tool loads the rules. The tool may ask
-permission to run the Workbench's scripts or read the standard.
-
 ## Use it
 
 Skills are instructions your agent can load when a request matches.
-Ask in your own words or name a skill directly. In Claude Code, type
-`/workbench-setup` or another skill's name. In Codex, type
-`$workbench-setup`.
+Ask in your own words, or name a skill and say what you want it to do.
+For example, in a new project folder, send
+`/workbench-setup Set up context files in this folder.` in Claude Code
+or `$workbench-setup Set up context files in this folder.` in Codex.
 
-- **Set up:** in a project folder, ask your agent to set up context files.
-  The `workbench-setup` skill asks whether the folder is a **workspace** (a
-  private folder that holds your repositories) or a **repository** whose
-  context you want to share with everyone who can read it, then creates the
-  files with you. To move an existing project onto the standard, ask it to
-  migrate the project.
-- **Plan:** ask for a draft or type `/workbench-plan` in Claude Code.
-  The agent shows you the draft and waits. You can plan outside a
-  Workbench project too. In a project,
-  you can agree to save the plan and come back to it later. Tell the agent
-  when to start the work. You can also ask which chats you need
-  or what you can safely start before stepping away. [Plan with another chat](chat-planning.md)
-- **Hand work to another chat:** say “Have another chat take over this
-  task,” or type `/workbench-handoff` in Claude Code. The old owner stays
-  paused until the new chat has checked the saved work and the publisher
-  records the switch. The new owner reads it back before starting.
-- **Help:** ask how the Workbench works, or where something belongs
-  (`workbench-help`).
-- **Check:** ask it to check this project, or list the project folders
-  you want it to check together. The
-  `workbench-check` skill reports broken links, stale or oversized files and
-  install problems in plain words, and changes nothing unless you ask.
-- **Stop or start fresh:** before you stop, or when a conversation has
-  grown long, ask it to update the state file and the log. The
-  `workbench-refresh` skill saves where things stand, and the next session
-  picks up from the files.
-- **Tidy:** ask it to reorganise, split or slim the project's context
-  files, or upgrade them to the latest change (`workbench-maintain`).
+| I want to… | Ask for this |
+|---|---|
+| **Set up or migrate a project** | Ask `workbench-setup` to set up context files in your private workspace or shared repository. If the project already has notes and instructions, ask to migrate it. |
+| **Plan work** | Ask `workbench-plan` to show a draft and wait. You can draft outside a Workbench project too. In a Workbench project, say when to **save** the agreed plan and when to **start** the work. You can also ask what can run while you're away or which chats you'd need. [Plan work across chats](chat-planning.md) |
+| **Give an existing task to another chat** | Ask `workbench-handoff` to transfer the task. The old owner pauses. The recipient checks the saved work, then the person or chat updating the task record verifies the reply and records the switch. The new owner reads back the switch before starting. [Try a handoff in the tutorial](tutorial/README.md#hand-over-the-four-bin-check) |
+| **Ask how something works** | Ask `workbench-help` how to use the Workbench or where something belongs. |
+| **Check one or more projects** | Ask `workbench-check` to check this project, or give it the folders you want checked together. It reports broken links, stale or oversized files and installation problems. The check is read-only. |
+| **Stop or start fresh with the same owner** | Ask `workbench-refresh` to update the state file and log before you stop. In the fresh session, ask to pick up from the saved files. |
+| **Tidy or upgrade project context** | Ask `workbench-maintain` to reorganise, split or slim your context files, or bring them up to the current standard. |
+
+If a fresh chat can't find your saved work or the right skill, see
+[Session and project questions](getting-started.md#session-and-project-questions).
 
 ## Update
 
 ```bash
-git -C ~/.agents/context-workbench pull
-~/.agents/context-workbench/install
+git -C ~/.agents/context-workbench pull --ff-only &&
+  ~/.agents/context-workbench/install &&
+  ~/.agents/context-workbench/install --check
 ```
 
-Running install again refreshes the copy of the rules Codex reads.
-If you used the Workbench prototype with `claude --plugin-dir`, start
-plain `claude` and use `/workbench-plan` or `/workbench-handoff`.
-Start a fresh session to use the updated instructions. Never
-edit the files in `~/.agents/context-workbench` yourself: your own rules and
-skills belong in your own settings. [Make it yours](make-it-yours.md) shows
-where they go.
+- The commands stop at the first failure. If your local branch and the
+  remote diverged, `--ff-only` stops the pull before a merge. If you see
+  a message about local changes, [inspect and save them](#recover-from-local-changes-in-the-installed-copy).
+  For other install or check problems, see [Install messages](getting-started.md#install-messages).
+- Rerunning install refreshes the copy of the rules Codex reads. Open a
+  fresh session to use the updated instructions. If you used the prototype
+  with `claude --plugin-dir`, start plain `claude` and use
+  `/workbench-plan` or `/workbench-handoff`.
+- To adopt a numbered change in a project, check the changes and ask
+  `workbench-maintain` to upgrade that project. [Changelog](CHANGELOG.md)
+- Keep your rules and skills in your own settings. Leave the installation
+  clone unedited. [Make it yours](make-it-yours.md)
 
 ## Check
 
@@ -122,8 +116,9 @@ where they go.
 ~/.agents/context-workbench/install --check
 ```
 
-It prints nothing when the check passes. Otherwise, each line names a
-problem and what to do.
+No output and exit status 0 mean the installed clone and wiring passed
+for the detected tools. A reported problem gives you the path and what
+to do next. To check a project's context files, use [workbench-check](#use-it).
 
 ### Recover from local changes in the installed copy
 
@@ -165,6 +160,13 @@ Your projects' context files and your own settings stay. If you installed
 with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set, set them the same way when you
 uninstall. Delete `~/.agents/context-workbench` afterwards if you want it
 gone.
+
+## References
+
+- [The context file standard](standard.md)
+- [Script options and exit statuses](scripts.md)
+- [Personal rules and skills](make-it-yours.md)
+- [How to contribute](CONTRIBUTING.md)
 
 ## License
 

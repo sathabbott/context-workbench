@@ -12,8 +12,20 @@ agents load in every session is much shorter: the rules
 files are described in [scripts.md](scripts.md).
 
 If you're new, read [Principles](#principles), [Layout](#layout) and
-[Headers and the index](#headers-and-the-index). The rest is there when a
-situation calls for it.
+[Headers and the index](#headers-and-the-index).
+
+| To find out how to… | Go to |
+|---|---|
+| Choose a workspace or repository root | [Layout](#layout) |
+| Check which root and instructions apply | [How an agent finds the root](#how-an-agent-finds-the-root) |
+| Write a header, index a file or map an old name | [Headers and the index](#headers-and-the-index) |
+| Record current work or add a log entry | [State, logs and tasks](#state-logs-and-tasks) |
+| Move a task to a different chat | [Transfer a task](#transfer-a-task) |
+| Verify a relayed decision | [Decisions carried between chats](#decisions-carried-between-chats) |
+| Record a standing grant or retire rules | [Standing permissions and finished work](#standing-permissions-and-finished-work) |
+| Keep a source, checkout or snapshot of instructions | [Other people's material](#other-peoples-material) and [Frozen instruction copies](#frozen-instruction-copies) |
+| Check or split files near Codex's size limit | [The size budget](#the-size-budget) |
+| Find what an update installed or what a project needs to adopt | [What the Workbench installs](#what-the-workbench-installs) and [Changes and adoption](#changes-and-adoption) |
 
 ## Principles
 
@@ -225,19 +237,6 @@ and one table per area (template: `templates/index.md`).
   done, what's next (or "nothing"), and what to read before continuing. The
   index and `AGENTS.md` point there. A heading or an old plan by itself
   doesn't say what the current task is.
-- **When another chat takes over a task**, name one publisher for its
-  ownership record. The publisher records the pending transfer in the task
-  section with a fresh label for that attempt. Include the label in the
-  recipient's reply and the record of the switch. The outgoing owner stays named and stops work on that scope.
-  Every session honors the stop, including a fresh session, until the publisher records the switch or a withdrawal. The intended
-  recipient checks the saved version and acknowledges it before the
-  publisher verifies the evidence and changes the owner and clears the
-  pending transfer in one edit. The recipient reads that edit before
-  acting. A withdrawal before the switch invalidates the acknowledgment
-  and keeps other holds in place. A notice given to the user to forward
-  stays pending until receipt is confirmed. See [withdrawal and delivery
-  recovery](skills/workbench-handoff/exceptions.md#withdraw-a-transfer-or-recover-its-notice).
-  After a switch, changing the owner again needs a new decision.
 - **A log** (`logs/<topic>.md`) gets one entry per session, appended at the
   end: the date in the user's time zone with its label, what changed,
   decisions and where they're recorded, open
@@ -249,6 +248,28 @@ and one table per area (template: `templates/index.md`).
 For upkeep, use the project's existing upkeep log, or start one if needed.
 Follow the project's writer assignments. A check across several projects
 returns proposed repairs to each owner.
+
+### Transfer a task
+
+1. **Name a publisher and record the pause.** Name one publisher for the
+   task's ownership record. The publisher records the pending transfer in
+   the task section with a fresh label for that attempt. The outgoing owner
+   stays named and stops work on that scope. Every session honors the stop,
+   including a fresh session, until the publisher records the switch or a
+   withdrawal.
+2. **Get the intended recipient's acknowledgment.** The intended recipient
+   checks the saved version and acknowledges it, including the attempt
+   label in their reply.
+3. **Verify the evidence and switch.** The publisher verifies the evidence
+   after the acknowledgment, then changes the owner and clears the pending
+   transfer in one edit. Include the attempt label in the record of the
+   switch.
+4. **Read back the switch.** The recipient reads that edit before acting.
+   After a switch, changing the owner again needs a new decision.
+
+A withdrawal before the switch invalidates the acknowledgment and keeps
+other holds in place. A notice given to the user to forward stays pending
+until receipt is confirmed. [Withdrawal and delivery recovery](skills/workbench-handoff/exceptions.md#withdraw-a-transfer-or-recover-its-notice)
 
 ## Decisions carried between chats
 
