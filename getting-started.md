@@ -16,11 +16,18 @@ coding agents such as Claude Code and Codex.
 ## 1. What the tools are, and what the Workbench adds
 
 **Claude Code** (from Anthropic) and **Codex** (from OpenAI) are AI coding
-agents. They do the same kind of job: you start one in a project folder, in
-a terminal or its desktop app, and talk to it in plain language. It reads
-and edits your files and runs commands, asking your permission depending on
-its settings. Each keeps its own settings (`~/.claude` and `~/.codex`) and
-needs its own account. You can use either, or both on the same project.
+*agents*. They do the same kind of job.
+
+- You start one in a project folder, in a terminal or its desktop app, and
+  talk to it in plain language.
+- It reads and edits your files and runs commands, asking your permission
+  depending on its settings.
+- Each keeps its own settings (`~/.claude` and `~/.codex`) and needs its
+  own account.
+- You can use either, or both on the same project.
+
+A *session* (also called a *chat*) is one conversation with an agent. This
+guide uses both words.
 
 When you open a fresh chat or switch tools, you need a way to find
 yesterday's decisions. Even in one long conversation, the tool can
@@ -73,11 +80,13 @@ can miss a step. Look for the expected result before moving on.
 git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
 ```
 
-You should see `Cloning into '…/.agents/context-workbench'...`. The
-install script expects the checkout in this folder. Keep your own rules
-and skills in [your settings](make-it-yours.md). If the folder already
-exists or Git can't access the repository, see
-[Install messages](#install-messages).
+- **What to look for.** You should see
+  `Cloning into '…/.agents/context-workbench'...`. The install script
+  expects the checkout in this folder.
+- **If the clone fails** because the folder already exists or Git can't
+  access the repository, see [Install messages](#install-messages).
+- **Later on,** keep your own rules and skills in
+  [your settings](make-it-yours.md), outside this folder.
 
 ### Step 2. Install the rules and skills
 
@@ -85,12 +94,15 @@ exists or Git can't access the repository, see
 ~/.agents/context-workbench/install
 ```
 
-Install prints each change it makes. It links the Workbench's skills into
-each tool it finds. Claude Code loads the rules through an import line in
-`~/.claude/CLAUDE.md`. Codex loads them from a marked block in
-`~/.codex/AGENTS.md`. Your existing instructions outside those additions
-stay in place. If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`,
-install uses those settings folders.
+- Install prints each change it makes.
+- It links the Workbench's skills into each tool it finds. *Skills* are
+  instructions your agent loads when a request matches.
+- Claude Code loads the rules through an import line in
+  `~/.claude/CLAUDE.md`.
+- Codex loads them from a marked block in `~/.codex/AGENTS.md`.
+- Your existing instructions outside those additions stay in place.
+- If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, install uses those
+  settings folders.
 
 If a tool you use is skipped, start it once and run install again. You can
 leave an unused tool skipped. If install stops with an error, see
@@ -140,6 +152,9 @@ terminal and run `claude` or `codex`. A fresh session picks up the new
 rules. If prompted to trust a folder, check the full path before you
 confirm.
 
+Not sure which model or effort to choose in the picker? Start with [the
+setting for your plan](models-and-efforts.md#1-find-your-starting-setting).
+
 To set a preference across projects, you can [add your own instructions
 and try them in a fresh chat](make-it-yours.md#choose-your-defaults).
 
@@ -159,9 +174,10 @@ the skills it names. If it can't find the rules or skills, see
 
 ### Choose what to do next
 
-- **Practise.** [Make an empty tutorial folder](tutorial/README.md#session-0-make-the-folder)
-  for a toy analysis. You'll save a plan and check that a fresh chat can
-  find the decision you left open.
+- **Practise first.** [Try the peak-fit tutorial](tutorial/README.md), a
+  toy analysis. Run it yourself from Session 0, or read along on the page.
+  You'll save a plan and check that a fresh chat can find the decision you
+  left open.
 - **Set up a project.** [Choose where the context should live](#set-up-a-project),
   in a private workspace or a shared Git repository.
 - **Migrate an existing project.** [Ask for an inventory and a plan](#migrate-an-existing-project)
@@ -199,20 +215,22 @@ the skills it names. If it can't find the rules or skills, see
 
    > Set up context files for this project. Use this Git repository as the context root so its context can be shared with collaborators who can read it.
 
-   Look for confirmation of the folder and the kind of root you chose.
-   If the agent asks to read or run an installed file, check the
-   [path or command before approving](#session-and-project-questions).
-   If it finds project notes, logs or substantial agent instructions,
-   follow [Migrate an existing project](#migrate-an-existing-project).
+   - Look for confirmation of the folder and the kind of root you chose.
+   - If the agent asks to read or run an installed file, check the
+     [path or command before approving](#session-and-project-questions).
+   - If it finds project notes, logs or substantial agent instructions,
+     follow [Migrate an existing project](#migrate-an-existing-project).
 3. **Fill in `AGENTS.md` with your agent.** Tell it what the project is,
    what rules it should follow, and what is private and where it must stay.
    Both tools read these rules when you start a session.
-4. **Check the result.** Look for `AGENTS.md`, `CLAUDE.md`,
-   `context/README.md` and `logs/` in the root, plus `notes/` in a private
-   workspace. Ask the agent to confirm that the Workbench's file check
-   (the *lint*) found no problems. Look for ` · change N` at the end of the
-   first line of `AGENTS.md`. It records the last numbered change the
-   project has taken on. The project uses your current Workbench install.
+4. **Check the result.**
+   - Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
+     the root, plus `notes/` in a private workspace.
+   - Ask the agent to confirm that the Workbench's file check (the *lint*)
+     found no problems.
+   - Look for ` · change N` at the end of the first line of `AGENTS.md`.
+     It records the last numbered change the project has taken on.
+   - The project uses your current Workbench install.
 
 ### Migrate an existing project
 
@@ -223,13 +241,15 @@ fresh session. Ask your agent to take stock first.
 > Propose a migration plan for Context Workbench and show it to me for review
 > before changing any files.
 
-Look for an inventory of the files you already use and a proposal for where
-the rules, notes and logs should go. Check that the plan keeps private
-material in a workspace outside any checkout. Your files should still be in
-place while you review the plan. Agree on the plan with the agent before
-it starts moving files. When the migration is complete, check that the
-agent recorded it in the session log and added the adoption checkpoint
-(` · change N`) to the first line of `AGENTS.md`.
+- Look for an inventory of the files you already use and a proposal for
+  where the rules, notes and logs should go.
+- Check that the plan keeps private material in a workspace outside any
+  checkout.
+- Your files should still be in place while you review the plan.
+- Agree on the plan with the agent before it starts moving files.
+- When the migration is complete, check that the agent recorded it in the
+  session log and added the adoption checkpoint (` · change N`) to the
+  first line of `AGENTS.md`.
 
 ## 5. The daily routine
 
@@ -248,11 +268,13 @@ agent recorded it in the session log and added the adoption checkpoint
 
    > Use the workbench-plan skill. Show me a draft and wait for my reply.
 
-   Look for the draft in chat. Check the chat's tool activity and the
-   state, log and work files for signs of an early start. The agent may
-   skip the announcement that it will wait. If it starts early, ask it
-   to stop and report what it ran or changed. When you agree on the steps,
-   ask it to save them. Tell it explicitly when to begin.
+   - Look for the draft in chat.
+   - Check the chat's tool activity and the state, log and work files for
+     signs of an early start.
+   - The agent may skip the announcement that it will wait.
+   - If it starts early, ask it to stop and report what it ran or changed.
+   - When you agree on the steps, ask it to save them.
+   - Tell it explicitly when to begin.
 3. **Work and write down decisions as you go.** You can always say
    “Record that decision.” Check that it appears in the state or decisions
    file. The agent should lint changed context files. Ask it to run the
@@ -284,7 +306,7 @@ stop. Ask it to save the step if you agree. Send the start sentence it
 gives you when you want that step to run.
 [Practise these choices](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
 
-**Decisions you pass between chats.** By default, you can tell one chat
+**Optional: decisions you pass between chats.** By default, you can tell one chat
 your decision and have it carry your words to another. If you'd prefer to
 tell each chat yourself, add this line to your global instructions.
 
@@ -399,6 +421,7 @@ with you.
 
 - [Try the tutorial](tutorial/README.md) for a small made-up analysis
   across several sessions, then [use the same routine in your project](#4-your-first-project).
+- [Pick a model and effort](models-and-efforts.md) that fits your plan.
 - [Make it yours](make-it-yours.md) by adding your own rules and skills.
 - [Look up a rule in the standard](standard.md). Start with *Principles*,
   *Layout* and *Headers and the index*.

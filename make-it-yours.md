@@ -1,9 +1,22 @@
 # Make it yours
 
 Keep your own rules and skills outside the Workbench clone so you can update
-it without running into your personal edits.
+it without running into your personal edits. Choose what you want to add.
+
+- **A preference to follow**, such as “show the calculation”, goes in a
+  *rule*. [Choose where to put your rule](#where-things-go).
+- **Instructions for one kind of task** go in a *skill*: a folder with a
+  `SKILL.md` file. [Use the skill example](#worked-example-wiring-in-a-skill-of-your-own)
+  if you already have one to add.
+
+Both worked examples are optional. After adding a rule, try it in a fresh
+chat to see whether the agent follows it.
 
 ## Where things go
+
+For each tool it finds, install adds the Workbench rules: through an
+*import line* in Claude Code, or a marked *block* in Codex. Put your own
+rules beside the addition for your tool, never inside it.
 
 | You want… | Put it in |
 |---|---|
@@ -24,8 +37,7 @@ If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/CLAUDE.md` and
 - **Your personal layer** is your own lines, sections and skills. A
   personal rule can add to the shared rules or make them stricter. You can
   also change a default where the standard gives you that choice.
-  A skill is a folder with a `SKILL.md` file that tells an agent how to do
-  one kind of task.
+  A skill tells an agent how to do one kind of task.
 
 Keep Claude Code's Workbench import line,
 `@~/.agents/context-workbench/rules.md`, in `CLAUDE.md`. For Codex,
@@ -99,6 +111,11 @@ zone you want. For example:
 Your agent uses that calendar day and labels the zone in new entries.
 [How dates appear in headers](standard.md#the-header)
 
+**Which model and effort should each chat use?** [Models and efforts](models-and-efforts.md)
+suggests settings for your plan. If you keep changing the same ones, write
+[your own preset](models-and-efforts.md#optional-your-own-preset) as a
+personal rule.
+
 ## Worked example: labelling AI-assisted commits
 
 Suppose you want every commit an agent makes for you to say that it was AI
@@ -147,14 +164,16 @@ Use a name of your own. `install` needs the names of the Workbench's skills
    ls -ld ~/.agents/skills/usage-check  # Codex
    ```
 
-   Use the `skills/` folder under `CLAUDE_CONFIG_DIR` for Claude Code if
-   you set it. The installer creates the parent `skills/` folder for each
-   tool it finds. If that parent exists, `No such file or directory` for
-   the exact destination means the name is free. `ls -ld` shows a link
-   itself, even if its target is missing.
-   Keep a link that already points to your skill. If you find a different
-   link (including a dangling link), a file or a directory, move it aside
-   or choose another name before making a link.
+   - Use the `skills/` folder under `CLAUDE_CONFIG_DIR` for Claude Code
+     if you set it.
+   - The installer creates the parent `skills/` folder for each tool it
+     finds. If that parent exists, `No such file or directory` for the
+     exact destination means the name is free.
+   - `ls -ld` shows a link itself, even if its target is missing. Keep a
+     link that already points to your skill.
+   - If you find a different link (including a dangling link), a file or
+     a directory, move it aside or choose another name before making a
+     link.
 
 2. Once the destination is free, link the skill into that tool's skill
    folder. For Claude Code, substitute your configured folder if needed.

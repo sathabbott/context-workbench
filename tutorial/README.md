@@ -39,35 +39,21 @@ to make a fresh one and keep the old one.
 - **At “End the session,”** type `/quit` in a terminal chat or leave the
   conversation in your app. Start the next chat in this same practice folder.
 
-## Find your place
-
-If you've set up the project, open `context/README.md` for the path to
-your state file. The fit and the optional exercises have separate task
-sections. Find the one you want to pick up.
-
-| What you find in the practice folder | Where to pick up |
-|---|---|
-| Empty folder, or only some setup files | [Set up the project](#session-1-set-up-the-project). Keep an existing `data/spectrum.csv` and skip its generator. |
-| CSV, raw-data rule in `AGENTS.md`, and no saved fit plan | [Plan the analysis](#session-2-plan-the-analysis). |
-| Saved fit plan with the background model open | [Ask a fresh chat what you still have to decide](#session-3-decide-do-the-work-record). |
-| Pending transfer on the **count check** | [Finish that handoff](#hand-over-the-four-bin-check), or ask its publisher to record an authorized withdrawal. The count check stays paused until the record changes. |
-| A saved spectrum-summary step with no verified outputs | [Return to the saved step](#prepare-one-step-to-run-while-youre-away). Use its start sentence only if you want it to run and its checks still pass. |
-| Falling exponential recorded, fit still ahead | [Continue the plan and save](#continue-the-plan-and-save). If you already saved this stopping point to switch tools, [open Session 4](#session-4-switch-tools-and-finish). |
-| Session 4 paused with a fit decision for you | [Return to the open question](#session-4-switch-tools-and-finish). The plot may already be on disk. |
-| Results saved, fit still open for your review | [Check the results and close the fit](#session-4-switch-tools-and-finish) before tidying. |
-| Fitted position and width with uncertainties, saved plot, fit marked done | [Check and tidy](#session-5-check-and-tidy). |
-
 ## Session 1: set up the project
 
 Start a chat in the practice folder. This session gives you a spectrum to
-fit and one rule that protects your data.
+fit and one rule that protects your data. *Context files* are the plain
+files where a project keeps its rules, decisions and progress for agents
+to read.
 
 1. **Set up context files for this project. It's a private workspace for a
    toy peak-finding analysis.**
 
    Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and
-   `notes/`. You may also see a state file and a log. The setup chat should
-   report that its file check (the *lint*) passed.
+   `notes/`. Setup may also create a *state file*, which says where the
+   work stands, and a log entry for this chat. You can continue without
+   those two. The setup chat should report that its file check (the
+   *lint*) passed.
 
    **Before step 2**, look for `data/spectrum.csv` in this folder. If it's
    already there, skip to step 3. The generator writes over an existing CSV.
@@ -131,7 +117,8 @@ Then start a new session in the same folder. In chat:
    the plan in the state file with me as the fit owner across chats.
    Stop there. Don't start the fit.**
 
-   - Open the state file listed in `context/README.md` (it might be
+   - Open the *state file*, which says where the work stands now. It is
+     listed in `context/README.md` (it might be
      `context/analysis/state.md`). Look for yourself as the fit owner,
      unchecked steps, your accepted choices, and the background model marked **open**.
    - Find the entry in `logs/` that records where the plan lives.
@@ -172,7 +159,10 @@ question you left open before you give it your answer.
 
 ### Optional: pause before the fit
 
-If you want to try stopping in the middle, send this in chat now, before
+**Continuing now?** [Go to step 4](#continue-the-plan-and-save) in this
+chat.
+
+**Want to try stopping in the middle?** Send this in chat now, before
 doing the next two steps:
 
 **Update the state file and the log before we stop. Leave the fit for the
@@ -287,6 +277,24 @@ routine. [Set up your own project](../getting-started.md#set-up-a-project)
 or [start with an inventory](../getting-started.md#migrate-an-existing-project)
 if you already have notes and instructions you want to keep.
 
+## Find your place
+
+If you've set up the project, open `context/README.md` for the path to
+your state file. The fit and the optional exercises have separate task
+sections. Find the one you want to pick up.
+
+| What you find in the practice folder | Where to pick up |
+|---|---|
+| Empty folder, or only some setup files | [Set up the project](#session-1-set-up-the-project). Keep an existing `data/spectrum.csv` and skip its generator. |
+| CSV, raw-data rule in `AGENTS.md`, and no saved fit plan | [Plan the analysis](#session-2-plan-the-analysis). |
+| Saved fit plan with the background model open | [Ask a fresh chat what you still have to decide](#session-3-decide-do-the-work-record). |
+| Pending transfer on the **count check** | [Finish that handoff](#hand-over-the-four-bin-check), or ask its *publisher* (the chat that records the transfer) to record an authorized withdrawal. The count check stays paused until the record changes. |
+| A saved spectrum-summary step with no verified outputs | [Return to the saved step](#prepare-one-step-to-run-while-youre-away). Use its start sentence only if you want it to run and its checks still pass. |
+| Falling exponential recorded, fit still ahead | [Continue the plan and save](#continue-the-plan-and-save). If you already saved this stopping point to switch tools, [open Session 4](#session-4-switch-tools-and-finish). |
+| Session 4 paused with a fit decision for you | [Return to the open question](#session-4-switch-tools-and-finish). The plot may already be on disk. |
+| Results saved, fit still open for your review | [Check the results and close the fit](#session-4-switch-tools-and-finish) before tidying. |
+| Fitted position and width with uncertainties, saved plot, fit marked done | [Check and tidy](#session-5-check-and-tidy). |
+
 ## Try another chat or a step while you're away
 
 Each exercise uses the **saved Session 2 plan with the background still
@@ -331,8 +339,9 @@ the named recipient may verify the count when asked. The owner stays paused.
    Be the publisher of the transfer.** The *publisher* is the one chat
    that records the switch. Find the pending transfer in the count-check
    section. It should name the current owner, proposed recipient and
-   attempt label. Work on that slice pauses here. The publisher gives you
-   a handoff note to paste into the recipient chat.
+   attempt label (a short name for this try at the transfer). Work on that
+   slice pauses here. The publisher gives you a handoff note to paste
+   into the recipient chat.
 
 3. Open the intended recipient chat in the **same tool and folder**.
    Give it the handoff note and ask it to verify the saved count and

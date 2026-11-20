@@ -1,9 +1,10 @@
 # Context Workbench
 
 A fresh chat shouldn't mean explaining your whole project again. Context
-Workbench keeps your rules, decisions and progress in plain files that
-Claude Code and Codex can both read. It provides a standard for those
-files, scripts to check them, and skills that help your agent use them.
+Workbench keeps your rules, decisions and progress in plain files
+(*context files*) that coding *agents* such as Claude Code and Codex can
+both read. It provides a standard for those files, scripts to check them,
+and *skills*: instructions your agent loads for a particular task.
 
 In the tutorial, you save a plan to fit a made-up mass spectrum and leave
 the background model undecided. Open a fresh chat in that folder, ask
@@ -17,7 +18,8 @@ where things stand and see if the agent finds the choice you left open.
   then [install](#install).
 
 The Workbench is in early development (0.x, pre-release). Changes may
-require you to adjust your projects.
+require you to adjust your projects. Your agent can also miss a step, so
+the guides tell you what to look for.
 
 ## What you need
 
@@ -53,16 +55,19 @@ require you to adjust your projects.
    ~/.agents/context-workbench/install --check
    ```
 
-   **No output and exit status 0** mean the installed clone and wiring
-   passed the check for the tools whose settings folders the installer found.
+   **No output and exit status 0** mean the check passed: the clone is
+   unchanged, and the links and lines install added are in place for the
+   tools whose settings folders the installer found.
 
 4. Open a fresh Claude Code or Codex session so it loads the rules.
    It may ask for permission to run the Workbench's scripts or read the
-   standard.
+   standard. Not sure which model or effort to choose? Start with
+   [the setting for your plan](models-and-efforts.md#1-find-your-starting-setting).
 
 ### Choose what to do next
 
-- [Practise in an empty tutorial folder](tutorial/README.md#session-0-make-the-folder).
+- [Practise with the peak-fit tutorial](tutorial/README.md). Run it
+  yourself from Session 0, or read along on the page.
 - [Set up a project](getting-started.md#set-up-a-project) with context files
   in a private workspace or a shared repository.
 - [Migrate an existing project](getting-started.md#migrate-an-existing-project)
@@ -80,7 +85,7 @@ or `$workbench-setup Set up context files in this folder.` in Codex.
 |---|---|
 | **Set up or migrate a project** | Ask `workbench-setup` to set up context files in your private workspace or shared repository. If the project already has notes and instructions, ask to migrate it. |
 | **Plan work** | Ask `workbench-plan` to show a draft and wait. You can draft outside a Workbench project too. In a Workbench project, say when to **save** the agreed plan and when to **start** the work. You can also ask what can run while you're away or which chats you'd need. [Plan work across chats](chat-planning.md) |
-| **Give an existing task to another chat** | Ask `workbench-handoff` to transfer the task. The old owner pauses. The recipient checks the saved work, then the person or chat updating the task record verifies the reply and records the switch. The new owner reads back the switch before starting. [Try a handoff in the tutorial](tutorial/README.md#hand-over-the-four-bin-check) |
+| **Give an existing task to another chat** | Ask `workbench-handoff` to transfer the task. The old owner pauses. The recipient checks the saved work and acknowledges it. The publisher (the person or chat updating the task record) verifies the evidence and records the switch. The recipient reads back the switch before starting. [Try a handoff in the tutorial](tutorial/README.md#hand-over-the-four-bin-check) |
 | **Ask how something works** | Ask `workbench-help` how to use the Workbench or where something belongs. |
 | **Check one or more projects** | Ask `workbench-check` to check this project, or give it the folders you want checked together. It reports broken links, stale or oversized files and installation problems. The check is read-only. |
 | **Stop or start fresh with the same owner** | Ask `workbench-refresh` to update the state file and log before you stop. In the fresh session, ask to pick up from the saved files. |
@@ -116,8 +121,8 @@ git -C ~/.agents/context-workbench pull --ff-only &&
 ~/.agents/context-workbench/install --check
 ```
 
-No output and exit status 0 mean the installed clone and wiring passed
-for the detected tools. A reported problem gives you the path and what
+No output and exit status 0 mean the check passed for the detected
+tools. A reported problem gives you the path and what
 to do next. To check a project's context files, use [workbench-check](#use-it).
 
 ### Recover from local changes in the installed copy
@@ -166,6 +171,7 @@ gone.
 - [The context file standard](standard.md)
 - [Script options and exit statuses](scripts.md)
 - [Personal rules and skills](make-it-yours.md)
+- [Models and efforts for your plan](models-and-efforts.md)
 - [How to contribute](CONTRIBUTING.md)
 
 ## License

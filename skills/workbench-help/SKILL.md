@@ -21,6 +21,7 @@ All in `~/.agents/context-workbench/`:
   and *Headers and the index*.
 - `make-it-yours.md`: personal rules, including time zone and direct-only decisions.
 - `chat-planning.md`: how to choose chats, carry a review back and retire an assignment.
+- `models-and-efforts.md`: a starting model and effort for your plan, the presets and settings by chat role.
 - `rules.md`: what agents load in every session.
 - `scripts.md`: exactly what each script does.
 - `CHANGELOG.md`: changes existing projects must act on.

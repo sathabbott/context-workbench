@@ -19,7 +19,8 @@ scripts and templates that support it. The project follows its own standard.
 |---|---|
 | `getting-started.md` | For newcomers: install walkthrough, first project, daily routine. |
 | `tutorial/` | A toy analysis across several sessions, and the script that makes its data. |
-| `chat-planning.md` | Choose chat roles and models, return findings and close an assignment. |
+| `chat-planning.md` | Choose chat roles, return findings and close an assignment. |
+| `models-and-efforts.md` | Starting model and effort by plan, the four presets, settings by chat role, your own preset. |
 | `standard.md` | The standard: the reference for people and agents. |
 | `rules.md` | The rules both tools load in every session. |
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
