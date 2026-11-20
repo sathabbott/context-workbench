@@ -18,13 +18,22 @@ in your project folder?
 
 ## Session 0: make the folder
 
-In a terminal:
+Choose a place where your agent may work. In your terminal, make a new practice folder there. For example:
 
 ```bash
 mkdir ~/workbench-tutorial && cd ~/workbench-tutorial
 ```
 
-**Project-only Codex on Linux?** Make your new, empty practice folder outside any existing Git checkout. In that folder run `git init` before installing Workbench. This gives Codex a real repository to check. Some Linux sandboxes show the agent an empty `.git` directory in a plain folder, which stops setup.
+If the folder already exists, stop here and [choose a new name](#start-another-attempt). The command above only changes directories when it creates the folder.
+
+**Project-only Codex on Linux?** Some Linux sandboxes show an empty `.git` directory in a plain folder, which stops setup. Use a fresh Git repository for this tutorial. First, check where you are:
+
+```bash
+pwd -P
+git rev-parse --show-toplevel
+```
+
+Continue only if the first command prints the new practice folder you just created and the second reports `not a git repository`. If Git prints a path, choose a fresh folder outside that checkout. Once both checks match, run `git init` in the new folder. You do not need to publish it.
 
 **Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. For personal wiring, skip this installation step.
 
@@ -33,8 +42,6 @@ access rules. If its usual Python lives outside those rules, use the
 project-local instructions below.
 
 The practice folder starts without analysis files on purpose: the next session sets up its context first.
-If the folder already exists, see [Start another attempt](#start-another-attempt)
-to make a fresh one and keep the old one.
 
 - **In your terminal**, run the shell code blocks. Start a chat here with
   `claude` or `codex`, or open this folder in your local desktop app.
@@ -52,8 +59,9 @@ to make a fresh one and keep the old one.
 Skip this if the agent can already run your chosen Python. If you use
 `uv`, the following commands download a Python for your platform,
 create the tutorial environment and set its paths in your current
-terminal. Run them yourself before opening the chat. In Git, ignore
-`.workbench-tmp/` and `.venv/` in this project. [Installing Python with uv](https://docs.astral.sh/uv/guides/install-python/)
+terminal. Run them yourself before opening the chat. In a Git practice
+project, add `/.workbench-tmp/` and `/.venv/` on separate lines in the
+project's `.gitignore` so the runtime stays out of Git. [Installing Python with uv](https://docs.astral.sh/uv/guides/install-python/)
 
 ```bash
 project="$(pwd -P)"
@@ -479,7 +487,7 @@ mkdir ~/workbench-tutorial-2 && cd ~/workbench-tutorial-2
 ```
 
 If that name is taken too, pick a different one. For project-only Codex
-on Linux, run `git init` in the new, empty practice folder as in Session 0.
+on Linux, follow the folder checks and Git step in [Session 0](#session-0-make-the-folder) in your new, empty practice folder.
 For project-only access, repeat [Install inside one project](../getting-started.md#install-inside-one-project)
 in the new folder. Go to [Session 1](#session-1-set-up-the-project) and use
 your new folder for the rest of the tutorial, including its own `.venv` in
