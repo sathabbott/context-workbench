@@ -17,6 +17,30 @@ def metadata_stat(path, scope):
         raise ScopeError(f"{path}: cannot inspect Git metadata: {e.strerror}") from e
 
 
+def check_alternates(path, scope):
+    """An empty regular file names no alternate object store."""
+    info = metadata_stat(path, scope)
+    if info is None:
+        return
+    refused = f"{path}: alternate object stores are unavailable in scoped Git checks"
+    if not stat.S_ISREG(info.st_mode) or info.st_size:
+        raise ScopeError(refused)
+    # Inspect the same file without following a replacement link or waiting on a FIFO.
+    try:
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        with os.fdopen(os.open(path, flags), "rb", buffering=0) as marker:
+            opened = os.fstat(marker.fileno())
+            if (not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened)
+                    or opened.st_size or marker.read(1)):
+                raise ScopeError(refused)
+            current = metadata_stat(path, scope)
+            if (current is None or not os.path.samestat(opened, current)
+                    or current.st_size or current.st_ctime_ns != info.st_ctime_ns):
+                raise ScopeError(f"{path}: Git alternates changed during the check")
+    except OSError as error:
+        raise ScopeError(f"{path}: cannot verify empty Git alternates: {error.strerror}") from error
+
+
 def read_pointer(path, scope, prefix=""):
     """Return the directory or file named by a Git metadata pointer."""
     info = metadata_stat(path, scope)
@@ -131,8 +155,7 @@ class GitMetadata:
                                  (self.common, "objects"), (self.common, "packed-refs")):
             scope.checked(os.path.join(folder, basename))
         alternates = os.path.join(self.common, "objects", "info", "alternates")
-        if metadata_stat(alternates, scope) is not None:
-            raise ScopeError(f"{alternates}: alternate object stores are unavailable in scoped Git checks")
+        check_alternates(alternates, scope)
         for folder in dict.fromkeys([self.gitdir, self.common]):
             for name in os.listdir(folder):
                 if name.startswith("sharedindex."):

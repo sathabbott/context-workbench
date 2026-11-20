@@ -33,6 +33,8 @@ CHANGELOG come from that checkout.
   filesystem access nor trust in a checkout.
 - Scoped Git index and ignore checks report unavailable for a repository
   with local config includes, sparse checkout or alternate object stores.
+  A readable, empty regular file at `.git/objects/info/alternates` names
+  no store. If Workbench cannot verify that the file is empty, it stops.
   The diagnostic names the configuration that prevented the check.
 - Scoped lint and audit use a 32,768-byte budget without reading personal
   Codex configuration. Pass `--budget-bytes N` to use a different positive

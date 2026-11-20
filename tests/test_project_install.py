@@ -206,6 +206,33 @@ class ProjectInstallTests(unittest.TestCase):
         self.assertTrue((moved_source / "install").is_file())
         self.assertEqual(self.git("check-ignore", "-q", str(ANCHOR), project=moved), "")
 
+    def test_git_alternates_must_be_absent_or_verifiably_empty(self):
+        self.git("init", "-q")
+        self.install("--standalone")
+        self.assert_check()
+        marker = self.project / ".git/objects/info/alternates"
+        marker.touch()
+        self.assert_check()
+        marker.chmod(0)
+        if not os.access(marker, os.R_OK):
+            self.assertIn("cannot verify empty Git alternates", self.install("--check", code=2)[1])
+        marker.chmod(0o600)
+
+        for contents in (b"\n", b"another-store\n"):
+            with self.subTest(contents=contents):
+                marker.write_bytes(contents)
+                self.assertIn("alternate object stores", self.install("--check", code=2)[1])
+                self.assertEqual(marker.read_bytes(), contents)
+        marker.unlink()
+        marker.symlink_to(self.project / "other-file")
+        self.assertIn("symlink", self.install("--check", code=2)[1])
+        marker.unlink()
+        marker.mkdir()
+        self.assertIn("alternate object stores", self.install("--check", code=2)[1])
+        marker.rmdir()
+        os.mkfifo(marker)
+        self.assertIn("alternate object stores", self.install("--check", code=2)[1])
+
     def test_preflight_conflicts_do_not_write(self):
         override = self.project / "AGENTS.override.md"
         override.write_text("# Override\n")
