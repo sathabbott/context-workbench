@@ -101,3 +101,44 @@ To adopt this change:
 4. Run `context-lint <root>`. When it exits successfully without output,
    record ` · change 2` on the first line of the root's `AGENTS.md` and
    lint that file.
+
+## Change 3: simpler planning and handoffs, clearer pauses (2026-11-19)
+
+The prototype Claude plugin is retired. Its two commands called the
+planning and handoff skills, which the ordinary install provides directly.
+A check of what can run still finds out who owns a task before it opens any
+input; a missing input now blocks only its own step and the steps that
+depend on it, and the other requested steps are still assessed. A pause on
+running work leaves room to answer a question about a file, within the
+task's ownership and holds. A pause on all work covers inspection too, and
+when the wording could mean either, the agent asks first. The standard
+gives a transfer as four steps. A withdrawal before the switch keeps the
+original owner, and a withdrawal notice the user forwards stays pending
+until its receipt is confirmed. A plan for several chats now says how each
+chat closes out and who takes the final action. The reader guides were
+reorganised, with a new guide to models and efforts.
+[Transfer a task](standard.md#transfer-a-task) · [Planning work across chats](chat-planning.md) · [Models and efforts](models-and-efforts.md)
+
+To adopt this change:
+
+1. Once per Workbench installation, run the three
+   [update commands](README.md#update) and open a fresh session. Use that
+   installation for each root you upgrade.
+2. Check the launchers and project instructions in use for the retired
+   plugin. Remove its `--plugin-dir` argument and keep the launcher's other
+   options. Replace `/context-workbench:plan` and
+   `/context-workbench:handoff` with `/workbench-plan` and
+   `/workbench-handoff`. Update any link to the withdrawal procedure, which
+   moved to [the handoff exceptions](skills/workbench-handoff/exceptions.md#withdraw-a-transfer-or-recover-its-notice).
+3. Check the root's `AGENTS.md` for lines that repeat the earlier planning,
+   readiness or pause rules. With the user, remove a copy the shared rules
+   now cover, or keep it as the project's own stricter rule. Changing a
+   rule's wording needs the user's approval.
+4. Keep any pending transfer, its owner and its holds as recorded. Adoption
+   can finish while a transfer is pending; its publisher follows
+   [Transfer a task](standard.md#transfer-a-task) when it resumes. Earlier
+   log entries stay as written.
+5. Run `context-lint <root>`. When it exits successfully without output,
+   record ` · change 3` on the first line of the root's `AGENTS.md` and
+   lint that file. Note in the project's upkeep log what changed and what
+   didn't apply, then lint the log.

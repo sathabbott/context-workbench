@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-17 · America/Chicago · Milestone 3 candidate
+as-of: 2026-11-19 · America/Chicago · change 3
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -35,10 +35,13 @@ superseded-by: —
   `context-init` counts a `.claude` folder holding only Claude Code's
   settings as a new project, and setup upgrades whenever `context-init`
   says the checkpoint is missing.
-- **Milestone 3 is in verification.** Try planning a review, preparing a
-  step to start later, or handing one task to a new owner in the
+- **Milestone 3:** change 2 shipped planning across chats and task
+  handoffs. Change 3 retires the prototype plugin, clarifies readiness
+  checks and pauses, and adds a guide to
+  [models and efforts](../models-and-efforts.md). Try the workflows in the
   [practice project](../tutorial/README.md#try-another-chat-or-a-step-while-youre-away).
-  The maintainer reviews the tested implementation before broader sharing.
+- **Next:** checks with the installed clients, then first outside testers,
+  on the tutorial and in their own projects, before wider sharing.
 
 ## Milestones
 
@@ -49,4 +52,5 @@ superseded-by: —
    getting-started guide and a short tutorial for people new to LLM tools.
 3. **Work with another chat.** Plan future roles, transfer existing work
    and prepare a bounded task to run while away. Check several named
-   projects from one place. A plugin is optional after the core works.
+   projects from one place. The optional plugin prototype was retired in
+   change 3.
