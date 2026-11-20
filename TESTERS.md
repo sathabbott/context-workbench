@@ -138,6 +138,9 @@ When you finish the week, or decide to stop sooner,
 
 You can make a report as often as you like; each run is a new zip.
 
+Please send the zips directly, and don't push them or your notes to the
+repository. It will be public one day, and your file names shouldn't be.
+
 ## What the report holds
 
 **Every report**
