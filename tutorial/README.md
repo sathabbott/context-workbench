@@ -66,10 +66,11 @@ export PYTHONDONTWRITEBYTECODE=1
 python3 -c 'from pathlib import Path; import sys; print(Path(sys.executable).resolve(), sys.base_prefix, sep="\n")'
 ```
 
-Both paths should be inside the practice folder. Start `claude` or
-`codex` from this terminal so the session inherits these settings. For
-a desktop launch, configure its project environment and repeat the path
-check **in the chat** before setup. If the project already contains
+Both paths should be inside the practice folder. For this recipe, start
+`claude` or `codex` from this terminal. **Repeat the Python check in the
+chat before setup** so you know which interpreter its shell actually
+starts. If either path is outside the project, correct the session's
+environment before running the Workbench scripts. If the project already contains
 these environments, init will ask you to confirm the applicable
 earlier changes before recording the adoption checkpoint.
 
