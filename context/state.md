@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-19 · America/Chicago · change 3
+as-of: 2026-11-20 · America/Chicago · change 3; installed-client checks passed; first testers started
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -40,8 +40,11 @@ superseded-by: —
   checks and pauses, and adds a guide to
   [models and efforts](../models-and-efforts.md). Try the workflows in the
   [practice project](../tutorial/README.md#try-another-chat-or-a-step-while-youre-away).
-- **Next:** checks with the installed clients, then first outside testers,
-  on the tutorial and in their own projects, before wider sharing.
+- **Checks with the installed clients** passed on November 19 and 20, 2026:
+  the tutorial end to end in Codex, and in Claude Code with a switch to
+  Codex, and planning across chats in both.
+- **Next:** the first outside testers are trying the tutorial and using
+  the Workbench in their own projects, before wider sharing.
 
 ## Milestones
 
