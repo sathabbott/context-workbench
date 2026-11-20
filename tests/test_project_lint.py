@@ -7,16 +7,36 @@ import shutil
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 
 HERE = Path(__file__).resolve().parent
 Base = runpy.run_path(str(HERE / "run-tests"))["Base"]
 sys.path.insert(0, str(HERE.parent / "bin"))
-from workbench_scope import basis_text, PROJECT_BEGIN, PROJECT_STANDARD, RECORD
+from workbench_git import check_alternates
+from workbench_scope import basis_text, PROJECT_BEGIN, PROJECT_STANDARD, RECORD, Scope, ScopeError
 
 
 class ProjectLintTests(Base):
+    def test_inconclusive_or_changed_alternates_stop(self):
+        marker = Path(self.path("alternates"))
+        marker.touch()
+        scope = Scope([str(marker.parent)])
+        fdopen = os.fdopen
+
+        def inconclusive_read(*args, **kwargs):
+            stream = fdopen(*args, **kwargs)
+            stream.read = lambda size: None
+            return stream
+
+        with patch("workbench_git.os.fdopen", side_effect=inconclusive_read):
+            with self.assertRaisesRegex(ScopeError, "alternate object stores"):
+                check_alternates(str(marker), scope)
+        with patch("workbench_git.metadata_stat", side_effect=[marker.stat(), None]):
+            with self.assertRaisesRegex(ScopeError, "changed during the check"):
+                check_alternates(str(marker), scope)
+
     def local(self, project, custom=False):
         """Write the portable marker and private placement for a plain root."""
         source = os.path.join(project, "tools", "Workbench with spaces") if custom else (

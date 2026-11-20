@@ -31,7 +31,7 @@ def check_alternates(path, scope):
         with os.fdopen(os.open(path, flags), "rb", buffering=0) as marker:
             opened = os.fstat(marker.fileno())
             if (not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened)
-                    or opened.st_size or marker.read(1)):
+                    or opened.st_size or marker.read(1) != b""):
                 raise ScopeError(refused)
             current = metadata_stat(path, scope)
             if (current is None or not os.path.samestat(opened, current)
