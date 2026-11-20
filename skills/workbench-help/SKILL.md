@@ -63,7 +63,8 @@ before this one ends; the `workbench-refresh` skill puts it there.
   prepare one bounded step to start while the user is away.
 - `workbench-handoff`: brief another chat or transfer an existing assignment.
   A pending transfer stays paused when the user opens a new session.
-- `workbench-check`: check the named projects and installation, explain
+- `workbench-check`: check the named projects (or, with none named, every
+  root on the list of known roots) and installation, explain
   findings, and return proposed repairs to each project's owner.
 - `workbench-refresh`: save where things stand before stopping or starting
   a fresh session, and pick up in the new one.

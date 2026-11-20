@@ -507,7 +507,8 @@ steps); nothing in the clone is edited locally. Updating is `git pull`, then
   `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
   task for one or more chats, or prepare work to start later),
   `workbench-handoff` (pass an existing assignment to another chat),
-  `workbench-check` (check named projects and the installation), `workbench-maintain` (reorganise, slim,
+  `workbench-check` (check named projects, or all known roots, and the
+  installation), `workbench-maintain` (reorganise, slim,
   retire finished work, upgrade), `workbench-refresh` (save where things
   stand before stopping or starting fresh, and pick up) and `workbench-help`
   (explain the Workbench).
