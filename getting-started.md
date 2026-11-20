@@ -177,7 +177,11 @@ the skills it names. If it can't find the rules or skills, see
 
 ### Install inside one project
 
-Start in your terminal in the folder where you want to work. For the tutorial, first make its empty practice folder and change into it. A plain folder works. Use the top of the checkout if the project already uses Git.
+Start in your terminal in the folder where you want to work. For an existing Git project, use the top of the checkout. For the tutorial, first [make a fresh practice folder](tutorial/README.md#session-0-make-the-folder).
+
+**Project-only Codex on Linux?** In a fresh, empty practice folder outside other repositories, run `git init` before installing Workbench. This creates a local repository for the tutorial. You do not need to publish it.
+
+A plain folder works when the agent sees the same folder layout you do. Some Linux Codex sandboxes show an empty `.git` directory inside the agent even when your folder has none. If Workbench reports `not a git repository` there, it stops because it cannot check which files Git tracks. Leave an existing project as it is. To use that plain folder, choose a sandbox that shows its actual layout and still restricts access to the project.
 
 If your agent cannot run the Python you checked in step 2, first
 [prepare a Python inside the project](tutorial/README.md#prepare-python-inside-the-project).

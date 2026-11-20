@@ -24,7 +24,9 @@ In a terminal:
 mkdir ~/workbench-tutorial && cd ~/workbench-tutorial
 ```
 
-**Project-only agent?** From this folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. For personal wiring, skip this installation step.
+**Project-only Codex on Linux?** Make your new, empty practice folder outside any existing Git checkout. In that folder run `git init` before installing Workbench. This gives Codex a real repository to check. Some Linux sandboxes show the agent an empty `.git` directory in a plain folder, which stops setup.
+
+**Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. For personal wiring, skip this installation step.
 
 Before the first chat, check that your agent can run Python under its
 access rules. If its usual Python lives outside those rules, use the
@@ -476,8 +478,9 @@ folder with a name you haven't used yet:
 mkdir ~/workbench-tutorial-2 && cd ~/workbench-tutorial-2
 ```
 
-If that name is taken too, pick a different one. For project-only access,
-repeat [Install inside one project](../getting-started.md#install-inside-one-project)
+If that name is taken too, pick a different one. For project-only Codex
+on Linux, run `git init` in the new, empty practice folder as in Session 0.
+For project-only access, repeat [Install inside one project](../getting-started.md#install-inside-one-project)
 in the new folder. Go to [Session 1](#session-1-set-up-the-project) and use
 your new folder for the rest of the tutorial, including its own `.venv` in
 Session 2.
