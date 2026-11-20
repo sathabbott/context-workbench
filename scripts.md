@@ -24,7 +24,8 @@ CHANGELOG come from that checkout.
   `context-audit` to limit project-data access to a real absolute directory.
   Repeat it to allow multiple directories. A project installation uses the
   directory of its instructions as its normal boundary. Pass it explicitly
-  in terminal commands.
+  in terminal commands. Inside a project-wired folder, even a personal
+  checkout can detect the project scope and leave the personal list alone.
 - The runtime can further restrict these directories. When a required
   path or Git metadata is outside scope, the affected check is
   unavailable. A separately permitted checkout supplies Workbench
@@ -208,8 +209,8 @@ lint means the files are well-formed. Verify a claim against its source.
     includes `#` headings and lines underlined with `=` or `-`.
   - It skips URLs and other targets with a scheme, absolute paths,
     targets under `notes/` (in any spelling the filesystem could take for
-  it), targets reached through a symlink, and anchors in other files.
-  Scoped audit also skips link targets outside the permitted directories.
+    it), targets reached through a symlink, and anchors in other files.
+    Scoped audit also skips link targets outside the permitted directories.
 - **How it reports a finding.** Control characters in messages are escaped.
   - A relative target doesn't exist or the system can't look up its name
     (`PATH` is relative to the root when it is inside it).

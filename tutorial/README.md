@@ -70,7 +70,9 @@ Both paths should be inside the practice folder. For this recipe, start
 `claude` or `codex` from this terminal. **Repeat the Python check in the
 chat before setup** so you know which interpreter its shell actually
 starts. If either path is outside the project, correct the session's
-environment before running the Workbench scripts. If the project already contains
+environment before running the Workbench scripts. Keep `.workbench-tmp/python`
+when clearing temporary files. The tutorial environment uses that interpreter.
+If the project already contains
 these environments, init will ask you to confirm the applicable
 earlier changes before recording the adoption checkpoint.
 

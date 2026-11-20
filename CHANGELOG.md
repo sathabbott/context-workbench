@@ -162,5 +162,7 @@ your terminal. Both the setup skill and the terminal use the same scripts.
 [Choose an installation](getting-started.md#3-install-step-by-step).
 
 Existing personal installations, adoption checkpoints and private roots
-lists continue to work. Project setup uses a roots list only when you
+lists continue to work. Use the full path from `pwd -P` for hand-written
+entries. An entry beginning with a literal `~/` is reported as unchecked.
+Project setup uses a roots list only when you
 choose one. To check just the current project, name its folder.

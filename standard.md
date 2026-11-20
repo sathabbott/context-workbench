@@ -163,8 +163,8 @@ The two tools load instructions differently:
    that repository's root.
 3. **Otherwise, `context-root`.** Run the selected source's
    `bin/context-root` on the folder holding the files, once per root.
-   For a project installation pass `--within DIR` with the absolute
-   directory of the project instructions. Keep the absolute path it
+   For a project installation pass `--within DIR` with the physical path
+   of the project instructions' directory. Keep the absolute path it
    prints and read that root's `AGENTS.md`. A linked worktree outside any
    root can resolve to the root of its main checkout when the necessary
    metadata and checkout are available.

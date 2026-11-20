@@ -456,7 +456,7 @@ with you.
   in `context/README.md` points you to the state file for your task.
 - **The agent doesn't seem to know the project.** Ask it to "find the
   context root and read the state file". From the project root, check project
-  wiring with `./.agents/context-workbench/install --project "$PWD" --check`.
+  wiring with `./.agents/context-workbench/install --project "$(pwd -P)" --check`.
   With personal wiring, run `~/.agents/context-workbench/install --check`.
 - **Something in the project looks wrong or out of date.** Ask the agent to
   "check this project's context files". The `workbench-check` skill reports
