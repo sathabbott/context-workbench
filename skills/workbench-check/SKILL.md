@@ -82,13 +82,14 @@ project clean.
 
 ## Check several projects
 
-1. **Get the folders from the user.** Use the paths they give you or the
-   list they keep in global instructions or another private file they
-   identify. If you have no list, ask which projects to include. Keep
-   private paths in the user's local report.
+1. **Get the folders.** Use the paths the user gives you. If they name
+   none, the list of known roots (`~/.agents/context-workbench-roots.txt`)
+   supplies them in step 2. Keep private paths in the user's local report.
 2. **Check their roots and the installation.** Run
    `~/.agents/context-workbench/bin/context-audit <folder> <folder> ...`
-   with the selected paths. It resolves folders, audits each distinct
+   with the selected paths, or with no folders to check the known roots.
+   If it says there is no list or the list is empty, ask the user which
+   projects to include. It resolves folders, audits each distinct
    root, reports missing folders and errors, and checks the installation
    once. An unavailable check stays on the report even when the other
    checks pass. Review each root's audit results and the permission

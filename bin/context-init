@@ -27,7 +27,9 @@ Claude Code's settings files and empty folders), the first line ends with
 root has nothing to adopt. In a dir that already held something (a
 migration), it never writes this adoption checkpoint; the migration records
 it at the end, with the workbench-maintain skill's "Upgrade a project".
-Prints what it created and what is left to do. Standard:
+Then it adds dir to the list of known roots, ~/.agents/context-workbench-roots.txt
+(one absolute path per line), unless it is listed already. Prints what it
+created and what is left to do. Standard:
 ~/.agents/context-workbench/standard.md.
 """
 import sys
@@ -51,6 +53,7 @@ CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{
 CHECKPOINT = re.compile(r" · change (0|[1-9][0-9]*)")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
+ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
 
 
@@ -243,6 +246,28 @@ def roots_below(root, allow_repositories):
     return found
 
 
+def list_root(root):
+    """Add root to the list of known roots, skipping a duplicate. Returns what
+    to print: a status line, or a to-do when the list can't be written."""
+    path = os.path.expanduser(ROOTS_LIST)
+    if "\n" in root or "\r" in root:
+        return f"to do: {root!r} has a line break in its name, so it can't go on the list {ROOTS_LIST}"
+    try:
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        except FileNotFoundError:
+            text = ""
+        if root in text.splitlines():
+            return f"known roots: already on {ROOTS_LIST}"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(("\n" if text and not text.endswith("\n") else "") + root + "\n")
+    except (OSError, UnicodeDecodeError) as e:
+        return f"to do: add {root} to {ROOTS_LIST} by hand ({getattr(e, 'strerror', None) or e})"
+    return f"known roots: added to {ROOTS_LIST}"
+
+
 def main(argv):
     if len(argv) > 1 or (argv and argv[0].startswith("-")):
         raise InitError("usage: context-init [dir]")
@@ -336,6 +361,7 @@ def main(argv):
     print("created: " + (", ".join(created) if created else "nothing (all present)"))
     for item in todo:
         print("to do: " + item)
+    print(list_root(root))
     lint = LINT.replace(os.path.expanduser("~"), "~", 1) if LINT.startswith(os.path.expanduser("~") + os.sep) else LINT
     print(f"then: {lint} (from inside the root) must print nothing")
 

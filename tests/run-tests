@@ -1196,6 +1196,23 @@ class CentralAuditTests(Base):
                 self.assertIn("Unavailable (install", out)
                 self.assertNotIn("No installation findings", out)
 
+    def test_no_folders_audits_the_known_roots(self):
+        listed = os.path.join(self.home, ".agents", "context-workbench-roots.txt")
+        code, out, err = self.run_bin("context-audit")
+        self.assertEqual((code, err), (2, ""), out)
+        self.assertIn("No list of known roots", out)
+        self.write(listed, "\n")
+        code, out, _ = self.run_bin("context-audit")
+        self.assertEqual(code, 2)
+        self.assertIn("is empty", out)
+        good = self.make_root(self.path("good"))
+        self.write(listed, f"{good}\n\n{self.path('gone')}\n")
+        code, out, err = self.run_bin("context-audit")
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("Known roots from ~/.agents/context-workbench-roots.txt: 2", out)
+        self.assertIn(f"Checking root {good!r}", out)
+        self.assertIn("Project folder missing", out)
+
     def test_memory_path_check_uses_only_verified_folder_paths(self):
         memory = self.path("memory")
         self.write(os.path.join(memory, "MEMORY.md"), "private memory text")
@@ -1525,6 +1542,30 @@ class InitTests(Base):
         self.assertEqual(self.read(os.path.join(root, "CLAUDE.md")).splitlines()[0], "@AGENTS.md")
         self.assertClean(self.lint(cwd=root))
         self.assertEqual(self.run_bin("context-root", root), (0, root + "\n", ""))
+
+    def test_adds_each_root_once_to_the_known_roots_list(self):
+        listed = os.path.join(self.home, ".agents", "context-workbench-roots.txt")
+        first, second = self.path("first"), self.path("second")
+        os.makedirs(first)
+        os.makedirs(second)
+        self.git(second, "init", "-q")
+        code, out, err = self.run_bin("context-init", first)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("known roots: added to ~/.agents/context-workbench-roots.txt", out)
+        self.write(listed, self.read(listed).rstrip("\n"))  # a hand edit dropped the last newline
+        for root in (first, second, first):
+            code, out, err = self.run_bin("context-init", root)
+            self.assertEqual((code, err), (0, ""))
+        self.assertIn("known roots: already on", out)
+        self.assertEqual(self.read(listed), f"{first}\n{second}\n")
+
+    def test_unwritable_known_roots_list_is_a_to_do(self):
+        os.mkdir(os.path.join(self.home, ".agents", "context-workbench-roots.txt"))
+        root = self.path("project")
+        os.makedirs(root)
+        code, out, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(f"to do: add {root} to ~/.agents/context-workbench-roots.txt by hand", out)
 
     def test_never_overwrites(self):
         root = self.path("project")

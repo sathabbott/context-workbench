@@ -8,7 +8,7 @@ Use this reference for the scripts' inputs, checks and exit codes.
 | Check a root or specific changed files | [`context-lint [PATH...]`](#context-lint---audit-path) | 0 clean, 1 problems, 2 error |
 | Find stale files, broken links or permission markers in a root | [`context-lint --audit`](#audit-findings) | 0 clean, 1 findings, 2 error |
 | Find permission markers in a global instruction file | [`context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE`](#context-lint---audit-permissions-absolute_instruction_file) | 0 none, 1 markers, 2 error |
-| Check named project folders and the installation | [`context-audit FOLDER [FOLDER...]`](#context-audit-folder-folder) | 0 passed, 1 findings or no root, 2 check unavailable |
+| Check named project folders (or the known roots) and the installation | [`context-audit [FOLDER...]`](#context-audit-folder) | 0 passed, 1 findings or no root, 2 check unavailable |
 | Check whether a memory directory and its original project still exist | [`context-audit --memory DIRECTORY [--original-project PROJECT]`](#context-audit---memory-directory---original-project-project) | 0 both present, 1 project absent with parent present, 2 unavailable |
 | Create the context files for a project | [`context-init [dir]`](#context-init-dir) | 0 completed, 2 error |
 | Install, check or remove the Workbench wiring | [`install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
@@ -207,9 +207,12 @@ to see which grants it covers. This mode reads only the named file. Check
 the source of the grant separately. It exits 0 with no markers, 1 with
 marker findings, or 2 if the file can't be checked.
 
-## `context-audit FOLDER [FOLDER...]`
+## `context-audit [FOLDER...]`
 
-Pass the real paths to the project folders you want to check. Tilde paths
+Pass the real paths to the project folders you want to check. With no
+folders, it checks every folder on the [list of known
+roots](#the-list-of-known-roots); without that list, or with an empty one,
+it says so and exits 2. Tilde paths
 expand and relative paths are taken from your working directory. Paths
 that cross a symlink or contain `..` are reported as unavailable. Pass
 the real folder path without a parent-directory step. Use `workbench-check`
@@ -285,6 +288,20 @@ repositories that are roots of their own outside its `context/` and
 `context/`, `logs/` or `notes/`; and an unusable `CHANGELOG.md`. A fresh
 scaffold lints clean.
 
+Last, it adds the root to the list of known roots, unless it is there
+already. If it can't write the list, it prints a to-do to add the root by
+hand, and still exits 0.
+
+### The list of known roots
+
+`~/.agents/context-workbench-roots.txt` holds one absolute path per line:
+every root `context-init` has set up or completed on this machine. It is
+private to you and sits outside the clone, so `install --check` never
+reports it and `install --uninstall` leaves it. Edit it by hand to add a
+root set up before the list existed, or to drop one you no longer want
+checked. `context-audit` with no folders reads it, skipping blank lines; a
+folder that is gone is reported as missing.
+
 ## `install [--check | --uninstall]`
 
 Find `install` at the repository's top. People run it to install, update
@@ -341,4 +358,4 @@ instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
   clone's `skills/` (current or retired), the import line (with the blank
   line install put before it), the Codex block (with its blank line). A file
   left empty is removed. It checks everything first, as install does.
-  The clone stays on disk.
+  The clone and the list of known roots stay on disk.

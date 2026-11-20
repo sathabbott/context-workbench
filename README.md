@@ -87,7 +87,7 @@ or `$workbench-setup Set up context files in this folder.` in Codex.
 | **Plan work** | Ask `workbench-plan` to show a draft and wait. You can draft outside a Workbench project too. In a Workbench project, say when to **save** the agreed plan and when to **start** the work. You can also ask what can run while you're away or which chats you'd need. [Plan work across chats](chat-planning.md) |
 | **Give an existing task to another chat** | Ask `workbench-handoff` to transfer the task. The old owner pauses. The recipient checks the saved work and acknowledges it. The publisher (the person or chat updating the task record) verifies the evidence and records the switch. The recipient reads back the switch before starting. [Try a handoff in the tutorial](tutorial/README.md#hand-over-the-four-bin-check) |
 | **Ask how something works** | Ask `workbench-help` how to use the Workbench or where something belongs. |
-| **Check one or more projects** | Ask `workbench-check` to check this project, or give it the folders you want checked together. It reports broken links, stale or oversized files and installation problems. The check is read-only. |
+| **Check one or more projects** | Ask `workbench-check` to check this project, or give it the folders you want checked together. With no folders named, it checks every project on your [list of known roots](scripts.md#the-list-of-known-roots). It reports broken links, stale or oversized files and installation problems. The check is read-only. |
 | **Stop or start fresh with the same owner** | Ask `workbench-refresh` to update the state file and log before you stop. In the fresh session, ask to pick up from the saved files. |
 | **Tidy or upgrade project context** | Ask `workbench-maintain` to reorganise, split or slim your context files, or bring them up to the current standard. |
 
@@ -161,7 +161,7 @@ Look for `nothing to commit, working tree clean`, then run
 
 It removes only what install added: the skill links, the import line and the
 Codex block (and the file holding either, if nothing else is left in it).
-Your projects' context files and your own settings stay. If you installed
+Your projects' context files, your own settings and your list of known roots (`~/.agents/context-workbench-roots.txt`) stay. If you installed
 with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set, set them the same way when you
 uninstall. Delete `~/.agents/context-workbench` afterwards if you want it
 gone.
