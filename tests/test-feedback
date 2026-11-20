@@ -1,0 +1,956 @@
+#!/usr/bin/env -S python3 -IB
+"""Tests for bin/context-feedback. Each test builds its fixture in a temporary
+folder: a fake home holding an installed copy of the Workbench (a Git clone
+under ~/.agents/context-workbench, so `install --check` reaches its real
+diagnostics), fake `claude` and `codex` programs, a fake login shell that
+prints a startup message, synthetic Claude Code and Codex transcripts in their
+real shapes, and small context roots. Nothing outside the temporary folder is
+read or written, and no network is used.
+
+Every privacy test searches the report folder, every zip member's name and
+contents, stdout and stderr for canary strings (all contain "CANARY").
+
+Usage: tests/test-feedback [-v] [TestClass[.test_name] ...]
+"""
+import sys
+
+sys.dont_write_bytecode = True
+
+import atexit
+import datetime
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.parse
+import zipfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+NOW = datetime.datetime.now(datetime.timezone.utc)
+WB = "/home/.agents/context-workbench"  # as it appears in transcript commands
+_layout = []
+
+
+def layout():
+    """A Git clone of the files context-feedback needs, built once."""
+    if not _layout:
+        base = tempfile.mkdtemp(prefix="feedback-layout-")
+        atexit.register(shutil.rmtree, base, True)
+        clone = os.path.join(base, "context-workbench")
+        os.makedirs(clone)
+        for name in ("bin", "skills", "templates", "tutorial", "install", "CHANGELOG.md", "rules.md", "scripts.md", "standard.md"):
+            src = os.path.join(REPO, name)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(clone, name))
+            elif os.path.exists(src):
+                shutil.copy2(src, clone)
+        env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", HOME=base)
+        for args in (["init", "-q", "-b", "main"], ["add", "-A"],
+                     ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false",
+                      "commit", "-q", "-m", "x"]):
+            subprocess.run(["git", "-C", clone, *args], check=True, env=env, capture_output=True)
+        _layout.append(clone)
+    return _layout[0]
+
+
+def practice_csv():
+    """The bytes of the data/spectrum.csv the tutorial generates (run once)."""
+    if not hasattr(practice_csv, "data"):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, os.path.join(REPO, "tutorial", "make-data.py")], cwd=tmp, check=True,
+                           capture_output=True)
+            with open(os.path.join(tmp, "data", "spectrum.csv"), "rb") as f:
+                practice_csv.data = f.read()
+    return practice_csv.data
+
+
+def write_practice_csv(folder, data=None):
+    os.makedirs(os.path.join(folder, "data"), exist_ok=True)
+    with open(os.path.join(folder, "data", "spectrum.csv"), "wb") as f:
+        f.write(practice_csv() if data is None else data)
+
+
+def stamp(days_ago=0, minutes=0):
+    when = NOW - datetime.timedelta(days=days_ago) + datetime.timedelta(minutes=minutes)
+    return when.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def header(status="active", as_of="2026-11-01", superseded="—"):
+    return f"---\nstatus: {status}\ntopic: t\nas-of: {as_of}\nread-when: always\nsuperseded-by: {superseded}\n---\n"
+
+
+# Claude Code transcript lines.
+
+def c_user(cwd, content, t, version="2.1.0"):
+    return {"type": "user", "cwd": cwd, "version": version, "timestamp": t,
+            "message": {"role": "user", "content": content}}
+
+
+def c_use(cwd, t, name, args, tool_id, msg_id="m", usage=None, model="claude-test"):
+    message = {"id": msg_id, "model": model, "role": "assistant",
+               "content": [{"type": "tool_use", "id": tool_id, "name": name, "input": args}]}
+    if usage is not None:
+        message["usage"] = usage
+    return {"type": "assistant", "cwd": cwd, "timestamp": t, "message": message}
+
+
+def c_result(cwd, t, tool_id, error=False):
+    return c_user(cwd, [{"type": "tool_result", "tool_use_id": tool_id, "content": "CANARY_TOOL_OUTPUT",
+                         "is_error": error}], t)
+
+
+def c_compact(cwd, t):
+    return {"type": "system", "subtype": "compact_boundary", "cwd": cwd, "timestamp": t}
+
+
+def c_calls(cwd, calls, days_ago=0):
+    """Lines for a list of (name, input) calls or "compact"; a Bash call whose
+    command mentions context-lint fails."""
+    lines, n = [], 0
+    for call in calls:
+        if call == "compact":
+            lines.append(c_compact(cwd, stamp(days_ago, 2)))
+            continue
+        n += 1
+        lines.append(c_use(cwd, stamp(days_ago, 2), call[0], call[1], f"u{n}", f"m{n}"))
+        lines.append(c_result(cwd, stamp(days_ago, 2), f"u{n}", error="context-lint" in json.dumps(call)))
+    return lines
+
+
+# Codex rollout lines.
+
+def x_line(kind, payload, t):
+    return {"type": kind, "timestamp": t, "payload": payload}
+
+
+def x_meta(cwd, t, version="0.9.0"):
+    return x_line("session_meta", {"cwd": cwd, "cli_version": version, "timestamp": t}, t)
+
+
+def x_item(item, t):
+    return x_line("event_msg", {"type": "item_completed", "item": item}, t)
+
+
+def x_cmd(cmd, cwd, t, code=0):
+    return x_item({"type": "CommandExecution", "command": ["/bin/zsh", "-lc", cmd],
+                   "cwd": "file://" + urllib.parse.quote(cwd), "exit_code": code,
+                   "aggregated_output": "CANARY_OUTPUT"}, t)
+
+
+def x_files(paths, t):
+    return x_item({"type": "FileChange", "changes": {p: {"type": "update", "unified_diff": "CANARY_DIFF"}
+                                                     for p in paths}}, t)
+
+
+def x_turn(t):
+    return x_line("event_msg", {"type": "task_started"}, t)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp(prefix="feedback-tests-"))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.home = self.path("home")
+        self.clone = os.path.join(self.home, ".agents", "context-workbench")
+        shutil.copytree(layout(), self.clone, symlinks=True)
+        self.script = os.path.join(self.clone, "bin", "context-feedback")
+        self.claude = self.path("home", "CANARY_ENVVALUE-claude")
+        self.codex = self.path("home", "CANARY_ENVVALUE-codex")
+        self.out = self.path("out")
+        self.root = self.path("work", "hiddenproj")
+        fakebin = self.path("fakebin")
+        os.makedirs(fakebin)
+        for name in ("python3", "git"):
+            os.symlink(shutil.which(name), os.path.join(fakebin, name))
+        for name in ("claude", "codex"):
+            self.executable(os.path.join(fakebin, name), f"#!/bin/sh\necho {name} version 9.9\n")
+        self.shell = self.path("fakebin", "fakeshell")
+        self.executable(self.shell, '#!/bin/sh\necho "CANARY_SHELL_STARTUP 1.2.3"\nexec /bin/sh "$@"\n')
+        self.env = {"PATH": fakebin + ":/usr/bin:/bin", "HOME": self.home, "SHELL": self.shell,
+                    "CLAUDE_CONFIG_DIR": self.claude, "CODEX_HOME": self.codex, "GIT_CONFIG_NOSYSTEM": "1"}
+        os.makedirs(self.claude)
+        self.write(os.path.join(self.claude, "CLAUDE.md"), "@~/.agents/context-workbench/rules.md\n")
+        os.makedirs(os.path.join(self.claude, "skills", "CANARY_PRIVATE_SKILL"))
+
+    # Helpers.
+
+    def path(self, *parts):
+        return os.path.join(self.tmp, *parts)
+
+    def write(self, path, text):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def executable(self, path, text):
+        self.write(path, text)
+        os.chmod(path, 0o755)
+
+    def read(self, path):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+
+    def jsonl(self, path, lines):
+        self.write(path, "".join(json.dumps(line) + "\n" for line in lines))
+
+    def feedback(self, *args):
+        r = subprocess.run([self.script, *args], capture_output=True, text=True, env=self.env, timeout=240)
+        return r.returncode, r.stdout, r.stderr
+
+    def report(self, *args, expect=0):
+        """Run `report --out OUT`; return (folder, report.json, stdout, stderr)."""
+        code, out, err = self.feedback("report", "--out", self.out, *args)
+        self.assertEqual(code, expect, out + err)
+        if expect:
+            return None, None, out, err
+        zips = [d for d in os.listdir(self.out) if d.endswith(".zip")]
+        self.assertEqual(len(zips), 1)
+        folder = os.path.join(self.out, zips[0][:-4])
+        return folder, json.loads(self.read(os.path.join(folder, "report.json"))), out, err
+
+    def everything(self, folder, out, err):
+        """All report text: files, zip member names and contents, stdout, stderr."""
+        text = out + err
+        for here, dirs, names in os.walk(folder):
+            text += " ".join(dirs)
+            for name in names:
+                text += name + self.read(os.path.join(here, name))
+        with zipfile.ZipFile(folder + ".zip") as z:
+            for member in z.namelist():
+                text += member + z.read(member).decode("utf-8", errors="replace")
+        return text
+
+    def make_root(self, root=None, extra_bodies=""):
+        root = root or self.root
+        self.write(os.path.join(root, "AGENTS.md"), "Context root: . · standard: x · change 3\n\nBODY_CANARY_AGENTS\n")
+        self.write(os.path.join(root, "context", "README.md"), header() + "# index\nBODY_CANARY_INDEX\n")
+        self.write(os.path.join(root, "context", "state.md"), header(as_of="2026-10-30") + "BODY_CANARY_STATE\n")
+        self.write(os.path.join(root, "logs", "log.md"), header("reference") + "BODY_CANARY_LOG\n")
+        return root
+
+    def claude_session(self, name, lines, folder="-p"):
+        self.jsonl(os.path.join(self.claude, "projects", folder, name + ".jsonl"), lines)
+
+    def codex_session(self, name, lines):
+        self.jsonl(os.path.join(self.codex, "sessions", "2026", "11", "19", f"rollout-{name}.jsonl"), lines)
+
+    def standard_claude(self, cwd=None, days_ago=0):
+        cwd = cwd or self.root
+        t = lambda n: stamp(days_ago, n)
+        lines = [c_user(cwd, "CANARY_USER first", t(0)), c_user(cwd, [{"type": "text", "text": "second"}], t(1)),
+                 {"type": "assistant", "cwd": cwd, "timestamp": t(1), "message": {
+                     "id": "m0", "model": "claude-test", "content": [{"type": "text", "text": "CANARY_ASSISTANT"}]}}]
+        bin_ = f"{WB}/bin"
+        calls = [("Skill", {"skill": "workbench-plan"}), ("Skill", {"skill": "workbench-plan"}),
+                 ("Skill", {"skill": "CANARY_OTHER_SKILL"}),
+                 ("Read", {"file_path": f"{cwd}/context/state.md"}),
+                 ("Bash", {"command": f"python3 {bin_}/context-root {cwd}"}),
+                 ("Edit", {"file_path": f"{cwd}/context/state.md"}),
+                 ("Bash", {"command": f"python3 {bin_}/context-lint {cwd}"}),       # fails
+                 ("Edit", {"file_path": f"{cwd}/logs/log.md"}),                     # no lint after it
+                 ("Edit", {"file_path": f"{cwd}/data/x.py"}),                       # work
+                 "compact",
+                 ("Read", {"file_path": f"{cwd}/context/state.md"}),                # 1st compaction: reread
+                 ("Bash", {"command": "pytest CANARY_COMMAND"}),
+                 "compact"] + [("Bash", {"command": "ls"})] * 16                    # 2nd: no reread
+        lines += c_calls(cwd, calls, days_ago)
+        for i, key in ((1, "output_tokens"), (3, "output_tokens")):  # two messages, one repeated block
+            lines.append(c_use(cwd, t(2), "Bash", {"command": "ls"}, f"x{i}", f"tok{i}",
+                               usage={key: 5, "input_tokens": 1, "CANARY_TOKEN_KEY": 9}))
+            lines.append(c_use(cwd, t(2), "Bash", {"command": "ls"}, f"y{i}", f"tok{i}",
+                               usage={key: 5, "input_tokens": 1, "CANARY_TOKEN_KEY": 9}))
+        return lines
+
+    def standard_codex(self, cwd=None, days_ago=0):
+        cwd = cwd or self.root
+        t = lambda n: stamp(days_ago, n)
+        skill = "/home/.agents/skills/workbench-plan/SKILL.md"
+        lines = [x_meta(cwd, t(0)),
+                 x_line("turn_context", {"model": "gpt-test", "effort": "high"}, t(0)), x_turn(t(0)),
+                 x_cmd(f"cat {skill}", cwd, t(0)), x_cmd(f"cat {skill}", cwd, t(0)),   # same turn: one use
+                 x_cmd(f"cat {cwd}/context/state.md", cwd, t(0)),
+                 x_turn(t(1)), x_cmd(f"sed -n 1,5p {skill}", cwd, t(1)),               # next turn: another use
+                 x_files([f"{cwd}/context/state.md"], t(1)),
+                 x_cmd(f"echo note >> {cwd}/logs/log.md", cwd, t(1)),
+                 x_cmd(f"python3 {WB}/bin/context-lint {cwd}", cwd, t(1), code=1),
+                 x_cmd("pytest CANARY_COMMAND", cwd, t(1)),
+                 x_line("response_item", {"type": "compaction"}, t(2)),
+                 x_cmd(f"python3 {WB}/install --check", cwd, t(2)),
+                 x_cmd(f"grep x {cwd}/context/state.md", cwd, t(2)),
+                 x_cmd(f"cd {cwd}/context && cat state.md", cwd, t(2)),                # cd handling
+                 x_cmd(f'cat "{cwd}/context/my notes.md"', cwd, t(2)),                 # quoted path with a space
+                 x_cmd(f"echo {WB}/bin/context-lint", cwd, t(2)),                      # only prints a path
+                 x_cmd("cat <<EOF\nx\nEOF", cwd, t(2)),                                # cannot be parsed
+                 x_line("event_msg", {"type": "token_count", "info": {"total_token_usage": {
+                     "input_tokens": 100, "output_tokens": 20, "total_tokens": 120, "CANARY_TOKEN_KEY": 7}}}, t(2))]
+        return lines
+
+
+# ---------------------------------------------------------------- 1. notes
+
+class NotesTests(Base):
+    def test_start_and_note_create_append_and_never_overwrite(self):
+        code, out, _ = self.feedback("start", "--out", self.out)
+        self.assertEqual(code, 0)
+        notes = os.path.join(self.out, "notes.md")
+        self.assertIn(notes, out)
+        self.assertIn(os.path.realpath(self.script), out)       # the real command, not a bare name
+        self.assertIn(f"--out {self.out}", out)
+        text = self.read(notes)
+        self.assertTrue(text.startswith("# Workbench tester notes\n"))
+        self.assertEqual(text.count("\n### "), 7)
+        self.assertIn("### Would you keep using it? What would you change first?\n\n", text)
+        self.feedback("note", "--out", self.out, "first thing")
+        self.feedback("note", "second thing", "--out", self.out)
+        self.feedback("start", "--out", self.out)
+        lines = self.read(notes).split("\n")
+        first, second = (next(i for i, l in enumerate(lines) if l.endswith(w)) for w in ("first thing", "second thing"))
+        self.assertLess(lines.index("## As I go"), first)
+        self.assertLess(first, second)
+        self.assertLess(second, lines.index("## At the end"))
+        self.assertRegex(lines[first], r"^- \d{4}-\d\d-\d\d \d\d:\d\d · first thing$")
+
+    def test_default_start_has_no_out_in_the_command(self):
+        code, out, _ = self.feedback("start")
+        self.assertEqual(code, 0)
+        self.assertNotIn("--out", out)
+        self.assertTrue(os.path.isfile(os.path.join(self.home, "workbench-feedback", "notes.md")))
+
+    def test_a_symlinked_notes_file_is_refused_and_not_followed(self):
+        os.makedirs(self.out)
+        target = self.path("precious.txt")
+        self.write(target, "PRECIOUS\n")
+        os.symlink(target, os.path.join(self.out, "notes.md"))
+        for args in (["start"], ["note", "x"]):
+            code, out, err = self.feedback(*args, "--out", self.out)
+            self.assertEqual(code, 2)
+            self.assertIn("not a regular file", err)
+        self.assertEqual(self.read(target), "PRECIOUS\n")
+
+    def test_invalid_utf8_in_notes_does_not_crash(self):
+        os.makedirs(self.out)
+        with open(os.path.join(self.out, "notes.md"), "wb") as f:
+            f.write(b"# Workbench tester notes\n\n## As I go\n\n- bad \xff\xfe bytes\n\n## At the end\n")
+        self.assertEqual(self.feedback("note", "after", "--out", self.out)[0], 0)
+
+    def test_usage_errors_exit_2(self):
+        self.assertEqual(self.feedback()[0], 2)
+        for bad in ("yesterday", "2026-1-1", "20261101", "2026-13-01"):
+            self.assertEqual(self.feedback("report", "--since", bad)[0], 2, bad)
+
+
+# ---------------------------------------------------------------- 2. counts
+
+class CountTests(Base):
+    def sessions(self, report, root_index=0):
+        return {s["tool"]: s for s in report["sections"][root_index]["sessions"]}
+
+    def test_counts_and_rates_for_both_tools(self):
+        self.make_root()
+        self.claude_session("c1", self.standard_claude())
+        self.codex_session("x1", self.standard_codex())
+        folder, report, _, _ = self.report(self.root)
+        sec = report["sections"][0]
+        c, x = self.sessions(report)["claude"], self.sessions(report)["codex"]
+        self.assertEqual((c["turns"], c["tool_calls"], c["compactions"]), (2, 31, 2))
+        self.assertEqual(c["skills"], {"workbench-plan": 2})
+        self.assertEqual(c["other_skills"], 1)
+        self.assertEqual(c["scripts"], {"context-root": 1, "context-lint": 1})
+        self.assertEqual(c["lint_results"], {"clean": 0, "problems": 1, "unknown": 0})
+        self.assertEqual((c["context_reads"], c["context_edits"], c["state_edits"], c["log_edits"]), (2, 2, 1, 1))
+        self.assertIs(c["read_context_before_work"], True)
+        self.assertEqual(c["lint_after_context_edit"], [1, 2])
+        self.assertEqual(c["reread_after_compaction"], [1, 2])
+        self.assertEqual(c["tokens"], {"input_tokens": 2, "output_tokens": 10})  # one per message id
+        self.assertEqual((c["client_version"], c["models"]), ("2.1.0", ["claude-test"]))
+
+        self.assertEqual((x["turns"], x["tool_calls"], x["compactions"]), (2, 14, 1))
+        self.assertEqual(x["skills"], {"workbench-plan": 2})
+        self.assertEqual(x["scripts"], {"context-lint": 1, "install-check": 1})
+        self.assertEqual(x["lint_results"], {"clean": 0, "problems": 1, "unknown": 0})
+        self.assertEqual((x["context_reads"], x["context_edits"], x["state_edits"], x["log_edits"]), (4, 2, 1, 1))
+        self.assertEqual(x["unparsed_shell_calls"], 1)
+        self.assertIs(x["read_context_before_work"], True)
+        self.assertEqual(x["lint_after_context_edit"], [2, 2])
+        self.assertEqual(x["reread_after_compaction"], [1, 1])
+        self.assertEqual((x["client_version"], x["efforts"]), ("0.9.0", ["high"]))
+        self.assertEqual(x["tokens"], {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120})
+
+        a = sec["aggregates"]
+        self.assertEqual(a["sessions"], 2)
+        self.assertEqual(a["rates"]["read_context_before_work"], {"rate": [2, 2], "unknown": 0})
+        self.assertEqual(a["rates"]["lint_after_context_edit"], {"rate": [3, 4], "unknown": 0})
+        self.assertEqual(a["rates"]["reread_after_compaction"], {"rate": [2, 3], "unknown": 0})
+        self.assertEqual(a["days_with_a_session"], 1)
+        self.assertEqual(a["per_day"][0]["skill_uses"], 4)
+        self.assertEqual(report["overall"]["sessions"], 2)
+        self.assertEqual(sec["facts"]["change_checkpoint"], 3)
+        states = {f["path"]: (f["status"], f["as_of"]) for f in sec["inventory"]["files"]}
+        self.assertEqual(states["context/state.md"], ("active", "2026-10-30"))
+        self.assertEqual(states["logs/log.md"][0], "reference")
+        self.assertIn("| read context before work | 2 of 2 (0 unknown) |", self.read(os.path.join(folder, "report.md")))
+
+    def codex_only(self, events):
+        self.make_root()
+        cwd = self.root
+        self.codex_session("x1", [x_meta(cwd, stamp()), x_turn(stamp())] + events(cwd))
+        _, report, _, _ = self.report(self.root)
+        return self.sessions(report)["codex"]
+
+    def test_agents_md_edit_counts_as_work(self):
+        x = self.codex_only(lambda cwd: [x_files([f"{cwd}/AGENTS.md"], stamp()),
+                                         x_cmd(f"cat {cwd}/context/state.md", cwd, stamp())])
+        self.assertIs(x["read_context_before_work"], False)
+        self.assertEqual((x["agents_edits"], x["context_edits"], x["context_reads"]), (1, 1, 1))
+
+    def test_unparsed_shell_call_before_everything_is_unknown(self):
+        x = self.codex_only(lambda cwd: [x_cmd("cat <<EOF\nx\nEOF", cwd, stamp()), x_cmd("pytest", cwd, stamp())])
+        self.assertEqual(x["read_context_before_work"], "unknown")
+        self.assertEqual(x["unparsed_shell_calls"], 1)
+
+    def test_no_work_event_gives_null_and_neutral_commands_are_not_work(self):
+        x = self.codex_only(lambda cwd: [x_cmd("pwd; ls -la && git status", cwd, stamp()),
+                                         x_cmd(f"cat {cwd}/context/state.md", cwd, stamp())])
+        self.assertIsNone(x["read_context_before_work"])
+
+    def test_printing_a_workbench_path_is_not_a_script_run_and_lint_needs_a_single_command(self):
+        x = self.codex_only(lambda cwd: [
+            x_cmd(f"echo {WB}/bin/context-lint", cwd, stamp()),
+            x_cmd(f"python3 -u {WB}/bin/context-lint {cwd}", cwd, stamp()),
+            x_cmd(f"FOO=1 env BAR=2 python3 {WB}/bin/context-lint {cwd} && echo done", cwd, stamp())])
+        self.assertEqual(x["scripts"], {"context-lint": 1})  # `python3 -u` is not a script argument form
+        self.assertEqual(x["lint_results"]["unknown"], 1)
+
+    def test_redirect_outside_the_root_is_work(self):
+        x = self.codex_only(lambda cwd: [x_cmd(f"echo hi > {cwd}/data/out.txt", cwd, stamp())])
+        self.assertIs(x["read_context_before_work"], False)
+
+    def test_claude_first_work_is_an_edit_outside_context(self):
+        self.make_root()
+        cwd = self.root
+        self.claude_session("c1", [c_user(cwd, "go", stamp())] + c_calls(cwd, [
+            ("Edit", {"file_path": f"{cwd}/data/x.py"}), ("Read", {"file_path": f"{cwd}/context/state.md"})]))
+        _, report, _, _ = self.report(self.root)
+        self.assertIs(self.sessions(report)["claude"]["read_context_before_work"], False)
+
+
+# ---------------------------------------------------------------- 3. privacy
+
+class PrivacyTests(Base):
+    def canary_fixture(self):
+        root = self.make_root()
+        cwd = root
+        # What lint will quote: a broken link target, an index cell, a superseded-by value, an invalid status.
+        self.write(os.path.join(root, "context", "links.md"),
+                   header(superseded="CANARY_SUPERSEDED") + "[x](../CANARY_LINK/missing.md)\n")
+        self.write(os.path.join(root, "context", "README.md"),
+                   header() + "| File | Status | What |\n|---|---|---|\n| `CANARY_CELL.md` | active | x |\n")
+        self.write(os.path.join(root, "context", "badstatus.md"), header(status="CANARY_STATUS") + "x\n")
+        # Untracked file in the installed clone, so `install --check` prints a name with the canary.
+        self.write(os.path.join(self.clone, "CANARY_INSTALL_FILE.txt"), "x\n")
+        lines = self.standard_claude()
+        for line in lines:
+            line["version"] = "CANARY_VERSION@example.com"
+            if "message" in line and isinstance(line["message"], dict) and "model" in line["message"]:
+                line["message"]["model"] = "CANARY_MODEL"
+        lines.append(c_use(cwd, stamp(), "Skill", {"skill": "workbench-CANARYSKILL"}, "z1"))
+        self.claude_session("CANARY_FILENAME", lines)
+        self.codex_session("CANARY_FILENAME", self.standard_codex())
+        x = self.standard_codex()
+        x[0] = x_meta(cwd, stamp(), version="CANARY_VERSION")
+        x[1] = x_line("turn_context", {"model": "CANARY_MODEL", "effort": "CANARY_EFFORT"}, stamp())
+        x.append(x_cmd("cat /home/.agents/skills/CANARY_OTHER/SKILL.md", cwd, stamp()))
+        self.codex_session("CANARY_FILENAME2", x)
+        self.write(os.path.join(self.codex, "sessions", "2026", "11", "19", "rollout-CANARY_BAD.jsonl"), "not json\n")
+        return root
+
+    def test_numbers_mode_writes_no_private_text_anywhere(self):
+        self.canary_fixture()
+        # The canaries really are in the raw output of the programs the script runs.
+        run = lambda *cmd: subprocess.run(cmd, capture_output=True, text=True, env=self.env).stdout
+        raw = run(os.path.join(self.clone, "bin", "context-lint"), "--audit", self.root)
+        for marker in ("CANARY_LINK", "CANARY_CELL", "CANARY_SUPERSEDED"):
+            self.assertIn(marker, raw)
+        self.assertIn("CANARY_INSTALL_FILE", run(os.path.join(self.clone, "install"), "--check"))
+        self.assertIn("CANARY_SHELL_STARTUP", run(self.shell, "-lc", "python3 --version"))
+        folder, report, out, err = self.report(self.root)
+        text = self.everything(folder, out, err)
+        self.assertNotRegex(text, "(?i)canary")
+        self.assertNotIn("hiddenproj", text)
+        self.assertNotIn(self.tmp, text.replace(self.out, ""))  # no path but the chosen output folder
+        # the canaries really did travel through the code paths that could leak them
+        sec = report["sections"][0]
+        self.assertTrue(any(r["lines"] for r in sec["lint"]))
+        self.assertGreater(sum(report["environment"]["install_check"]["categories"].values()), 0)
+        self.assertTrue(report["environment"]["claude_code"]["override_variable_set"])
+        self.assertEqual(report["environment"]["login_shell_python3"][:2], "3.")
+        self.assertIn("unknown", {s["client_version"] for s in sec["sessions"]})
+        self.assertIn("unknown", {m for s in sec["sessions"] for m in s["models"]})
+        self.assertEqual(sec["inventory"]["per_status"].get("unknown"), 1)
+        self.assertEqual(self.everything(folder, out, err).count("CANARY_PRIVATE_SKILL"), 0)
+
+    def test_environment_values_are_numbers_booleans_and_patterns(self):
+        folder, report, out, err = self.report()
+        env = report["environment"]
+        self.assertIn("environment section only", out)
+        self.assertIn(SENT, out)
+        self.assertEqual(report["sections"], [])
+        self.assertEqual((env["claude"], env["codex"]), ("9.9", "9.9"))
+        self.assertRegex(env["python"], r"^\d+\.\d+\.\d+$")
+        self.assertIn(env["workbench"]["branch"], ("main", "other"))
+        self.assertRegex(env["workbench"]["commit"], r"^[0-9a-f]{12}$")
+        self.assertEqual(env["shell"], "other")
+        self.assertEqual(env["claude_code"]["skill_entries"], 1)
+        self.assertEqual(env["claude_code"]["workbench_skills"], 0)
+        self.assertTrue(env["claude_code"]["has_workbench_wiring"])
+        self.assertGreater(env["claude_code"]["instruction_file_bytes"], 0)
+        self.assertNotRegex(self.everything(folder, out, err), "(?i)canary")
+
+
+SENT = "Nothing was sent. Look inside, then send the zip to the person who invited you."
+
+
+# ---------------------------------------------------------------- 4. hide names
+
+class HideNamesTests(Base):
+    def test_no_original_component_survives_and_dots_in_directories_are_hidden(self):
+        self.make_root()
+        self.write(os.path.join(self.root, "context", "zebra-plan.md"), header() + "x\n")
+        self.write(os.path.join(self.root, "context", "quokka.d", "deep dir", "bad.md"), "no header\n")
+        self.write(os.path.join(self.root, "logs", "okapi-notes", "entry.md"), header() + "x\n")
+        self.claude_session("c1", self.standard_claude())
+        folder, report, out, err = self.report("--hide-names", self.root)
+        text = self.everything(folder, out, err)
+        for name in ("zebra", "quokka", "deep dir", "bad.md", "okapi", "entry", "hiddenproj"):
+            self.assertNotIn(name, text)
+        paths = [f["path"] for f in report["sections"][0]["inventory"]["files"]]
+        self.assertIn("context/state.md", paths)
+        for p in paths:
+            parts = p.split("/")
+            for part in parts[1:-1]:
+                self.assertRegex(part, r"^[0-9a-f]{8}$", p)   # a directory keeps no extension
+            self.assertRegex(parts[-1], r"^(?:[0-9a-f]{8}\.md|README\.md|state\.md|log\.md|[0-9a-f]{8}\.md)$", p) \
+                if parts[-1] not in ("README.md", "state.md") else None
+        self.assertTrue(any(re.fullmatch(r"context/[0-9a-f]{8}\.md", p) for p in paths))
+
+
+# ---------------------------------------------------------------- 5. tutorial
+
+class TutorialTests(Base):
+    def make_tutorial(self):
+        tut = self.make_root(self.path("work", "tutorial"))
+        self.write(os.path.join(tut, "CLAUDE.md"), "@AGENTS.md\n")
+        write_practice_csv(tut)
+        self.write(os.path.join(tut, "data", "sub", ".venv", "lib.py"), "x\n")
+        self.write(os.path.join(tut, "sub", ".git", "HEAD"), "ref\n")
+        self.write(os.path.join(tut, ".venv", "junk.py"), "x\n")
+        return tut
+
+    def test_copies_masks_emails_and_keeps_same_named_transcripts_apart(self):
+        tut = self.make_tutorial()
+        lines = self.standard_claude(cwd=tut)
+        lines[0] = c_user(tut, "mail me at alice@example.com", stamp())
+        self.claude_session("same", lines, folder="-a")
+        self.claude_session("same", self.standard_claude(cwd=tut + "/sub"), folder="-b")
+        self.codex_session("x1", self.standard_codex(cwd=tut))
+        self.claude_session("other", self.standard_claude(cwd=self.path("elsewhere")))
+        folder, report, out, err = self.report("--tutorial", tut)
+        t = os.path.join(folder, "tutorial")
+        for rel in ("AGENTS.md", "CLAUDE.md", "context/state.md", "logs/log.md", "context/README.md"):
+            self.assertTrue(os.path.isfile(os.path.join(t, rel)), rel)
+        self.assertFalse(os.path.exists(os.path.join(t, "data")))
+        listing = [f["path"] for f in json.loads(self.read(os.path.join(t, "listing.json")))]
+        self.assertEqual(listing, ["data/spectrum.csv"])  # no .git or .venv at any depth
+        claude = sorted(os.listdir(os.path.join(t, "transcripts", "claude")))
+        self.assertEqual(len(claude), 2)
+        self.assertEqual(len(os.listdir(os.path.join(t, "transcripts", "codex"))), 1)
+        masked = "".join(self.read(os.path.join(t, "transcripts", "claude", n)) for n in claude)
+        self.assertIn("<email>", masked)
+        self.assertNotIn("alice@example.com", self.everything(folder, out, err))
+        lint = report["sections"][0]["lint"]
+        self.assertEqual([r["command"] for r in lint], ["context-lint", "context-lint --audit"])
+        self.assertIn("output", lint[0])  # raw lines are kept for the tutorial only
+        self.assertEqual(report["overall"]["sessions"], 3)
+
+    def test_symlinks_and_fifos_are_skipped_not_followed(self):
+        tut = self.make_tutorial()
+        outside = self.path("outside")
+        self.write(os.path.join(outside, "secret.md"), "OUTSIDE_SECRET\n")
+        os.symlink(outside, os.path.join(tut, "context", "linked-dir"))
+        os.symlink(os.path.join(outside, "secret.md"), os.path.join(tut, "logs", "linked.md"))
+        os.mkfifo(os.path.join(tut, "context", "pipe.md"))
+        os.mkfifo(os.path.join(tut, "data", "pipe2"))
+        folder, report, out, err = self.report("--tutorial", tut)
+        self.assertNotIn("OUTSIDE_SECRET", self.everything(folder, out, err))
+        categories = {e["category"] for e in report["errors"]}
+        self.assertEqual(categories, {"not-a-regular-file", "lint-unavailable"})  # lint would block on a FIFO
+        self.assertTrue(os.path.isfile(os.path.join(folder, "tutorial", "context", "state.md")))
+
+    def test_a_linked_or_missing_tutorial_folder_is_refused(self):
+        tut = self.make_tutorial()
+        os.symlink(tut, self.path("work", "link"))
+        for bad in (self.path("work", "link"), self.path("work", "nope")):
+            code, _, err = self.feedback("report", "--out", self.out, "--tutorial", bad)
+            self.assertEqual(code, 2)
+        self.assertFalse(os.path.exists(self.out))
+
+
+# ---------------------------------------------------------------- 6. robustness
+
+class RobustnessTests(Base):
+    def test_garbage_odd_ids_surrogates_and_unreadable_files_still_give_a_report(self):
+        self.make_root()
+        cwd = self.root
+        good = self.standard_claude()
+        odd = [c_use(cwd, stamp(), "Bash", {"command": "ls"}, "k1", msg_id=["unhashable"], usage={"input_tokens": 1}),
+               c_user(cwd, [{"type": "tool_result", "tool_use_id": ["unhashable"], "is_error": True}], stamp()),
+               c_use(cwd, stamp(), "Bash", {"command": "ls"}, "k2", model="\ud800")]
+        self.write(os.path.join(self.claude, "projects", "-p", "bad.jsonl"),
+                   "not json\n[1, 2]\n" + json.dumps(good[0]) + "\n" + json.dumps({"type": "mystery"}) + "\n{broken\n"
+                   + "".join(json.dumps(o) + "\n" for o in odd))
+        locked = os.path.join(self.claude, "projects", "-p", "CANARY_locked.jsonl")
+        self.write(locked, "{}\n")
+        os.chmod(locked, 0)
+        self.addCleanup(os.chmod, locked, stat.S_IRUSR | stat.S_IWUSR)
+        folder, report, out, err = self.report(self.root)
+        records = [s for s in report["sections"][0]["sessions"] if s["lines"]["bad_json"]]
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["lines"]["bad_json"], 3)      # "not json", the list, "{broken"
+        self.assertEqual(records[0]["lines"]["unrecognized"], 1)  # the unknown type
+        self.assertEqual(records[0]["models"], ["claude-test", "unknown"])
+        allowed = {"unreadable", "not-a-regular-file", "too-large", "unparsed-lines", "session-failed",
+                   "no-context-root", "lint-unavailable"}
+        self.assertTrue({e["category"] for e in report["errors"]} <= allowed)
+        self.assertIn("unparsed-lines", {e["category"] for e in report["errors"]})
+        if os.geteuid() != 0:
+            self.assertIn("unreadable", {e["category"] for e in report["errors"]})
+        self.assertNotIn("CANARY", self.everything(folder, out, err))
+
+    def test_project_without_a_root_is_reported_by_position(self):
+        self.make_root()
+        _, report, out, _ = self.report(self.path("nowhere"), self.root)
+        self.assertIn("project 1: no context root found", out)
+        self.assertEqual([e["category"] for e in report["errors"]], ["no-context-root"])
+        self.assertEqual(report["sections"][0]["label"], "project 2")
+
+
+# ---------------------------------------------------------------- 7. selection
+
+class SelectionTests(Base):
+    def test_outside_before_since_and_no_start_time_and_nested_roots(self):
+        self.make_root()
+        sub = self.make_root(os.path.join(self.root, "sub"))
+        self.claude_session("in", self.standard_claude())
+        self.claude_session("elsewhere", self.standard_claude(cwd=self.path("other")))
+        self.claude_session("old", self.standard_claude(days_ago=60))
+        self.claude_session("nested", self.standard_claude(cwd=sub))
+        lines = self.standard_claude()
+        for line in lines:
+            line.pop("timestamp")
+        self.claude_session("nostart", lines)
+        self.codex_session("x1", self.standard_codex(cwd=self.root + "/data"))
+        folder, report, _, _ = self.report(self.root, sub, self.root)  # a repeated root counts once
+        by = {s["label"]: s["aggregates"] for s in report["sections"]}
+        self.assertEqual(set(by), {"project 1", "project 2"})
+        self.assertEqual(by["project 2"]["sessions"], 1)               # the nested root, once
+        self.assertEqual(by["project 1"]["sessions"], 3)               # in, nostart, codex under data/
+        self.assertEqual(by["project 1"]["unknown_start"], 1)
+        self.assertEqual(sum(d["sessions"] for d in by["project 1"]["per_day"]), 2)
+        self.assertEqual(report["overall"]["sessions"], 4)
+        shutil.rmtree(self.out)
+        since = (datetime.date.today() - datetime.timedelta(days=90)).isoformat()
+        _, report, _, _ = self.report("--since", since, self.root)
+        self.assertEqual(report["overall"]["sessions"], 5)
+
+
+# ---------------------------------------------------------------- 8. output safety
+
+class OutputSafetyTests(Base):
+    def test_output_folder_inside_or_around_a_project_is_refused(self):
+        self.make_root()
+        inside = os.path.join(self.root, "context", "out")
+        code, _, err = self.feedback("report", "--out", inside, self.root)
+        self.assertEqual(code, 2)
+        self.assertFalse(os.path.exists(inside))
+        code, _, _ = self.feedback("report", "--out", self.path("work"), self.root)
+        self.assertEqual(code, 2)
+
+    def test_an_existing_zip_is_never_overwritten(self):
+        os.makedirs(self.out)
+        now = datetime.datetime.now()
+        keep = []
+        for second in range(-2, 40):
+            path = os.path.join(self.out, f"workbench-feedback-{now + datetime.timedelta(seconds=second):%Y%m%d-%H%M%S}.zip")
+            self.write(path, "KEEP")
+            keep.append(path)
+        code, out, err = self.feedback("report", "--out", self.out)
+        self.assertEqual(code, 0, err)
+        self.assertEqual({self.read(p) for p in keep}, {"KEEP"})
+        self.assertEqual(len([d for d in os.listdir(self.out) if d.endswith(".zip")]), len(keep) + 1)
+
+
+# ---------------------------------------------------------------- second review
+
+def load_script(path):
+    import importlib.machinery
+    import importlib.util
+    loader = importlib.machinery.SourceFileLoader("context_feedback", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("context_feedback", loader))
+    loader.exec_module(module)
+    return module
+
+
+class ReviewTwoTests(Base):
+    def codex_events(self, events):
+        self.make_root()
+        self.codex_session("x1", [x_meta(self.root, stamp()), x_turn(stamp())] + events(self.root))
+        _, report, _, _ = self.report(self.root)
+        return report["sections"][0]["sessions"][0]
+
+    # 1. Starting folders are never symlinks.
+    def test_symlinked_logs_folder_is_not_read(self):
+        root = self.make_root()
+        self.write(self.path("outside", "OUTSIDE_CANARY.md"), header() + "x\n")
+        shutil.rmtree(os.path.join(root, "logs"))
+        os.symlink(self.path("outside"), os.path.join(root, "logs"))
+        folder, report, out, err = self.report(root)
+        self.assertNotIn("OUTSIDE_CANARY", self.everything(folder, out, err))
+        self.assertIn("not-a-regular-file", {e["category"] for e in report["errors"]})
+
+    def test_symlinked_transcript_folders_are_not_followed_but_a_linked_home_is(self):
+        self.make_root()
+        self.claude_session("c1", self.standard_claude())
+        real = self.path("realclaude")
+        os.rename(self.claude, real)
+        os.symlink(real, self.claude)                                   # a linked home is normal
+        _, report, _, _ = self.report(self.root)
+        self.assertEqual(report["overall"]["sessions"], 1)
+        shutil.rmtree(self.out)
+        os.rename(os.path.join(real, "projects"), self.path("elsewhere"))
+        os.symlink(self.path("elsewhere"), os.path.join(real, "projects"))  # but nothing below it
+        _, report, _, _ = self.report(self.root)
+        self.assertEqual(report["overall"]["sessions"], 0)
+
+    # 2. --tutorial only accepts the practice folder.
+    def test_tutorial_must_be_the_real_practice_folder(self):
+        tut = TutorialTests.make_tutorial(self)
+        link = self.path("work", "practice-link")
+        os.symlink(tut, link)
+        write_practice_csv(self.path("work", "plain"), b"x,y\n")
+        os.makedirs(self.path("work", "nodata"))
+        sub = self.make_root(os.path.join(tut, "sub"))
+        for args in (["--tutorial", link + "/"], ["--tutorial", link], ["--tutorial", self.path("work", "plain")],
+                     ["--tutorial", self.path("work", "nodata")], ["--tutorial", tut, tut], ["--tutorial", tut, sub],
+                     ["--tutorial", tut + "/", tut + "/"]):
+            code, _, err = self.feedback("report", "--out", self.out, *args)
+            self.assertEqual(code, 2, args)
+            self.assertFalse(os.path.exists(self.out), args)
+
+    # 3. Root resolution keeps the exact path.
+    def test_newline_in_a_project_path_does_not_defeat_output_confinement(self):
+        root = self.make_root(self.path("work", "we\nird"))
+        inside_out = os.path.join(root, "inside")
+        code, _, _ = self.feedback("report", "--out", inside_out, root)
+        self.assertEqual(code, 2)
+        self.assertFalse(os.path.exists(inside_out))
+
+    # 4. The zip holds only files this run created.
+    def test_zip_holds_only_the_listed_regular_files(self):
+        module = load_script(self.script)
+        folder = module.Path(self.path("report"))
+        folder.mkdir()
+        (folder / "mine.txt").write_text("mine")
+        (folder / "stray.txt").write_text("STRAY")
+        os.symlink(self.path("report", "mine.txt"), folder / "link.txt")
+        members = module.write_zip(module.Path(self.path("report.zip")), folder,
+                                   [folder / "mine.txt", folder / "link.txt"])
+        self.assertEqual(members, [("mine.txt", 4)])
+        with zipfile.ZipFile(self.path("report.zip")) as z:
+            self.assertEqual(z.namelist(), ["report/mine.txt"])
+
+    # 5 and 6. A bad transcript is one failed session, not a lost report; reads are bounded.
+    def test_nul_in_cwd_deep_json_and_huge_lines_do_not_stop_the_report(self):
+        self.make_root()
+        self.claude_session("good", self.standard_claude())
+        bad = [c_user("a\u0000b", "x", stamp())]
+        self.write(os.path.join(self.claude, "projects", "-p", "nul.jsonl"), json.dumps(bad[0]) + "\n")
+        self.write(os.path.join(self.claude, "projects", "-p", "deep.jsonl"),
+                   json.dumps(c_user(self.root, "x", stamp())) + "\n" + "[" * 100000 + "\n")
+        self.write(os.path.join(self.claude, "projects", "-p", "huge.jsonl"),
+                   json.dumps(c_user(self.root, "x", stamp())) + "\n" + "x" * (9 * 1024 * 1024) + "\n")
+        _, report, out, err = self.report(self.root)
+        categories = {e["category"] for e in report["errors"]}
+        self.assertEqual(report["overall"]["sessions"], 3)             # good, deep, huge
+        self.assertTrue({"session-failed", "too-large", "unparsed-lines"} <= categories)
+        self.assertNotIn("internal error", err)
+        self.assertEqual(sum(e["count"] for e in report["errors"] if e["category"] == "too-large"), 1)
+
+    def test_probe_output_and_header_lines_are_capped(self):
+        self.executable(os.path.join(self.path("fakebin"), "claude"),
+                        "#!/bin/sh\nhead -c 2000000 /dev/zero | tr '\\0' x\necho\necho claude 9.9\n")
+        root = self.make_root()
+        self.write(os.path.join(root, "context", "wide.md"), "---" + " " * 300000 + "\nstatus: active\n---\n")
+        _, report, _, _ = self.report(root)
+        self.assertEqual(report["environment"]["claude"], "unknown")   # the version was past the first 1 MB
+        self.assertIn("wide.md", [f["path"].split("/")[-1] for f in report["sections"][0]["inventory"]["files"]])
+
+    # 7. lint_after_context_edit is per edit event, in order.
+    def test_edits_are_events_in_order(self):
+        x = self.codex_events(lambda cwd: [x_cmd(
+            f"echo x >> {cwd}/context/state.md && python3 {WB}/bin/context-lint {cwd} && echo y >> {cwd}/logs/log.md",
+            cwd, stamp())])
+        self.assertEqual((x["context_edits"], x["lint_after_context_edit"]), (2, [1, 2]))
+
+    def test_a_multi_file_change_is_one_edit_per_path(self):
+        x = self.codex_events(lambda cwd: [x_files([f"{cwd}/context/state.md", f"{cwd}/logs/log.md"], stamp()),
+                                           x_cmd(f"python3 {WB}/bin/context-lint {cwd}", cwd, stamp())])
+        self.assertEqual((x["context_edits"], x["state_edits"], x["log_edits"], x["lint_after_context_edit"]),
+                         (2, 1, 1, [2, 2]))
+
+    # 8. Quoted punctuation is not an operator.
+    def test_quoted_redirect_is_not_an_edit_and_bare_redirects_are(self):
+        x = self.codex_events(lambda cwd: [x_cmd(f'echo ">" {cwd}/context/state.md', cwd, stamp()),
+                                           x_cmd(f"> {cwd}/context/state.md", cwd, stamp()),
+                                           x_cmd(f"X=1 > {cwd}/logs/log.md", cwd, stamp())])
+        self.assertEqual((x["context_edits"], x["state_edits"], x["log_edits"]), (2, 1, 1))
+        self.assertEqual(x["unparsed_shell_calls"], 0)
+
+    # 9. No cutoff when looking for a session's folder and start.
+    def test_session_metadata_after_thousands_of_bookkeeping_lines(self):
+        self.make_root()
+        filler = [{"type": "queue-operation", "operation": "enqueue"}] * 3002
+        self.claude_session("late", filler + self.standard_claude())
+        _, report, _, _ = self.report(self.root)
+        self.assertEqual(report["overall"]["sessions"], 1)
+
+    # 10. Notes in report.
+    def test_notes_symlink_is_refused_and_huge_notes_are_left_out(self):
+        self.make_root()
+        os.makedirs(self.out)
+        os.symlink(self.path("missing-target"), os.path.join(self.out, "notes.md"))
+        code, _, err = self.feedback("report", "--out", self.out)
+        self.assertEqual((code, os.listdir(self.out)), (2, ["notes.md"]))
+        os.unlink(os.path.join(self.out, "notes.md"))
+        with open(os.path.join(self.out, "notes.md"), "w") as f:
+            f.write("x" * (11 * 1024 * 1024))
+        folder, report, _, _ = self.report()
+        self.assertFalse(os.path.exists(os.path.join(folder, "notes.md")))
+        self.assertIn(("too-large", "notes"), {(e["category"], e["where"]) for e in report["errors"]})
+
+    # 11. A bare practice folder still gets a listing.
+    def test_bare_practice_folder_gets_a_listing(self):
+        write_practice_csv(self.path("work", "bare"))
+        folder, _, _, _ = self.report("--tutorial", self.path("work", "bare") + "/")
+        listing = json.loads(self.read(os.path.join(folder, "tutorial", "listing.json")))
+        self.assertEqual([f["path"] for f in listing], ["data/spectrum.csv"])
+
+    # 12. A redirect to /dev/null is neither work nor an edit.
+    def test_dev_null_is_not_work(self):
+        x = self.codex_events(lambda cwd: [x_cmd("echo hi > /dev/null; ls 2>/dev/null", cwd, stamp())])
+        self.assertEqual((x["read_context_before_work"], x["context_edits"]), (None, 0))
+
+    # 13. The default --since is the day the tester ran start.
+    def test_default_since_is_the_start_day(self):
+        self.make_root()
+        os.makedirs(self.out)
+        started = os.path.join(self.out, "started")
+        self.write(started, (datetime.date.today() - datetime.timedelta(days=10)).isoformat() + "\n")
+        self.feedback("start", "--out", self.out)                        # must not overwrite it
+        self.assertEqual(self.read(started).strip(), (datetime.date.today() - datetime.timedelta(days=10)).isoformat())
+        self.claude_session("old", self.standard_claude(days_ago=20))
+        self.claude_session("new", self.standard_claude(days_ago=5), folder="-q")
+
+        def run(*args):
+            for name in os.listdir(self.out):
+                if name.startswith("workbench-feedback-"):
+                    path = os.path.join(self.out, name)
+                    shutil.rmtree(path) if os.path.isdir(path) else os.unlink(path)
+            _, report, _, _ = self.report(*args, self.root)
+            return report["since_rule"], report["overall"]["sessions"]
+
+        self.assertEqual(run(), ("start-file", 1))
+        self.assertEqual(run("--since", (datetime.date.today() - datetime.timedelta(days=30)).isoformat()), ("given", 2))
+        os.unlink(started)
+        self.assertEqual(run(), ("default-30-days", 2))
+
+
+# ---------------------------------------------------------------- third review
+
+class ReviewThreeTests(Base):
+    def codex_session_of(self, events):
+        self.make_root()
+        self.codex_session("x1", [x_meta(self.root, stamp()), x_turn(stamp())] + events(self.root))
+        _, report, _, _ = self.report(self.root)
+        return report["sections"][0]["sessions"][0]
+
+    # 1. The tutorial is identified by its content, not its header.
+    def test_a_folder_with_the_right_header_but_other_rows_is_refused(self):
+        tut = self.make_root(self.path("work", "analysis"))
+        header = practice_csv().split(b"\r\n", 1)[0]
+        write_practice_csv(tut, header + b"\r\n100,101,1\r\n")  # same header, a different row
+        code, out, err = self.feedback("report", "--out", self.out, "--tutorial", tut)
+        self.assertEqual(code, 2)
+        self.assertIn("is not the file the tutorial generates", err)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_the_generated_file_is_accepted(self):
+        write_practice_csv(self.path("work", "practice"))
+        code, _, err = self.feedback("report", "--out", self.out, "--tutorial", self.path("work", "practice"))
+        self.assertEqual((code, err), (0, ""))
+
+    # 2. Git values come from stdout only.
+    def test_a_git_warning_on_stderr_changes_nothing(self):
+        real = shutil.which("git")
+        os.unlink(self.path("fakebin", "git"))
+        self.executable(self.path("fakebin", "git"), f'#!/bin/sh\necho "warning: CANARY_GIT_WARN" >&2\nexec {real} "$@"\n')
+        folder, report, out, err = self.report()
+        wb = report["environment"]["workbench"]
+        self.assertEqual((wb["branch"], wb["clean"]), ("main", True))
+        self.assertRegex(wb["commit"], r"^[0-9a-f]{12}$")
+        self.assertNotIn("CANARY", self.everything(folder, out, err))
+
+    # 3. Shell tokenising.
+    def test_comment_on_the_first_line_and_escaped_space(self):
+        x = self.codex_session_of(lambda cwd: [
+            x_cmd(f"# check the state\ncat {cwd}/context/state.md\nls\n", cwd, stamp()),
+            x_cmd(f"cat {cwd}/context/my\\ notes.md", cwd, stamp()),
+            x_cmd(f"echo a#b > {cwd}/logs/log.md # trailing comment", cwd, stamp())])
+        self.assertEqual((x["context_reads"], x["context_edits"], x["unparsed_shell_calls"]), (2, 1, 0))
+
+    # 4. Every read counts.
+    def test_each_context_read_in_one_call_counts(self):
+        x = self.codex_session_of(lambda cwd: [x_cmd(f"cat {cwd}/context/state.md; cat {cwd}/logs/log.md", cwd, stamp())])
+        self.assertEqual((x["context_reads"], x["tool_calls"]), (2, 1))
+
+    # 5. Several skills in one command.
+    def test_several_skill_files_in_one_command(self):
+        x = self.codex_session_of(lambda cwd: [x_cmd(
+            "cat /home/.agents/skills/workbench-plan/SKILL.md /home/.agents/skills/workbench-help/SKILL.md "
+            "/home/.agents/skills/workbench-plan/SKILL.md /home/.agents/skills/CANARY_X/SKILL.md", cwd, stamp())])
+        self.assertEqual(x["skills"], {"workbench-plan": 1, "workbench-help": 1})
+        self.assertEqual(x["other_skills"], 1)
+
+    def test_a_reader_can_name_a_skill_file_and_a_context_file(self):
+        x = self.codex_session_of(lambda cwd: [x_cmd(
+            "cat /home/.agents/skills/workbench-plan/SKILL.md context/state.md", cwd, stamp())])
+        self.assertEqual(x["skills"], {"workbench-plan": 1})
+        self.assertEqual(x["context_reads"], 1)
+
+    def test_the_pinned_spectrum_hash_matches_the_generator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, os.path.join(REPO, "tutorial", "make-data.py")], cwd=tmp, check=True,
+                           stdout=subprocess.DEVNULL)
+            with open(os.path.join(tmp, "data", "spectrum.csv"), "rb") as f:
+                generated = hashlib.sha256(f.read()).hexdigest()
+        with open(os.path.join(REPO, "bin", "context-feedback"), encoding="utf-8") as f:
+            self.assertIn(f'SPECTRUM_SHA256 = "{generated}"', f.read())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2 if "-v" in sys.argv else 1, argv=[a for a in sys.argv if a != "-v"])

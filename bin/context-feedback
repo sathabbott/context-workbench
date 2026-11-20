@@ -1,0 +1,1520 @@
+#!/usr/bin/env -S python3 -IB
+"""context-feedback: hand back diagnostic information about a Workbench trial.
+
+  context-feedback start [--out DIR]
+  context-feedback note [--out DIR] "TEXT"
+  context-feedback report [--tutorial FOLDER] [--since YYYY-MM-DD] [--hide-names] [--out DIR] [PROJECT ...]
+
+`start` and `note` keep a notes file. `report` writes a folder and a .zip: the
+environment, and for a --tutorial folder (the practice folder: full content) or
+each PROJECT (numbers only) what the Workbench did in Claude Code and Codex
+sessions.
+
+The allowlist rule: everything written about a PROJECT, the environment or a
+session is a number, a boolean, a date the script formatted, a value from a
+fixed set, a string that fully matches a strict pattern, or a path below the
+PROJECT root taken from the file system. Never program output, transcript
+text, file bodies, command lines or environment-variable values. The only
+free text is notes.md (what the tester wrote) and the --tutorial folder's
+files and transcripts. --hide-names encodes path components in the PROJECT
+sections only; it does not touch the tutorial. Nothing is sent anywhere.
+
+Writes only inside the output folder (default ~/workbench-feedback/), apart
+from what the programs it launches do themselves (the tester's login shell
+runs its startup files). Exit 0 when a report was written, 2 on a usage error
+or when nothing could be written.
+"""
+import sys
+
+sys.dont_write_bytecode = True
+
+if sys.version_info < (3, 11):
+    print("context-feedback: needs Python 3.11 or later", file=sys.stderr)
+    sys.exit(2)
+
+import argparse
+import collections
+import datetime
+import hashlib
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import stat
+import subprocess
+import tempfile
+import urllib.parse
+import zipfile
+from pathlib import Path
+
+VERSION = "2.0"
+BIN = Path(__file__).resolve().parent
+CLONE = BIN.parent
+BUDGET = 32768
+MB = 1024 * 1024
+
+ASCII = re.ASCII
+VERSION_RE = re.compile(r"\d+(?:\.\d+){1,3}", ASCII)
+MODEL_RE = re.compile(r"[a-z0-9][a-z0-9.-]{1,48}", ASCII)
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}", ASCII)
+EFFORTS = {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
+STATUSES = {"active", "reference", "history"}
+SHELLS = {"zsh", "bash", "sh", "fish", "tcsh", "ksh"}
+SCRIPTS = ("context-root", "context-lint", "context-init", "context-audit")
+SCRIPT_NAMES = SCRIPTS + ("install-check",)
+KEEP_NAMES = {"context", "logs", "AGENTS.md", "CLAUDE.md", "README.md", "state.md"}
+ERROR_CATEGORIES = {"unreadable", "not-a-regular-file", "too-large", "unparsed-lines", "session-failed",
+                    "no-context-root", "lint-unavailable"}
+CLAUDE_TOKENS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+CODEX_TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens", "total_tokens")
+LINT_CATEGORIES = ("index-coverage", "header", "size-budget", "broken-link", "age", "adoption",
+                   "permission-marker", "symlink", "missing-path", "agents-first-line", "other")
+INSTALL_CATEGORIES = ("local-changes", "skill-link", "import-line", "rules-block", "override-file",
+                      "not-installed-here", "other")
+
+# Transcript line types the parsers use, and ones known to be bookkeeping.
+CLAUDE_USED = {"user", "assistant", "system"}
+CLAUDE_KNOWN = {"attachment", "session-owner", "atis-latch", "last-prompt", "queue-operation", "api-request",
+                "api-request-blob", "api-request-shape", "cost-state", "tools-used", "summary", "progress",
+                "file-history-snapshot", "permission-mode", "custom-title", "ai-title", "agent-name", "mode",
+                "pr-link", "worktree-state"}
+CODEX_USED = {"session_meta", "turn_context", "event_msg", "response_item"}
+CODEX_KNOWN = {"world_state", "token_usage_record", "compacted", "ghost_snapshot"}
+
+QUESTIONS = [
+    "Where did you first need help, and what did you do?",
+    "In the tutorial, what was the decision the fresh chat had to find? What did you answer, and why?",
+    "A moment when the Workbench helped (for example, a fresh chat found your place).",
+    "A moment when it got in the way or confused you.",
+    "Anything you switched off, removed or worked around.",
+    "Did your agent do something you did not ask for, or skip something you expected?",
+    "Would you keep using it? What would you change first?",
+]
+SENT = "Nothing was sent. Look inside, then send the zip to the person who invited you."
+
+
+def workbench_skills():
+    try:
+        return {e.name for e in os.scandir(CLONE / "skills") if e.is_dir(follow_symlinks=False)}
+    except OSError:
+        return set()
+
+
+SKILLS = workbench_skills()
+
+
+# ---------------------------------------------------------------- safe files
+
+class NotRegular(Exception):
+    pass
+
+
+def open_regular(path):
+    """Open a regular file for binary reading. Refuses symlinks and never
+    blocks on a FIFO."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise NotRegular()
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def read_bounded(path, limit):
+    """(bytes, too_large) of a regular file, reading at most limit bytes."""
+    with open_regular(path) as f:
+        data = f.read(limit + 1)
+    return data[:limit], len(data) > limit
+
+
+def is_regular(path):
+    try:
+        return stat.S_ISREG(os.lstat(path).st_mode)
+    except OSError:
+        return False
+
+
+def make_errors():
+    return collections.Counter()
+
+
+def add_error(errors, category, where, n=None, path=None):
+    assert category in ERROR_CATEGORIES
+    errors[(category, where, n, path)] += 1
+
+
+def errors_json(errors):
+    return [{"category": c, "where": w, "n": n, "path": p, "count": count}
+            for (c, w, n, p), count in sorted(errors.items(), key=lambda kv: tuple(map(str, kv[0])))]
+
+
+# ---------------------------------------------------------------- notes
+
+def notes_template():
+    text = "# Workbench tester notes\n\n## As I go\n\n## At the end\n\n"
+    return text + "".join(f"### {q}\n\n" for q in QUESTIONS)
+
+
+def notes_file(out):
+    """The notes path, creating folder and file as needed. None if notes.md is
+    something other than a regular file."""
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "notes.md"
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    except FileExistsError:
+        return path if is_regular(path) else None
+    with os.fdopen(fd, "w", encoding="utf-8", errors="replace") as f:
+        f.write(notes_template())
+    return path
+
+
+def add_note(path, text):
+    data, too_large = read_bounded(path, 10 * MB)
+    if too_large:
+        raise NotRegular()
+    lines = data.decode("utf-8", errors="replace").split("\n")
+    bullet = f"- {datetime.datetime.now():%Y-%m-%d %H:%M} · {text}"
+    if "## As I go" not in lines:
+        lines += ["", "## As I go", "", bullet, ""]
+    else:
+        start = lines.index("## As I go") + 1
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+        last = max((i for i in range(start, end) if lines[i].strip()), default=None)
+        if last is None:
+            lines[start:end] = ["", bullet, ""]
+        else:
+            lines.insert(last + 1, bullet)
+    # Replace the file rather than write through it: a symlink is never followed.
+    tmp = path.with_name(f".notes.md.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8", errors="replace") as f:
+        f.write("\n".join(lines))
+    os.replace(tmp, path)
+
+
+def refuse_notes():
+    print("context-feedback: notes.md in the output folder is not a regular file, so it was left alone",
+          file=sys.stderr)
+    return 2
+
+
+def cmd_start(args):
+    try:
+        path = notes_file(args.out)
+    except OSError:
+        print("context-feedback: cannot write the output folder", file=sys.stderr)
+        return 2
+    if path is None:
+        return refuse_notes()
+    try:  # the day the tester started: the default --since of `report`
+        fd = os.open(args.out / "started", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        with os.fdopen(fd, "w") as f:
+            f.write(datetime.date.today().isoformat() + "\n")
+    except FileExistsError:
+        pass
+    except OSError:
+        print("context-feedback: cannot write the output folder", file=sys.stderr)
+        return 2
+    out_part = f"--out {shlex.quote(str(args.out))} " if args.out_given else ""
+    print(path)
+    print(f'Add a note any time with: {shlex.quote(str(Path(__file__).resolve()))} note {out_part}"what happened"')
+    return 0
+
+
+def cmd_note(args):
+    try:
+        path = notes_file(args.out)
+        if path is None:
+            return refuse_notes()
+        add_note(path, args.text)
+    except (OSError, NotRegular):
+        print("context-feedback: cannot update notes.md", file=sys.stderr)
+        return 2
+    print(f"Added to {path}")
+    return 0
+
+
+# ---------------------------------------------------------------- environment
+
+TEMP_DIR = None  # set to the output folder once it exists: nothing is written elsewhere
+
+
+def run_bytes(command, timeout=20, git=False, merge_stderr=True):
+    """(exit code or None, first 1 MB of output). Fixed argument lists; never a
+    shell. Output goes to a temporary file in the output folder, so a chatty
+    program cannot fill memory; before that folder exists (the one small
+    context-root call), it goes through a pipe."""
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0") if git else None
+    try:
+        if TEMP_DIR is None:
+            r = subprocess.run(command, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT if merge_stderr else subprocess.DEVNULL,
+                               timeout=timeout, stdin=subprocess.DEVNULL, env=env)
+            return r.returncode, r.stdout[:MB]
+        with tempfile.TemporaryFile(dir=TEMP_DIR) as out:
+            r = subprocess.run(command, stdout=out, stderr=out if merge_stderr else subprocess.DEVNULL,
+                               timeout=timeout, stdin=subprocess.DEVNULL, env=env)
+            out.seek(0)
+            return r.returncode, out.read(MB)
+    except (OSError, subprocess.TimeoutExpired):
+        return None, b""
+
+
+def run(command, **kwargs):
+    """(exit code or None, output lines)."""
+    code, data = run_bytes(command, **kwargs)
+    return code, data.decode("utf-8", errors="replace").splitlines()
+
+
+def parsed_version(lines, prefix=""):
+    for line in lines:
+        m = re.search(prefix + r"(\d+(?:\.\d+){1,3})", line, ASCII)
+        if m:
+            return m.group(1)
+    return "unknown"
+
+
+def version_of(program):
+    path = shutil.which(program)
+    if not path:
+        return "not-found"
+    return parsed_version(run([path, "--version"])[1])
+
+
+def latest_change(changelog):
+    numbers, fenced = [], False
+    try:
+        with open(changelog, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.lstrip().startswith(("```", "~~~")):
+                    fenced = not fenced
+                elif not fenced and (m := re.match(r"## Change (\d+): ", line)):
+                    numbers.append(int(m.group(1)))
+    except OSError:
+        return None
+    return numbers[-1] if numbers else None
+
+
+def git_line(*args):
+    code, lines = run(["git", "-C", str(CLONE), *args], git=True, merge_stderr=False)
+    return lines[0] if code == 0 and lines else None
+
+
+def install_category(line):
+    """Fixed substrings of the messages `install --check` prints."""
+    for category, needles in (("local-changes", ("local changes",)),
+                              ("not-installed-here", ("run install from the clone",)),
+                              ("skill-link", (": missing (run install)", "not a link to the Workbench's skill",
+                                              "a link to a skill the Workbench no longer has")),
+                              ("import-line", ("no line @",)),
+                              ("rules-block", ("no rules block", "the rules block is out of date")),
+                              ("override-file", ("so Codex ignores",))):
+        if any(n in line for n in needles):
+            return category
+    return "other"
+
+
+def instruction_info(path, kind):
+    """(size on disk or None, Workbench wiring present) of a global instruction file."""
+    try:
+        size = os.lstat(path).st_size
+        data, _ = read_bounded(path, MB)
+    except (OSError, NotRegular):
+        return None, False
+    lines = [l.strip() for l in data.decode("utf-8", errors="replace").splitlines()]
+    if kind == "claude":
+        wired = "@~/.agents/context-workbench/rules.md" in lines
+    else:
+        wired = (any(re.match(r"<!-- BEGIN context-workbench(?:[: ]|-->)", l) for l in lines)
+                 and "<!-- END context-workbench -->" in lines)
+    return size, wired
+
+
+def entries_in(folder):
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
+def tool_config(kind):
+    var, default, instructions = (("CLAUDE_CONFIG_DIR", "~/.claude", "CLAUDE.md") if kind == "claude"
+                                  else ("CODEX_HOME", "~/.codex", "AGENTS.md"))
+    home = os.environ.get(var) or os.path.expanduser(default)
+    size, wired = instruction_info(os.path.join(home, instructions), kind)
+    skill_names = entries_in(os.path.join(home, "skills"))
+    if kind == "codex":  # Codex also finds personal skills in ~/.agents/skills
+        skill_names += entries_in(os.path.expanduser("~/.agents/skills"))
+    return {"folder_exists": os.path.isdir(home), "override_variable_set": bool(os.environ.get(var)),
+            "instruction_file_bytes": size, "has_workbench_wiring": wired, "skill_entries": len(skill_names),
+            "workbench_skills": sum(n.startswith("workbench-") for n in skill_names)}
+
+
+def environment():
+    system = platform.system()
+    shell = os.environ.get("SHELL")
+    shell_name = os.path.basename(shell) if shell else None
+    release = VERSION_RE.match(platform.release())
+    if shell and os.path.isfile(shell) and os.access(shell, os.X_OK):
+        login_python = parsed_version(run([shell, "-lc", "python3 --version"])[1], r"Python ")
+    else:
+        login_python = "not-found"
+    commit = git_line("rev-parse", "HEAD")
+    branch = git_line("rev-parse", "--abbrev-ref", "HEAD")
+    code, status = run(["git", "-C", str(CLONE), "status", "--porcelain"], git=True, merge_stderr=False)
+    install_code, install_lines = run([str(CLONE / "install"), "--check"], timeout=60)
+    categories = collections.Counter(install_category(l) for l in install_lines if l.strip())
+    return {
+        "os": system if system in ("Darwin", "Linux", "Windows") else "other",
+        "os_release": release.group(0) if release else "unknown",
+        "shell": "unset" if shell_name is None else shell_name if shell_name in SHELLS else "other",
+        "python": ".".join(map(str, sys.version_info[:3])),
+        "login_shell_python3": login_python,
+        "git": version_of("git"), "claude": version_of("claude"), "codex": version_of("codex"),
+        "workbench": {
+            "commit": commit[:12] if commit and re.fullmatch(r"[0-9a-f]{12,64}", commit) else "unknown",
+            "branch": "unknown" if branch is None else branch if branch in ("main", "testers") else "other",
+            "clean": (not status) if code == 0 else None,
+            "latest_change": latest_change(CLONE / "CHANGELOG.md"),
+        },
+        "install_check": {"exit": install_code, "lines": sum(categories.values()),
+                          "categories": {c: categories.get(c, 0) for c in INSTALL_CATEGORIES}},
+        "claude_code": tool_config("claude"), "codex_config": tool_config("codex"),
+    }
+
+
+# ---------------------------------------------------------------- transcripts
+
+def parse_time(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(value).astimezone()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def minute(when):
+    return when.strftime("%Y-%m-%d %H:%M") if when else None
+
+
+def as_dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def ok_version(value):
+    return value if isinstance(value, str) and VERSION_RE.fullmatch(value) else "unknown"
+
+
+def ok_model(value):
+    return value if isinstance(value, str) and MODEL_RE.fullmatch(value) else "unknown"
+
+
+def ok_effort(value):
+    return value if isinstance(value, str) and value in EFFORTS else "unknown"
+
+
+def int_fields(source, keys):
+    return {k: source[k] for k in keys if type(source.get(k)) is int}
+
+
+LINE_CAP = 8 * MB
+
+
+def bounded_lines(f, cap=LINE_CAP):
+    """Lines of at most cap bytes; a longer one is skipped in chunks and gives None."""
+    while True:
+        line = f.readline(cap + 1)
+        if not line:
+            return
+        if len(line) > cap and not line.endswith(b"\n"):
+            while line and not line.endswith(b"\n"):
+                line = f.readline(cap)
+            yield None
+        else:
+            yield line
+
+
+def json_lines(path, flags=None):
+    """Yield the dict on each non-empty line, or None when the line is not a JSON
+    object (or is over the cap: flags["too_large"] is then set)."""
+    with open_regular(path) as f:
+        for raw in bounded_lines(f):
+            if raw is None:
+                if flags is not None:
+                    flags["too_large"] = True
+                yield None
+            elif raw.strip():
+                try:
+                    d = json.loads(raw.decode("utf-8", errors="replace"))
+                except (ValueError, RecursionError):
+                    d = None
+                yield d if isinstance(d, dict) else None
+
+
+def real_dir(path):
+    """True for a real directory: a symlink is not one."""
+    try:
+        return stat.S_ISDIR(os.lstat(path).st_mode)
+    except OSError:
+        return False
+
+
+def list_transcripts(claude_home, codex_home, errors):
+    """(tool, path) of every regular transcript file. The tool home itself may be
+    a symlink (resolved once); nothing below it is followed."""
+    found = []
+    projects = os.path.join(os.path.realpath(claude_home), "projects")
+    sessions = os.path.join(os.path.realpath(codex_home), "sessions")
+    try:
+        if real_dir(projects):
+            for folder in sorted(os.scandir(projects), key=lambda e: e.name):
+                if folder.is_dir(follow_symlinks=False):
+                    with os.scandir(folder.path) as it:
+                        found += [("claude", e.path) for e in it
+                                  if e.name.endswith(".jsonl") and e.is_file(follow_symlinks=False)]
+        if real_dir(sessions):
+            for here, _, names in os.walk(sessions, followlinks=False):
+                found += [("codex", os.path.join(here, n)) for n in names
+                          if n.startswith("rollout-") and n.endswith(".jsonl")
+                          and is_regular(os.path.join(here, n))]
+    except OSError:
+        add_error(errors, "unreadable", "transcript")
+    return sorted(found, key=lambda t: (t[1], t[0]))
+
+
+def peek(tool, path):
+    """(working folder, start time): the first applicable fields anywhere in the file."""
+    cwd = start = None
+    for d in json_lines(path):
+        if d is None:
+            continue
+        if tool == "claude":
+            cwd = cwd or (d["cwd"] if isinstance(d.get("cwd"), str) else None)
+            start = start or parse_time(d.get("timestamp"))
+            if cwd and start:
+                break
+        elif d.get("type") == "session_meta":
+            p = as_dict(d.get("payload"))
+            return (p["cwd"] if isinstance(p.get("cwd"), str) else None), parse_time(p.get("timestamp"))
+    return cwd, start
+
+
+def new_session(tool):
+    return {"tool": tool, "cwd": None, "start": None, "end": None, "version": None, "turns": 0,
+            "models": set(), "efforts": set(), "tokens": {}, "events": [], "results": {},
+            "lines": {"lines": 0, "bad_json": 0, "unrecognized": 0}}
+
+
+def parse_session(tool, path):
+    s = new_session(tool)
+    parse_line = parse_claude_line if tool == "claude" else parse_codex_line
+    usage = {}
+    for d in json_lines(path, s):
+        s["lines"]["lines"] += 1
+        if d is None:
+            s["lines"]["bad_json"] += 1
+            continue
+        when = parse_time(d.get("timestamp"))
+        if when:
+            s["end"] = when
+        try:
+            if parse_line(s, d, usage) is False:
+                s["lines"]["unrecognized"] += 1
+        except Exception:  # a shape we did not foresee: count it, keep going
+            s["lines"]["unrecognized"] += 1
+    if tool == "claude":
+        keys = collections.Counter()
+        for u in usage.values():
+            keys.update(int_fields(u, CLAUDE_TOKENS))
+        s["tokens"] = dict(keys)
+    return s
+
+
+def parse_claude_line(s, d, usage):
+    kind = d.get("type")
+    if s["cwd"] is None and isinstance(d.get("cwd"), str):
+        s["cwd"] = d["cwd"]
+    if s["start"] is None:
+        s["start"] = parse_time(d.get("timestamp"))
+    if s["version"] is None and isinstance(d.get("version"), str):
+        s["version"] = d["version"]
+    if kind not in CLAUDE_USED:
+        return kind in CLAUDE_KNOWN
+    message = as_dict(d.get("message"))
+    content = message.get("content")
+    items = [i for i in content if isinstance(i, dict)] if isinstance(content, list) else []
+    line_cwd = d["cwd"] if isinstance(d.get("cwd"), str) else s["cwd"]
+    if kind == "system":
+        if d.get("subtype") == "compact_boundary":
+            s["events"].append({"k": "compact"})
+    elif kind == "user":
+        results = [i for i in items if i.get("type") == "tool_result"]
+        for i in results:
+            if isinstance(i.get("tool_use_id"), str):
+                s["results"][i["tool_use_id"]] = i.get("is_error") is not True
+        if not results and (isinstance(content, str) or items):
+            s["turns"] += 1
+    else:
+        s["models"].add(ok_model(message.get("model")))
+        if isinstance(message.get("usage"), dict):
+            key = message["id"] if isinstance(message.get("id"), str) else f"#{len(usage)}"
+            usage[key] = message["usage"]  # one assistant message is written once per content block
+        for i in items:
+            if i.get("type") == "tool_use":
+                s["events"].append(claude_event(i, line_cwd))
+    return True
+
+
+def claude_event(item, cwd):
+    name, args = item.get("name"), as_dict(item.get("input"))
+    ev = {"k": "other", "id": item.get("id") if isinstance(item.get("id"), str) else None, "cwd": cwd}
+    if name == "Skill" and isinstance(args.get("skill"), str):
+        ev.update(k="skill", name=args["skill"] if args["skill"] in SKILLS else None)
+    elif name == "Read" and isinstance(args.get("file_path"), str):
+        ev.update(k="read", path=args["file_path"])
+    elif name in ("Edit", "Write", "NotebookEdit"):
+        path = args.get("file_path", args.get("notebook_path"))
+        if isinstance(path, str):
+            ev.update(k="edit", paths=[path])
+    elif name == "Bash" and isinstance(args.get("command"), str):
+        ev.update(k="shell", cmd=args["command"])
+    return ev
+
+
+def file_path_of(value):
+    if value.startswith("file://"):
+        return urllib.parse.unquote(urllib.parse.urlparse(value).path)
+    return value
+
+
+def parse_codex_line(s, d, usage):
+    kind = d.get("type")
+    p = as_dict(d.get("payload"))
+    if kind not in CODEX_USED:
+        return kind in CODEX_KNOWN
+    if kind == "session_meta":
+        # Only the first one counts: later metadata never overwrites the original.
+        if s["cwd"] is None and s["start"] is None and "meta" not in s:
+            s["meta"] = True
+            s["cwd"] = p["cwd"] if isinstance(p.get("cwd"), str) else None
+            s["start"] = parse_time(p.get("timestamp"))
+            s["version"] = p["cli_version"] if isinstance(p.get("cli_version"), str) else None
+    elif kind == "turn_context":
+        s["models"].add(ok_model(p.get("model")))
+        s["efforts"].add(ok_effort(p.get("effort")))
+    elif kind == "event_msg":
+        ptype = p.get("type")
+        if ptype == "task_started":
+            s["turns"] += 1
+            s["events"].append({"k": "turn"})
+        elif ptype == "token_count":
+            total = as_dict(as_dict(p.get("info")).get("total_token_usage"))
+            s["tokens"] = int_fields(total, CODEX_TOKENS) or s["tokens"]
+        elif ptype == "item_completed":
+            codex_item(s, as_dict(p.get("item")))
+    elif p.get("type") == "compaction":
+        s["events"].append({"k": "compact"})
+    return True
+
+
+def codex_item(s, item):
+    kind = item.get("type")
+    if kind == "CommandExecution":
+        command = item.get("command")
+        if isinstance(command, list) and all(isinstance(x, str) for x in command) and command:
+            if len(command) == 3 and command[1] in ("-c", "-lc", "-ic", "-ilc"):
+                cmd = command[2]
+            else:
+                cmd = shlex.join(command)
+        elif isinstance(command, str):
+            cmd = command
+        else:
+            cmd = None
+        cwd = item.get("cwd")
+        code = item.get("exit_code")
+        s["events"].append({"k": "shell" if cmd is not None else "other", "cmd": cmd,
+                            "cwd": file_path_of(cwd) if isinstance(cwd, str) else s["cwd"],
+                            "ok": (code == 0) if type(code) is int else None})
+    elif kind == "FileChange":
+        paths = [file_path_of(k) for k in as_dict(item.get("changes")) if isinstance(k, str)]
+        s["events"].append({"k": "edit", "paths": paths, "cwd": s["cwd"]})
+
+
+# ---------------------------------------------------------------- shell commands
+
+READERS = {"cat", "head", "tail", "sed", "less", "more", "grep", "rg", "wc", "nl", "awk"}
+NEUTRAL = {"cd", "ls", "pwd", "echo", "printf", "true", "date", "which", "test", "[", "export", "set",
+           "source", ".", "git"}
+GIT_NEUTRAL = {"status", "rev-parse", "log", "diff", "show", "branch", "worktree"}
+SEPARATORS = {"&&", "||", ";", ";;", "|", "&", "|&"}
+REDIRECTS = {">", ">>", ">|", "&>", "&>>"}
+ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+PYTHON = re.compile(r"python(?:3(?:\.\d+)?)?")
+SKILL_FILE = re.compile(r"(?:^|/)skills/([^/]+)/SKILL\.md$")
+
+
+ESCAPED = 0xE000  # an escaped character becomes a private-use stand-in; unquote() restores it
+
+
+def prepare(text):
+    """Make a command string safe for shlex: a newline outside quotes becomes ';',
+    a '#' that starts a word comments out the rest of its line, and an escaped
+    character (such as a space in a path) stays inside its word."""
+    out, quote, i, word_start = [], None, 0, True
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == quote:
+                quote = None
+                out.append(ch)
+            elif ch == "\\" and quote == '"' and i + 1 < len(text) and text[i + 1] in '"\\$`':
+                i += 1
+                out.append(chr(ESCAPED + ord(text[i])))
+            else:
+                out.append(ch)
+        elif ch == "\\" and i + 1 < len(text):
+            i += 1
+            if text[i] != "\n":  # a backslash-newline joins the lines
+                out.append(chr(ESCAPED + ord(text[i])) if ord(text[i]) < 128 else text[i])
+        elif ch in "'\"":
+            quote = ch
+            out.append(ch)
+        elif ch == "#" and word_start:
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        else:
+            out.append(" ; " if ch == "\n" else ch)
+        word_start = not quote and ch in " \t\n;&|()<>"
+        i += 1
+    return "".join(out)
+
+
+def unquote(word):
+    """The value of a word token that still has its quotes (ValueError if unbalanced)."""
+    text = "".join(shlex.split(word))
+    return "".join(chr(ord(c) - ESCAPED) if ESCAPED <= ord(c) < ESCAPED + 128 else c for c in text)
+
+
+def simple_commands(cmd):
+    """[(words, redirect targets)]; ValueError when the string cannot be understood.
+    Quotes stay on the tokens until the end, so a quoted ">" is a word, not an operator."""
+    lex = shlex.shlex(prepare(cmd), posix=False, punctuation_chars=True)
+    lex.whitespace_split = True
+    lex.commenters = ""  # prepare() has already removed comments
+    tokens = list(lex)
+    commands, words, targets, i = [], [], [], 0
+
+    def flush():
+        nonlocal words, targets
+        if words or targets:
+            commands.append((words, targets))
+        words, targets = [], []
+
+    while i < len(tokens):
+        t = tokens[i]
+        operator = all(c in "();<>|&" for c in t)
+        if operator and t in SEPARATORS:
+            flush()
+        elif operator and t in REDIRECTS:
+            if i + 1 >= len(tokens):
+                raise ValueError(t)
+            targets.append(unquote(tokens[i + 1]))
+            i += 1
+        elif operator and t in (">&", "<&"):
+            i += 1  # file-descriptor duplication such as 2>&1
+        elif operator and t in ("(", ")", "<"):
+            pass
+        elif operator:
+            raise ValueError(t)  # heredocs, process substitution and the like
+        else:
+            words.append(unquote(t))
+        i += 1
+    flush()
+    return commands
+
+
+def resolve(path, cwd):
+    if path.startswith("~"):
+        path = os.path.expanduser(path)
+    if not os.path.isabs(path):
+        if not cwd:
+            return None
+        path = os.path.join(cwd, path)
+    return os.path.realpath(path)
+
+
+def where(path, root):
+    """'dir' for the root's context/ or logs/, 'agents' for its AGENTS.md, else None."""
+    if path is None:
+        return None
+    if path.startswith((root + "/context/", root + "/logs/")):
+        return "dir"
+    return "agents" if path == root + "/AGENTS.md" else None
+
+
+def edit_ops(path, cwd, root):
+    q = resolve(path, cwd)
+    w = where(q, root)
+    if w == "dir":
+        return [("edit", q)]
+    return [("edit", q), ("work",)] if w == "agents" else [("work",)]
+
+
+def classify_simple(words, targets, cwd, root, tool):
+    """(ops, new working folder) for one simple command."""
+    words = list(words)
+    while words and ASSIGN.match(words[0]):
+        words.pop(0)
+    if words and os.path.basename(words[0]) == "env":
+        words.pop(0)
+        while words and ASSIGN.match(words[0]):
+            words.pop(0)
+    if len(words) > 1 and PYTHON.fullmatch(os.path.basename(words[0])) and not words[1].startswith("-"):
+        words.pop(0)
+    prog, args = (words[0], words[1:]) if words else ("", [])
+    base = os.path.basename(prog)
+    if base == "tee":
+        targets = targets + [a for a in args if not a.startswith("-")]
+    if base == "cd":
+        return [], (resolve(args[0], cwd) if args and not args[0].startswith("-") else None)
+
+    skills = [m.group(1) for m in map(SKILL_FILE.search, args) if m]
+    argument_paths = [resolve(a, cwd) for a in args if not a.startswith("-")]
+    if "context-workbench/bin/" in prog and base in SCRIPTS:
+        ops = [("script", base)]
+    elif prog.endswith("context-workbench/install") and "--check" in args:
+        ops = [("script", "install-check")]
+    elif tool == "codex" and base in READERS and skills:
+        ops = [("skill", n) if n in SKILLS else ("other_skill",) for n in skills]
+        if any(where(p, root) for p in argument_paths):
+            ops.append(("read",))
+    elif base in READERS and any(where(p, root) for p in argument_paths):
+        ops = [("read",)]
+    elif not words or base == "tee" or base in NEUTRAL and (base != "git" or (args and args[0] in GIT_NEUTRAL)):
+        ops = []
+    else:
+        ops = [("work",)]
+    for target in targets:
+        if target == "/dev/null":
+            continue
+        q = resolve(target, cwd)
+        if where(q, root):
+            ops.append(("edit", q))
+            if where(q, root) == "agents":
+                ops.append(("work",))
+        else:
+            ops = [op for op in ops if op[0] != "work"] + [("work",)]
+            ops = [op for op in ops if op[0] not in ("script", "skill", "read")]
+    return ops, cwd
+
+
+def shell_ops(cmd, cwd, root, tool):
+    """(ops, number of simple commands) or (None, 0) when unparsed."""
+    try:
+        commands = simple_commands(cmd)
+    except ValueError:
+        return None, 0
+    ops = []
+    for words, targets in commands:
+        more, cwd = classify_simple(words, targets, cwd, root, tool)
+        ops += more
+    return ops, len(commands)
+
+
+# ---------------------------------------------------------------- metrics
+
+def measure(s, root, n):
+    """The Workbench metrics of one session for one root."""
+    calls, compacts, lint_results = [], [], collections.Counter()
+    skills, scripts = collections.Counter(), collections.Counter()
+    other_skills = unparsed = 0
+    turn_skills = set()
+    for ev in s["events"]:
+        k = ev["k"]
+        if k == "turn":
+            turn_skills = set()
+            continue
+        if k == "compact":
+            compacts.append(len(calls))
+            continue
+        ops = []
+        if k == "shell":
+            ops, count = shell_ops(ev["cmd"], ev["cwd"], root, s["tool"])
+            if ops is None:
+                unparsed += 1
+                ops = [("unparsed",)]
+            else:
+                ok = ev.get("ok") if s["tool"] == "codex" else s["results"].get(ev.get("id"))
+                for op in ops:
+                    if op == ("script", "context-lint"):
+                        single = count == 1 and ok is not None
+                        lint_results["clean" if single and ok else "problems" if single else "unknown"] += 1
+        elif k == "skill":
+            ops = [("skill", ev["name"])] if ev["name"] else [("other_skill",)]
+        elif k == "read":
+            if where(resolve(ev["path"], ev["cwd"]), root):
+                ops = [("read",)]
+        elif k == "edit":
+            for path in ev["paths"]:
+                ops += edit_ops(path, ev["cwd"], root)
+        kept = []
+        for op in ops:
+            if op[0] == "skill":
+                if s["tool"] == "codex":
+                    if op[1] in turn_skills:
+                        continue
+                    turn_skills.add(op[1])
+                skills[op[1]] += 1
+            elif op[0] == "other_skill":
+                other_skills += 1
+            elif op[0] == "script":
+                scripts[op[1]] += 1
+            kept.append(op)
+        calls.append(kept)
+
+    flat = [(i, op) for i, ops in enumerate(calls) for op in ops]
+    first = next((op[0] for _, op in flat if op[0] in ("unparsed", "read", "skill", "script", "work")), None)
+    has_work = any(op[0] == "work" for _, op in flat)
+    before = None if not has_work else {"work": False, "unparsed": "unknown"}.get(first, True)
+
+    edits = [op[1] for _, op in flat if op[0] == "edit"]  # one per path, in order
+    followed, later_lint = 0, False
+    for _, op in reversed(flat):
+        if op == ("script", "context-lint"):
+            later_lint = True
+        elif op[0] == "edit":
+            followed += later_lint
+    reread = sum(any(op[0] == "read" for ops in calls[pos:pos + 15] for op in ops) for pos in compacts)
+    return {
+        "n": n, "tool": s["tool"], "client_version": ok_version(s["version"]),
+        "start": minute(s["start"]), "end": minute(s["end"]), "turns": s["turns"],
+        "models": sorted(s["models"]), "efforts": sorted(s["efforts"]), "tokens": s["tokens"],
+        "tool_calls": len(calls), "unparsed_shell_calls": unparsed,
+        "skills": dict(skills), "other_skills": other_skills,
+        "scripts": dict(scripts),
+        "lint_results": {k: lint_results.get(k, 0) for k in ("clean", "problems", "unknown")},
+        "context_reads": sum(op[0] == "read" for _, op in flat),
+        "context_edits": len(edits),
+        "state_edits": sum(p.endswith("state.md") for p in edits),
+        "log_edits": sum(p.startswith(root + "/logs/") for p in edits),
+        "agents_edits": sum(p == root + "/AGENTS.md" for p in edits),
+        "read_context_before_work": before,
+        "lint_after_context_edit": [followed, len(edits)],
+        "compactions": len(compacts), "reread_after_compaction": [reread, len(compacts)],
+        "lines": dict(s["lines"]),
+        "_date": s["start"].strftime("%Y-%m-%d") if s["start"] else None,
+    }
+
+
+COUNTERS = ("turns", "tool_calls", "unparsed_shell_calls", "other_skills", "context_reads", "context_edits",
+            "state_edits", "log_edits", "agents_edits", "compactions")
+
+
+def aggregate(records):
+    totals = {k: sum(r[k] for r in records) for k in COUNTERS}
+    skills, scripts, tokens = collections.Counter(), collections.Counter(), collections.Counter()
+    lint, lines = collections.Counter(), collections.Counter()
+    days = {}
+    for r in records:
+        skills.update(r["skills"])
+        scripts.update(r["scripts"])
+        lint.update(r["lint_results"])
+        lines.update(r["lines"])
+        tokens.update({f"{r['tool']}.{k}": v for k, v in r["tokens"].items()})
+        if r["_date"]:
+            day = days.setdefault(r["_date"], collections.Counter())
+            day.update({"sessions": 1, "turns": r["turns"], "skill_uses": sum(r["skills"].values()),
+                        "lint_runs": r["scripts"].get("context-lint", 0), "state_edits": r["state_edits"],
+                        "log_edits": r["log_edits"]})
+    before = [r["read_context_before_work"] for r in records]
+
+    def pair(key):
+        return [sum(r[key][0] for r in records), sum(r[key][1] for r in records)]
+
+    return {
+        "sessions": len(records), "unknown_start": sum(r["_date"] is None for r in records),
+        "days_with_a_session": len(days), "totals": totals,
+        "skills": dict(skills), "scripts": dict(scripts), "lint_results": dict(lint),
+        "tokens": dict(tokens), "lines": dict(lines),
+        "rates": {
+            "read_context_before_work": {"rate": [sum(b is True for b in before), sum(b in (True, False) for b in before)],
+                                         "unknown": sum(b == "unknown" for b in before)},
+            "lint_after_context_edit": {"rate": pair("lint_after_context_edit"), "unknown": 0},
+            "reread_after_compaction": {"rate": pair("reread_after_compaction"), "unknown": 0},
+        },
+        "per_day": [{"date": date, **{k: c[k] for k in ("sessions", "turns", "skill_uses", "lint_runs",
+                                                        "state_edits", "log_edits")}}
+                    for date, c in sorted(days.items())],
+    }
+
+
+# ---------------------------------------------------------------- one root
+
+def make_encoder(hide):
+    """Encode a relative path component by component (never by text search)."""
+    if not hide:
+        return lambda rel: rel
+    salt = os.urandom(16)
+
+    def digest(text):
+        return hashlib.sha256(salt + text.encode("utf-8", errors="replace")).hexdigest()[:8]
+
+    def encode(rel):
+        parts = rel.split("/")
+        out = []
+        for i, name in enumerate(parts):
+            if name in KEEP_NAMES:
+                out.append(name)
+            elif i == len(parts) - 1:  # the last component is a file: it keeps its extension
+                stem, ext = os.path.splitext(name)
+                out.append(digest(stem or name) + (ext if stem else ""))
+            else:
+                out.append(digest(name))
+        return "/".join(out)
+
+    return encode
+
+
+def header_fields(path):
+    """(status, as-of date) from the first 7 lines only; nothing else is kept."""
+    status, as_of = "unknown", None
+    with open_regular(path) as f:
+        for _ in range(7):
+            line = f.readline(4096).decode("utf-8", errors="replace")
+            if m := re.match(r"status:\s*(\S+)\s*$", line):
+                status = m.group(1) if m.group(1) in STATUSES else "unknown"
+            elif m := re.match(r"as-of:\s*(\S+)", line):
+                as_of = m.group(1) if DATE_RE.fullmatch(m.group(1)) else None
+    return status, as_of
+
+
+def inventory(root, encode, errors, n):
+    files = []
+    for folder in ("context", "logs"):
+        stack = [folder]
+        if not real_dir(os.path.join(root, folder)):
+            if os.path.lexists(os.path.join(root, folder)):
+                add_error(errors, "not-a-regular-file", "project", n)
+            stack = []
+        while stack:
+            rel_dir = stack.pop()
+            try:
+                with os.scandir(os.path.join(root, rel_dir)) as it:
+                    entries = sorted(it, key=lambda e: e.name)
+            except OSError:
+                add_error(errors, "unreadable", "project", n)
+                continue
+            for e in entries:
+                rel = rel_dir + "/" + e.name
+                if e.is_dir(follow_symlinks=False):
+                    stack.append(rel)
+                elif not e.is_file(follow_symlinks=False):
+                    add_error(errors, "not-a-regular-file", "project", n)
+                elif e.name.endswith(".md"):
+                    try:
+                        st = os.lstat(e.path)
+                        status, as_of = header_fields(e.path)
+                    except (OSError, NotRegular):
+                        add_error(errors, "unreadable", "project", n)
+                        continue
+                    files.append({"path": encode(rel), "bytes": st.st_size,
+                                  "modified": datetime.date.fromtimestamp(st.st_mtime).isoformat(),
+                                  "status": status, "as_of": as_of})
+    files.sort(key=lambda f: f["path"])
+    return {"files": files,
+            "per_status": dict(collections.Counter(f["status"] for f in files)),
+            "largest_bytes": max((f["bytes"] for f in files), default=0),
+            "over_75_percent_of_budget": sum(f["bytes"] > 0.75 * BUDGET for f in files)}
+
+
+def lint_category(line):
+    """Fixed substrings of the messages `context-lint` prints."""
+    for category, needles in (
+            ("broken-link", ("broken link", "has no heading or anchor", "the link works only where")),
+            ("age", ("days old",)),
+            ("permission-marker", ("permission marker",)),
+            ("symlink", ("symlink",)),
+            ("index-coverage", ("not covered by the index", "but the index", "a folder row", "is not a folder",
+                                "the first cell must be", "is not a plain path relative")),
+            ("header", ("no header", "header:", "superseded-by:", "as-of ")),
+            ("size-budget", ("budget", "bytes")),
+            ("adoption", ("adoption", "checkpoint")),
+            ("agents-first-line", ("the first line must be", "Context root:")),
+            ("missing-path", ("does not exist", "no longer exists", "missing"))):
+        if any(n in line for n in needles):
+            return category
+    return "other"
+
+
+def has_special_file(root):
+    """A FIFO or device under context/ or logs/ would make context-lint block."""
+    stack = [os.path.join(root, d) for d in ("context", "logs") if real_dir(os.path.join(root, d))]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as it:
+                for e in it:
+                    if e.is_dir(follow_symlinks=False):
+                        stack.append(e.path)
+                    elif not (e.is_file(follow_symlinks=False) or e.is_symlink()):
+                        return True
+        except OSError:
+            pass
+    return False
+
+
+def lint_runs(root, errors, where_, n, raw):
+    out = []
+    special = has_special_file(root)
+    for flags in ([], ["--audit"]):
+        code, lines = (None, []) if special else run([str(BIN / "context-lint"), *flags, root], timeout=120)
+        entry = {"command": "context-lint" + "".join(" " + f for f in flags), "exit": code}
+        if code is None:
+            add_error(errors, "lint-unavailable", where_, n)
+        entry["lines"] = len([l for l in lines if l.strip()])
+        cats = collections.Counter(lint_category(l) for l in lines if l.strip())
+        entry["categories"] = {c: cats.get(c, 0) for c in LINT_CATEGORIES}
+        if raw:  # the tutorial folder holds nothing private
+            entry["output"] = lines
+        out.append(entry)
+    return out
+
+
+def root_facts(root):
+    first = ""
+    try:
+        data, _ = read_bounded(os.path.join(root, "AGENTS.md"), 4096)
+        first = data.decode("utf-8", errors="replace").split("\n", 1)[0]
+    except (OSError, NotRegular):
+        pass
+    m = re.search(r"change (\d+)\s*$", first)
+    try:
+        size = os.lstat(os.path.join(root, "AGENTS.md")).st_size
+    except OSError:
+        size = None
+    return {"kind": "repository" if os.path.lexists(os.path.join(root, ".git")) else "workspace",
+            "change_checkpoint": int(m.group(1)) if m else None, "agents_md_bytes": size,
+            "claude_md_present": os.path.lexists(os.path.join(root, "CLAUDE.md"))}
+
+
+# ---------------------------------------------------------------- tutorial
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def create(written, path, data):
+    """Create a new file (never overwrite) and remember it: the zip holds only these."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "xb") as f:
+        f.write(data)
+    written.append(path)
+
+
+def copy_tutorial(folder, dest, errors, n, written):
+    """Copy the context files and write listing.json; return (copied, other
+    regular files). Symlinks and special files are never followed or opened."""
+    copied, other = set(), []
+    dest.mkdir(parents=True, exist_ok=True)
+
+    def record(category, rel):
+        add_error(errors, category, "tutorial", n, rel)
+
+    def copy(rel):
+        try:
+            data, too_large = read_bounded(os.path.join(folder, rel), MB)
+        except (OSError, NotRegular):
+            record("unreadable", rel)
+            return
+        if too_large:
+            record("too-large", rel)
+            return
+        if b"\0" in data:
+            return  # not text: it stays in the listing
+        create(written, dest / rel, data)
+        copied.add(rel)
+
+    def walk(rel_dir):
+        try:
+            with os.scandir(os.path.join(folder, rel_dir)) as it:
+                entries = sorted(it, key=lambda e: e.name)
+        except OSError:
+            record("unreadable", rel_dir)
+            return
+        for e in entries:
+            rel = os.path.join(rel_dir, e.name) if rel_dir else e.name
+            if e.is_dir(follow_symlinks=False):
+                if e.name not in (".git", ".venv"):
+                    walk(rel)
+            elif not e.is_file(follow_symlinks=False):
+                record("not-a-regular-file", rel)
+            elif rel.split("/")[0] in ("context", "logs"):
+                copy(rel)
+            elif rel in ("AGENTS.md", "CLAUDE.md"):
+                copy(rel)
+
+    walk("")
+    for here, dirs, names in os.walk(folder, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d not in (".git", ".venv"))
+        for name in sorted(names):
+            rel = os.path.relpath(os.path.join(here, name), folder)
+            if rel in copied or not is_regular(os.path.join(folder, rel)):
+                continue
+            st = os.lstat(os.path.join(folder, rel))
+            other.append({"path": rel, "bytes": st.st_size,
+                          "modified": datetime.date.fromtimestamp(st.st_mtime).isoformat()})
+    create(written, dest / "listing.json", (json.dumps(other, indent=2) + "\n").encode("utf-8"))
+    return sorted(copied), other
+
+
+def copy_transcript(src, dest, errors, n, written):
+    """Stream a transcript with e-mail-like strings masked; stop at 50 MB. The
+    limit is applied to the raw bytes, before anything is decoded."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    total = 0
+    try:
+        with open_regular(src) as f, open(dest, "xb") as out:
+            written.append(dest)
+            for raw in iter(lambda: f.readline(LINE_CAP), b""):
+                total += len(raw)
+                if total > 50 * MB:
+                    add_error(errors, "too-large", "tutorial", n)
+                    break
+                text = EMAIL.sub("<email>", raw.decode("utf-8", errors="replace"))
+                out.write(text.encode("utf-8", errors="replace"))
+    except (OSError, NotRegular):
+        add_error(errors, "unreadable", "tutorial", n)
+
+
+# ---------------------------------------------------------------- report
+
+def table(headers, rows):
+    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
+    return "\n".join(lines) + "\n"
+
+
+def nm(pair):
+    return f"{pair['rate'][0]} of {pair['rate'][1]} ({pair['unknown']} unknown)"
+
+
+def aggregate_md(a):
+    rows = [("sessions", a["sessions"]), ("unknown start", a["unknown_start"]),
+            ("days with a session", a["days_with_a_session"])]
+    rows += [(k.replace("_", " "), v) for k, v in a["totals"].items()]
+    rows += [(f"skill {k}", v) for k, v in sorted(a["skills"].items())]
+    rows += [(f"script {k}", v) for k, v in sorted(a["scripts"].items())]
+    rows += [(f"lint {k}", v) for k, v in a["lint_results"].items()]
+    rows += [(f"tokens {k}", v) for k, v in sorted(a["tokens"].items())]
+    rows += [(f"lines {k}", v) for k, v in a["lines"].items()]
+    md = [table(["Metric", "Total"], rows)]
+    md.append(table(["Rate", "Value"], [(k.replace("_", " "), nm(v)) for k, v in a["rates"].items()]))
+    return "\n".join(md)
+
+
+def section_md(sec):
+    f, inv = sec["facts"], sec["inventory"]
+    md = [f"## {sec['label']}\n",
+          f"Root kind: {f['kind']}; change checkpoint: {f['change_checkpoint']}; AGENTS.md: "
+          f"{f['agents_md_bytes']} bytes; CLAUDE.md present: {f['claude_md_present']}\n",
+          f"Context files: {len(inv['files'])}; per status: {inv['per_status']}; largest: {inv['largest_bytes']} "
+          f"bytes; over 75% of the {BUDGET}-byte budget: {inv['over_75_percent_of_budget']}\n",
+          aggregate_md(sec["aggregates"]), "### Per day\n",
+          table(["Date", "Sessions", "Turns", "Skill uses", "Lint runs", "State edits", "Log edits"],
+                [[d[k] for k in ("date", "sessions", "turns", "skill_uses", "lint_runs", "state_edits", "log_edits")]
+                 for d in sec["aggregates"]["per_day"]])]
+    for run_ in sec["lint"]:
+        cats = {k: v for k, v in run_["categories"].items() if v}
+        md.append(f"### {run_['command']}: exit {run_['exit']}, {run_['lines']} lines, categories {cats}\n")
+        if "output" in run_:
+            md.append("```\n" + "\n".join(run_["output"]) + "\n```\n")
+    return "\n".join(md)
+
+
+def report_md(report):
+    env = report["environment"]
+    md = ["# Workbench feedback report\n", f"Made {report['generated']} by context-feedback {VERSION}. "
+          f"Sessions since {report['since']} ({report['since_rule']}).\n"]
+    if not report["sections"]:
+        md.append("No tutorial folder and no PROJECT with a context root: environment section only.\n")
+    rows = [(k, env[k]) for k in ("os", "os_release", "shell", "python", "login_shell_python3", "git", "claude", "codex")]
+    rows += [(f"workbench {k}", v) for k, v in env["workbench"].items()]
+    rows += [("install --check exit", env["install_check"]["exit"]), ("install --check lines", env["install_check"]["lines"])]
+    rows += [(f"install --check {k}", v) for k, v in env["install_check"]["categories"].items() if v]
+    for key in ("claude_code", "codex_config"):
+        rows += [(f"{key} {k}", v) for k, v in env[key].items()]
+    md += ["## Environment\n", table(["What", "Value"], rows)]
+    md += [section_md(s) for s in report["sections"]]
+    if report["sections"]:
+        md += ["## Overall\n", aggregate_md(report["overall"]), "### Per day\n",
+               table(["Date", "Sessions", "Turns", "Skill uses", "Lint runs", "State edits", "Log edits"],
+                     [[d[k] for k in ("date", "sessions", "turns", "skill_uses", "lint_runs", "state_edits", "log_edits")]
+                      for d in report["overall"]["per_day"]])]
+    md.append("## Errors and skipped files\n")
+    md.append("\n".join(f"- {e['category']} in {e['where']}" + (f" {e['n']}" if e["n"] else "")
+                        + (f" ({e['path']})" if e["path"] else "") + f" x{e['count']}"
+                        for e in report["errors"]) + "\n" if report["errors"] else "None.\n")
+    return "\n".join(md)
+
+
+def inside(path, other):
+    """Path is other or below it (resolved paths)."""
+    return Path(path).is_relative_to(Path(other))
+
+
+def fail(message):
+    print(f"context-feedback: {message}", file=sys.stderr)
+    return 2
+
+
+# SHA-256 of the data/spectrum.csv that tutorial/make-data.py writes. The generator
+# is seeded, so it always writes this file; tests/test-feedback checks the two agree.
+SPECTRUM_SHA256 = "8a13a33c9ce7d4956bcb32984a0588422bca263e1ac0d627d340dfac2ab31502"
+
+
+def practice_folder(argument):
+    """The resolved practice folder, or None: a real directory (not a symlink)
+    whose data/spectrum.csv is byte for byte the file the tutorial generates."""
+    path = argument.rstrip("/") or "/"
+    try:
+        if not (real_dir(path) and real_dir(os.path.join(path, "data"))):
+            return None
+        data, too_large = read_bounded(os.path.join(path, "data", "spectrum.csv"), 10 * MB)
+    except (OSError, NotRegular):
+        return None
+    same = not too_large and hashlib.sha256(data).hexdigest() == SPECTRUM_SHA256
+    return os.path.realpath(path) if same else None
+
+
+def write_zip(zip_path, folder, files):
+    """Zip exactly these files, each opened without following a link; returns
+    [(name, size)] of the members written."""
+    members = []
+    with open(zip_path, "xb") as raw, zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as z:
+        for path in files:
+            try:
+                f = open_regular(path)
+            except (OSError, NotRegular):
+                continue
+            with f:
+                rel = path.relative_to(folder).as_posix()
+                with z.open(f"{folder.name}/{rel}", "w") as member:
+                    shutil.copyfileobj(f, member)
+                members.append((rel, os.fstat(f.fileno()).st_size))
+    return members
+
+
+def since_rule(args, now):
+    """(date, rule): --since, else the day `start` ran, else 30 days back."""
+    if args.since:
+        return args.since, "given"
+    try:
+        data, _ = read_bounded(args.out / "started", 64)
+        text = data.decode("ascii", errors="replace").strip()
+        if DATE_RE.fullmatch(text):
+            return datetime.date.fromisoformat(text), "start-file"
+    except (OSError, NotRegular, ValueError):
+        pass
+    return (now - datetime.timedelta(days=30)).date(), "default-30-days"
+
+
+def cmd_report(args):
+    now = datetime.datetime.now()
+    since, rule = since_rule(args, now)
+    errors = make_errors()
+
+    # 1. What to report on (read-only), then check the output folder against it.
+    notes = args.out / "notes.md"
+    if os.path.lexists(notes) and not is_regular(notes):
+        return refuse_notes()
+    tutorial = None
+    if args.tutorial:
+        tutorial = practice_folder(args.tutorial)
+        if tutorial is None:
+            return fail("--tutorial must be the tutorial's practice folder: its data/spectrum.csv is not the file the "
+                        "tutorial generates. For your own project, leave --tutorial off.")
+    roots = []  # (root, label, number)
+    for position, project in enumerate(args.projects, 1):
+        code, data = run_bytes([str(BIN / "context-root"), project], timeout=60, merge_stderr=False)
+        root = os.fsdecode(data[:-1] if data.endswith(b"\n") else data) if code == 0 else ""
+        if not root:
+            add_error(errors, "no-context-root", "project", position)
+            print(f"project {position}: no context root found")
+            continue
+        real = os.path.realpath(root)
+        if tutorial and (inside(real, tutorial) or inside(tutorial, real)):
+            return fail("the tutorial folder and a PROJECT must not be the same folder or inside each other")
+        if real not in [r[0] for r in roots]:
+            roots.append((real, f"project {position}", position))
+    if tutorial:
+        roots.insert(0, (tutorial, "tutorial", None))
+    out = os.path.realpath(args.out)
+    for root, _, _ in roots:
+        if inside(out, root) or inside(root, out):
+            return fail("the output folder must not be inside a project or tutorial folder, or contain one")
+
+    # 2. Sessions: peek at every transcript, parse only the matched ones. Everything
+    # done with one transcript sits in one guard.
+    home = lambda var, default: os.environ.get(var) or os.path.expanduser(default)
+    matched = collections.defaultdict(list)  # root -> [(tool, path)]
+    if roots:
+        for tool, path in list_transcripts(home("CLAUDE_CONFIG_DIR", "~/.claude"),
+                                           home("CODEX_HOME", "~/.codex"), errors):
+            try:
+                cwd, start = peek(tool, path)
+                if not cwd or (start and start.date() < since):
+                    continue
+                real = os.path.realpath(cwd)
+                best = max((r[0] for r in roots if inside(real, r[0])), key=len, default=None)
+                if best:
+                    matched[best].append((tool, path))
+            except (OSError, NotRegular):
+                add_error(errors, "unreadable", "transcript")
+            except Exception:  # includes RecursionError and a path with a NUL
+                add_error(errors, "session-failed", "transcript")
+
+    try:
+        args.out.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return fail("cannot write the output folder")
+    # A free name for both the folder and the zip: add -2, -3, ... on a collision.
+    for attempt in range(1, 1000):
+        suffix = "" if attempt == 1 else f"-{attempt}"
+        folder = args.out / f"workbench-feedback-{now:%Y%m%d-%H%M%S}{suffix}"
+        zip_path = folder.with_suffix(".zip")
+        if os.path.lexists(zip_path):
+            continue
+        try:
+            os.mkdir(folder)
+            break
+        except FileExistsError:
+            continue
+        except OSError:
+            return fail("cannot write the output folder")
+    else:
+        return fail("cannot write the output folder")
+
+    global TEMP_DIR
+    TEMP_DIR = os.fspath(args.out)
+    written = []
+    report = {"schema": 2, "version": VERSION, "generated": now.isoformat(timespec="seconds"),
+              "since": since.isoformat(), "since_rule": rule, "hide_names": bool(args.hide_names),
+              "environment": environment(), "sections": []}
+    session_number = 0
+    all_records = []
+    for root, label, number in roots:
+        is_tutorial = label == "tutorial"
+        encode = make_encoder(args.hide_names and not is_tutorial)
+        sec = {"label": label, "facts": root_facts(root),
+               "inventory": inventory(root, encode, errors, number),
+               "lint": lint_runs(root, errors, "tutorial" if is_tutorial else "project", number, is_tutorial),
+               "sessions": []}
+        copied = []
+        for tool, path in matched.get(root, []):
+            session_number += 1
+            try:
+                s = parse_session(tool, path)
+                sec["sessions"].append(measure(s, root, session_number))
+                copied.append((tool, path, session_number))
+                if s.get("too_large"):
+                    add_error(errors, "too-large", "session", session_number)
+            except (OSError, NotRegular):
+                add_error(errors, "unreadable", "session", session_number)
+            except Exception:
+                add_error(errors, "session-failed", "session", session_number)
+        for r in sec["sessions"]:
+            if r["lines"]["bad_json"] or r["lines"]["unrecognized"]:
+                add_error(errors, "unparsed-lines", "session", r["n"])
+        sec["aggregates"] = aggregate(sec["sessions"])
+        if is_tutorial:
+            dest = folder / "tutorial"
+            try:
+                files, other = copy_tutorial(root, dest, errors, number, written)
+                sec["tutorial"] = {"copied_files": files, "other_files": len(other)}
+                for tool, path, n in copied:
+                    copy_transcript(path, dest / "transcripts" / tool / f"session-{n}.jsonl", errors, n, written)
+            except OSError:
+                add_error(errors, "unreadable", "tutorial", number)
+        all_records += sec["sessions"]
+        report["sections"].append(sec)
+    report["overall"] = aggregate(all_records)
+
+    try:
+        if is_regular(notes):
+            data, too_large = read_bounded(notes, 10 * MB)
+            if too_large:
+                add_error(errors, "too-large", "notes")
+            else:
+                create(written, folder / "notes.md", data)
+        report["errors"] = errors_json(errors)
+        for sec in report["sections"]:
+            for r in sec["sessions"]:
+                r.pop("_date", None)
+        create(written, folder / "report.json", (json.dumps(report, indent=2) + "\n").encode("utf-8"))
+        create(written, folder / "report.md", report_md(report).encode("utf-8", errors="replace"))
+        members = write_zip(zip_path, folder, written)
+    except (OSError, NotRegular):
+        return fail("cannot write the report")
+
+    print(zip_path)
+    for name, size in members:
+        print(f"  {name}  {size} bytes")
+    if not roots:
+        print("No --tutorial and no PROJECT given: the report holds the environment section only."
+              if not args.projects else "No PROJECT had a context root: the report holds the environment section only.")
+    print(SENT)
+    return 0
+
+
+# ---------------------------------------------------------------- main
+
+def since_date(text):
+    if not DATE_RE.fullmatch(text):
+        raise argparse.ArgumentTypeError("use YYYY-MM-DD")
+    try:
+        return datetime.date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("use YYYY-MM-DD")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers()
+    default_out = Path(os.path.expanduser("~")) / "workbench-feedback"
+
+    def out_option(p):
+        p.add_argument("--out", metavar="DIR", type=Path, default=default_out,
+                       help="output folder (default ~/workbench-feedback)")
+
+    p = sub.add_parser("start", help="create the notes file")
+    out_option(p)
+    p.set_defaults(func=cmd_start)
+    p = sub.add_parser("note", help="add a line to the notes file")
+    out_option(p)
+    p.add_argument("text", metavar="TEXT")
+    p.set_defaults(func=cmd_note)
+    p = sub.add_parser("report", help="write the report folder and zip")
+    p.add_argument("projects", metavar="PROJECT", nargs="*")
+    p.add_argument("--tutorial", metavar="FOLDER", help="the practice folder: its files and transcripts are copied whole")
+    p.add_argument("--since", metavar="YYYY-MM-DD", type=since_date, help="sessions starting on or after (default 30 days back)")
+    p.add_argument("--hide-names", action="store_true",
+                   help="encode path components below each PROJECT root; the tutorial folder is not affected")
+    out_option(p)
+    p.set_defaults(func=cmd_report)
+    args = parser.parse_args()
+    if not hasattr(args, "func"):
+        parser.error("choose start, note or report")
+    args.out_given = any(a == "--out" or a.startswith("--out=") for a in sys.argv)
+    try:
+        return args.func(args)
+    except Exception:  # never a traceback, which could quote private text
+        return fail("internal error; nothing more was written")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
