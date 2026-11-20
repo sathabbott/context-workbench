@@ -101,8 +101,9 @@ project clean.
    with the selected paths, or with no folders to check the known roots.
    If it can't use the list (missing, empty or unreadable), ask the user
    which projects to include. It resolves folders, audits each distinct
-   root, reports missing folders and errors, and checks the installation
-   once. An unavailable check stays on the report even when the other
+   root and reports missing folders and errors. It checks each project's
+   local wiring separately and checks personal wiring once when needed
+   and accessible. An unavailable check stays on the report even when the other
    checks pass. Review each root's audit results and the permission
    records in its applicable instructions.
 3. **Check global grants and tool memory once.** Follow

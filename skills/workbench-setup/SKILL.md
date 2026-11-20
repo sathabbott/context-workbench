@@ -28,7 +28,7 @@ Use the checkout selected by the project’s instructions. Resolve links in a
 skill from that checkout. The historical paths in the examples are for a
 personal installation. In project mode, run helpers from the project root
 using its own `.agents/context-workbench/bin/` and pass `--within "$project"`
-to each helper. Here `project` is the absolute root folder. Check the wiring
+to each helper. Set `project` with `pwd -P` at the root. Check the wiring
 with `"$project/.agents/context-workbench/install" --project "$project" --check`.
 
 Use the same explicitly selected private roots list for setup and audit.

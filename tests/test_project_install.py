@@ -126,12 +126,33 @@ class ProjectInstallTests(unittest.TestCase):
         self.assertEqual((self.project / "AGENTS.md").read_bytes(), before)
         self.install("--update-rules")
         self.assert_check()
+        agents = (self.project / "AGENTS.md").read_bytes()
+        claude = (self.project / "CLAUDE.md").read_bytes()
         ignore = (self.project / ".gitignore").read_bytes()
-        self.install("--uninstall")
+        self.assertIn("repository's review process", self.install("--uninstall")[0])
+        self.assertIn("nothing to remove", self.install("--uninstall")[0])
         self.assertFalse((self.project / RECORD).exists())
         self.assertFalse((self.project / ANCHOR).is_symlink())
+        self.assertTrue(all(not (self.project / link).is_symlink() for link in LINKS))
+        self.assertEqual((self.project / "AGENTS.md").read_bytes(), agents)
         self.assertEqual((self.project / ".gitignore").read_bytes(), ignore)
-        self.assertIn("@AGENTS.md", (self.project / "CLAUDE.md").read_text())
+        self.assertEqual((self.project / "CLAUDE.md").read_bytes(), claude)
+
+    def test_git_uninstall_removes_untracked_rules_block(self):
+        self.git("init", "-q")
+        agents = self.project / "AGENTS.md"
+        claude = self.project / "CLAUDE.md"
+        notes = b"# Keep these instructions\r\n\r\nProject rules.\r\n"
+        agents.write_bytes(notes)
+        claude.write_text("@AGENTS.md\n\nClaude-only notes.\n")
+        self.install("--standalone")
+        self.assertNotEqual(agents.read_bytes(), notes)
+        self.install("--uninstall")
+        self.assertIn("nothing to remove", self.install("--uninstall")[0])
+        self.assertEqual(agents.read_bytes(), notes)
+        self.assertEqual(claude.read_text(), "@AGENTS.md\n\nClaude-only notes.\n")
+        self.assertFalse((self.project / RECORD).exists())
+        self.assertTrue(all(not (self.project / link).is_symlink() for link in LINKS))
 
     def test_git_copy_and_linked_worktree_require_confirmation(self):
         self.git("init", "-q")

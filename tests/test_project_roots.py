@@ -5,6 +5,7 @@ from pathlib import Path
 import runpy
 import shutil
 import subprocess
+import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
@@ -33,6 +34,84 @@ class ProjectRootTests(Base):
         for name in ("install", "rules.md", "project-rules.md", "CHANGELOG.md"):
             shutil.copy2(SOURCE / name, source / name)
         return source
+
+    def command_without_path_access(self, source, program, forbidden, *args):
+        """Run a script in Python with its filesystem access to one path guarded."""
+        runner = """
+import builtins
+import io
+import os
+import runpy
+import sys
+
+forbidden = os.path.abspath(sys.argv[1])
+
+def guard(operation):
+    def checked(path, *args, **kwargs):
+        if not isinstance(path, int) and os.fsdecode(os.path.abspath(path)) == forbidden:
+            raise SystemExit(f"{operation.__name__} accessed forbidden registry {forbidden}")
+        return operation(path, *args, **kwargs)
+    return checked
+
+for module, operations in ((builtins, ("open",)), (io, ("open",)),
+                           (os, ("open", "stat", "lstat", "access", "readlink"))):
+    for name in operations:
+        setattr(module, name, guard(getattr(module, name)))
+sys.argv = sys.argv[2:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        result = subprocess.run([sys.executable, "-IB", "-c", runner, forbidden, source / program, *args],
+                                cwd=self.tmp, env=self.env, text=True, capture_output=True, timeout=30)
+        return result.returncode, result.stdout, result.stderr
+
+    def test_printed_whole_root_lint_command_runs_from_elsewhere(self):
+        project = Path(self.path("fit's sample $(false); {test}"))
+        more_scope = Path(self.path("permitted (& inspect)"))
+        more_scope.mkdir()
+        source = self.project_source(project)
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        setup = self.assert_done(self.local_command(source, "bin/context-init", "--within", project,
+                                                    "--within", more_scope, project))
+        command = setup.split("then: this whole-root lint command must print nothing\n    ")[1].rstrip("\n")
+        self.assertIn(str(more_scope), command)
+        alias = Path(self.path("logical working folder"))
+        alias.symlink_to(project, target_is_directory=True)
+        for cwd in (self.tmp, alias):
+            with self.subTest(cwd=cwd):
+                result = subprocess.run(["sh", "-c", command], cwd=cwd, env=dict(self.env, PWD=str(cwd)),
+                                        text=True, capture_output=True, timeout=30)
+                self.assertClean((result.returncode, result.stdout, result.stderr))
+
+    def test_scoped_setup_and_migration_never_access_the_home_list(self):
+        registry = Path(self.home, ".agents/context-workbench-roots.txt")
+        self.write(registry, "/private user root\n")
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                project = Path(self.path("existing" if existing else "new"))
+                source = self.project_source(project)
+                if existing:
+                    self.write(project / "AGENTS.md", "# Existing instructions\n")
+                result = self.command_without_path_access(source, "bin/context-init", registry,
+                                                          "--within", project, "--standalone", project)
+                output = self.assert_done(result)
+                self.assertIn("known roots: registration disabled", output)
+                self.assertTrue((project / "context/README.md").is_file())
+
+    def test_named_audit_never_accesses_the_selected_list(self):
+        project = Path(self.path("project"))
+        source = self.project_source(project)
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        inventory = Path(self.path("inventory"))
+        registry = inventory / "roots.txt"
+        self.write(registry, "/different project\n")
+        args = ("--within", project, "--within", inventory, "--roots-file", registry)
+        result = self.command_without_path_access(source, "bin/context-audit", registry, *args, project)
+        output = self.assert_done(result)
+        self.assertIn(f"Checking root {str(project)!r}", output)
+        code, out, err = self.command_without_path_access(source, "bin/context-audit", registry, *args)
+        self.assertNotEqual(code, 0, out + err)
+        self.assertIn("accessed forbidden registry", err)
 
     def test_scaffold_is_independent_of_install_order(self):
         for git in (False, True):

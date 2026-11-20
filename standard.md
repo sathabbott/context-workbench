@@ -566,9 +566,11 @@ To update, pull in the selected source, then rerun install and its check
 for each project that uses the source. If a repository's tracked rules
 block differs from the selected checkout, use a matching checkout or
 update the block explicitly through the project's review process. To stop
-using project wiring, uninstall that project's wiring and keep the
-checkout, context and adoption record. Restore the personal standard field
-if you switch the root to personal wiring. [Script commands](scripts.md#install---check----uninstall)
+using project wiring on this machine, uninstall the local links and
+placement record. Uninstall preserves shared, tracked instructions.
+To switch the whole project to personal wiring, review removal of the
+tracked block and restore the personal standard field. Keep the checkout,
+context and adoption record. [Project wiring](scripts.md#project-wiring)
 
 Personal setup can register a root in the private known-roots list.
 Scoped setup and audit use a list only when you explicitly select a

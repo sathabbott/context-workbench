@@ -585,6 +585,7 @@ class ProjectInstall:
         self.git = git_metadata(self.root, self.scope)
         self.source_scope = workbench_scope.Scope([HERE])
         self.steps = []
+        self.kept_tracked_rules = False
         self.source = self.path(self.SOURCE)
         self.source_inside = os.path.commonpath([self.root, HERE]) == self.root
         self.source_target = (os.path.relpath(HERE, os.path.dirname(self.source))
@@ -722,6 +723,8 @@ class ProjectInstall:
         old_agents = read(agents)
         old = old_agents or ""
         where = find_block(agents, old)
+        tracked_block = bool(where is not None and self.git.gitdir
+                             and self.git.run("ls-files", "-z", "--", "AGENTS.md"))
         plain = source.plain_basis_range(old)
         local = None
         owned = self.owned_skills()
@@ -748,7 +751,10 @@ class ProjectInstall:
                 self.remove_text(record_path, local)
             new = remove_section(old, with_final_newline(old, plain))
             if where is not None and old[where[0]:].startswith(self.BEGIN):
-                new = remove_section(new, find_block(agents, new))
+                if tracked_block:
+                    self.kept_tracked_rules = True
+                else:
+                    new = remove_section(new, find_block(agents, new))
             if new != old:
                 if new:
                     self.write(agents, old_agents, new, f"removed the Workbench rules from {agents}")
@@ -783,7 +789,6 @@ class ProjectInstall:
             else:
                 new = append_section(old, block)
         else:
-            tracked_block = self.git.gitdir and self.git.run("ls-files", "-z", "--", "AGENTS.md")
             if tracked_block and block != old[where[0]:where[1]] and not self.args.update_rules:
                 return (f"{agents}: the tracked Workbench block differs from this checkout. "
                         "Use the matching checkout or rerun with --update-rules for a change "
@@ -825,9 +830,13 @@ class ProjectInstall:
         if self.args.uninstall:
             if not self.steps:
                 print("nothing to remove")
-            print(f"the checkout at {HERE} stays. To keep using this root, rerun project setup, "
-                  "or restore the personal standard field in AGENTS.md for a deliberate switch "
-                  "to personal Workbench wiring.")
+            print(f"the checkout at {HERE} stays. To keep using this root, rerun project setup.")
+            if self.kept_tracked_rules:
+                print("kept the tracked Workbench rules in AGENTS.md. Use the repository's review process "
+                      "to remove the shared rules or switch the root to personal Workbench wiring.")
+            else:
+                print("To switch this root to personal Workbench wiring, restore the personal "
+                      "standard field in AGENTS.md.")
         elif not self.steps:
             print("nothing to do: already installed")
         return 0

@@ -329,7 +329,10 @@ registration separately and can still exit 0 when local setup succeeded.
 
 - The personal default is `~/.agents/context-workbench-roots.txt`. It
   holds one absolute root path per line and is private to you. Install,
-  check and uninstall leave it alone.
+  check and uninstall leave it alone. When entering a root by hand, use
+  the full path from `pwd -P`. A literal `~/` in a list entry is reported
+  as unchecked. Tilde expansion is available when naming a folder on
+  the command line.
 - Scoped setup and audit default to no list access. Use
   `--roots-file PATH` on init or audit to choose an absolute private
   file inside the permitted directories. Use `--roots-file none` to
@@ -433,7 +436,7 @@ location or checkout needs its own confirmation. [Project placement](standard.md
 |---|---|
 | `install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
 | `install --project DIR --check` | Checks the project wiring and placement without looking in the tool homes. Can pass before init. Use whole-root lint to check the scaffold. |
-| `install --project DIR --uninstall` | Removes its rules and placement blocks or record, generated skill links and the source link it owns. Keeps the checkout, context, root marker, checkpoint, ignore protection and existing Claude imports. |
+| `install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, checkpoint, ignore protection and Claude imports stay in place. |
 
 - Project setup preflights conflicting paths and Git visibility.
   A custom internal checkout must already be ignored. Keep the source
@@ -448,5 +451,6 @@ location or checkout needs its own confirmation. [Project placement](standard.md
   differs, select a matching checkout or use `--update-rules` during an
   intentional update for project review.
 - After uninstall, rerun project setup to keep using project wiring.
-  If switching to personal wiring, restore the personal standard field
-  in the root marker and keep its checkpoint.
+  To switch a shared project to personal wiring, review removal of the
+  tracked project block with its maintainers, restore the personal standard
+  field in the root marker and keep its checkpoint.

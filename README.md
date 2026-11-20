@@ -163,7 +163,7 @@ Look for `nothing to commit, working tree clean`, then run
 
 ## Uninstall
 
-For one project, run its chosen checkout’s `install --project "$project" --uninstall`. It keeps your analysis, context files and the software checkout. The following commands apply to personal wiring.
+For one project, run its chosen checkout’s `install --project "$project" --uninstall`. It keeps your analysis, context files and the software checkout. Removing shared instructions from a tracked `AGENTS.md` goes through the project's review. The following commands apply to personal wiring.
 
 ```bash
 ~/.agents/context-workbench/install --uninstall

@@ -45,6 +45,7 @@ import datetime
 import fcntl
 import os
 import re
+import shlex
 import stat
 import tempfile
 
@@ -591,11 +592,14 @@ def main(argv):
         print("to do: " + item)
     print(list_root(root, args.roots_file, scope))
     if project:
-        lint = ".agents/context-workbench/bin/context-lint --within \"$PWD\""
+        lint = os.path.join(root, ".agents", "context-workbench", "bin", "context-lint")
+        scoped = [part for directory in scope.dirs for part in ("--within", directory)]
+        print("then: this whole-root lint command must print nothing")
+        print(f"    (cd {shlex.quote(root)} && {shlex.join([lint, *scoped])})")
     else:
         home = os.path.expanduser("~")
         lint = LINT.replace(home, "~", 1) if LINT.startswith(home + os.sep) else LINT
-    print(f"then: {lint} (from inside the root) must print nothing")
+        print(f"then: {lint} (from inside the root) must print nothing")
 
 
 if __name__ == "__main__":
