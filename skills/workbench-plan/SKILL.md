@@ -90,15 +90,54 @@ installed copy is at `~/.agents/context-workbench/chat-planning.md`.
 
 Use the smallest set of owners that meets the goal. Put the proposed chats
 in start order with their prerequisites, suggested titles, model and effort
-with a reason, assignments, recipients, stopping points and archive advice.
-Show who receives findings, makes fixes, rechecks the result, and takes
-the final action. Give copyable briefs and include this line in the draft:
+with a reason, assignments, recipients and stopping points.
+Show who receives findings, makes fixes and rechecks the result. Give
+copyable briefs and include this line in the draft:
 `◆ <owning chat's title> — return here`. Use the title from the request or
 task record. If it has no title, label a proposed title and use it on the
 return line and in the reviewer's brief.
+
+- **Close out every chat, including this one.** For each proposed chat
+  give two things. *Retire when*: the concrete event that ends its
+  assignment, the same stopping point its steps use. An assignment that
+  ends at delivery ends there, even if a review or sign-off is still
+  pending. *After retirement*: when to propose archiving it, or why it
+  stays visible (an audit, say). The archive advice never extends the
+  assignment.
+- **Name the final action owner.** After the list of chats, write
+  **Final action owner**: the person or chat, their action and anything
+  it waits for. This matters most when the working chats will already
+  be closed by then.
+- **Title the planning chat.** A chat that only drafts the plan gets
+  `[plan]` as its first tag, after any ◆, then a short subject written
+  fresh from the assignment (not `[plan] Plan …`). Keep its other role
+  tags. If the title already starts with `[plan]`, leave it, even if
+  the user edited it. A chat that already leads the work keeps its
+  title when it plans within that work.
+- **Give ◆ to one accountable chat per piece of work.** Choose the owner
+  first, then the marker: the lead when there is one, otherwise the chat
+  that owns the work and leads it itself (in a small plan, often the
+  implementer). A coordinator doesn't get it automatically. Move it
+  only after the publisher records the switch
+  ([workbench-handoff](../workbench-handoff/SKILL.md)), and remove it
+  when the responsibility ends. Waiting on a dependency
+  doesn't end it. The task record decides who owns the work. The marker
+  only helps people find that chat.
+- **Decide whether the work needs a lead.** Propose a separate `[lead]`
+  when someone must choose priorities, reconcile changed evidence or
+  recover handoffs across several assignments. A small task keeps
+  leadership with its owner. Add a coordinator beside a lead only for
+  routing and checking that would otherwise crowd the lead. Put the
+  duties from [Lead and coordinator duties](lead-and-coordinator.md) in
+  the briefs of the lead and coordinator, or of the owner that leads
+  its own work when there is no `[lead]`. The installed copy is at
+  `~/.agents/context-workbench/skills/workbench-plan/lead-and-coordinator.md`.
+
 Use the settings available in the user's tool. Treat suggested titles,
 settings and owners as proposed until confirmed. Creating, messaging,
-renaming, transferring or archiving chats requires its own authority.
+renaming, transferring or archiving chats requires its own authority:
+propose a new title, and apply it only when the user has allowed
+renaming and the tool can do it.
 
 ## Record only the agreed plan
 
@@ -114,7 +153,8 @@ root, keep the agreed plan in chat and skip the file steps.
    (`[ ]` or `[x]`), next action, open questions, risks and what to read.
    Record accepted decisions and reasons once, here or in the indexed
    decisions file. Keep deferred choices open. For chat plans, save the
-   shareable roles, labels, return routes, stops and archive advice.
+   shareable roles, labels, return routes, stops, archive advice and
+   the final action owner.
    Mark future assignments as planned until verified pickup. Keep private
    label mappings, personal overrides, accounts and messaging grants out of
    shared files. Update `as-of` and read the section back. Fill in the
