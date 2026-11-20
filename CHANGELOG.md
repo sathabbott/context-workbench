@@ -152,3 +152,15 @@ and `context-audit` with no folders checks every root on it, so
 Roots set up before this, and repository roots you cloned, aren't on the
 list: once per machine, add each one's absolute path as a line of its own,
 by hand or by asking your agent ([scripts.md](scripts.md#the-list-of-known-roots)).
+
+## Note: installing inside a project (2026-11-20)
+
+You can now keep the Workbench inside the folder your agent can access.
+Choose project setup before cloning and confirm which parent rules apply.
+You can also use a checkout at a path you choose and complete setup in
+your terminal. Both the setup skill and the terminal use the same scripts.
+[Choose an installation](getting-started.md#3-install-step-by-step).
+
+Existing personal installations, adoption checkpoints and private roots
+lists continue to work. Project setup uses a roots list only when you
+choose one. To check just the current project, name its folder.

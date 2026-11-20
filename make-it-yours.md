@@ -31,6 +31,8 @@ If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/CLAUDE.md` and
 
 ## Two layers
 
+This section describes a personal installation. With [project installation](getting-started.md#install-inside-one-project), use the checkout selected for that project and its `install --project "$project" --check`. Keep personal preferences and private paths out of tracked project files.
+
 - **The shared layer** is the Workbench clone at
   `~/.agents/context-workbench/`. You never edit it. The
   [README](README.md#update) says how to update it.

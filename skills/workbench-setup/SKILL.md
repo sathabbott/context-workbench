@@ -16,10 +16,28 @@ Scripts (always by their full path; `bin/` isn't on your PATH):
 `~/.agents/context-workbench/bin/context-lint <absolute path>...` (a root's
 folder checks the whole root). What they do and refuse, exactly:
 `~/.agents/context-workbench/scripts.md`. Templates:
-`~/.agents/context-workbench/templates/`.
+`~/.agents/context-workbench/templates/`. These are personal-mode paths; in
+project mode see *Personal mode and project mode* below.
 
 If the folder already has notes, logs or agent instructions beyond a short
 `CLAUDE.md`, it is a migration: use *Migrate an existing project* below.
+
+## Personal mode and project mode
+
+Use the checkout selected by the project’s instructions. Resolve links in a
+skill from that checkout. The historical paths in the examples are for a
+personal installation. In project mode, run helpers from the project root
+using its own `.agents/context-workbench/bin/` and pass `--within "$project"`
+to each helper. Here `project` is the absolute root folder. Check the wiring
+with `"$project/.agents/context-workbench/install" --project "$project" --check`.
+
+Use the same explicitly selected private roots list for setup and audit.
+In project mode the list defaults to off. Check named project folders and
+report omitted registration separately. Only inspect settings, memory and
+parent rules available within the confirmed scope.
+
+People can also follow [Custom setup from your terminal](../../getting-started.md#custom-setup-from-your-terminal)
+without a chat. Both routes call the same scripts.
 
 Use the user's calendar day and label the time zone in new headers and
 log entries. If the user chose a time zone in their personal instructions,
@@ -106,7 +124,8 @@ Only when the user asks for one. First decide with the user which kind
    checkpoint with the `workbench-maintain` skill's *Upgrade a project* (going
    through every change from 0, with the migration as evidence), and tell
    the user what moved.
-7. Check that the root is on the list of known roots,
-   `~/.agents/context-workbench-roots.txt` (one absolute path per line).
-   `context-init` adds it; if it printed a to-do for the list, or was not
-   run, add the root's absolute path as a line of its own.
+7. If registration is enabled, let `context-init` register the root with
+   the same list and scope used at setup. An existing entry needs no write.
+   If the list was disabled, denied or unreadable, keep the migration
+   result and report registration separately. Never fall back to another
+   list or hand-edit one after a denial.

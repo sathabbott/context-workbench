@@ -27,18 +27,26 @@ Claude Code's settings files and empty folders), the first line ends with
 root has nothing to adopt. In a dir that already held something (a
 migration), it never writes this adoption checkpoint; the migration records
 it at the end, with the workbench-maintain skill's "Upgrade a project".
-Then it adds dir to the list of known roots, ~/.agents/context-workbench-roots.txt
-(one absolute path per line), unless it is listed already. Prints what it
-created and what is left to do. Standard:
-~/.agents/context-workbench/standard.md.
+By default personal setup also adds dir to the private known-roots list
+(one absolute path per line). A project-scoped setup registers only if an
+allowed list is explicitly selected. Prints what it created and what is left
+to do.
 """
 import sys
 
 sys.dont_write_bytecode = True
 
+if sys.version_info < (3, 11):
+    print("context-init: needs Python 3.11 or later", file=sys.stderr)
+    sys.exit(2)
+
+import argparse
 import datetime
+import fcntl
 import os
 import re
+import stat
+import tempfile
 
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 TEMPLATES = os.path.join(INSTALL_DIR, "templates")
@@ -56,27 +64,80 @@ FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
 
+sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
+from workbench_scope import PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
+from workbench_git import GitMetadata
+
 
 class InitError(Exception):
     pass
 
 
-def settings_only(path):
+def settings_only(path, source=None, alias=None):
     """A .claude folder holding nothing but Claude Code's settings files (at
     its top) and empty folders, such as its sandbox makes: there is no
     context in it to migrate. Anything else, any symlink, or a folder that
     can't be read, is something."""
     if os.path.islink(path) or not os.path.isdir(path):
         return False
-    errors = []
-    for dirpath, dirnames, filenames in os.walk(path, onerror=errors.append):
-        allowed = (CLAUDE_SETTINGS if dirpath == path else set()) | IGNORED_NAMES
-        for name in dirnames + filenames:
-            if os.path.islink(os.path.join(dirpath, name)):
-                return False
-        if any(name not in allowed for name in filenames):
+    pending = [path]
+    try:
+        while pending:
+            folder = pending.pop()
+            allowed = (CLAUDE_SETTINGS if folder == path else set()) | IGNORED_NAMES
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if source and entry.path == source and entry.is_dir(follow_symlinks=False):
+                        continue
+                    if entry.is_symlink():
+                        if source and folder == os.path.join(path, "skills") and skill_link(entry, source, alias):
+                            continue
+                        return False
+                    if entry.is_dir(follow_symlinks=False):
+                        pending.append(entry.path)
+                    elif entry.name not in allowed:
+                        return False
+    except OSError:
+        return False
+    return True
+
+
+def link_target(entry):
+    """Read a symlink's destination without accessing that destination."""
+    return os.path.normpath(os.path.join(os.path.dirname(entry.path), os.readlink(entry.path)))
+
+
+def skill_link(entry, source, alias):
+    """Recognize an installed skill link to a skill from the invoking source."""
+    expected = os.path.join(source, "skills", entry.name)
+    valid = {expected, os.path.join(alias, "skills", entry.name)} if alias else {expected}
+    return link_target(entry) in valid and os.path.isfile(os.path.join(expected, "SKILL.md"))
+
+
+def installation_only(path, project, source, alias, basis_record):
+    """Check whether a directory encloses only the trusted source and its wiring."""
+    if path == source:
+        return True
+    if os.path.islink(path) or not os.path.isdir(path):
+        return False
+    with os.scandir(path) as entries:
+        for entry in entries:
+            if entry.name in IGNORED_NAMES and entry.is_file(follow_symlinks=False):
+                continue
+            if entry.is_symlink():
+                if entry.path == alias:
+                    continue
+                if path == os.path.join(project, ".agents", "skills") and skill_link(entry, source, alias):
+                    continue
+            if entry.path == basis_record and entry.is_file(follow_symlinks=False):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                source_below = os.path.commonpath([entry.path, source]) == entry.path
+                if ((source_below or entry.path == os.path.join(project, ".agents", "skills"))
+                        and installation_only(entry.path, project, source, alias, basis_record)):
+                    continue
             return False
-    return not errors
+    return True
 
 
 def fill(template, values):
@@ -182,110 +243,205 @@ def first_link(path):
     return None
 
 
-def git_metadata(d):
+def ancestors(d, scope):
+    """Yield the directory and permitted ancestors, for discovery without escaping scope."""
+    while not scope.dirs or scope.boundary(d) is not None:
+        yield d
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+
+
+def git_metadata(d, scope):
     """The folder at or above d that is Git's own metadata (a .git folder or
     a bare repository: a regular file HEAD and folders objects/ and refs/,
     names matched exactly), or None."""
-    cur = d
-    while True:
+    for cur in ancestors(d, scope):
         if os.path.basename(cur) == ".git":
             return cur
-        if os.path.isfile(os.path.join(cur, "HEAD")) and all(
-                os.path.isdir(os.path.join(cur, n)) for n in ("objects", "refs")):
+        head = os.path.join(cur, "HEAD")
+        dirs = [os.path.join(cur, n) for n in ("objects", "refs")]
+        if not any(os.path.islink(path) for path in [head, *dirs]) and os.path.isfile(head) and all(
+                os.path.isdir(path) for path in dirs):
             try:  # list the folder only now: exact names, on a case-insensitive filesystem too
                 names = set(os.listdir(cur))
             except OSError:
                 names = set()
             if {"HEAD", "objects", "refs"} <= names:
                 return cur
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return None
-        cur = parent
 
 
-def checkout_top(d):
+def checkout_top(d, scope):
     """The nearest folder at or above d holding a .git entry, or None."""
-    cur = d
-    while True:
+    for cur in ancestors(d, scope):
         if is_repository_top(cur):
             return cur
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return None
-        cur = parent
 
 
-def enclosing_root(d):
-    cur = d
-    while True:
+def enclosing_root(d, scope):
+    """The closest permitted ancestor with a context index."""
+    for cur in ancestors(d, scope):
         if is_root(cur):
             return cur
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return None
-        cur = parent
 
 
-def roots_below(root, allow_repositories):
+def roots_below(root, allow_repositories, source=None):
     """Context roots inside root, without following symlinks or entering .git
     folders or root/notes/. With allow_repositories, a root at the top of a
     Git repository is allowed and not searched further."""
-    def fail(error):
-        raise InitError(f"{error.filename or root}: {error.strerror}")
     found = []
-    for dirpath, dirnames, filenames in os.walk(root, onerror=fail):
-        dirnames[:] = [n for n in dirnames if n != ".git" and not (dirpath == root and n == "notes")]
-        if dirpath == root:
-            continue
-        if is_root(dirpath):
+    pending = [root]
+    while pending:
+        dirpath = pending.pop()
+        if dirpath != root and is_root(dirpath):
             reserved = os.path.relpath(dirpath, root).split(os.sep)[0].casefold() in RESERVED
             if reserved or not (allow_repositories and is_repository_top(dirpath)):
                 found.append(dirpath)
-            dirnames[:] = []
+            continue
+        try:
+            with os.scandir(dirpath) as entries:
+                pending.extend(entry.path for entry in entries if entry.path != source and entry.name != ".git"
+                               and not (dirpath == root and entry.name == "notes")
+                               and entry.is_dir(follow_symlinks=False))
+        except OSError as error:
+            raise InitError(f"{error.filename or dirpath}: {error.strerror}")
     return found
 
 
-def list_root(root):
-    """Add root to the list of known roots, skipping a duplicate. Returns what
-    to print: a status line, or a to-do when the list can't be written."""
-    path = os.path.expanduser(ROOTS_LIST)
+def list_root(root, chosen, scope):
+    """Add root once, even when other setup commands use the same list.
+
+    Args:
+        root: Absolute root path to register.
+        chosen: Explicit list selection, or None for the scope's default.
+        scope: Permitted project-data paths.
+    Returns:
+        A status line or a description of the omitted registration.
+    """
+    if chosen == "none" or (chosen is None and scope.dirs):
+        return "known roots: registration disabled"
+    label = ROOTS_LIST if chosen is None else chosen
     if root.splitlines() != [root]:
-        return f"to do: {root!r} has a line break in its name, so it can't go on the list {ROOTS_LIST}"
+        return f"to do: {root!r} has a line break in its name, so it can't go on the list {label}"
     try:
+        if chosen is not None and not os.path.isabs(chosen):
+            raise InitError("--roots-file requires an absolute path or 'none'")
+        path = scope.checked(os.path.expanduser(label))
+        if chosen is not None:
+            top = checkout_top(os.path.dirname(path), scope)
+            if top is not None:
+                git_scope = scope if scope.dirs else Scope([top])
+                relative = os.path.relpath(path, top)
+                for directory in ancestors(os.path.dirname(path), Scope([top])):
+                    git_scope.checked(os.path.join(directory, ".gitignore"))
+                git = GitMetadata(top, git_scope)
+                if (git.run("ls-files", "-z", "--", relative)
+                        or not git.run("check-ignore", "--", relative, success=(0, 1)).strip()):
+                    return (f"known roots: registration omitted for {label}; choose an ignored file "
+                            "or a private path outside the repository")
+        flags = os.O_NOFOLLOW | os.O_NONBLOCK
         try:
-            with open(path, encoding="utf-8") as f:
-                text = f.read()
+            reader = os.open(path, os.O_RDONLY | flags)
         except FileNotFoundError:
-            text = ""
-        if root in text.splitlines():
-            return f"known roots: already on {ROOTS_LIST}"
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(("\n" if text and not text.endswith("\n") else "") + root + "\n")
-    except (OSError, UnicodeDecodeError) as e:
-        return f"to do: add {root} to {ROOTS_LIST} by hand ({getattr(e, 'strerror', None) or e})"
-    return f"known roots: added to {ROOTS_LIST}"
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            try:
+                reader = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_EXCL | flags, 0o600)
+            except FileExistsError:
+                reader = os.open(path, os.O_RDONLY | flags)
+        with os.fdopen(reader, encoding="utf-8-sig", newline="") as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise InitError("the list must be a regular file")
+            fcntl.flock(f, fcntl.LOCK_EX)
+            contents = f.read()
+            if root in contents.splitlines():
+                return f"known roots: already on {label}"
+            # Reopen only if an append is needed, while holding the read lock.
+            # If a different file replaced the list, do not append to it.
+            writer = os.open(path, os.O_WRONLY | os.O_APPEND | flags)
+            with os.fdopen(writer, "a", encoding="utf-8") as out:
+                if not os.path.samestat(info, os.fstat(out.fileno())):
+                    raise InitError("the list changed during registration; rerun setup")
+                out.write(("\n" if contents and not contents.endswith("\n") else "") + root + "\n")
+    except (OSError, ValueError, InitError) as e:
+        return f"to do: add {root} to {label} by hand from a permitted session ({getattr(e, 'strerror', None) or e})"
+    return f"known roots: added to {label}"
+
+
+def replace_scaffold(path, expected, contents):
+    """Complete an installer-only instructions file without a partial write."""
+    mode = stat.S_IMODE(os.lstat(path).st_mode)
+    if not mode & 0o222:
+        raise InitError(f"{path}: is read-only")
+    fd, temp = tempfile.mkstemp(dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            os.fchmod(f.fileno(), mode)
+            f.write(contents)
+        with open(path, encoding="utf-8", newline="") as f:
+            if f.read() != expected:
+                raise InitError(f"{path}: changed during setup; rerun context-init")
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
+def check_git_placement(root, scope, anchor):
+    """Verify private Git wiring before explicit placement can read any of it."""
+    paths = [RECORD, os.path.relpath(anchor, root)]
+    if INSTALL_DIR != root and os.path.commonpath([root, INSTALL_DIR]) == root:
+        paths.append(os.path.relpath(INSTALL_DIR, root))
+    git = GitMetadata(root, scope)
+    tracked = git.run("ls-files", "-z", "--", *paths).split("\0", 1)[0]
+    if tracked:
+        raise InitError(f"{os.path.join(root, tracked)}: tracked by Git; move Workbench wiring out of Git")
+    record = scope.checked(os.path.join(root, RECORD))
+    try:
+        mode = os.lstat(record).st_mode
+    except FileNotFoundError:
+        return
+    if not stat.S_ISREG(mode):
+        raise InitError(f"{record}: expected a regular file")
+    if not git.run("check-ignore", "--", RECORD, success=(0, 1)).strip():
+        raise InitError(f"{record}: private placement record must be ignored")
 
 
 def main(argv):
-    if len(argv) > 1 or (argv and argv[0].startswith("-")):
-        raise InitError("usage: context-init [dir]")
-    root = os.path.abspath(argv[0]) if argv else os.getcwd()
-    link = first_link(root)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("directory", nargs="?", default=os.getcwd())
+    parser.add_argument("--within", action="append", metavar="DIR", default=[],
+                        help="allow project-data access inside DIR (repeatable)")
+    parser.add_argument("--roots-file", metavar="PATH|none",
+                        help="select an absolute private list path, or disable registration with 'none'")
+    placement = parser.add_mutually_exclusive_group()
+    placement.add_argument("--standalone", action="store_true",
+                           help="confirm that no parent project rules apply to this location")
+    placement.add_argument("--parent-rules", metavar="RELPATH",
+                           help="confirm the applicable parent rules at RELPATH, relative to this project")
+    args = parser.parse_args(argv)
+    root = os.path.abspath(args.directory)
+    scope = Scope.for_script(args.within, sys.argv[0], target=root)
+    project = bool(scope.dirs or args.standalone or args.parent_rules is not None)
+    if project and not scope.dirs:
+        scope = Scope([root])
+    if scope.dirs:
+        root = scope.checked(args.directory)
+    link = None if scope.dirs else first_link(root)
     if link:
         raise InitError(f"{root} goes through the symlink {link}; not followed (pass the real path)")
     if not os.path.isdir(root):
         raise InitError(f"{root}: not a directory")
-    metadata = git_metadata(root)
+    metadata = git_metadata(root, scope)
     if metadata is not None:
         raise InitError(f"{root} is inside Git's own folder {metadata}, not a working folder")
-    top = checkout_top(root)
+    top = checkout_top(root, scope)
     repository = top == root
     if top is not None and not repository:
         raise InitError(f"{root} is inside the Git checkout {top}: a root goes at the top of a repository "
                         "(tracked context) or in a plain folder holding checkouts")
-    existing = enclosing_root(os.path.dirname(root)) if os.path.dirname(root) != root else None
+    existing = enclosing_root(os.path.dirname(root), scope) if os.path.dirname(root) != root else None
     if existing is not None:
         if not repository or is_repository_top(existing):
             raise InitError(f"{root} is inside the context root {existing}; context roots don't nest "
@@ -294,27 +450,84 @@ def main(argv):
         if first.casefold() in RESERVED:
             reserved = os.path.join(existing, first)
             raise InitError(f"{root} is inside {reserved}, which belongs to the context root {existing}")
-    below = roots_below(root, allow_repositories=not repository)
+    standard = STANDARD
+    installer_only = None
+    basis_record = None
+    basis_block = ""
+    alias = None
+    if project:
+        standard = PROJECT_STANDARD
+        alias_parent = scope.checked(os.path.join(root, ".agents"))
+        canonical = os.path.join(alias_parent, "context-workbench")
+        if repository and (args.standalone or args.parent_rules is not None):
+            check_git_placement(root, scope, canonical)
+        basis = validate_basis(root, args.standalone, args.parent_rules, source=INSTALL_DIR, scope=scope)
+        if repository:
+            candidate = scope.checked(os.path.join(root, RECORD))
+            if lexists(candidate):
+                with open(candidate, encoding="utf-8", newline="") as f:
+                    try:
+                        contents = f.read()
+                        read_git_basis(contents)
+                    except (UnicodeDecodeError, ScopeError) as error:
+                        raise InitError(f"{candidate}: {error}") from error
+                expected = basis_text(root, basis, source=INSTALL_DIR)
+                if contents in (expected, expected + "\n"):
+                    basis_record = candidate
+        else:
+            basis_block = basis_text(root, basis, source=INSTALL_DIR)
+        if os.path.islink(canonical) and os.path.normpath(os.path.join(alias_parent, os.readlink(canonical))) == INSTALL_DIR:
+            alias = canonical
+        agents = scope.checked(os.path.join(root, "AGENTS.md"))
+        if os.path.isfile(agents):
+            with open(agents, encoding="utf-8", errors="replace", newline="") as f:
+                contents = f.read()
+            block = project_block(INSTALL_DIR)
+            expected = block + ("\n\n" + basis_block if basis_block else "") + "\n"
+            if contents == expected:
+                installer_only = contents
+    owned_source = INSTALL_DIR if project and INSTALL_DIR != root else None
+    below = roots_below(root, allow_repositories=not repository, source=owned_source)
     if below:
         raise InitError(f"{root} holds the context root {below[0]}; context roots don't nest")
     folders = ("context", "logs") if repository else ("context", "logs", "notes")
     for folder in folders:
         if os.path.islink(os.path.join(root, folder)):
             raise InitError(f"{os.path.join(root, folder)} is a symlink; it must be a real folder")
+    if scope.dirs:
+        for name in ("AGENTS.md", "CLAUDE.md", "context/README.md"):
+            scope.checked(os.path.join(root, name))
 
     latest = latest_change()
     try:
         ignored = IGNORED_NAMES | (GIT_NAMES if repository else set())
-        fresh = not [n for n in os.listdir(root)
-                     if n not in ignored and not (n == ".claude" and settings_only(os.path.join(root, n)))]
+        if installer_only is not None:
+            ignored = ignored | {"AGENTS.md"}
+            claude = os.path.join(root, "CLAUDE.md")
+            if os.path.isfile(claude):
+                with open(claude, encoding="utf-8", errors="replace", newline="") as f:
+                    if f.read() == fill("root-CLAUDE.md", {}):
+                        ignored.add("CLAUDE.md")
+        fresh = True
+        for name in os.listdir(root):
+            path = os.path.join(root, name)
+            if name in ignored:
+                continue
+            if name == ".claude" and settings_only(path, owned_source, alias):
+                continue
+            if owned_source and (name == ".agents" or os.path.commonpath([path, owned_source]) == path):
+                if installation_only(path, root, owned_source, alias, basis_record):
+                    continue
+            fresh = False
+            break
     except OSError as e:
         raise InitError(f"{root}: {e.strerror}")
 
     named = "." if repository else root
-    marker = f"Context root: {named} · standard: {STANDARD}"
+    marker = f"Context root: {named} · standard: {standard}"
     now = datetime.datetime.now().astimezone()
     values = {"ROOT": named, "NAME": os.path.basename(root) or root,
-              "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": STANDARD,
+              "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": standard,
               "CHECKPOINT": f" · change {latest}" if fresh else ""}
     created, todo = [], []
 
@@ -331,10 +544,16 @@ def main(argv):
     )
     for rel, template in files:
         path = os.path.join(root, rel)
+        if rel == "AGENTS.md" and installer_only is not None:
+            replace_scaffold(path, installer_only, fill(template, values) + "\n" + installer_only)
+            created.append(rel)
+            continue
         if os.path.lexists(path):
             continue
         with open(path, "x", encoding="utf-8") as f:
             f.write(fill(template, values))
+            if rel == "AGENTS.md" and basis_block:
+                f.write("\n" + basis_block + "\n")
         created.append(rel)
 
     agents = os.path.join(root, "AGENTS.md")
@@ -342,8 +561,17 @@ def main(argv):
         first = f.readline().rstrip("\r\n")
     checkpoint = CHECKPOINT.fullmatch(first[len(marker):]) if first.startswith(marker) else None
     if first != marker and (checkpoint is None or int(checkpoint.group(1)) > latest):
-        todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
-                    f"  without an adoption checkpoint: {UPGRADE}")
+        old_marker, _, old_standard = first.rpartition(" · standard: ")
+        old_standard, _, old_change = old_standard.partition(" · change ")
+        old_checkpoint = CHECKPOINT.fullmatch(f" · change {old_change}")
+        preserve = (project and old_marker.startswith("Context root: ") and old_checkpoint is not None
+                    and old_standard in (STANDARD, PROJECT_STANDARD))
+        if preserve:
+            todo.append(f"AGENTS.md exists: make its first line\n    {marker}{old_checkpoint.group()}\n"
+                        "  keeping its existing adoption checkpoint")
+        else:
+            todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
+                        f"  without an adoption checkpoint: {UPGRADE}")
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if not fresh:
@@ -355,21 +583,25 @@ def main(argv):
     readme = os.path.join(root, "context", "README.md")
     with open(readme, encoding="utf-8", errors="replace") as f:
         if f.readline().rstrip("\r\n") != "---":
-            todo.append("context/README.md exists without a header: see " + STANDARD + ", The index")
+            todo.append("context/README.md exists without a header: see " + standard + ", The index")
 
     print(f"context root: {root}" + (" (a repository: tracked context)" if repository else ""))
     print("created: " + (", ".join(created) if created else "nothing (all present)"))
     for item in todo:
         print("to do: " + item)
-    print(list_root(root))
-    lint = LINT.replace(os.path.expanduser("~"), "~", 1) if LINT.startswith(os.path.expanduser("~") + os.sep) else LINT
+    print(list_root(root, args.roots_file, scope))
+    if project:
+        lint = ".agents/context-workbench/bin/context-lint --within \"$PWD\""
+    else:
+        home = os.path.expanduser("~")
+        lint = LINT.replace(home, "~", 1) if LINT.startswith(home + os.sep) else LINT
     print(f"then: {lint} (from inside the root) must print nothing")
 
 
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
-    except InitError as e:
+    except (InitError, ScopeError, OSError) as e:
         print(f"context-init: {e}", file=sys.stderr)
         sys.exit(2)
     except Exception as e:

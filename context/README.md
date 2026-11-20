@@ -15,7 +15,7 @@ header before its body, then only the sections you need.
 |---|---|---|
 | `state.md` | active | Where the work stands and what comes next. First stop. |
 | `decisions.md` | active | Settled decisions (scope, layers, install shape, tooling, repository roots, process) and open questions. |
-| `project-install-proposal.md` | reference | Proposed personal and project installation rules, migration and release checks. |
+| `project-install-proposal.md` | reference | Approved personal and project installation rules, migration and release checks. |
 
 ## Old names
 

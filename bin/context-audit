@@ -11,6 +11,7 @@ if sys.version_info < (3, 11):
     sys.exit(2)
 
 import argparse
+import fcntl
 import os
 from pathlib import Path
 import stat
@@ -18,6 +19,9 @@ import subprocess
 
 BIN = Path(__file__).resolve().parent
 ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
+
+sys.path.insert(0, str(BIN))  # the scripts run in isolated Python
+from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_basis
 
 
 def check(command, allow_findings=True):
@@ -44,85 +48,182 @@ def check(command, allow_findings=True):
     return 2, ""
 
 
-def audit(folders):
+def audit_install(project, scope_args):
+    """Check the wiring for the selected copy, separately from local lint."""
+    if project is None:
+        print("\nWorkbench installation", flush=True)
+        command = [BIN.parent / "install", "--check"]
+    else:
+        print(f"Workbench installation for {str(project)!r}", flush=True)
+        command = [BIN.parent / "install", "--project", project, "--check", *scope_args]
+    code, output = check(command)
+    if output:
+        print(output, end="")
+    if code == 0:
+        print("No installation findings")
+    return code
+
+
+def project_install(root, scope):
+    """Inspect the root's instructions for the project-local Workbench marker."""
+    scope.checked(root / "AGENTS.md")
+    return uses_project_instructions(root)
+
+
+def trusted_project(root, scope):
+    """Identify project wiring and verify it selects the invoking checkout."""
+    if not project_install(root, scope):
+        return False
+    # A registry entry identifies data. It cannot authorize running another
+    # checkout's programs.
+    validate_basis(root, source=BIN.parent, scope=scope)
+    return True
+
+
+def unavailable_project(root, error):
+    print(f"Local lint unavailable ({error})")
+    print(f"Workbench installation for {str(root)!r} unavailable; "
+          "run the audit explicitly from the project's trusted Workbench")
+
+
+def audit(folders, scope, budget, listed=False):
     checked = set()
     status = 0
+    unchecked = 0
+    personal = False
+    scope_args = [part for directory in scope.dirs for part in ("--within", directory)]
+    budget_args = ["--budget-bytes", str(budget)] if budget is not None else []
+    if scope.dirs:
+        print(f"Scoped lint budget: {budget or 32768:,} bytes")
     for folder in folders:
-        folder = Path(os.path.expanduser(folder)).absolute()
+        folder = Path(folder) if listed else Path(os.path.expanduser(folder)).absolute()
         print(f"\nProject folder {str(folder)!r}", flush=True)
-        state, reason = folder_status(folder)
+        state, reason = folder_status(folder, scope)
         if state != "present":
-            print(f"Project folder {state} ({reason})")
+            print(f"Project folder {state} ({reason}); unchecked")
             status = 2
+            unchecked += 1
             continue
-        code, output = check([BIN / "context-root", folder], allow_findings=False)
-        if code != 0:
+        try:
+            direct_project = trusted_project(folder, scope)
+        except (ScopeError, OSError, UnicodeError) as error:
+            unavailable_project(folder, error)
             status = 2
+            unchecked += 1
+            continue
+        discovery_args = scope_args or (["--within", str(folder)] if direct_project else [])
+        code, output = check([BIN / "context-root", *discovery_args, folder], allow_findings=False)
+        if code != 0:
+            if direct_project:
+                audit_install(folder, discovery_args)
+            status = 2
+            unchecked += 1
             continue
         # An explicitly named root with a damaged index still needs lint.
         # The resolver has already checked for links and read errors here.
         try:
-            if (folder / "context" / "README.md").is_file():
+            if Path(scope.checked(folder / "context" / "README.md")).is_file():
                 root = folder
             elif output:
                 root = Path(output.removesuffix("\n"))
             else:
                 print("No context root found")
-                status = max(status, 1)
+                if direct_project:
+                    status = max(status, audit_install(folder, discovery_args))
+                status = max(status, 2 if listed else 1)
+                unchecked += 1
                 continue
-            identity = root.stat()
-        except OSError as error:
+            identity = os.lstat(scope.checked(root))
+        except (ScopeError, OSError) as error:
             print(f"Unavailable ({error})")
             status = 2
+            unchecked += 1
             continue
         key = (identity.st_dev, identity.st_ino)
         if key in checked:
             print(f"Already checked root {str(root)!r}")
             continue
         checked.add(key)
+        try:
+            project = direct_project if root == folder else trusted_project(root, scope)
+        except (ScopeError, OSError, UnicodeError) as error:
+            unavailable_project(root, error)
+            status = 2
+            unchecked += 1
+            continue
         print(f"Checking root {str(root)!r}", flush=True)
-        code, output = check([BIN / "context-lint", "--audit", root])
+        project_scope = scope_args or (["--within", str(root)] if project else [])
+        if project and not scope.dirs:
+            print(f"Scoped lint budget: {budget or 32768:,} bytes")
+        code, output = check([BIN / "context-lint", "--audit", *project_scope, *budget_args, root])
         if output:
             print(output, end="")
         if code == 0:
             print("No lint findings")
+        if code == 2:
+            unchecked += 1
         status = max(status, code)
+        if project:
+            status = max(status, audit_install(root, project_scope))
+        else:
+            personal = True
 
-    print("\nWorkbench installation", flush=True)
-    code, output = check([BIN.parent / "install", "--check"])
-    if output:
-        print(output, end="")
-    if code == 0:
-        print("No installation findings")
-    return max(status, code)
+    if personal or (not checked and not scope.dirs):
+        if scope.dirs:
+            print("\nWorkbench installation unavailable (personal installation check needs access to the tool homes)")
+            status = 2
+        else:
+            status = max(status, audit_install(None, []))
+    if listed:
+        coverage = f"incomplete ({unchecked} entries unchecked)" if unchecked else "complete"
+        print(f"\nAll-roots coverage: {coverage}")
+    return status
 
 
-def known_roots():
+def known_roots(chosen, scope):
     """The folders on the list of known roots, or None (after saying why) when
     there is no usable list."""
+    if chosen == "none" or (chosen is None and scope.dirs):
+        print("All-roots coverage unavailable (known-roots list disabled). Name the project folders.")
+        return None
+    label = ROOTS_LIST if chosen is None else chosen
     try:
-        with open(os.path.expanduser(ROOTS_LIST), encoding="utf-8-sig") as f:
+        if chosen is not None and not os.path.isabs(chosen):
+            raise ScopeError("--roots-file requires an absolute path or 'none'")
+        path = scope.checked(os.path.expanduser(label))
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        # Keep checking valid entries if a different line contains damaged bytes.
+        with os.fdopen(fd, encoding="utf-8-sig", errors="surrogateescape") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                raise ScopeError("the list must be a regular file")
+            fcntl.flock(f, fcntl.LOCK_SH)
             folders = [line for line in f.read().splitlines() if line.strip()]
     except FileNotFoundError:
-        print(f"No list of known roots at {ROOTS_LIST}. Name the project folders.")
+        print(f"No list of known roots at {label}. All-roots coverage unavailable. Name the project folders.")
         return None
-    except (OSError, UnicodeDecodeError) as error:
-        print(f"Unavailable ({ROOTS_LIST}: {getattr(error, 'strerror', None) or error})")
+    except (ScopeError, OSError, UnicodeDecodeError) as error:
+        print(f"All-roots coverage unavailable ({label}: {getattr(error, 'strerror', None) or error})")
         return None
     if not folders:
-        print(f"The list of known roots at {ROOTS_LIST} is empty. Name the project folders.")
+        print(f"The list of known roots at {label} is empty. All-roots coverage unavailable. Name the project folders.")
         return None
-    print(f"Known roots from {ROOTS_LIST}: {len(folders)}")
+    print(f"Known roots from {label}: {len(folders)}")
     return folders
 
 
-def folder_status(value):
-    path = Path(os.path.expanduser(value))
-    if not path.is_absolute() or ".." in path.parts:
+def folder_status(value, scope):
+    path = Path(value)
+    if any("\udc80" <= character <= "\udcff" for character in os.fspath(path)):
+        return "unknown", "path contains invalid UTF-8"
+    if not path.is_absolute() or ".." in path.parts or "\0" in os.fspath(path):
         return "unknown", "use the absolute path without '..'"
-    current = Path(path.anchor)
-    for part in path.parts[1:]:
-        current /= part
+    boundary = scope.boundary(path) if scope.dirs else path.anchor
+    if boundary is None:
+        return "out of scope", "outside the permitted directories"
+    current = Path(boundary)
+    for part in (None, *path.relative_to(current).parts):
+        if part is not None:
+            current /= part
         try:
             mode = current.lstat().st_mode
         except FileNotFoundError:
@@ -138,15 +239,15 @@ def folder_status(value):
     return "present", ""
 
 
-def memory_location(memory, project):
-    status, reason = folder_status(memory)
+def memory_location(memory, project, scope):
+    status, reason = folder_status(os.path.expanduser(memory), scope)
     if status != "present":
         print(f"Memory folder unavailable ({status}: {reason})")
         return 2
     if not project:
         print("Original project path unknown. Confirm the mapping.")
         return 2
-    status, reason = folder_status(project)
+    status, reason = folder_status(os.path.expanduser(project), scope)
     if status == "present":
         print("Original project folder is present")
         return 0
@@ -160,16 +261,29 @@ def memory_location(memory, project):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", metavar="FOLDER", nargs="*")
+    parser.add_argument("--within", action="append", metavar="DIR", default=[],
+                        help="allow project-data access inside DIR (repeatable)")
+    parser.add_argument("--roots-file", metavar="PATH|none",
+                        help="select an absolute private known-roots list (only with no named folders)")
+    parser.add_argument("--budget-bytes", metavar="N", type=int,
+                        help="positive lint budget in bytes (scoped default: 32768)")
     parser.add_argument("--memory", metavar="MEMORY", help="check this memory directory without reading its contents")
     parser.add_argument("--original-project", metavar="PROJECT", help="verified original project folder for --memory")
     args = parser.parse_args()
-    if args.memory and not args.folders:
-        return memory_location(args.memory, args.original_project)
+    if args.budget_bytes is not None and args.budget_bytes <= 0:
+        parser.error("--budget-bytes must be positive")
+    scope = Scope.for_script(args.within, sys.argv[0])
+    if args.memory is not None and not args.folders:
+        return memory_location(args.memory, args.original_project, scope)
     if args.memory is None and args.original_project is None:
-        folders = args.folders or known_roots()
-        return audit(folders) if folders else 2
+        folders = args.folders or known_roots(args.roots_file, scope)
+        return audit(folders, scope, args.budget_bytes, listed=not args.folders) if folders else 2
     parser.error("pass project folders (none: the known roots), or use --memory with an optional --original-project")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (ScopeError, OSError) as error:
+        print(f"context-audit: {error}", file=sys.stderr)
+        sys.exit(2)

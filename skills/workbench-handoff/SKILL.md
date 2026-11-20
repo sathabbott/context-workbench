@@ -67,7 +67,10 @@ To withdraw a transfer, recover its notice or confirm delivery, follow
 
 Use shareable labels in project files. Carry private identifiers, paths and
 grant details only through an appropriate route. See [chat roles, where to return and when to archive](../../chat-planning.md).
-The installed reference is at `~/.agents/context-workbench/chat-planning.md`.
+The installed reference is at `~/.agents/context-workbench/chat-planning.md`
+in personal mode; in a project, use the installed copy its instructions name
+(helpers there take `--within <project folder>`; see
+[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode)).
 For an interrupted switch or a running job, see [what to check before continuing](exceptions.md).
 
 ## Hand over a fit

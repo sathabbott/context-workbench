@@ -2286,7 +2286,10 @@ class InstallTests(Base):
         self.assertIn("warning: ~/.codex/AGENTS.override.md exists", out)
 
     def test_usage_and_modes(self):
-        self.assertEqual(self.install("--help"), (0, "usage: install [--check | --uninstall]\n", ""))
+        code, help_text, errors = self.install("--help")
+        self.assertEqual((code, errors), (0, ""))
+        for option in ("--check", "--uninstall", "--project", "--standalone", "--parent-rules"):
+            self.assertIn(option, help_text)
         self.assertEqual(self.install("--bogus")[0], 2)
         self.write(self.claude_md, "# mine\n")
         os.chmod(self.claude_md, 0o600)
@@ -2523,4 +2526,9 @@ class OldPythonTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from test_project_install import ProjectInstallTests
+    from test_project_lint import ProjectLintTests
+    from test_project_roots import ProjectRootTests
+
     unittest.main()

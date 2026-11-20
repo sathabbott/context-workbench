@@ -5,6 +5,12 @@ description: Move, rename or split a project's Context Workbench files, move fin
 
 # Maintain a project's context
 
+Paths here are personal-mode. In a project, use the installed copies its
+instructions name, add `--within <project folder>` to every helper, run the
+installer only as `install --project "$project"` (and that, like global edits, is for
+the user), and don't probe the home folder; see
+[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode).
+
 The standard is `~/.agents/context-workbench/standard.md`. The scripts'
 exact behaviour is in `~/.agents/context-workbench/scripts.md`. Run the
 lint by its full path:

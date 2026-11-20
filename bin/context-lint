@@ -10,6 +10,8 @@
                                 them links that don't resolve
   context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE
                                 check permission markers in just this file
+  --within DIR                  limit project reads (repeatable)
+  --budget-bytes N              use this positive size budget instead of configuration
 
 Clean: no output, exit 0. Problems: one "path: problem" line each, at most
 ten then "… N more" (all of them with --audit), exit 1. An error: a message
@@ -21,6 +23,7 @@ A check that couldn't run never looks clean.
 The size budget is the top-level project_doc_max_bytes in Codex's config.toml
 ($CODEX_HOME, default ~/.codex) when that key is set, otherwise Codex's
 default (32768 bytes, Codex 0.166).
+Scoped checks use 32768 bytes unless --budget-bytes is supplied.
 
 Reads only the roots' AGENTS.md, context/ and logs/, Codex's config.toml,
 and its own installation's CHANGELOG.md (whenever it checks a root's
@@ -28,8 +31,9 @@ AGENTS.md: the adoption checkpoint " · change N" ending the first line is at
 most the latest change; --audit reports a missing or older one). Of other
 instruction files, only names and sizes, plus the bytes of eligible listed
 frozen copies, which it hashes and never parses. Never notes/. Never follows
-a symlink, except to size an instruction file as Codex reads it. Git is run
-read-only with GIT_OPTIONAL_LOCKS=0. No network. Third-party checkouts
+a symlink, except to size an instruction file in a personal check. Scoped
+checks stop at permitted directories and skip out-of-scope audit link targets.
+Git is run read-only with GIT_OPTIONAL_LOCKS=0. No network. Third-party checkouts
 listed in the root's AGENTS.md (and the worktrees they cover) are out of the
 normal checks; --audit reports their instruction sets over the budget. Frozen
 instruction copies listed there with their SHA256 are held to their hash
@@ -66,8 +70,13 @@ GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", 
 # The installation's own files, found from this script's real path, so a
 # copy of the installation (a clone, the tests' fake home) uses its own.
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
+import workbench_git
+from workbench_scope import PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_basis
+
 CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
 DEFAULT_BUDGET = 32768  # Codex's default project_doc_max_bytes (32 KiB in Codex 0.166)
+SCOPE = None
 
 MAX_LINES = 10
 AUDIT_DAYS = 30
@@ -144,6 +153,12 @@ def inside(path, folder):
 
 def lstat(path):
     try:
+        if SCOPE is not None:
+            boundary = SCOPE.boundary(path)
+            if boundary is None:
+                raise ScopeError(f"{path}: outside the permitted directories")
+            if path != boundary:
+                SCOPE.checked(os.path.dirname(path))
         return os.lstat(path)
     except (FileNotFoundError, NotADirectoryError):
         return None
@@ -178,15 +193,37 @@ def walk(top):
     """os.walk that never follows symlinks and fails on an unreadable folder."""
     def fail(error):
         raise LintError(f"{show(error.filename or top)}: {error.strerror}")
-    return os.walk(top, onerror=fail)
+    return os.walk(top, onerror=fail) if SCOPE is None else scoped_walk(top, fail)
+
+
+def scoped_walk(top, fail):
+    """Yield the same mutable lists as os.walk without sizing link targets."""
+    SCOPE.checked(top)
+    try:
+        with os.scandir(top) as entries:
+            dirs, files = [], []
+            for entry in entries:
+                names = dirs if entry.is_dir(follow_symlinks=False) else files
+                names.append(entry.name)
+    except OSError as e:
+        fail(e)
+    yield top, dirs, files
+    for name in dirs:
+        yield from scoped_walk(os.path.join(top, name), fail)
 
 
 def first_link(path, include_last=True):
     """The first component of path, from the top down, that is a symlink."""
-    parts = path.strip(os.sep).split(os.sep)
+    current = os.sep
+    if SCOPE is not None:
+        current = SCOPE.boundary(path)
+        if current is None:
+            raise ScopeError(f"{path}: outside the permitted directories")
+        if path == current:
+            return None
+    parts = os.path.relpath(path, current).split(os.sep)
     if not include_last:
         parts = parts[:-1]
-    current = os.sep
     for part in parts:
         if not part:
             continue
@@ -202,6 +239,8 @@ def first_link(path, include_last=True):
 def nearest_dir(path):
     d = path
     while not is_real_dir(d):
+        if SCOPE is not None and d == SCOPE.boundary(d):
+            raise LintError(f"{show(path)}: no readable directory within scope")
         d = os.path.dirname(d)
     return d
 
@@ -244,6 +283,8 @@ def git(cwd, *args):
 
 def worktree_entries(d):
     """`git worktree list --porcelain -z` as a list of field lists."""
+    if SCOPE is not None:
+        return workbench_git.worktree_entries(d, SCOPE)
     listing = git(d, "worktree", "list", "--porcelain", "-z")
     entries = []
     for record in listing.split("\0\0"):
@@ -268,7 +309,7 @@ def main_entry(entries):
     if "bare" in main[1:]:
         return None
     path = entry_path(main)
-    return path if os.path.isdir(path) else None
+    return path if (is_real_dir(path) if SCOPE is not None else os.path.isdir(path)) else None
 
 
 def in_checkout(d):
@@ -284,6 +325,12 @@ def in_checkout(d):
 
 def main_worktree(d):
     """(main worktree, this worktree's top) if d is in a linked worktree."""
+    if SCOPE is not None:
+        top = workbench_git.repository_top(d, SCOPE)
+        if top is None:
+            return None
+        path = workbench_git.main_worktree(top, SCOPE)
+        return (path, top) if path != top else None
     if not in_checkout(d):
         return None  # an ordinary folder: no Git to ask
     top = git(d, "rev-parse", "--show-toplevel").strip()
@@ -310,9 +357,12 @@ def holds_index(d):
 
 def walk_up(start):
     d = start
+    boundary = SCOPE.boundary(start) if SCOPE is not None else None
     while True:
         if holds_index(d):
             return d
+        if d == boundary:
+            return None
         parent = os.path.dirname(d)
         if parent == d:
             return None
@@ -325,6 +375,13 @@ def assign(path):
     it gets the symlink reported as a problem, and no root is an error."""
     link = first_link(path, include_last=False)
     start = os.path.dirname(link) if link else (path if is_real_dir(path) else os.path.dirname(path))
+    # An internal installation may have its own context index. Its files
+    # belong to the configured Workbench, outside the project's lint.
+    source_parent = os.path.dirname(INSTALL_DIR)
+    if SCOPE is not None and inside(start, INSTALL_DIR) and SCOPE.boundary(source_parent):
+        owner = walk_up(source_parent)
+        if owner is not None and uses_project_instructions(owner):
+            return owner, None
     root = walk_up(start)
     if root is not None:
         return root, None
@@ -373,6 +430,10 @@ def latest_change():
     global _latest
     if _latest is None:
         try:
+            if SCOPE is not None:
+                Scope((INSTALL_DIR,)).checked(CHANGELOG)
+                if not stat.S_ISREG(os.lstat(CHANGELOG).st_mode):
+                    raise LintError(f"{show(CHANGELOG)}: not a regular file")
             with open(CHANGELOG, encoding="utf-8") as f:
                 lines = f.read().splitlines()
         except FileNotFoundError:
@@ -839,7 +900,7 @@ def select_instruction(d):
     for name in INSTRUCTION_FILES:
         path = os.path.join(d, name)
         try:
-            st = os.stat(path)
+            st = os.stat(path if SCOPE is None else SCOPE.checked(path))
         except (FileNotFoundError, NotADirectoryError):
             continue
         except OSError as e:
@@ -871,13 +932,17 @@ def has_instructions(names):
 class Root:
     def __init__(self, path, report, budget):
         self.path = path
-        self.real = os.path.realpath(path)
+        self.real = path if SCOPE is not None else os.path.realpath(path)
         self.report = report
         self.budget = budget
         self.context = os.path.join(path, "context")
         self.logs = os.path.join(path, "logs")
         self.notes = os.path.join(path, "notes")
         self.agents = os.path.join(path, "AGENTS.md")
+        self._repository = None
+        self.standard = STANDARD
+        self.source = None
+        self.select_standard()
         self._index = None
         self._third_party = None  # absolute paths of the listed third-party checkouts
         self._third_party_real = None
@@ -897,16 +962,40 @@ class Root:
 
     # The root's AGENTS.md.
 
+    def select_standard(self):
+        """Validate the project copy before checking its files or CHANGELOG."""
+        if not is_real_file(self.agents):
+            return
+        project_marker = uses_project_instructions(self.path)
+        record = os.path.join(self.path, RECORD)
+        git_basis = (SCOPE is not None and self.repository and first_link(record, include_last=False) is None
+                     and exists(record))
+        if not (project_marker or git_basis):
+            return
+        self.standard = PROJECT_STANDARD
+        validate_basis(self.path, source=INSTALL_DIR, scope=SCOPE)
+        if INSTALL_DIR != self.path and inside(INSTALL_DIR, self.path):
+            self.source = INSTALL_DIR
+
+    def in_source(self, path):
+        if self.standard != PROJECT_STANDARD:
+            return False
+        anchor = os.path.join(self.path, ".agents", "context-workbench")
+        return inside(path, anchor) or (self.source is not None and inside(path, self.source))
+
     def marker_example(self):
         """The first line this root's AGENTS.md should start with."""
         named = "." if self.repository else self.path
-        return f"Context root: {named} · standard: {STANDARD}"
+        return f"Context root: {named} · standard: {self.standard}"
 
     @property
     def repository(self):
         """The root is the top of a Git repository: its AGENTS.md is tracked,
         so it names itself '.', never its private absolute path."""
-        return exists(os.path.join(self.path, ".git"))
+        if self._repository is None:
+            self._repository = (exists(os.path.join(self.path, ".git")) if SCOPE is None
+                                else workbench_git.git_directory(self.path, SCOPE) is not None)
+        return self._repository
 
     def check_root_agents(self):
         latest = latest_change()
@@ -927,7 +1016,9 @@ class Root:
             self.report.problem(self.agents, f"at the top of a Git repository the first line must be "
                                              f"'{self.marker_example()}': a tracked file never names its "
                                              "absolute path, which is private and differs on every clone")
-        elif named != ("." if self.repository else self.path):
+        elif (named != ("." if self.repository else self.path)
+              or self.standard == PROJECT_STANDARD
+              and first.split(" · ")[1:2] != [f"standard: {self.standard}"]):
             note = " ('Context root: .' is only for a root at the top of a Git repository)" if named == "." else ""
             self.report.problem(self.agents, f"the first line must be '{self.marker_example()}'{note}")
         self.check_checkpoint(first, latest)
@@ -975,7 +1066,8 @@ class Root:
                     raise LintError(f"{show(self.agents)}: {e.strerror}")
                 for number, row in table_rows(lines, lambda heading: THIRD_PARTY.match(heading)):
                     self._third_party_row(number, row)
-            self._third_party_real = [os.path.realpath(t) for t in self._third_party]
+            self._third_party_real = (self._third_party if SCOPE is not None
+                                      else [os.path.realpath(t) for t in self._third_party])
         return self._third_party
 
     def _third_party_row(self, number, row):
@@ -983,6 +1075,8 @@ class Root:
         path, problem = cell_path(row, "the root")
         if problem is None:
             target = os.path.join(self.path, path.rstrip("/"))
+            if self.in_source(target):
+                return
             link = first_link(target)
             if link and inside(link, self.path):
                 problem = f"{path} goes through the symlink {show(link)}; not followed"
@@ -1070,6 +1164,8 @@ class Root:
             return bad(f"{path}: this root is a Git repository; frozen copies are kept in a workspace root "
                        "(a plain folder)")
         target = os.path.join(self.path, *parts)
+        if self.in_source(target):
+            return bad(f"{path} is part of the Workbench installation")
         link = first_link(target)
         if link and inside(link, self.path):
             return bad(f"{path} goes through the symlink {show(link)}; not followed")
@@ -1136,8 +1232,11 @@ class Root:
         if top not in self._mains:
             main = None
             if is_real_file(os.path.join(top, ".git")):
-                path = main_entry(worktree_entries(top))
-                main = os.path.realpath(path) if path else None
+                if SCOPE is not None:
+                    main = workbench_git.main_worktree(top, SCOPE)
+                else:
+                    path = main_entry(worktree_entries(top))
+                    main = os.path.realpath(path) if path else None
             self._mains[top] = main
         return self._mains[top]
 
@@ -1160,11 +1259,12 @@ class Root:
             entries = worktree_entries(repo)
             main = main_entry(entries)
             owner = walk_up(os.path.abspath(main)) if main is not None else None
-            if owner is None or os.path.realpath(owner) != self.real:
+            if owner is None or (owner if SCOPE is not None else os.path.realpath(owner)) != self.real:
                 continue
             for fields in entries[1:]:
                 path = entry_path(fields)
-                if inside(path, self.path) or path in found or not os.path.isdir(path):
+                if inside(path, self.path) or path in found or not (
+                        is_real_dir(path) if SCOPE is not None else os.path.isdir(path)):
                     continue
                 if first_link(path) or walk_up(path) is not None:
                     continue  # another root owns it, or the resolver wouldn't reach it
@@ -1227,6 +1327,13 @@ class Root:
             self.report.problem(index.readme, f"line {number}: {text}")
         for number, row in index.rows:
             target = os.path.join(self.context, row.rstrip("/"))
+            if self.in_source(target):
+                continue
+            if SCOPE is not None:
+                link = first_link(target)
+                if link is not None:
+                    self.report.problem(index.readme, f"line {number}: {row} goes through a symlink (never followed)")
+                    continue
             st = lstat(target)
             if st is None:
                 self.report.problem(index.readme, f"line {number}: {row} does not exist")
@@ -1262,6 +1369,9 @@ class Root:
         for dirpath, dirnames, filenames in walk(folder):
             dirnames.sort()
             for name in list(dirnames):
+                if self.in_source(os.path.join(dirpath, name)):
+                    dirnames.remove(name)
+                    continue
                 if is_link(os.path.join(dirpath, name)):
                     self.report.problem(os.path.join(dirpath, name), f"a symlink in {os.path.basename(folder)}/ (never followed)")
                     dirnames.remove(name)
@@ -1324,11 +1434,13 @@ class Root:
         can't look up counts), or "skip" for one never inspected: under
         notes/, in any spelling the filesystem could take for it, or reached
         through a symlink. Any other failure is an error naming the link."""
-        if inside(folded(dest), folded(self.notes)):
+        if inside(folded(dest), folded(self.notes)) or self.in_source(dest):
             return "skip"
+        if SCOPE is not None and SCOPE.boundary(dest) is None:
+            return "skip"  # audit links are optional, and this destination is out of scope
         try:
-            current = os.sep
-            for part in dest.strip(os.sep).split(os.sep)[:-1]:
+            current = os.sep if SCOPE is None else SCOPE.boundary(dest)
+            for part in os.path.relpath(dest, current).split(os.sep)[:-1]:
                 current = os.path.join(current, part)
                 if stat.S_ISLNK(os.lstat(current).st_mode):
                     return "skip"
@@ -1367,6 +1479,8 @@ class Root:
         run), or None if it can't be listed."""
         if folder not in self._listings:
             try:
+                if SCOPE is not None:
+                    SCOPE.checked(folder)
                 names = os.listdir(folder)
             except OSError:
                 self._listings[folder] = None
@@ -1428,6 +1542,8 @@ class Root:
         cur = d
         while True:
             if exists(os.path.join(cur, ".git")):
+                if SCOPE is not None:
+                    workbench_git.git_directory(cur, SCOPE)
                 return cur
             if stop is not None and cur == stop:
                 return None
@@ -1468,10 +1584,13 @@ class Root:
         if top is None:
             return  # a plain folder: Codex loads only the working directory's file
         for dirpath, dirnames, filenames in walk(d):
+            if SCOPE is not None and dirpath == self.path and ".workbench-tmp" in dirnames:
+                dirnames.remove(".workbench-tmp")
             if dirpath != d and ".git" in dirnames + filenames:
                 dirnames[:] = []
                 continue  # a nested repository: its chains start at its own top
-            dirnames[:] = sorted(n for n in dirnames if n != ".git")
+            dirnames[:] = sorted(n for n in dirnames
+                                 if n != ".git" and not self.in_source(os.path.join(dirpath, n)))
             if dirpath != d and has_instructions(filenames):
                 self.check_chain(dirpath, top)
 
@@ -1484,6 +1603,8 @@ class Root:
         for dirpath, dirnames, filenames in walk(folder):
             if dirpath == self.path:
                 dirnames[:] = [n for n in dirnames if n not in ("context", "logs", "notes")]
+                if SCOPE is not None and ".workbench-tmp" in dirnames:
+                    dirnames.remove(".workbench-tmp")
             names = dirnames + filenames
             has_git = ".git" in names
             parent_top = tops.get(os.path.dirname(dirpath), top) if dirpath != folder else top
@@ -1497,8 +1618,11 @@ class Root:
                 continue  # a repository's own root inside this one: its own lint checks it
             tops[dirpath] = here
             if has_git:
+                if SCOPE is not None:
+                    workbench_git.git_directory(dirpath, SCOPE)
                 repos.append(dirpath)
-            dirnames[:] = sorted(n for n in dirnames if n != ".git")
+            dirnames[:] = sorted(n for n in dirnames
+                                 if n != ".git" and not self.in_source(os.path.join(dirpath, n)))
             if has_instructions(filenames):
                 self.check_chain(dirpath, here, third_party)
         return repos, skipped
@@ -1545,7 +1669,7 @@ class Root:
             self.audit_third_party(skipped)
 
     def check_path(self, path, outside_top):
-        if inside(path, self.notes):
+        if inside(path, self.notes) or self.in_source(path):
             return  # never read
         base = outside_top or self.path
         link = first_link(path, include_last=False)
@@ -1600,22 +1724,47 @@ def lint_permission_file(args):
 
 
 def main(argv):
-    if argv and argv[0] == "--audit-permissions":
-        return lint_permission_file(argv[1:])
-    audit = False
-    paths = []
-    for arg in argv:
+    global SCOPE
+    audit = audit_permissions = False
+    budget_override = None
+    within, paths = [], []
+    args = iter(argv)
+    for arg in args:
         if arg == "--audit":
             audit = True
+        elif arg == "--audit-permissions":
+            audit_permissions = True
+        elif arg == "--within":
+            value = next(args, None)
+            if value is None:
+                raise LintError("--within needs an absolute directory")
+            within.append(value)
+        elif arg == "--budget-bytes":
+            value = next(args, "")
+            if not re.fullmatch(r"[0-9]+", value) or int(value) <= 0:
+                raise LintError("--budget-bytes needs a positive integer")
+            budget_override = int(value)
+        elif arg in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
         elif arg.startswith("-"):
-            raise LintError(f"unknown option {arg}; usage: context-lint [--audit] [ABSOLUTE_PATH...]")
+            raise LintError(f"unknown option {arg}; see context-lint --help")
         elif not os.path.isabs(arg):
             raise LintError(f"{arg}: paths must be absolute")
+        elif ".." in arg.split(os.sep):
+            raise LintError(f"{arg}: pass an absolute path without '..'")
         else:
             paths.append(os.path.normpath(arg))
 
+    cwd = os.getcwd()
+    selected = Scope.for_script(within, __file__, target=paths[0] if paths else cwd)
+    SCOPE = selected if selected.dirs else None
+    if audit_permissions:
+        return lint_permission_file(paths)
     report = Report(audit)
-    budget = budget_source(report)
+    budget = budget_override if budget_override is not None else DEFAULT_BUDGET
+    if SCOPE is None and budget_override is None:
+        budget = budget_source(report)
 
     if paths:
         assigned = [(path, *assign(path)) for path in paths]
@@ -1626,7 +1775,6 @@ def main(argv):
                 roots[root].check_frozen()  # once per root, whatever the paths
             roots[root].check_path(path, outside_top)
     else:
-        cwd = os.getcwd()
         root, _ = assign(cwd)
         Root(root, report, budget).check_all()
 
@@ -1644,7 +1792,7 @@ def main(argv):
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except LintError as e:
+    except (LintError, ScopeError) as e:
         print(f"context-lint: {e}", file=sys.stderr)
         sys.exit(2)
     except Exception as e:  # a crash is an error, never a clean run or a problem list

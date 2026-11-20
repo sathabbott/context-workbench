@@ -1,14 +1,14 @@
 ---
 status: reference
 topic: proposed standard change for personal and project-local Workbench installations
-as-of: 2026-11-20 · America/Chicago · proposed against 91b00b2, awaiting maintainer decision
+as-of: 2026-11-20 · America/Chicago · approved against 91b00b2, implementation underway
 read-when: when deciding how a project selects its Workbench installation and filesystem scope
 superseded-by: —
 ---
 
 # Proposal to use the Workbench inside a project
 
-**Decision requested.** Keep the personal installation as the default. Add a project installation that can run entirely inside the project folder. In both cases the person may choose the checkout location and may set up the project in a terminal or with help from `workbench-setup`. Both routes use the same scripts.
+**Approved design.** Keep the personal installation as the default. Add a project installation that can run entirely inside the project folder. In both cases the person may choose the checkout location and may set up the project in a terminal or with help from `workbench-setup`. Both routes use the same scripts.
 
 Today the installer expects the personal checkout at `~/.agents/context-workbench`. A first project turn can therefore fail at `context-root` before the agent can read any project context. At the revision above, 90 literal references in 22 tracked files name that checkout. Another 12 name the separate private list of roots. Updating just the install command would leave broken references in skills, guides and the tutorial.
 

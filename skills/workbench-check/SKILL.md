@@ -19,6 +19,13 @@ clear. `bin/` isn't on your PATH:
 - `~/.agents/context-workbench/bin/context-lint --audit <root>`
 - `~/.agents/context-workbench/install --check`
 
+**Project mode.** Paths below are personal-mode. When project instructions
+name the Workbench, use the installed copies they name, add
+`--within <project folder>` to each helper, and run `install --project "$project" --check`. Don't probe the home folder, even if a registry or memory is
+missing. See
+[Personal mode and project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode).
+Running the installer to repair is for the user; you only report.
+
 What each line of their output means exactly is in
 `~/.agents/context-workbench/scripts.md`. A message starting
 `context-root:`, `context-lint:` or `install:` (exit status 2) is an
@@ -85,6 +92,10 @@ project clean.
 1. **Get the folders.** Use the paths the user gives you. If they name
    none, the list of known roots (`~/.agents/context-workbench-roots.txt`)
    supplies them in step 2. Keep private paths in the user's local report.
+   In project mode, use `--within <project folder>` and `--roots-file none`
+   by default, so name the folders; use an optional private list only if
+   the project names it. If access to a list is refused or disabled, ask
+   for folders and don't register or edit a list by hand.
 2. **Check their roots and the installation.** Run
    `~/.agents/context-workbench/bin/context-audit <folder> <folder> ...`
    with the selected paths, or with no folders to check the known roots.
@@ -98,6 +109,8 @@ project clean.
    [Check settings and memory](settings-and-memory.md) for the global
    instructions, setting pointers in them or in the listed roots, and
    memory folders in scope. Report evidence you couldn't check and why.
+   In project mode, check only the instructions and folders the project
+   or user names; no home probes.
 4. **Give the user one report.** Include each root's result and the
    installation and global results. Keep excerpts and identifiers local
    and give counts or safe summaries for anything shared. Organize the
