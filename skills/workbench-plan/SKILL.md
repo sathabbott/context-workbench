@@ -153,8 +153,9 @@ root, keep the agreed plan in chat and skip the file steps.
    (`[ ]` or `[x]`), next action, open questions, risks and what to read.
    Record accepted decisions and reasons once, here or in the indexed
    decisions file. Keep deferred choices open. For chat plans, save the
-   shareable roles, labels, return routes, stops, archive advice and
-   the final action owner.
+   shareable roles, labels, return routes, stops and archive advice.
+   For chat plans, copy the draft's **Final action owner** line into the
+   saved task section.
    Mark future assignments as planned until verified pickup. Keep private
    label mappings, personal overrides, accounts and messaging grants out of
    shared files. Update `as-of` and read the section back. Fill in the
