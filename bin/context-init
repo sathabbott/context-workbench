@@ -250,7 +250,7 @@ def list_root(root):
     """Add root to the list of known roots, skipping a duplicate. Returns what
     to print: a status line, or a to-do when the list can't be written."""
     path = os.path.expanduser(ROOTS_LIST)
-    if "\n" in root or "\r" in root:
+    if root.splitlines() != [root]:
         return f"to do: {root!r} has a line break in its name, so it can't go on the list {ROOTS_LIST}"
     try:
         try:

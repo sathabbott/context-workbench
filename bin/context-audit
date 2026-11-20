@@ -101,7 +101,7 @@ def known_roots():
     """The folders on the list of known roots, or None (after saying why) when
     there is no usable list."""
     try:
-        with open(os.path.expanduser(ROOTS_LIST), encoding="utf-8") as f:
+        with open(os.path.expanduser(ROOTS_LIST), encoding="utf-8-sig") as f:
             folders = [line for line in f.read().splitlines() if line.strip()]
     except FileNotFoundError:
         print(f"No list of known roots at {ROOTS_LIST}. Name the project folders.")
@@ -165,7 +165,7 @@ def main():
     args = parser.parse_args()
     if args.memory and not args.folders:
         return memory_location(args.memory, args.original_project)
-    if not (args.memory or args.original_project):
+    if args.memory is None and args.original_project is None:
         folders = args.folders or known_roots()
         return audit(folders) if folders else 2
     parser.error("pass project folders (none: the known roots), or use --memory with an optional --original-project")

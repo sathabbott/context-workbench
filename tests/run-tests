@@ -1212,6 +1212,9 @@ class CentralAuditTests(Base):
         self.assertIn("Known roots from ~/.agents/context-workbench-roots.txt: 2", out)
         self.assertIn(f"Checking root {good!r}", out)
         self.assertIn("Project folder missing", out)
+        code, out, err = self.run_bin("context-audit", "--memory", "")
+        self.assertEqual(code, 2, out + err)
+        self.assertNotIn("Known roots", out)
 
     def test_memory_path_check_uses_only_verified_folder_paths(self):
         memory = self.path("memory")
@@ -1566,6 +1569,11 @@ class InitTests(Base):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
         self.assertIn(f"to do: add {root} to ~/.agents/context-workbench-roots.txt by hand", out)
+        odd = self.path("a\vb")
+        os.makedirs(odd)
+        code, out, err = self.run_bin("context-init", odd)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("has a line break in its name", out)
 
     def test_never_overwrites(self):
         root = self.path("project")

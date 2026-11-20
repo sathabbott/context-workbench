@@ -298,8 +298,8 @@ hand, and still exits 0.
 every root `context-init` has set up or completed on this machine. It is
 private to you and sits outside the clone, so `install --check` never
 reports it and `install --uninstall` leaves it. Edit it by hand to add a
-root set up before the list existed, or to drop one you no longer want
-checked. `context-audit` with no folders reads it, skipping blank lines; a
+root set up before the list existed or a repository root you cloned rather
+than set up, or to drop one you no longer want checked. `context-audit` with no folders reads it, skipping blank lines; a
 folder that is gone is reported as missing.
 
 ## `install [--check | --uninstall]`

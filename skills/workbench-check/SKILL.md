@@ -88,8 +88,8 @@ project clean.
 2. **Check their roots and the installation.** Run
    `~/.agents/context-workbench/bin/context-audit <folder> <folder> ...`
    with the selected paths, or with no folders to check the known roots.
-   If it says there is no list or the list is empty, ask the user which
-   projects to include. It resolves folders, audits each distinct
+   If it can't use the list (missing, empty or unreadable), ask the user
+   which projects to include. It resolves folders, audits each distinct
    root, reports missing folders and errors, and checks the installation
    once. An unavailable check stays on the report even when the other
    checks pass. Review each root's audit results and the permission

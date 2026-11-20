@@ -149,6 +149,6 @@ Nothing for existing roots to do. `context-init` now adds each root it sets
 up to `~/.agents/context-workbench-roots.txt`, one absolute path per line,
 and `context-audit` with no folders checks every root on it, so
 `workbench-check` can check all your projects without asking for them.
-Roots set up before this aren't on the list: once per machine, add each
-one's absolute path as a line of its own, by hand or by asking your agent
-([scripts.md](scripts.md#the-list-of-known-roots)).
+Roots set up before this, and repository roots you cloned, aren't on the
+list: once per machine, add each one's absolute path as a line of its own,
+by hand or by asking your agent ([scripts.md](scripts.md#the-list-of-known-roots)).
