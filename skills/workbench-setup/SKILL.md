@@ -106,3 +106,7 @@ Only when the user asks for one. First decide with the user which kind
    checkpoint with the `workbench-maintain` skill's *Upgrade a project* (going
    through every change from 0, with the migration as evidence), and tell
    the user what moved.
+7. Check that the root is on the list of known roots,
+   `~/.agents/context-workbench-roots.txt` (one absolute path per line).
+   `context-init` adds it; if it printed a to-do for the list, or was not
+   run, add the root's absolute path as a line of its own.
