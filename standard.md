@@ -580,7 +580,7 @@ Report what was unavailable and unchecked privately. Never retry or seek
 wider access. Continue independently permitted checks with their original
 scope and exit status. A required project input that is unavailable blocks
 its step and dependents. The same applies to a required personal skill or
-guidance file when lookup is off. Never recreate unavailable guidance
+guidance file when lookup is off or unavailable. Never recreate unavailable guidance
 from its name, startup description or memory.
 [Project wiring](scripts.md#project-wiring)
 
