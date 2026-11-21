@@ -568,18 +568,23 @@ Before a task calls for a personal lookup, the agent asks the project
 installer for that user's effective directories. It reads only within
 those directories under the tool's current permissions. An empty or
 unverifiable choice means project skills only. Project skills take
-precedence. Two personal matches require the user's choice. Keep names,
-paths and contents private. Reading a skill permits no code execution.
+precedence. When looking up a name across several selections, check
+each eligible directory for that name before opening a match. If several
+match, ask the user privately which one to use. A refusal that interrupts
+this check leaves the unresolved step blocked. Keep names, paths and
+contents private. Reading a skill permits no code execution.
 A selected directory can be outside the project. It never becomes a
 `--within` root for a script.
 
 Check selected directories in their saved order. Use a separate tool
-call for one path in one selected directory. Wait for its result and
-inspect it before the next lookup. Never batch or parallelize lookups
-or combine them with project checks. Skip known exclusions and links or
-references that leave the selection. A sandbox denial or an approval
-requirement ends personal lookup for the session, even when the
-command reports success.
+call for one path in one selected directory. List directories without
+recursion. Keep errors visible and wait for the full result. Continue
+only after a successful lookup or a clear file-not-found result.
+Never batch personal lookups, run them in parallel or combine them with
+project checks. Skip known exclusions and links or references that
+leave the selection. An access denial, an approval requirement or an
+unclassifiable error ends personal lookup for the session, even when
+the command reports success.
 Report what was unavailable and unchecked privately. Never retry or seek
 wider access. Continue independently permitted checks with their original
 scope and exit status. A required project input that is unavailable blocks
