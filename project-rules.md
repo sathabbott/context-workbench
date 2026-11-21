@@ -12,7 +12,7 @@ Check only the selected directories, in order. For each personal lookup, inspect
 
 When looking up a name across several selections, check each eligible directory for the name before opening a match. If several match, ask privately which one to use. If a refusal interrupts the check, leave the unresolved step blocked. Read the selected file by path. Keep personal names, paths and text out of project files, logs and check output. Reading guidance gives no permission to run its code or relax project rules.
 
-At an access denial, an approval requirement or an error you cannot classify, end personal lookup for this session, even if the command reports success. Report the unavailable and unchecked selections privately. Never retry, switch tools or ask for wider access. Continue independent project checks in fresh calls with their own scope and exit status.
+At an access denial, an approval requirement or an error you cannot classify, end personal lookup for this session, even if the command reports success. Report the unavailable and unchecked selections privately. Never retry, switch tools or ask for wider access. When reporting an access denial, name any steps it blocks. In that report, do not suggest changing permissions, trying the lookup again or using another source for the missing guidance. Continue independent project checks in fresh calls with their own scope and exit status.
 
 If a step requires personal guidance that is off or unavailable, report that step and its dependents blocked. Never recreate the guidance from its name, startup description or memory.
 

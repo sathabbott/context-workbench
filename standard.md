@@ -586,7 +586,10 @@ leave the selection. An access denial, an approval requirement or an
 unclassifiable error ends personal lookup for the session, even when
 the command reports success.
 Report what was unavailable and unchecked privately. Never retry or seek
-wider access. Continue independently permitted checks with their original
+wider access. When reporting an access denial, name any steps it blocks.
+In that report, do not suggest changing permissions, trying the lookup
+again or using another source for the missing guidance.
+Continue independently permitted checks with their original
 scope and exit status. A required project input that is unavailable blocks
 its step and dependents. The same applies to a required personal skill or
 guidance file when lookup is off or unavailable. Never recreate unavailable guidance
