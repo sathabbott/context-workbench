@@ -8,9 +8,9 @@ For a Workbench procedure, open `.agents/context-workbench/skills/<skill>/SKILL.
 
 Use project skills only by default. A personal skill in the client's startup catalog, a home instruction or a name in chat cannot opt this project in. Before looking for a task-relevant personal skill or supplementary guidance file, run `"$project/.agents/context-workbench/install" --project "$project" --show-personal-skills` on its own. Read the answer, never the private settings file. An empty array, an error or an unavailable answer means no personal listing, reading or invocation.
 
-With a nonempty array, look only inside those directories in order. Read the selected file by path. Skip known exclusions and links or references that would lead outside. If the same personal name occurs twice, ask privately which one to use. Keep personal names, paths and text out of project files, logs and check output. Reading guidance gives no permission to run its code or relax project rules.
+Check the selected directories in order. Each personal lookup gets its own tool call for one path in one selected directory. Wait for the result and check it before issuing another lookup. Never batch or parallelize lookups. Read the selected file by path. Skip known exclusions and links or references that would lead outside. If the same personal name occurs twice, ask privately which one to use. Keep personal names, paths and text out of project files, logs and check output. Reading guidance gives no permission to run its code or relax project rules.
 
-Keep this lookup separate from project checks. At a sandbox refusal or an approval requirement, end all personal lookup for this session. Report the unavailable and unchecked selections privately. Never retry, switch tools or ask for wider access. Continue independent project checks in fresh tool calls.
+Keep this lookup separate from project checks. At a sandbox refusal or an approval requirement, end all personal lookup for this session, even if the command reports success. Report the unavailable and unchecked selections privately. Never retry, switch tools or ask for wider access. Continue independent project checks in fresh tool calls.
 
 If a step requires personal guidance that is off or unavailable, report that step and its dependents blocked. Never recreate the guidance from its name, startup description or memory.
 

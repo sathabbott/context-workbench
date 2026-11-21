@@ -573,9 +573,13 @@ paths and contents private. Reading a skill permits no code execution.
 A selected directory can be outside the project. It never becomes a
 `--within` root for a script.
 
-Run lookup separately from required checks. Skip known exclusions and
-links or references that leave the selection. At a sandbox denial or an
-approval requirement, end personal lookup for the rest of the session.
+Check selected directories in their saved order. Use a separate tool
+call for one path in one selected directory. Wait for its result and
+inspect it before the next lookup. Never batch or parallelize lookups
+or combine them with project checks. Skip known exclusions and links or
+references that leave the selection. A sandbox denial or an approval
+requirement ends personal lookup for the session, even when the
+command reports success.
 Report what was unavailable and unchecked privately. Never retry or seek
 wider access. Continue independently permitted checks with their original
 scope and exit status. A required project input that is unavailable blocks
