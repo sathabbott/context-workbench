@@ -35,7 +35,7 @@ git rev-parse --show-toplevel
 
 Continue only if the first command prints the new practice folder you just created and the second reports `not a git repository`. If Git prints a path, choose a fresh folder outside that checkout. Once both checks match, run `git init` in the new folder. You do not need to publish it.
 
-**Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. For personal wiring, skip this installation step.
+**Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. Keep the default *project skills only* for this tutorial. For personal wiring, skip this installation step.
 
 Before the first chat, check that your agent can run Python under its
 access rules. If its usual Python lives outside those rules, use the

@@ -10,6 +10,9 @@ For project wiring for both tools, pass --project DIR. On first install
 or after a move, add --standalone or --parent-rules RELPATH. RELPATH names
 the applicable parent rules already available inside the project.
 Use --update-rules for an intentional update of tracked project rules.
+After setup, --show-personal-skills displays this user's project choice.
+Repeat --personal-skill-dir DIR to replace it, or use --no-personal-skills
+to clear it. Project skills only is the default.
 
   install              link the skills, add the Claude import line, write
                        the Codex block; prints each change as it makes it
@@ -53,6 +56,7 @@ if sys.version_info < (3, 11):
     sys.exit(2)
 
 import argparse
+import json
 import os
 import re
 import stat
@@ -590,7 +594,7 @@ class ProjectInstall:
         self.source_inside = os.path.commonpath([self.root, HERE]) == self.root
         self.source_target = (os.path.relpath(HERE, os.path.dirname(self.source))
                               if self.source_inside else HERE)
-        reserved = (".git", *self.FOLDERS, self.RECORD)
+        reserved = (".git", *self.FOLDERS, self.RECORD, workbench_scope.PERSONAL_SKILLS)
         if HERE in (self.path(".agents"), self.path(".claude")) or any(
                 os.path.commonpath([self.path(relpath), HERE]) == self.path(relpath) for relpath in reserved):
             raise InstallError(f"{HERE}: choose a Workbench checkout outside the project's wiring and Git metadata")
@@ -686,11 +690,14 @@ class ProjectInstall:
     def git_ignores(self, paths):
         """Ensure standard wire paths are ignored and custom paths already protected."""
         custom = os.path.relpath(HERE, self.root) if self.source_inside and HERE not in (self.root, self.source) else None
-        tracked_paths = [self.SOURCE, self.RECORD, *paths]
+        tracked_paths = [self.SOURCE, self.RECORD, self.workbench_scope.PERSONAL_SKILLS, *paths]
         if custom is not None:
             tracked_paths.append(custom)
         tracked = self.git.run("ls-files", "-z", "--", *tracked_paths).split("\0")
         if tracked[0]:
+            if tracked[0] == self.workbench_scope.PERSONAL_SKILLS or tracked[0].startswith(
+                    self.workbench_scope.PERSONAL_SKILLS + "/"):
+                raise InstallError("project personal skill settings are tracked by Git; keep them private before setup")
             raise InstallError(f"{self.root}/{tracked[0]}: tracked by Git; move the Workbench wiring "
                                "out of Git before proceeding")
         if self.args.uninstall:
@@ -703,6 +710,9 @@ class ProjectInstall:
             path = path.removeprefix("./")
             if pattern and not pattern.startswith("!"):
                 continue
+            if path == self.workbench_scope.PERSONAL_SKILLS and self.inspect(self.path(path)) is not None:
+                raise InstallError("the private settings directory already exists outside Git ignore protection; "
+                                   "check its contents and ignore the intended directory before setup")
             if path == custom:
                 raise InstallError(f"{self.root}: the custom Workbench checkout must already be ignored "
                                    "by this repository, for example through a local Git exclude")
@@ -815,7 +825,27 @@ class ProjectInstall:
         if self.git.gitdir:
             self.write(record_path, local, record + "\n", f"recorded this checkout's placement in {record_path}")
 
+    def personal_settings(self, *, clear=False):
+        from workbench_personal_skills import SettingsError, settings
+
+        try:
+            return settings(self.root, self.git, selected=self.args.personal_skill_dir, clear=clear)
+        except SettingsError as error:
+            raise InstallError(str(error)) from error
+        except (OSError, self.workbench_scope.ScopeError) as error:
+            # Never expose a value or another user's record in diagnostics.
+            raise InstallError("cannot verify or change the private personal skill settings; "
+                               "check project permissions, Git ignore rules and file ownership") from error
+
     def run(self):
+        if self.args.show_personal_skills or self.args.personal_skill_dir or self.args.no_personal_skills:
+            self.workbench_scope.validate_basis(self.root, source=HERE, scope=self.scope)
+            selected = self.personal_settings(clear=self.args.no_personal_skills)
+            if self.args.show_personal_skills:
+                print(json.dumps(selected))
+            else:
+                print("personal skill directories saved" if selected else "project skills only")
+            return 0
         finding = self.plan()
         if finding:
             if not self.args.check:
@@ -826,6 +856,8 @@ class ProjectInstall:
             for description, _ in self.steps:
                 print(f"{description} required (run install --project {self.root!r})")
             return 1 if self.steps else 0
+        if self.args.uninstall:
+            self.personal_settings(clear=True)
         apply(self.steps)
         if self.args.uninstall:
             if not self.steps:
@@ -878,6 +910,12 @@ def main(argv):
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
     action.add_argument("--uninstall", action="store_true", help="remove Workbench wiring and keep the checkout")
+    action.add_argument("--show-personal-skills", action="store_true",
+                        help="privately show this project's effective skill directories as a JSON array")
+    action.add_argument("--personal-skill-dir", metavar="DIR", action="append",
+                        help="replace this user's list with the given absolute directories (repeatable)")
+    action.add_argument("--no-personal-skills", action="store_true",
+                        help="switch this project back to project skills only for this user")
     parser.add_argument("--project", metavar="DIR", help="wire both clients inside this project")
     parser.add_argument("--within", metavar="DIR", action="append", default=[],
                         help="allow additional Git metadata in this directory for project wiring (repeatable)")
@@ -886,8 +924,9 @@ def main(argv):
     placement.add_argument("--parent-rules", metavar="RELPATH", help="name applicable parent rules inside the project")
     parser.add_argument("--update-rules", action="store_true", help="update a mismatched tracked block for project review")
     args = parser.parse_args(argv)
+    settings_action = args.show_personal_skills or args.personal_skill_dir or args.no_personal_skills
     if args.project is not None:
-        if (args.check or args.uninstall) and (args.standalone or args.parent_rules is not None or args.update_rules):
+        if (args.check or args.uninstall or settings_action) and (args.standalone or args.parent_rules is not None or args.update_rules):
             parser.error("placement and --update-rules can only be specified when installing project wiring")
         if not args.project or any(not path for path in args.within):
             parser.error("--project and --within require nonempty paths")
@@ -896,9 +935,13 @@ def main(argv):
         from workbench_git import GitMetadata
         try:
             return ProjectInstall(args, workbench_scope, GitMetadata).run()
-        except (workbench_scope.ScopeError, OSError) as e:
+        except (InstallError, workbench_scope.ScopeError, OSError) as e:
+            if args.show_personal_skills:
+                print("[]")
+                print("install: personal skill settings unavailable; using project skills only", file=sys.stderr)
+                return 0
             raise InstallError(str(e)) from e
-    if args.within or args.standalone or args.parent_rules is not None or args.update_rules:
+    if settings_action or args.within or args.standalone or args.parent_rules is not None or args.update_rules:
         parser.error("project wiring options require --project DIR")
     personal_paths()
     if not (args.check or args.uninstall):

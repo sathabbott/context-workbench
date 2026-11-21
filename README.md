@@ -39,6 +39,8 @@ Choose where the agent may work before cloning.
 - **A location you choose, or setup without a chat.** Follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
 - **Personal installation across projects.** Use the steps below.
 
+A project installation uses only the project's skills unless you choose to [allow your own](getting-started.md#personal-skills-in-a-project).
+
 1. Clone the repository to your personal Workbench folder.
 
    ```bash

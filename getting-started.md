@@ -203,6 +203,12 @@ terminal, run `"$src/bin/context-audit" --within "$project" "$project"`.
 It reports the project's lint and installation separately. The personal
 list of projects stays private.
 
+**Your own skills.** You don't need to do anything. By default, a project
+installation uses only the project's skills and the selected checkout. The
+Workbench makes no request to read your personal skills, and setup needs
+no agent or personal path. If you want the Workbench to use some of yours,
+see [Personal skills in a project](#personal-skills-in-a-project).
+
 ### Custom setup from your terminal
 
 If you already know your project rules, doing setup yourself can save agent tokens by skipping the setup conversation. The skill and the terminal use the same installer, scaffold and lint.
@@ -246,6 +252,32 @@ If you already know your project rules, doing setup yourself can save agent toke
 **A personal installation at another path.** Choose this when you want personal wiring across projects. Clone at your chosen location. With `src` set to its absolute path, make `~/.agents/context-workbench` a link to it, then run `"$src/install"` and `"$src/install" --check`. For a free destination, use `mkdir -p "$HOME/.agents"` and `ln -s "$src" "$HOME/.agents/context-workbench"`. Inspect an occupied destination before making the link. To relocate an existing installation, check that its Git status is clean, move it yourself, then create the compatibility link at its old location. Existing context headers and the personal list of roots keep working.
 
 **A new clone, worktree or move.** Complete project setup in each copy and reconfirm its parent rules. Repeat that confirmation if someone sets up an enclosing workspace later. A moved plain folder also needs its absolute `Context root:` path corrected on line one. Keep its adoption checkpoint. Update a registered path in your private list from a permitted session. See [project wiring](scripts.md#project-wiring) for updates and uninstall.
+
+### Personal skills in a project
+
+Skip this if you want project skills only. After wiring the project, you can ask
+`workbench-setup` to show, replace or clear your list, or run the same installer yourself.
+In your terminal, use the `src` and `project` from the setup above. Choose
+the command for what you want to do.
+
+| To | Run |
+|---|---|
+| View your directories | `"$src/install" --project "$project" --show-personal-skills` |
+| Allow a directory | `"$src/install" --project "$project" --personal-skill-dir "/absolute/path/to/my-skills"` |
+| Switch back to project skills only | `"$src/install" --project "$project" --no-personal-skills` |
+
+The first command prints a list. An empty list (`[]`) means project skills
+only. To select several directories, repeat `--personal-skill-dir` in one
+command. It replaces the previous list and saves the paths without opening
+them. The choice belongs to your account in this project.
+
+During a Workbench procedure, this choice applies even if you name a personal
+skill or extra guidance file in chat. The client can still advertise skills at
+startup. When you opt in, personal lookup stays in your selected directories.
+A sandbox refusal ends personal lookup for that session. The agent tells you
+what it couldn't check. A step that needs the unavailable skill and any steps
+that depend on it stay blocked. Independent project checks continue. Keep
+personal paths in private settings or chat.
 
 ### Choose what to do next
 

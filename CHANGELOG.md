@@ -166,3 +166,8 @@ lists continue to work. Use the full path from `pwd -P` for hand-written
 entries. An entry beginning with a literal `~/` is reported as unchecked.
 Project setup uses a roots list only when you
 choose one. To check just the current project, name its folder.
+
+Project skills only is the default in a project installation. Each user
+can allow selected personal skill directories in guided or terminal setup.
+A sandbox refusal ends optional skill lookup. Independent project checks
+continue. Existing personal installations need no action.

@@ -72,7 +72,7 @@ GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", 
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 import workbench_git
-from workbench_scope import PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_basis
+from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_basis
 
 CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
 DEFAULT_BUDGET = 32768  # Codex's default project_doc_max_bytes (32 KiB in Codex 0.166)
@@ -977,11 +977,12 @@ class Root:
         if INSTALL_DIR != self.path and inside(INSTALL_DIR, self.path):
             self.source = INSTALL_DIR
 
-    def in_source(self, path):
+    def in_installation(self, path):
         if self.standard != PROJECT_STANDARD:
             return False
         anchor = os.path.join(self.path, ".agents", "context-workbench")
-        return inside(path, anchor) or (self.source is not None and inside(path, self.source))
+        return (inside(path, anchor) or inside(path, os.path.join(self.path, PERSONAL_SKILLS))
+                or (self.source is not None and inside(path, self.source)))
 
     def marker_example(self):
         """The first line this root's AGENTS.md should start with."""
@@ -1075,7 +1076,7 @@ class Root:
         path, problem = cell_path(row, "the root")
         if problem is None:
             target = os.path.join(self.path, path.rstrip("/"))
-            if self.in_source(target):
+            if self.in_installation(target):
                 return
             link = first_link(target)
             if link and inside(link, self.path):
@@ -1164,7 +1165,7 @@ class Root:
             return bad(f"{path}: this root is a Git repository; frozen copies are kept in a workspace root "
                        "(a plain folder)")
         target = os.path.join(self.path, *parts)
-        if self.in_source(target):
+        if self.in_installation(target):
             return bad(f"{path} is part of the Workbench installation")
         link = first_link(target)
         if link and inside(link, self.path):
@@ -1327,7 +1328,7 @@ class Root:
             self.report.problem(index.readme, f"line {number}: {text}")
         for number, row in index.rows:
             target = os.path.join(self.context, row.rstrip("/"))
-            if self.in_source(target):
+            if self.in_installation(target):
                 continue
             if SCOPE is not None:
                 link = first_link(target)
@@ -1369,7 +1370,7 @@ class Root:
         for dirpath, dirnames, filenames in walk(folder):
             dirnames.sort()
             for name in list(dirnames):
-                if self.in_source(os.path.join(dirpath, name)):
+                if self.in_installation(os.path.join(dirpath, name)):
                     dirnames.remove(name)
                     continue
                 if is_link(os.path.join(dirpath, name)):
@@ -1434,7 +1435,7 @@ class Root:
         can't look up counts), or "skip" for one never inspected: under
         notes/, in any spelling the filesystem could take for it, or reached
         through a symlink. Any other failure is an error naming the link."""
-        if inside(folded(dest), folded(self.notes)) or self.in_source(dest):
+        if inside(folded(dest), folded(self.notes)) or self.in_installation(dest):
             return "skip"
         if SCOPE is not None and SCOPE.boundary(dest) is None:
             return "skip"  # audit links are optional, and this destination is out of scope
@@ -1590,7 +1591,7 @@ class Root:
                 dirnames[:] = []
                 continue  # a nested repository: its chains start at its own top
             dirnames[:] = sorted(n for n in dirnames
-                                 if n != ".git" and not self.in_source(os.path.join(dirpath, n)))
+                                 if n != ".git" and not self.in_installation(os.path.join(dirpath, n)))
             if dirpath != d and has_instructions(filenames):
                 self.check_chain(dirpath, top)
 
@@ -1622,7 +1623,7 @@ class Root:
                     workbench_git.git_directory(dirpath, SCOPE)
                 repos.append(dirpath)
             dirnames[:] = sorted(n for n in dirnames
-                                 if n != ".git" and not self.in_source(os.path.join(dirpath, n)))
+                                 if n != ".git" and not self.in_installation(os.path.join(dirpath, n)))
             if has_instructions(filenames):
                 self.check_chain(dirpath, here, third_party)
         return repos, skipped
@@ -1669,7 +1670,7 @@ class Root:
             self.audit_third_party(skipped)
 
     def check_path(self, path, outside_top):
-        if inside(path, self.notes) or self.in_source(path):
+        if inside(path, self.notes) or self.in_installation(path):
             return  # never read
         base = outside_top or self.path
         link = first_link(path, include_last=False)

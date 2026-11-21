@@ -556,8 +556,34 @@ installer, scaffold and check scripts from a terminal. [Getting started](getting
 - **The templates** in `templates/`. They aren't named `AGENTS.md` or
   `CLAUDE.md`, so no tool loads them as instructions.
 
+In a project installation, each person starts with **project skills only**.
+The agent reads the project's own skills and selected Workbench checkout.
+The client may still advertise personal skills at startup. A name in chat
+or in home instructions does not change the project's setting. A personal
+file supplied as extra guidance for a Workbench procedure follows the same
+rule as a personal skill. Already-loaded instructions and ordinary project
+inputs keep their existing scope.
+
+Before a task calls for a personal lookup, the agent asks the project
+installer for that user's effective directories. It reads only within
+those directories under the tool's current permissions. An empty or
+unverifiable choice means project skills only. Project skills take
+precedence. Two personal matches require the user's choice. Keep names,
+paths and contents private. Reading a skill permits no code execution.
+A selected directory can be outside the project. It never becomes a
+`--within` root for a script.
+
+Run lookup separately from required checks. Skip known exclusions and
+links or references that leave the selection. At a sandbox denial or an
+approval requirement, end personal lookup for the rest of the session.
+Report what was unavailable and unchecked privately. Never retry or seek
+wider access. A required input blocks its step and dependents. Continue
+independently permitted checks with their original scope and exit status.
+[Project wiring](scripts.md#project-wiring)
+
 In Git, track portable project instructions. Keep the local placement
-record, checkout or source link, and generated skill links ignored. The
+record, user-specific skill settings, checkout or source link, and generated
+skill links ignored. The
 installer can add narrow ignore entries for its standard paths. For a
 custom internal checkout, set up an applicable ignore rule or local Git
 exclude first. Keep private checkout paths out of tracked files.

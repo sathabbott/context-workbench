@@ -31,6 +31,15 @@ using its own `.agents/context-workbench/bin/` and pass `--within "$project"`
 to each helper. Set `project` with `pwd -P` at the root. Check the wiring
 with `"$project/.agents/context-workbench/install" --project "$project" --check`.
 
+For project wiring, tell a new user that the default is project skills only.
+They can keep going without choosing directories. For custom setup, after
+wiring, use this project's installer with `--project "$project"` and exactly
+one settings action. Use `--show-personal-skills` for the effective list
+(`[]` means off), repeat `--personal-skill-dir "/absolute/directory"` for
+every directory the person chooses, or use `--no-personal-skills` to clear
+it. Replacing the list requires the user's choice. Keep its paths in
+private chat. Never inspect a personal directory to suggest or validate it.
+
 Use the same explicitly selected private roots list for setup and audit.
 In project mode the list defaults to off. Check named project folders and
 report omitted registration separately. Only inspect settings, memory and

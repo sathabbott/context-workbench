@@ -11,6 +11,7 @@ class ScopeError(ValueError):
 PROJECT_STANDARD = ".agents/context-workbench/standard.md"
 PROJECT_BEGIN = "<!-- BEGIN context-workbench: project rules; rerun install to update -->"
 RECORD = ".agents/context-workbench-local.md"
+PERSONAL_SKILLS = ".agents/workbench-personal-skills"
 BEGIN_BASIS = "<!-- BEGIN context-workbench placement -->"
 END_BASIS = "<!-- END context-workbench placement -->"
 

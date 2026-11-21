@@ -457,3 +457,29 @@ location or checkout needs its own confirmation. [Project placement](standard.md
   To switch a shared project to personal wiring, review removal of the
   tracked project block with its maintainers, restore the personal standard
   field in the root marker and keep its checkpoint.
+
+#### Personal skill settings
+
+Project installs use project skills only unless you opt in. These settings
+actions need existing project wiring. Use one at a time, separately from
+installation, `--check` and uninstallation.
+
+| Command | What it does |
+|---|---|
+| `install --project DIR --show-personal-skills` | Read-only. Prints your saved directories as a JSON array, in order. `[]` means project skills only. An unverifiable record also reads as `[]`. |
+| `install --project DIR --personal-skill-dir ABS ...` | Replaces your saved ordered list with the absolute directories given. Repeat the option for each one. Paths are saved without being opened. |
+| `install --project DIR --no-personal-skills` | Clears your saved list. |
+
+- The list is one private file per OS account under
+  `.agents/workbench-personal-skills/`, ignored by Git and kept apart from
+  the shared placement record. Agents ask `--show-personal-skills` for it
+  and never read the file. Install, check, init, lint and audit never open
+  the saved directories and never add them to `--within`.
+- A normal install keeps a valid list. Uninstall removes yours, so a
+  reinstall starts with project skills only.
+- When a task calls for a personal skill, the Workbench scans the saved
+  directories in order, only as far as the tool allows. A refused read ends
+  the scan and further personal lookup that session, and the report names
+  what went unchecked. A required skill that is unavailable blocks its step
+  and dependent steps, not independent project checks.
+- Personal paths stay out of shared files, logs and check output.

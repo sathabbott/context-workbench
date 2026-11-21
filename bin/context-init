@@ -66,7 +66,7 @@ ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
-from workbench_scope import PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
+from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
 from workbench_git import GitMetadata
 
 
@@ -130,6 +130,8 @@ def installation_only(path, project, source, alias, basis_record):
                     continue
                 if path == os.path.join(project, ".agents", "skills") and skill_link(entry, source, alias):
                     continue
+            if entry.path == os.path.join(project, PERSONAL_SKILLS) and entry.is_dir(follow_symlinks=False):
+                continue  # Private account records are outside scaffold discovery.
             if entry.path == basis_record and entry.is_file(follow_symlinks=False):
                 continue
             if entry.is_dir(follow_symlinks=False):
@@ -287,7 +289,7 @@ def enclosing_root(d, scope):
             return cur
 
 
-def roots_below(root, allow_repositories, source=None):
+def roots_below(root, allow_repositories, source=None, project=False):
     """Context roots inside root, without following symlinks or entering .git
     folders or root/notes/. With allow_repositories, a root at the top of a
     Git repository is allowed and not searched further."""
@@ -303,6 +305,7 @@ def roots_below(root, allow_repositories, source=None):
         try:
             with os.scandir(dirpath) as entries:
                 pending.extend(entry.path for entry in entries if entry.path != source and entry.name != ".git"
+                               and not (project and entry.path == os.path.join(root, PERSONAL_SKILLS))
                                and not (dirpath == root and entry.name == "notes")
                                and entry.is_dir(follow_symlinks=False))
         except OSError as error:
@@ -488,7 +491,7 @@ def main(argv):
             if contents == expected:
                 installer_only = contents
     owned_source = INSTALL_DIR if project and INSTALL_DIR != root else None
-    below = roots_below(root, allow_repositories=not repository, source=owned_source)
+    below = roots_below(root, allow_repositories=not repository, source=owned_source, project=project)
     if below:
         raise InitError(f"{root} holds the context root {below[0]}; context roots don't nest")
     folders = ("context", "logs") if repository else ("context", "logs", "notes")

@@ -205,6 +205,16 @@ Use a name of your own. `install` needs the names of the Workbench's skills
 
 Editing the skill in its own folder updates it for both tools at once.
 
+### Using your skills in a project installation
+
+A [project installation](getting-started.md#install-inside-one-project) uses
+only the project's skills by default, so the links above are not used by
+Workbench procedures there. To let it use a skills directory of yours, save
+its absolute path from your terminal. See
+[Personal skills in a project](getting-started.md#personal-skills-in-a-project)
+for the commands to view, change or clear the list. Save personal paths only
+through those commands, never in a shared project file.
+
 ## When you uninstall
 
 [Uninstalling](README.md#uninstall) removes only what the Workbench added:

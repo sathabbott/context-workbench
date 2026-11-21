@@ -1,7 +1,7 @@
 ---
 status: reference
 topic: proposed standard change for personal and project-local Workbench installations
-as-of: 2026-11-20 · America/Chicago · original design approved against 91b00b2, personal skill lookup amendment proposed
+as-of: 2026-11-20 · America/Chicago · original design approved against 91b00b2, personal skill lookup amendment approved
 read-when: when deciding how a project selects its Workbench installation and filesystem scope
 superseded-by: —
 ---
@@ -10,7 +10,7 @@ superseded-by: —
 
 **Approved design.** Keep the personal installation as the default. Add a project installation that can run entirely inside the project folder. In both cases the person may choose the checkout location and may set up the project in a terminal or with help from `workbench-setup`. Both routes use the same scripts.
 
-**Proposed amendment.** Give each user a choice about optional personal skill lookup in a project installation. The default is project skills only. This lets a newcomer finish a project procedure in a confined folder and lets someone with their own skills choose which directories Workbench can use. The original installation design was approved separately. This amendment awaits a maintainer decision.
+**Approved amendment.** Give each user a choice about optional personal skill lookup in a project installation. The default is project skills only. This lets a newcomer finish a project procedure in a confined folder and lets someone with their own skills choose which directories Workbench can use. The original installation design was approved separately. The maintainer approved this amendment for implementation.
 
 At the original baseline, `91b00b2`, the installer expected the personal checkout at `~/.agents/context-workbench`. A first project turn could therefore fail at `context-root` before the agent could read any project context. At that revision, 90 literal references in 22 tracked files named that checkout. Another 12 named the separate private list of roots. Updating just the install command would leave broken references in skills, guides and the tutorial.
 

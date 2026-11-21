@@ -1,8 +1,12 @@
 """Project-local install, check and removal in disposable projects."""
+import json
 import os
 from pathlib import Path
+import shlex
 import shutil
+import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -10,6 +14,7 @@ import unittest
 WORKBENCH = Path(__file__).resolve().parents[1]
 ANCHOR = Path(".agents/context-workbench")
 RECORD = Path(".agents/context-workbench-local.md")
+PERSONAL_RECORDS = Path(".agents/workbench-personal-skills")
 LINKS = (Path(".agents/skills/workbench-setup"), Path(".claude/skills/workbench-setup"))
 
 
@@ -34,7 +39,7 @@ class ProjectInstallTests(unittest.TestCase):
     @staticmethod
     def copy_source(path):
         path.mkdir(parents=True)
-        for name in ("install", "rules.md", "project-rules.md"):
+        for name in ("install", "rules.md", "project-rules.md", "CHANGELOG.md"):
             shutil.copy2(WORKBENCH / name, path / name)
         for name in ("bin", "templates", "skills"):
             shutil.copytree(WORKBENCH / name, path / name)
@@ -275,6 +280,284 @@ class ProjectInstallTests(unittest.TestCase):
         self.assertFalse(link.is_symlink())
         self.install()
         self.assert_check()
+
+    def personal_record(self, project=None):
+        """The current account's private record in a disposable project."""
+        return (project or self.project) / PERSONAL_RECORDS / str(os.geteuid())
+
+    def assert_personal_choice(self, *paths, warning=False, project=None):
+        """Check the effective JSON choice and keep diagnostics free of personal paths."""
+        stdout, stderr = self.install("--show-personal-skills", project=project)
+        self.assertEqual(json.loads(stdout), list(map(str, paths)))
+        self.assertEqual(bool(stderr), warning, stderr)
+        self.assertNotIn(str(self.personal_record(project)), stderr)
+        self.assertNotIn("Synthetic personal", stderr)
+
+    def test_personal_choice_lifecycle(self):
+        first = self.folder / "Synthetic personal first"
+        second = self.folder / "Synthetic personal second"
+        for git_root in (False, True):
+            with self.subTest(git_root=git_root):
+                project = self.folder / ("Git project" if git_root else "Plain project")
+                project.mkdir()
+                if git_root:
+                    self.git("init", "-q", project=project)
+                self.install("--standalone", project=project)
+                self.assert_personal_choice(project=project)
+                record = self.personal_record(project)
+                self.assertFalse(record.parent.exists())
+                shared = [project / "AGENTS.md", project / "CLAUDE.md"]
+                if git_root:
+                    shared.extend((project / RECORD, project / ".gitignore"))
+                original = [path.read_bytes() for path in shared]
+                self.install("--personal-skill-dir", str(first), "--personal-skill-dir", str(second), project=project)
+                self.assert_personal_choice(first, second, project=project)
+                info = record.lstat()
+                self.assertTrue(stat.S_ISREG(info.st_mode))
+                self.assertEqual(info.st_uid, os.geteuid())
+                self.assertEqual(info.st_mode & 0o077, 0)
+                if git_root:
+                    relative = str(record.relative_to(project))
+                    self.git("check-ignore", "-q", relative, project=project)
+                    self.assertEqual(self.git("ls-files", "--", relative, project=project), "")
+                other = record.with_name(str(os.geteuid() + 1))
+                other.write_text("synthetic second account's private file\n")
+                other.chmod(0o600)
+
+                self.install("--personal-skill-dir", str(second), project=project)
+                self.assert_personal_choice(second, project=project)
+                self.install(project=project)
+                self.assert_check(project=project)
+                self.assert_personal_choice(second, project=project)
+                self.install("--no-personal-skills", project=project)
+                self.assertFalse(record.exists())
+                self.assert_personal_choice(project=project)
+                self.assertEqual([path.read_bytes() for path in shared], original)
+                self.assertEqual(other.read_text(), "synthetic second account's private file\n")
+
+                self.install("--personal-skill-dir", str(first), project=project)
+                self.install("--uninstall", project=project)
+                self.assertFalse(record.exists())
+                self.assertEqual(other.read_text(), "synthetic second account's private file\n")
+                if git_root:
+                    self.git("check-ignore", "-q", str(other.relative_to(project)), project=project)
+                self.install("--standalone", project=project)
+                self.assert_personal_choice(project=project)
+
+    def test_personal_choice_requires_wiring_and_absolute_paths(self):
+        selected = self.folder / "Synthetic personal missing"
+        self.assert_personal_choice(warning=True)
+        self.install("--personal-skill-dir", str(selected), code=2)
+        self.assertFalse((self.project / "AGENTS.md").exists())
+        self.install("--standalone")
+        self.install("--personal-skill-dir", "relative skills", code=2)
+        self.assert_personal_choice()
+        self.assertFalse(self.personal_record().exists())
+
+    def test_unsafe_personal_records_default_to_project_only(self):
+        self.install("--standalone")
+        selected = self.folder / "Synthetic personal missing"
+        self.install("--personal-skill-dir", str(selected))
+        record = self.personal_record()
+        older = record.read_bytes()
+        record.chmod(0o644)
+        self.assert_personal_choice(warning=True)
+        record.chmod(0o600)
+        record.write_text(f"obsolete or malformed record with {selected}\n")
+        self.assert_personal_choice(warning=True)
+        elsewhere = self.folder / "Copied record"
+        elsewhere.write_bytes(older)
+        elsewhere.chmod(0o600)
+        record.unlink()
+        record.symlink_to(elsewhere)
+        self.assert_personal_choice(warning=True)
+        record.unlink()
+        elsewhere.rename(record.with_name(str(os.geteuid() + 1)))
+        self.assert_personal_choice()
+
+    def test_personal_choice_does_not_follow_project_copies(self):
+        selected = self.folder / "Synthetic personal selection"
+        self.install("--standalone")
+        self.install("--personal-skill-dir", str(selected))
+        record = self.personal_record()
+        moved = self.folder / "Moved project"
+        self.project.rename(moved)
+        self.install("--standalone", project=moved)
+        self.assert_personal_choice(warning=True, project=moved)
+
+        # The old path is available again, but a new directory has a different identity.
+        self.project.mkdir()
+        self.install("--standalone")
+        record.parent.mkdir(exist_ok=True)
+        shutil.copy2(self.personal_record(moved), record)
+        self.assert_personal_choice(warning=True)
+
+        self.install("--personal-skill-dir", str(selected), project=moved)
+        self.assert_personal_choice(selected, project=moved)
+        self.assert_personal_choice(warning=True)
+
+    def test_git_personal_choice_must_be_ignored_and_untracked(self):
+        self.git("init", "-q")
+        selected = self.folder / "Synthetic personal selection"
+        self.install("--standalone")
+        self.install("--personal-skill-dir", str(selected))
+        record = self.personal_record()
+        private_bytes = record.read_bytes()
+        relative = str(record.relative_to(self.project))
+        self.git("add", ".gitignore", "AGENTS.md", "CLAUDE.md")
+        self.git("commit", "-qm", "portable wiring")
+        clone = self.folder / "Fresh Git clone"
+        self.git("clone", "-q", str(self.project), str(clone))
+        self.assertFalse(self.personal_record(clone).exists())
+        self.install("--standalone", project=clone)
+        self.assert_personal_choice(project=clone)
+
+        self.git("add", "-f", "--", relative)
+        self.assert_personal_choice(warning=True)
+        self.git("rm", "--cached", "--", relative)
+        self.assert_personal_choice(selected)
+        with (self.project / ".gitignore").open("a") as ignore:
+            ignore.write(f"\n!/{PERSONAL_RECORDS}/\n!/{relative}\n")
+        self.assertIn(relative, self.git("ls-files", "--others", "--exclude-standard", "--", relative))
+        self.assert_personal_choice(warning=True)
+        self.assertEqual(record.read_bytes(), private_bytes)
+
+    def test_refresh_adds_ignore_protection_to_an_older_installation(self):
+        self.git("init", "-q")
+        self.install("--standalone")
+        # Recreate the older install's ignore block, which predated optional personal settings.
+        ignore = self.project / ".gitignore"
+        lines = ignore.read_text().splitlines(keepends=True)
+        ignore.write_text("".join(line for line in lines if str(PERSONAL_RECORDS) not in line))
+        selected = self.folder / "Synthetic personal selection"
+        self.assert_personal_choice()
+        self.install("--personal-skill-dir", str(selected), code=2)
+        self.assertFalse(self.personal_record().exists())
+        self.install()
+        self.install("--personal-skill-dir", str(selected))
+        self.assert_personal_choice(selected)
+        self.install("--no-personal-skills")
+        self.assert_personal_choice()
+
+    def test_project_commands_do_not_probe_selected_directory(self):
+        selected = self.folder / "Synthetic personal directory"
+        selected.mkdir()
+        (selected / "SKILL.md").write_text("A readable fixture outside project scope.\n")
+        source = self.project / ANCHOR
+        self.copy_source(source)
+        trace = self.folder / "Python filesystem trace"
+        guard = self.folder / "guard.py"
+        guard.write_text("""\
+import builtins
+import io
+import os
+import runpy
+import sys
+
+trace, selected, script, *arguments = sys.argv[1:]
+private_records = os.environ.get("TRACE_PRIVATE_RECORDS")
+opened_paths = {}
+
+def log(message):
+    with original_open(trace, "a") as output:
+        print(message, file=output)
+
+def guarded(module, operation):
+    def checked(path=".", *args, **kwargs):
+        absolute = None
+        if isinstance(path, int):
+            absolute = opened_paths.get(path)
+        elif path is not None:
+            base = opened_paths.get(kwargs.get("dir_fd"), os.getcwd())
+            absolute = os.path.abspath(os.path.join(base, os.fsdecode(path)))
+        if absolute is not None:
+            if os.path.commonpath((absolute, selected)) == selected:
+                log(f"access {operation.__name__} {absolute}")
+                raise SystemExit("selected directory accessed")
+            if (private_records and operation.__name__ in ("open", "listdir", "scandir")
+                    and os.path.commonpath((absolute, private_records)) == private_records):
+                log(f"access {operation.__name__} {absolute}")
+                raise SystemExit("private records accessed")
+        result = operation(path, *args, **kwargs)
+        if module is os and operation.__name__ == "open" and absolute is not None:
+            opened_paths[result] = absolute
+        return result
+    return checked
+
+def close(fd):
+    opened_paths.pop(fd, None)
+    original_close(fd)
+
+original_open = builtins.open
+original_close = os.close
+os.close = close
+log(f"script {os.path.basename(script)}")
+for index, argument in enumerate(arguments):
+    if (argument == f"--within={selected}"
+            or (argument == "--within" and arguments[index + 1:index + 2] == [selected])):
+        log("scope widened to the selected directory")
+for module, operations in ((builtins, ("open",)), (io, ("open",)),
+                           (os, ("open", "stat", "lstat", "access", "readlink", "listdir", "scandir"))):
+    for name in operations:
+        setattr(module, name, guarded(module, getattr(module, name)))
+sys.argv = [script, *arguments]
+runpy.run_path(script, run_name="__main__")
+""")
+        # Use the scripts' usual env shebang so nested Python commands are traced as well.
+        shim = self.folder / "python3"
+        prefix = shlex.join([sys.executable, "-IB", str(guard), str(trace), str(selected)])
+        shim.write_text(f'#!/bin/sh\nshift\nexec {prefix} "$@"\n')
+        shim.chmod(0o700)
+        env = self.env | {"PATH": os.pathsep.join((str(self.folder), self.env["PATH"]))}
+
+        def command(program, *args, code=0, scripts=None, guard_records=False):
+            trace.write_text("")
+            command_env = env | {"TRACE_PRIVATE_RECORDS": str(self.project / PERSONAL_RECORDS)} if guard_records else env
+            proc = subprocess.run([program, *args], cwd=self.project, env=command_env, text=True,
+                                  capture_output=True, timeout=30)
+            self.assertEqual(proc.returncode, code, (proc.stdout, proc.stderr, trace.read_text()))
+            if scripts is not None:
+                self.assertEqual(trace.read_text().splitlines(), [f"script {name}" for name in scripts])
+                self.assertEqual(proc.stderr, "")
+            return proc.stdout
+
+        control = self.folder / "trace-control"
+        control.write_text("""\
+#!/usr/bin/env -S python3 -IB
+import os
+from pathlib import Path
+import sys
+
+parent = Path(sys.argv[1]).parent
+fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+try:
+    os.stat(Path(sys.argv[1]).name, dir_fd=fd)
+finally:
+    os.close(fd)
+""")
+        control.chmod(0o700)
+        command(control, selected, code=1)
+        self.assertIn("access stat", trace.read_text())
+
+        installer = source / "install"
+        project_options = ("--project", self.project)
+        scope = ("--within", self.project)
+        for args in (("--standalone",), ("--personal-skill-dir", selected), (), ("--check",)):
+            output = command(installer, *project_options, *args, scripts=["install"], guard_records=args == ("--check",))
+            self.assertNotIn(str(selected), output)
+        choice = command(installer, *project_options, "--show-personal-skills", scripts=["install"])
+        self.assertEqual(json.loads(choice), [str(selected)])
+
+        output = command(source / "bin/context-init", *scope, self.project, scripts=["context-init"], guard_records=True)
+        self.assertNotIn(str(selected), output)
+        self.assertIn(" · change ", (self.project / "AGENTS.md").read_text().splitlines()[0])
+        lint = source / "bin/context-lint"
+        self.assertEqual(command(lint, "--audit", *scope, scripts=["context-lint"], guard_records=True), "")
+        self.assertEqual(command(lint, "--audit", *scope, self.project / PERSONAL_RECORDS, self.personal_record(),
+                                 scripts=["context-lint"], guard_records=True), "")
+        output = command(source / "bin/context-audit", *scope, self.project,
+                         scripts=["context-audit", "context-root", "context-lint", "install"], guard_records=True)
+        self.assertNotIn(str(selected), output)
 
     def test_repository_config_includes_are_unavailable(self):
         self.git("init", "-q")
