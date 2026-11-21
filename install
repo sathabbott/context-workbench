@@ -1,12 +1,18 @@
 #!/usr/bin/env -S python3 -IB
-"""install [--check | --uninstall]: wire Context Workbench into Claude Code
-and Codex, check that wiring, or remove it. (Where `env -S` is missing, run
-it as `python3 ~/.agents/context-workbench/install`.)
+"""Wire Context Workbench into Claude Code and Codex, check that wiring, or
+remove it. Where `env -S` is missing, run `python3 path/to/install`.
 
-Run it from the clone at ~/.agents/context-workbench (the one place the
-Workbench is installed). It is idempotent: run it again after `git pull` to
-bring the Codex copy of the rules up to date, and after starting a tool for
-the first time.
+For a personal installation, ~/.agents/context-workbench is the checkout
+or a symlink to it. Rerun install after a git pull or after starting a tool
+for the first time.
+
+For project wiring for both tools, pass --project DIR. On first install
+or after a move, add --standalone or --parent-rules RELPATH. RELPATH names
+the applicable parent rules already available inside the project.
+Use --update-rules for an intentional update of tracked project rules.
+After setup, --show-personal-skills displays this user's project choice.
+Repeat --personal-skill-dir DIR to replace it, or use --no-personal-skills
+to clear it. Project skills only is the default.
 
   install              link the skills, add the Claude import line, write
                        the Codex block; prints each change as it makes it
@@ -49,24 +55,23 @@ if sys.version_info < (3, 11):
           % (sys.version.split()[0], sys.executable), file=sys.stderr)
     sys.exit(2)
 
+import argparse
+import json
 import os
 import re
+import stat
 import subprocess
 import tempfile
 
-HOME = os.path.expanduser("~")
-CLAUDE_HOME = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")  # as Claude Code finds it
-CODEX_HOME = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")  # as Codex finds it
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
-INSTALL_DIR = os.path.join(HOME, ".agents", "context-workbench")
 HERE = os.path.dirname(os.path.realpath(__file__))
 IMPORT_LINE = "@~/.agents/context-workbench/rules.md"
 BEGIN = ("<!-- BEGIN context-workbench: copied from ~/.agents/context-workbench/rules.md by its install "
          "script; rerun it after git pull, never edit by hand -->")
-BEGIN_MARK = re.compile(r"<!-- BEGIN context-workbench(?:[: ]|-->)")  # not "context-workbench-notes"
+BEGIN_MARK = re.compile(r"<!-- BEGIN context-workbench(?:[: ]|-->)(?!placement -->)")
 END = "<!-- END context-workbench -->"
 FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")  # a backtick fence's info string holds no backtick
-USAGE = "usage: install [--check | --uninstall]"
+HOME = None
 
 
 class InstallError(Exception):
@@ -74,7 +79,18 @@ class InstallError(Exception):
 
 
 def show(path):
-    return "~" + path[len(HOME):] if path == HOME or path.startswith(HOME + os.sep) else path
+    if HOME and (path == HOME or path.startswith(HOME + os.sep)):
+        return "~" + path[len(HOME):]
+    return path
+
+
+def personal_paths():
+    """Select the two clients' personal directories only in personal mode."""
+    global HOME, CLAUDE_HOME, CODEX_HOME, INSTALL_DIR
+    HOME = os.path.expanduser("~")
+    CLAUDE_HOME = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
+    CODEX_HOME = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")
+    INSTALL_DIR = os.path.join(HOME, ".agents", "context-workbench")
 
 
 # --- Files, read and written with their own line endings ----------------------
@@ -147,27 +163,40 @@ def write_if_unchanged(path, expected, text):
 # --- The pieces --------------------------------------------------------------
 
 
-def skills_dir():
-    return os.path.join(INSTALL_DIR, "skills")
+def skills_dir(source=None):
+    return os.path.join(source or INSTALL_DIR, "skills")
 
 
 _skills = None
 
 
-def skills():
+def skills(source=None, scope=None):
     """The Workbench's skills: folders in the clone's skills/ holding a
     SKILL.md (names starting with a dot are skipped). Read once per run."""
     global _skills
     if _skills is None:
+        folder = skills_dir(source)
+        if scope:
+            scope.checked(folder)
         try:
-            names = sorted(os.listdir(skills_dir()))
+            names = sorted(os.listdir(folder))
         except FileNotFoundError:
-            raise InstallError(f"{show(skills_dir())} is missing: the clone is incomplete; "
-                               "`git -C ~/.agents/context-workbench status` shows what changed")
+            raise InstallError(f"{show(folder)} is missing: the clone is incomplete")
         except OSError as e:
-            raise InstallError(f"{show(skills_dir())} can't be listed: {e.strerror}")
-        _skills = [n for n in names if not n.startswith(".")
-                   and os.path.isfile(os.path.join(skills_dir(), n, "SKILL.md"))]
+            raise InstallError(f"{show(folder)} can't be listed: {e.strerror}")
+        _skills = []
+        for name in names:
+            if name.startswith("."):
+                continue
+            path = os.path.join(folder, name)
+            if scope:
+                scope.checked(path)
+            if os.path.isdir(path):
+                skill = os.path.join(path, "SKILL.md")
+                if scope:
+                    scope.checked(skill)
+                if os.path.isfile(skill):
+                    _skills.append(name)
     return _skills
 
 
@@ -279,7 +308,7 @@ def link_state(link, source):
     return "absent"
 
 
-def import_lines(text, path=None):
+def import_lines(text, path=None, import_line=IMPORT_LINE):
     """Indexes of the lines that are the import line, outside fenced code
     blocks and not indented as code (Claude Code ignores imports there). A
     file that ends inside an open fence is an error: a line appended to it
@@ -295,7 +324,8 @@ def import_lines(text, path=None):
         if match:
             fence, opened = match.group(1), i + 1
             continue
-        if line.strip() == IMPORT_LINE and len(line) - len(line.lstrip(" ")) < 4:
+        indentation = line[:len(line) - len(line.lstrip(" \t"))]
+        if line.strip() == import_line and len(indentation) < 4 and "\t" not in indentation:
             found.append(i)
     if fence:
         raise InstallError(f"{show(path or claude_md())}: the code block opened on line {opened} is never closed; "
@@ -342,7 +372,7 @@ def check_environment():
 
 def check_location():
     try:
-        same = os.path.samefile(HERE, INSTALL_DIR) and not os.path.islink(INSTALL_DIR)
+        same = os.path.samefile(HERE, INSTALL_DIR)
     except OSError:
         same = False
     if not same:
@@ -542,19 +572,385 @@ def check():
     return 1 if findings else 0
 
 
-def main(argv):
-    if argv in (["-h"], ["--help"]):
-        print(USAGE)
+class ProjectInstall:
+    """Plan the wiring for a single project from this trusted checkout."""
+
+    SOURCE = ".agents/context-workbench"
+    RECORD = ".agents/context-workbench-local.md"
+    IMPORT = "@AGENTS.md"
+    FOLDERS = (".agents/skills", ".claude/skills")
+
+    def __init__(self, args, workbench_scope, git_metadata):
+        self.args = args
+        self.workbench_scope = workbench_scope
+        self.scope = workbench_scope.Scope([os.path.join(os.getcwd(), args.project), *args.within])
+        self.root = self.scope.dirs[0]
+        self.BEGIN = workbench_scope.PROJECT_BEGIN
+        self.git = git_metadata(self.root, self.scope)
+        self.source_scope = workbench_scope.Scope([HERE])
+        self.steps = []
+        self.kept_tracked_rules = False
+        self.source = self.path(self.SOURCE)
+        self.source_inside = os.path.commonpath([self.root, HERE]) == self.root
+        self.source_target = (os.path.relpath(HERE, os.path.dirname(self.source))
+                              if self.source_inside else HERE)
+        reserved = (".git", *self.FOLDERS, self.RECORD, workbench_scope.PERSONAL_SKILLS)
+        if HERE in (self.path(".agents"), self.path(".claude")) or any(
+                os.path.commonpath([self.path(relpath), HERE]) == self.path(relpath) for relpath in reserved):
+            raise InstallError(f"{HERE}: choose a Workbench checkout outside the project's wiring and Git metadata")
+        # The source and skill links are the only wiring paths expected to be links.
+        slots = [".agents", *self.FOLDERS, "AGENTS.md"]
+        if self.git.gitdir:
+            slots.append(self.RECORD)
+        if not args.uninstall:
+            slots.extend(["CLAUDE.md", ".gitignore"])
+        for relpath in slots:
+            self.scope.checked(self.path(relpath))
+        for relpath in (".agents", ".claude", *self.FOLDERS):
+            path = self.path(relpath)
+            if self.inspect(path) is not None and not os.path.isdir(path):
+                raise InstallError(f"{path}: expected a directory")
+
+    def path(self, relpath):
+        return os.path.join(self.root, relpath)
+
+    def inspect(self, path):
+        """Inspect a slot itself, including a broken symlink, without following it."""
+        try:
+            return os.lstat(path)
+        except FileNotFoundError:
+            return None
+        except OSError as e:
+            raise InstallError(f"{path}: {e.strerror}") from e
+
+    def write(self, path, old, new, description):
+        if new == old:
+            return
+        if not self.args.check:
+            writable(path)
+        self.steps.append((description, lambda: write_if_unchanged(self.scope.checked(path), old, new)))
+
+    def add_link(self, path, target):
+        if not self.args.check:
+            writable(path)
+        self.steps.append((f"linked {path}", lambda: (
+            os.makedirs(self.scope.checked(os.path.dirname(path)), exist_ok=True), os.symlink(target, path))))
+
+    def remove_link(self, path, target):
+        if not self.args.check:
+            writable(path)
+
+        def remove():
+            self.scope.checked(os.path.dirname(path))
+            if os.readlink(path) != target:
+                raise InstallError(f"{path}: changed while install was running; nothing removed")
+            os.unlink(path)
+
+        self.steps.append((f"removed {path}", remove))
+
+    def remove_text(self, path, expected):
+        writable(path)
+
+        def remove():
+            if read(self.scope.checked(path)) != expected:
+                raise InstallError(f"{path}: changed while install was running; nothing removed")
+            os.unlink(path)
+
+        self.steps.append((f"removed {path}", remove))
+
+    def source_state(self):
+        info = self.inspect(self.source)
+        if info is None:
+            return "absent"
+        if self.source == HERE and stat.S_ISDIR(info.st_mode):
+            return "checkout"
+        if stat.S_ISLNK(info.st_mode) and os.readlink(self.source) == self.source_target:
+            return "link"
+        raise InstallError(f"{self.source}: conflicts with the checkout running this installer ({HERE}); "
+                           "select the project's intended checkout or move the conflicting path aside")
+
+    def skill_target(self, path):
+        return os.path.relpath(os.path.join(self.source, "skills", os.path.basename(path)),
+                               os.path.dirname(path))
+
+    def owned_skills(self):
+        """Find the exact generated links, including links to retired skills."""
+        found = []
+        for folder in self.FOLDERS:
+            path = self.path(folder)
+            if self.inspect(path) is None:
+                continue
+            for name in sorted(os.listdir(path)):
+                link = os.path.join(path, name)
+                target = self.skill_target(link)
+                if os.path.islink(link) and os.readlink(link) == target:
+                    found.append(link)
+        return found
+
+    def git_ignores(self, paths):
+        """Ensure standard wire paths are ignored and custom paths already protected."""
+        custom = os.path.relpath(HERE, self.root) if self.source_inside and HERE not in (self.root, self.source) else None
+        tracked_paths = [self.SOURCE, self.RECORD, self.workbench_scope.PERSONAL_SKILLS, *paths]
+        if custom is not None:
+            tracked_paths.append(custom)
+        tracked = self.git.run("ls-files", "-z", "--", *tracked_paths).split("\0")
+        if tracked[0]:
+            if tracked[0] == self.workbench_scope.PERSONAL_SKILLS or tracked[0].startswith(
+                    self.workbench_scope.PERSONAL_SKILLS + "/"):
+                raise InstallError("project personal skill settings are tracked by Git; keep them private before changing project wiring")
+            raise InstallError(f"{self.root}/{tracked[0]}: tracked by Git; move the Workbench wiring "
+                               "out of Git before proceeding")
+        if self.args.uninstall:
+            return
+        entries = self.git.run("check-ignore", "--no-index", "--verbose", "--non-matching", "-z", "--stdin",
+                               input_text="\0".join("./" + path for path in tracked_paths) + "\0",
+                               success=(0, 1)).split("\0")
+        additions = []
+        for origin, _, pattern, path in zip(entries[::4], entries[1::4], entries[2::4], entries[3::4]):
+            path = path.removeprefix("./")
+            if pattern and not pattern.startswith("!"):
+                continue
+            if path == self.workbench_scope.PERSONAL_SKILLS and self.inspect(self.path(path)) is not None:
+                raise InstallError("the private settings directory already exists outside Git ignore protection; "
+                                   "check its contents and ignore the intended directory before setup")
+            if path == custom:
+                raise InstallError(f"{self.root}: the custom Workbench checkout must already be ignored "
+                                   "by this repository, for example through a local Git exclude")
+            if pattern and origin not in (".gitignore", os.path.join(self.git.common, "info", "exclude")):
+                raise InstallError(f"{origin}: the rule {pattern!r} prevents ignoring {path}; "
+                                   "adjust the ignore rules before running install")
+            # Anchored literal paths avoid ignoring other projects or unrelated skills.
+            additions.append("/" + re.sub(r"([\\\[\]*? ])", r"\\\1", path))
+        if additions:
+            path = self.path(".gitignore")
+            old = read(path)
+            new = append_section(old or "", newline_of(old).join(additions) + newline_of(old))
+            self.write(path, old, new, f"added Workbench paths to {path}")
+
+    def plan(self):
+        source = self.workbench_scope
+        agents = self.path("AGENTS.md")
+        old_agents = read(agents)
+        old = old_agents or ""
+        where = find_block(agents, old)
+        tracked_block = bool(where is not None and self.git.gitdir
+                             and self.git.run("ls-files", "-z", "--", "AGENTS.md"))
+        plain = source.plain_basis_range(old)
+        local = None
+        owned = self.owned_skills()
+        source_state = self.source_state()
+        names = [] if self.args.uninstall else skills(HERE, self.source_scope)
+        links = [self.path(os.path.join(folder, name)) for folder in self.FOLDERS for name in names]
+        record_path = self.path(self.RECORD)
+        if self.git.gitdir:
+            self.git_ignores([os.path.relpath(path, self.root) for path in dict.fromkeys([*links, *owned])])
+            if plain is not None:
+                raise InstallError(f"{agents}: contains a plain-workspace placement record; remove this "
+                                   "private record before setting up the Git checkout")
+            local = read(record_path)
+            if local is not None:
+                source.read_git_basis(local)
+        elif plain is not None:
+            source.read_git_basis(old[plain[0]:plain[1]])
+        if self.args.uninstall:
+            for link in owned:
+                self.remove_link(link, self.skill_target(link))
+            if source_state == "link":
+                self.remove_link(self.source, self.source_target)
+            if local is not None:
+                self.remove_text(record_path, local)
+            new = remove_section(old, with_final_newline(old, plain))
+            if where is not None and old[where[0]:].startswith(self.BEGIN):
+                if tracked_block:
+                    self.kept_tracked_rules = True
+                else:
+                    new = remove_section(new, find_block(agents, new))
+            if new != old:
+                if new:
+                    self.write(agents, old_agents, new, f"removed the Workbench rules from {agents}")
+                else:
+                    self.remove_text(agents, old_agents)
+            return
+
+        override = self.path("AGENTS.override.md")
+        if self.inspect(override) is not None:
+            raise InstallError(f"{override}: hides {agents}; merge the required contents into AGENTS.md, "
+                               "then have the owner move the override aside and rerun install")
+        basis = source.validate_basis(self.root, standalone=self.args.standalone, parent_rules=self.args.parent_rules,
+                                      source=HERE, scope=self.scope)
+        if source_state == "absent":
+            self.add_link(self.source, self.source_target)
+        for link in links:
+            if link in owned:
+                continue
+            if self.inspect(link) is not None:
+                raise InstallError(f"{link}: conflicts with a Workbench skill link; move it aside and rerun install")
+            self.add_link(link, self.skill_target(link))
+        for link in owned:
+            if link not in links:
+                self.remove_link(link, self.skill_target(link))
+        nl = newline_of(old)
+        for name in ("rules.md", "project-rules.md"):
+            self.source_scope.checked(os.path.join(HERE, name))
+        block = source.project_block(HERE, nl) + nl
+        if where is None:
+            if plain is not None:
+                new = old[:plain[0]] + block + nl + old[plain[0]:]
+            else:
+                new = append_section(old, block)
+        else:
+            if tracked_block and block != old[where[0]:where[1]] and not self.args.update_rules:
+                return (f"{agents}: the tracked Workbench block differs from this checkout. "
+                        "Use the matching checkout or rerun with --update-rules for a change "
+                        "the project will review.")
+            new = old[:where[0]] + block + old[where[1]:]
+        record = source.basis_text(self.root, basis, source=HERE)
+        if not self.git.gitdir:
+            updated_plain = source.plain_basis_range(new)
+            plain_text = nl.join(record.splitlines())
+            new = (new[:updated_plain[0]] + plain_text + new[updated_plain[1]:] if updated_plain
+                   else append_section(new, plain_text + nl))
+        self.write(agents, old_agents, new, f"wrote the Workbench rules in {agents}")
+        claude = self.path("CLAUDE.md")
+        old_claude = read(claude)
+        if old_claude is None:
+            template_path = self.source_scope.checked(os.path.join(HERE, "templates", "root-CLAUDE.md"))
+            template = read(template_path)
+            if template is None:
+                raise InstallError(f"{template_path}: the shared CLAUDE.md template is missing")
+            self.write(claude, old_claude, template, f"created {claude}")
+        elif not import_lines(old_claude, claude, self.IMPORT):
+            new_claude = append_section(old_claude, self.IMPORT + newline_of(old_claude))
+            self.write(claude, old_claude, new_claude, f"added the import to {claude}")
+        if self.git.gitdir:
+            self.write(record_path, local, record + "\n", f"recorded this checkout's placement in {record_path}")
+
+    def personal_settings(self, *, clear=False):
+        from workbench_personal_skills import SettingsError, settings
+
+        try:
+            return settings(self.root, self.git, selected=self.args.personal_skill_dir, clear=clear)
+        except SettingsError as error:
+            raise InstallError(f"{error}. See Personal skill settings in scripts.md") from error
+        except (OSError, self.workbench_scope.ScopeError) as error:
+            # Never expose a value or another user's record in diagnostics.
+            raise InstallError("cannot verify or change the private personal skill settings; "
+                               "check project permissions, Git ignore rules and file ownership") from error
+
+    def run(self):
+        if self.args.show_personal_skills or self.args.personal_skill_dir or self.args.no_personal_skills:
+            self.workbench_scope.validate_basis(self.root, source=HERE, scope=self.scope)
+            selected = self.personal_settings(clear=self.args.no_personal_skills)
+            if self.args.show_personal_skills:
+                print(json.dumps(selected))
+            else:
+                print("personal skill directories saved" if selected else "project skills only")
+            return 0
+        finding = self.plan()
+        if finding:
+            if not self.args.check:
+                raise InstallError(finding)
+            print(finding)
+            return 1
+        if self.args.check:
+            for description, _ in self.steps:
+                print(f"{description} required (run install --project {self.root!r})")
+            return 1 if self.steps else 0
+        if self.args.uninstall:
+            self.personal_settings(clear=True)
+        apply(self.steps)
+        if self.args.uninstall:
+            if not self.steps:
+                print("nothing to remove")
+            print(f"the checkout at {HERE} stays. To keep using this root, rerun project setup.")
+            if self.kept_tracked_rules:
+                print("kept the tracked Workbench rules in AGENTS.md. Use the repository's review process "
+                      "to remove the shared rules or switch the root to personal Workbench wiring.")
+            else:
+                print("To switch this root to personal Workbench wiring, restore the personal "
+                      "standard field in AGENTS.md.")
+        elif not self.steps:
+            print("nothing to do: already installed")
         return 0
-    if argv == []:
+
+
+def append_section(text, section):
+    """Append a section with one separating newline, retaining existing text."""
+    nl = newline_of(text)
+    separator = (nl if text and not text.endswith(("\n", "\r")) else "") + (nl if text else "")
+    return text + separator + section
+
+
+def remove_section(text, where):
+    """Remove a managed section and the separator before it if it ended the file."""
+    if where is None:
+        return text
+    before, after = text[:where[0]], text[where[1]:]
+    nl = newline_of(text)
+    if not after and before.endswith(nl + nl):
+        before = before[:-len(nl)]
+    return before + after
+
+
+def with_final_newline(text, where):
+    """Extend a placement span through its closing line's newline, if present."""
+    if where is None:
+        return None
+    start, end = where
+    if text[end:].startswith("\r\n"):
+        end += 2
+    elif text[end:].startswith("\n"):
+        end += 1
+    return start, end
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="install", allow_abbrev=False,
+                                     description="Wire Context Workbench into Claude Code and Codex.")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
+    action.add_argument("--uninstall", action="store_true", help="remove Workbench wiring and keep the checkout")
+    action.add_argument("--show-personal-skills", action="store_true",
+                        help="privately show this project's effective skill directories as a JSON array")
+    action.add_argument("--personal-skill-dir", metavar="DIR", action="append",
+                        help="replace this user's list with the given absolute directories (repeatable)")
+    action.add_argument("--no-personal-skills", action="store_true",
+                        help="switch this project back to project skills only for this user")
+    parser.add_argument("--project", metavar="DIR", help="wire both clients inside this project")
+    parser.add_argument("--within", metavar="DIR", action="append", default=[],
+                        help="allow additional Git metadata in this directory for project wiring (repeatable)")
+    placement = parser.add_mutually_exclusive_group()
+    placement.add_argument("--standalone", action="store_true", help="confirm this project has no parent rules")
+    placement.add_argument("--parent-rules", metavar="RELPATH", help="name applicable parent rules inside the project")
+    parser.add_argument("--update-rules", action="store_true", help="update a mismatched tracked block for project review")
+    args = parser.parse_args(argv)
+    settings_action = args.show_personal_skills or args.personal_skill_dir or args.no_personal_skills
+    if args.project is not None:
+        if (args.check or args.uninstall or settings_action) and (args.standalone or args.parent_rules is not None or args.update_rules):
+            parser.error("placement and --update-rules can only be specified when installing project wiring")
+        if not args.project or any(not path for path in args.within):
+            parser.error("--project and --within require nonempty paths")
+        sys.path.insert(0, os.path.join(HERE, "bin"))
+        import workbench_scope
+        from workbench_git import GitMetadata
+        try:
+            return ProjectInstall(args, workbench_scope, GitMetadata).run()
+        except (InstallError, workbench_scope.ScopeError, OSError) as e:
+            if args.show_personal_skills:
+                print("[]")
+                print("install: personal skill settings unavailable; using project skills only", file=sys.stderr)
+                return 0
+            raise InstallError(str(e)) from e
+    if settings_action or args.within or args.standalone or args.parent_rules is not None or args.update_rules:
+        parser.error("project wiring options require --project DIR")
+    personal_paths()
+    if not (args.check or args.uninstall):
         install()
         return 0
-    if argv == ["--check"]:
+    if args.check:
         return check()
-    if argv == ["--uninstall"]:
-        uninstall()
-        return 0
-    raise InstallError(USAGE)
+    uninstall()
+    return 0
 
 
 if __name__ == "__main__":

@@ -110,12 +110,15 @@ repository. Everything tracked there must be fine for every reader to see.
   Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · change N
   ```
 
-  A repository root writes `.` instead of the absolute path, because the
-  path is different on every clone (and often private). ` · change N` is the
-  root's adoption checkpoint ([Changes](#changes-and-adoption)); a line
-  without it is still valid. The rest of `AGENTS.md` holds the project's
+  A repository root writes `.` in the root field. A workspace writes its
+  absolute path. The standard field is
+  `standard: ~/.agents/context-workbench/standard.md` for a personal
+  installation or `standard: .agents/context-workbench/standard.md` for a
+  project installation. The project path is relative to the directory of
+  that `AGENTS.md`. The optional ` · change N` is the root's adoption
+  checkpoint. The rest of `AGENTS.md` holds the project's
   rules, prohibitions, privacy, standing permissions and pointers.
-  Procedures and background go into context files.
+  Procedures and background go into context files. [Changes and adoption](#changes-and-adoption)
 - **`CLAUDE.md`** is `@AGENTS.md` (Claude Code's import line) plus anything
   only Claude needs. The first line stays in `AGENTS.md`, never `CLAUDE.md`,
   because Codex reads only `AGENTS.md`. Recent Claude Code can read
@@ -132,43 +135,75 @@ repository. Everything tracked there must be fine for every reader to see.
 
 The two tools load instructions differently:
 
-- **Claude Code** loads every `CLAUDE.md` from the working folder upwards,
-  and ones in subfolders when it works there. It loads the Workbench rules
-  through an import line in `~/.claude/CLAUDE.md`. In a session started
+- **Claude Code** loads `CLAUDE.md` from the working folder upwards,
+  and ones in subfolders when it works there. A personal installation uses
+  an import in the Claude Code home. A project installation uses the
+  project's `CLAUDE.md` import of its own `AGENTS.md`. In a session started
   below the root, the root's `CLAUDE.md` import of `@AGENTS.md` points
   outside the working folder: Claude Code asks once per project before
   loading such imports, and if you decline, they stay off.
 - **Codex** loads `AGENTS.md` files from the top of the Git repository down
   to the working folder; in a plain folder, only the working folder's. An
   `AGENTS.override.md` replaces the `AGENTS.md` in its folder. The Workbench
-  rules live in a marked block in Codex's own `AGENTS.md` (`~/.codex/AGENTS.md`,
-  or in `$CODEX_HOME`). Codex doesn't reliably tell the model which folder
-  each file came from.
+  uses a marked block in its installation's `AGENTS.md`, in Codex's home
+  for a personal installation or in the project for a project installation.
+  Start a plain-folder session at the project root.
 
-So a Codex session started in `my-project/analysis` never sees
-`my-project/AGENTS.md`. The rules cover this:
-
-1. **The first line.** If an agent's instructions contain
+1. **Select the source.** A project's marked rules block selects its
+   project Workbench for all Workbench operations, even when personal
+   instructions name the personal installation. From a Git subdirectory,
+   resolve `.agents/context-workbench` relative to the directory of the
+   project's instructions. Personal and parent restrictions still apply.
+   If the selected source or installation is unavailable, complete project
+   setup before using it.
+2. **The first line.** If an agent's instructions contain
    `Context root: <absolute path>` and the files it works on are inside that
    path, that is the root, and its `AGENTS.md` is loaded. The exception: files
    inside a repository below it that is a context root of its own belong to
    that repository's root.
-2. **Otherwise, `context-root`.** The agent runs
-   `~/.agents/context-workbench/bin/context-root <folder>`, with the folder
-   of the files it works on, once per root. It keeps the absolute path it
-   prints and reads `<path>/AGENTS.md`. This includes a repository root,
-   whose first line says only `.`. From a linked worktree outside any root,
-   `context-root` answers with the root of the worktree's main checkout.
-3. **A repository root inside a workspace.** When the repository's main
+3. **Otherwise, `context-root`.** Run the selected source's
+   `bin/context-root` on the folder holding the files, once per root.
+   For a project installation pass `--within DIR` with the physical path
+   of the project instructions' directory. Keep the absolute path it
+   prints and read that root's `AGENTS.md`. A linked worktree outside any
+   root can resolve to the root of its main checkout when the necessary
+   metadata and checkout are available.
+4. **A repository root inside a workspace.** When the repository's main
    checkout sits inside a workspace root, the agent also reads the
-   workspace's `AGENTS.md`: its rules, prohibitions and privacy still apply.
-   Running `context-root` on the main checkout's parent folder finds it (in a
-   linked worktree, `git worktree list` shows the main checkout first).
-4. **Repository instructions.** Before working in a repository whose
+   workspace's applicable rules, prohibitions and privacy. For a personal
+   installation, look for the workspace root from the main checkout's
+   parent folder. For a project installation, read the applicable rules
+   from the confirmed location described below and check permitted parent
+   paths where needed.
+5. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
 
 `context/` and `logs/` always mean the root's.
+
+### Project placement and filesystem scope
+
+- Before project setup, confirm whether parent rules apply to this location.
+  Use `--standalone` if none apply or `--parent-rules RELPATH` to point to
+  a readable file inside the project with the current applicable rules.
+  The confirmation records the real project path, the Workbench source and
+  the parent rules basis. A plain workspace keeps it in its private
+  `AGENTS.md`. A Git checkout keeps it in the ignored
+  `.agents/context-workbench-local.md`.
+- Confirm placement separately for every fresh clone, linked worktree or
+  move, including when the repository's `.` marker is still correct. A
+  missing or mismatched record leaves parent-dependent operations
+  unavailable until placement is confirmed again. The record describes
+  where the rules came from. Permissions still come from the user's
+  instructions and the runtime.
+- Derive the working boundary from the current instructions' directory.
+  `context-root`, `context-init`, `context-lint` and `context-audit` take
+  repeatable `--within DIR` and limit project-data access to those
+  directories. Pass the same permitted directories to child checks. A
+  permitted external Workbench source supplies software files only. If a
+  path or Git metadata pointer leads outside the permitted directories,
+  report the affected check as unavailable. Treat denied reads as
+  unavailable and skip optional tool memory outside scope.
 
 ## Headers and the index
 
@@ -466,10 +501,11 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
   context files, the limit keeps each read small. It doesn't promise a file
   fits in one tool read; when a read comes back truncated, read the rest in
   parts.
-- **The value** is `project_doc_max_bytes` in Codex's `config.toml` (a
-  top-level key; `~/.codex/config.toml`, or in `$CODEX_HOME`) when you have
-  set it, otherwise Codex's default: 32768 bytes (32 KiB), checked in Codex
-  0.166.
+- **The value.** Scoped lint uses 32,768 bytes (32 KiB) and skips personal
+  Codex configuration. Set `--budget-bytes N` on lint or audit if the
+  effective budget differs. Outside a scope, lint uses the top-level
+  `project_doc_max_bytes` in Codex's `config.toml` when set and otherwise
+  uses the same default.
 - **What counts:** each Markdown file in `context/` and `logs/`, history
   included. And each set of instruction files Codex loads together, added
   up: in a plain folder, just that folder's file; in a repository, the
@@ -490,29 +526,98 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
 
 ## What the Workbench installs
 
-The Workbench lives in a clone at `~/.agents/context-workbench/`. Its
-`install` script wires it into both tools (the [README](README.md) has the
-steps); nothing in the clone is edited locally. Updating is `git pull`, then
-`install` again to refresh the copy Codex reads.
+The Workbench runs from the checkout selected at setup. Use
+`workbench-setup` for help setting up or migrating, or run the same
+installer, scaffold and check scripts from a terminal. [Getting started](getting-started.md)
 
-- **The rules** ([rules.md](rules.md)), the text both tools load in every
-  session: Claude Code through an import line in `~/.claude/CLAUDE.md`, Codex
-  through a marked block in its own `AGENTS.md`. These rules direct planning
-  requests to the planner, including outside a context root. The context-file
-  procedures apply inside a root.
+| Installation | Source and wiring |
+|---|---|
+| Personal (default) | Run the chosen checkout's `install`. `~/.agents/context-workbench` is the checkout or a compatibility link to it. Both tools use their personal wiring. |
+| Project | Run the chosen checkout's `install --project DIR`. The project's `.agents/context-workbench` is that checkout or a link to it. The link is relative when the checkout is inside the project. A shared external source needs permission to read it and run its scripts. Both tools use project wiring. |
+
+- **The rules.** Personal wiring adds a Claude Code home import and a Codex
+  home rules block. Project wiring adds the marked block to the project's
+  `AGENTS.md` and ensures its `CLAUDE.md` imports it. The project can check
+  that wiring before it creates `context/`. [Rules](rules.md)
 - **The scripts** in `bin/`: `context-root`, `context-init`,
   `context-lint`, and `context-audit` ([scripts.md](scripts.md)).
-- **The skills** in `skills/`, each linked into `~/.claude/skills/` and
-  `~/.agents/skills/` (where Codex finds personal skills):
+- **The skills** in `skills/`, each linked in the appropriate personal or
+  project directories. Project links live in `.claude/skills/` and
+  `.agents/skills/`. Read the skill body and use its guides, templates and
+  scripts from the source selected for that project. The skills are
   `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
   task for one or more chats, or prepare work to start later),
   `workbench-handoff` (pass an existing assignment to another chat),
-  `workbench-check` (check named projects and the installation), `workbench-maintain` (reorganise, slim,
+  `workbench-check` (check named projects, or all known roots, and the
+  installation), `workbench-maintain` (reorganise, slim,
   retire finished work, upgrade), `workbench-refresh` (save where things
   stand before stopping or starting fresh, and pick up) and `workbench-help`
   (explain the Workbench).
 - **The templates** in `templates/`. They aren't named `AGENTS.md` or
   `CLAUDE.md`, so no tool loads them as instructions.
+
+In a project installation, each person starts with **project skills only**.
+The agent reads the project's own skills and selected Workbench checkout.
+The client may still advertise personal skills at startup. A name in chat
+or in home instructions does not change the project's setting. A personal
+file supplied as extra guidance for a Workbench procedure follows the same
+rule as a personal skill. Already-loaded instructions and ordinary project
+inputs keep their existing scope.
+
+Before a task calls for a personal lookup, the agent asks the project
+installer for that user's effective directories. It reads only within
+those directories under the tool's current permissions. An empty or
+unverifiable choice means project skills only. Project skills take
+precedence. When looking up a name across several selections, check
+each eligible directory for that name before opening a match. If several
+match, ask the user privately which one to use. A refusal that interrupts
+this check leaves the unresolved step blocked. Keep names, paths and
+contents private. Reading a skill permits no code execution.
+A selected directory can be outside the project. It never becomes a
+`--within` root for a script.
+
+Check selected directories in their saved order. Use a separate tool
+call for one path in one selected directory. List directories without
+recursion. Keep errors visible and wait for the full result. Continue
+only after a successful lookup or a clear file-not-found result.
+Never batch personal lookups, run them in parallel or combine them with
+project checks. Skip known exclusions and links or references that
+leave the selection. An access denial, an approval requirement or an
+unclassifiable error ends personal lookup for the session, even when
+the command reports success.
+Report what was unavailable and unchecked privately. Never retry or seek
+wider access. When reporting an access denial, name any steps it blocks.
+In that report, do not suggest changing permissions, trying the lookup
+again or using another source for the missing guidance.
+Continue independently permitted checks with their original
+scope and exit status. A required project input that is unavailable blocks
+its step and dependents. The same applies to a required personal skill or
+guidance file when lookup is off or unavailable. Never recreate unavailable guidance
+from its name, startup description or memory.
+[Project wiring](scripts.md#project-wiring)
+
+In Git, track portable project instructions. Keep the local placement
+record, user-specific skill settings, checkout or source link, and generated
+skill links ignored. The
+installer can add narrow ignore entries for its standard paths. For a
+custom internal checkout, set up an applicable ignore rule or local Git
+exclude first. Keep private checkout paths out of tracked files.
+
+To update, pull in the selected source, then rerun install and its check
+for each project that uses the source. If a repository's tracked rules
+block differs from the selected checkout, use a matching checkout or
+update the block explicitly through the project's review process. To stop
+using project wiring on this machine, uninstall the local links and
+placement record. Uninstall preserves shared, tracked instructions.
+To switch the whole project to personal wiring, review removal of the
+tracked block and restore the personal standard field. Keep the checkout,
+context and adoption record. [Project wiring](scripts.md#project-wiring)
+
+Personal setup can register a root in the private known-roots list.
+Scoped setup and audit use a list only when you explicitly select a
+permitted private file. A named audit bypasses the list. Each entry in the
+list is a path to check, so it grants neither permission to inspect a
+folder nor trust in the code inside it. [The list of known roots](scripts.md#the-list-of-known-roots)
 
 Your own rules and skills are your **personal layer**: they add to the
 shared rules. You may choose another value when the standard names a
@@ -525,18 +630,22 @@ shows where each piece goes, with worked examples.
 
 The [CHANGELOG](CHANGELOG.md) numbers the changes that existing roots have to
 act on, each with what they must do. A root records the last change it has
-taken on at the end of its `AGENTS.md` first line: ` · change N`. That number
-never pins anything: every root runs the current Workbench. No number means
-adoption is unrecorded. `context-init` writes the latest number in a new,
-empty root, never in a migration. The `workbench-maintain` skill's *Upgrade a
+taken on at the end of its `AGENTS.md` first line as ` · change N`. The
+checkpoint records completed adoption work. The selected checkout
+determines which Workbench version runs. No number means adoption is
+unrecorded. `context-init` writes the latest number in a fresh root, even
+when the only existing files belong to the installation. Migrations and
+switches between personal and project wiring keep any existing checkpoint
+or leave adoption unrecorded. The `workbench-maintain` skill's *Upgrade a
 project* takes a root through the changes since its number, and
 `context-lint --audit` reports a missing or older one.
 
 
 In a repository root the number is shared with everyone through Git. If the
 lint says it is later than your CHANGELOG's latest change, your Workbench is
-behind: update it (`git pull`, then `install`). Update yours before upgrading
-a shared root.
+behind. Update the selected source and rerun its installer before upgrading
+a shared root. For a moved plain workspace, update the absolute root marker
+and any private list entry after reconfirming placement. Keep the checkpoint.
 
 ## Not part of the standard
 

@@ -8,18 +8,39 @@ Use this reference for the scripts' inputs, checks and exit codes.
 | Check a root or specific changed files | [`context-lint [PATH...]`](#context-lint---audit-path) | 0 clean, 1 problems, 2 error |
 | Find stale files, broken links or permission markers in a root | [`context-lint --audit`](#audit-findings) | 0 clean, 1 findings, 2 error |
 | Find permission markers in a global instruction file | [`context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE`](#context-lint---audit-permissions-absolute_instruction_file) | 0 none, 1 markers, 2 error |
-| Check named project folders and the installation | [`context-audit FOLDER [FOLDER...]`](#context-audit-folder-folder) | 0 passed, 1 findings or no root, 2 check unavailable |
+| Check named project folders (or the known roots) and the installation | [`context-audit [FOLDER...]`](#context-audit-folder) | 0 passed, 1 findings or no root, 2 check unavailable |
 | Check whether a memory directory and its original project still exist | [`context-audit --memory DIRECTORY [--original-project PROJECT]`](#context-audit---memory-directory---original-project-project) | 0 both present, 1 project absent with parent present, 2 unavailable |
 | Create the context files for a project | [`context-init [dir]`](#context-init-dir) | 0 completed, 2 error |
 | Install, check or remove the Workbench wiring | [`install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
 
-The scripts use Python 3.11 or later and only its standard library, one
-file each, with no network and no bytecode written. `context-root` and
-`context-lint` run Git read-only (with `GIT_OPTIONAL_LOCKS=0`), and only
-inside a checkout; `context-init` doesn't run Git. The installed copy lives
-in `~/.agents/context-workbench/bin/`. `context-init` and `context-lint` find
-their installation's files (`templates/`, `CHANGELOG.md`) from their own real
-path, so a development clone or the tests' fake home uses its own.
+The scripts use Python 3.11 or later and its standard library. They make no
+network requests and write no bytecode. Git queries are read-only.
+Run scripts from the selected Workbench's `bin/`. Templates and the
+CHANGELOG come from that checkout.
+
+## Filesystem scope
+
+- Pass `--within DIR` to `context-root`, `context-init`, `context-lint` or
+  `context-audit` to limit project-data access to a real absolute directory.
+  Repeat it to allow multiple directories. A project installation uses the
+  directory of its instructions as its normal boundary. Pass it explicitly
+  in terminal commands. Inside a project-wired folder, even a personal
+  checkout can detect the project scope and leave the personal list alone.
+- The runtime can further restrict these directories. When a required
+  path or Git metadata is outside scope, the affected check is
+  unavailable. A separately permitted checkout supplies Workbench
+  software only. A path in the known-roots list supplies neither
+  filesystem access nor trust in a checkout.
+- Scoped Git index and ignore checks report unavailable for a repository
+  with local config includes, sparse checkout or alternate object stores.
+  A readable, empty regular file at `.git/objects/info/alternates` names
+  no store. If Workbench cannot verify that the file is empty, it stops.
+  The diagnostic names the configuration that prevented the check.
+- Scoped lint and audit use a 32,768-byte budget without reading personal
+  Codex configuration. Pass `--budget-bytes N` to use a different positive
+  integer. Audit forwards the scope and budget to lint.
+- Recursive scoped instruction checks skip the project's top-level
+  `.workbench-tmp/`. Keep disposable runtime files and caches there.
 
 ## `context-root [dir]`
 
@@ -29,10 +50,10 @@ path, so a development clone or the tests' fake home uses its own.
   nearest root wins, so a repository's own root inside another root is found
   first from inside the repository.
 - If that finds nothing and `dir` is in a linked Git worktree, it walks up
-  from the main worktree instead: the first entry of
-  `git worktree list --porcelain -z`. It never derives the checkout from
-  Git's metadata folder and never picks another linked worktree. A bare or
-  missing main worktree means no root.
+  from the main checkout. Personal discovery uses the first entry from
+  `git worktree list --porcelain -z`. Scoped discovery checks the metadata
+  and the main checkout within the declared directories. Required metadata
+  or parent rules outside scope make discovery unavailable.
 - It never follows a symlink. A symlinked `context/` or `context/README.md`
   is an error, and so is a `dir` or main worktree reached through a symlink
   (on macOS `/tmp` is one: pass real paths).
@@ -47,14 +68,15 @@ path, so a development clone or the tests' fake home uses its own.
   path to the nearest folder above it holding a `context/README.md`, whatever
   that index's header says, so a broken header can't hide its project. From
   a linked worktree outside any root, it goes through the main worktree, as
-  `context-root` does. A path that reaches its root through a symlink, a path
+  `context-root` does, if it can inspect the required paths. A symlink, a path
   with no root, or a relative path is an error. Without paths, it checks the
   whole root holding the working directory.
-- **The size budget** is the top-level `project_doc_max_bytes` in Codex's
-  `config.toml` (in `$CODEX_HOME`, by default `~/.codex`) when that key is
-  set, otherwise 32768 bytes, Codex's default (checked in Codex 0.166). A
+- **The size budget** outside scope is the top-level
+  `project_doc_max_bytes` in Codex's `config.toml` (in `$CODEX_HOME`, by
+  default `~/.codex`) when that key is set, otherwise 32,768 bytes. A
   value that isn't a positive integer is a problem, and the budget is then
-  unknown; invalid TOML is an error. No other configuration file is read.
+  unknown. Invalid TOML is an error. See [Filesystem scope](#filesystem-scope)
+  for the scoped default and explicit override.
 - **What it checks**, for each path:
   - a file in `context/`: covered by the index; if it is Markdown, a valid
     header, `superseded-by` paths that exist (a value without spaces is
@@ -67,9 +89,11 @@ path, so a development clone or the tests' fake home uses its own.
     root is the top of a Git repository (a `.git` entry beside it, folder or
     file), `Context root: .`, never the absolute path, which would be private
     in a tracked file and wrong on every other clone; otherwise
-    `Context root: <the root's absolute path>`. When the
-    line ends with ` · change N`, N is a whole number without leading zeros,
-    no later than the CHANGELOG's latest change. Every row of its
+    `Context root: <the root's absolute path>`. The standard field selects
+    personal or project wiring. A project marker requires the configured
+    project source and confirmed placement. When the line ends with
+    ` · change N`, N is a whole number without leading zeros, no later
+    than the selected source's CHANGELOG. Every row of its
     *Third-party checkouts* section names a checkout: one relative path,
     without `..`, not the root, an existing folder holding a `.git` entry.
     Its *Frozen instruction copies* section is checked once per root in every
@@ -110,10 +134,12 @@ path, so a development clone or the tests' fake home uses its own.
 - **Worktrees outside the root** are checked under the root the resolver maps
   them to. A whole-root run checks the linked worktrees of repositories in
   the root that sit outside every root, aren't reached through a symlink,
-  and whose main worktree belongs to this root.
-- **Boundaries:** it reads only the roots' `AGENTS.md`, `context/` and
-  `logs/`, Codex's `config.toml`, and its installation's `CHANGELOG.md`
-  (whenever it checks a root's `AGENTS.md`). Of other instruction files it
+  and whose main worktree belongs to this root. In scoped mode, Git
+  metadata and worktrees needed for the check must be available in scope.
+- **Boundaries.** Its inputs include the root's `AGENTS.md`, `context/`,
+  `logs/`, the selected source's `CHANGELOG.md` and any required local
+  placement and Git metadata. Personal lint can also read Codex's
+  `config.toml`. Of other instruction files it normally
   reads only names and sizes, plus the bytes of eligible listed frozen
   copies, which it hashes and never parses. `--audit`'s link check also
   looks up whether link targets exist (never under `notes/`), and reads
@@ -186,6 +212,7 @@ lint means the files are well-formed. Verify a claim against its source.
   - It skips URLs and other targets with a scheme, absolute paths,
     targets under `notes/` (in any spelling the filesystem could take for
     it), targets reached through a symlink, and anchors in other files.
+    Scoped audit also skips link targets outside the permitted directories.
 - **How it reports a finding.** Control characters in messages are escaped.
   - A relative target doesn't exist or the system can't look up its name
     (`PATH` is relative to the root when it is inside it).
@@ -207,26 +234,33 @@ to see which grants it covers. This mode reads only the named file. Check
 the source of the grant separately. It exits 0 with no markers, 1 with
 marker findings, or 2 if the file can't be checked.
 
-## `context-audit FOLDER [FOLDER...]`
+## `context-audit [FOLDER...]`
 
-Pass the real paths to the project folders you want to check. Tilde paths
-expand and relative paths are taken from your working directory. Paths
-that cross a symlink or contain `..` are reported as unavailable. Pass
-the real folder path without a parent-directory step. Use `workbench-check`
-for the full multi-project report.
+Pass the real project folder paths, or omit folders to use the
+[known-roots list](#the-list-of-known-roots). Named folders bypass the
+list. Tilde paths expand and relative paths start at the working
+directory. Paths that cross a symlink or contain `..` are unavailable.
 
 - Finds the root for each folder with `context-root`. For a named folder
   that holds a regular `context/README.md` with an invalid header, it
   audits that folder so the damaged index can be reported.
-- Runs `context-lint --audit` on each distinct root. A second path to
-  the same root is reported as already checked. A missing or inaccessible
-  folder or a resolver or lint error is reported and the next check runs.
-- Runs `install --check` once from the same installation. The skill
-  handles global grant records, settings and session evidence separately.
-- Changes no files. It exits 0 when every check passed, 1 when lint or
-  installation produced findings or a folder had no root, and 2 when some
-  check was unavailable. The report keeps any diagnostics from the
-  individual commands.
+- Runs `context-lint --audit` once per distinct root. It continues with
+  the remaining entries after a missing folder, denied read, malformed
+  path, scope exclusion or child error.
+- Checks each project installation with `install --project DIR --check`
+  when the root confirms the invoking checkout as its source. Projects
+  sharing that checkout get separate wiring checks. If a project uses
+  a different checkout, run its audit from that trusted copy. The
+  calling audit reports the project unavailable and only runs its own
+  checkout's programs.
+- Checks personal wiring once when needed in an unconfined audit.
+  Scoped audits leave the tool homes alone and report personal
+  installation health as unavailable.
+- Reports lint, installation health and, when using a list, all-roots
+  coverage. It changes no files and preserves child diagnostics. Exit 0
+  means every requested check passed. Exit 1 means there were findings
+  or a named folder had no root. Exit 2 means some check was unavailable
+  or a list entry went unchecked, even if other projects passed.
 
 ## `context-audit --memory DIRECTORY [--original-project PROJECT]`
 
@@ -234,6 +268,8 @@ Check a memory directory and its verified original project folder by their
 absolute paths. Get the path pair from reliable metadata or the user.
 Omit the project path if the mapping is unknown. The script checks
 directory paths only and stops at symlinks. It never opens memory files.
+With `--within`, a location outside the permitted directories is
+unavailable and the script skips its lookup.
 It exits 0 when both folders are present, 1 when the original project
 folder is absent and its parent is present, or 2 when the check can't
 establish either result. Check for offline or moved storage before using
@@ -242,7 +278,10 @@ an absent path to propose cleanup.
 ## `context-init [dir]`
 
 Scaffolds a context root in `dir` (default: the working directory) from the
-templates. The new index labels its calendar date with the local UTC
+selected checkout's templates. For project setup, pass `--within DIR`
+and the root path. Use the installed placement confirmation, or pass
+`--standalone` or `--parent-rules RELPATH` when scaffolding first.
+The new index labels its calendar date with the local UTC
 offset, for example `as-of: 2026-11-17 · UTC-0600`. Set `TZ` for the
 invocation if the user chooses a different time zone. Two kinds:
 
@@ -260,18 +299,17 @@ nothing: `.DS_Store`; at a repository top, `.git`, `.gitignore`,
 `.gitattributes` and `.gitmodules`; and, in either kind of root, a real
 `.claude` folder (not a symlink) holding nothing but `settings.json`
 and/or `settings.local.json` at its top, empty folders and `.DS_Store`
-files, as Claude Code can leave before setup runs. Anything else in it, or
-a symlink anywhere in it, counts as something. (A folder that can't be read
-stops `context-init` with an error, except one named `.git` inside
-`.claude`, which counts as something.) In a folder that already held
-something (a migration), it never writes this checkpoint, and the to-do
-says the migration records it at the end, with the `workbench-maintain`
-skill's *Upgrade a project*.
+files, as Claude Code can leave before setup runs. Verified project wiring
+and the selected internal source, including a custom checkout, also count
+as installation material. Discovery skips that source when looking for
+nested roots. In a migration, record adoption after the migration using
+the `workbench-maintain` skill's *Upgrade a project*.
 
-It never overwrites: existing files stay as they are, and it prints what to
-add by hand. An existing `AGENTS.md` whose first line is the marker, with or
-without a valid checkpoint, needs nothing; otherwise the to-do names the
-marker without a checkpoint.
+Init preserves existing user files and prints what to add by hand. If
+`AGENTS.md` holds exactly the installer-created material, init completes
+the template around it. An already valid root marker needs no edit.
+When a move or scope change needs a marker update, keep any existing
+adoption checkpoint.
 
 Before writing anything, it refuses (exit 2): a folder reached through a
 symlink (pass the real path); a folder inside Git's own metadata (a `.git`
@@ -282,18 +320,50 @@ root, or inside another root's `context/`, `logs/` or `notes/` (in any
 letter case); a folder holding a root, except that a plain folder may hold
 repositories that are roots of their own outside its `context/` and
 `logs/`; a repository top holding any root; a symlinked
-`context/`, `logs/` or `notes/`; and an unusable `CHANGELOG.md`. A fresh
-scaffold lints clean.
+`context/`, `logs/` or `notes/`; an unconfirmed project placement,
+unavailable required Git metadata or an unusable `CHANGELOG.md`.
+After wiring and scaffold are both in place, whole-root lint should exit
+0 with no output.
+
+Last, init registers the root if a list is enabled. It reports an omitted
+registration separately and can still exit 0 when local setup succeeded.
+
+### The list of known roots
+
+- The personal default is `~/.agents/context-workbench-roots.txt`. It
+  holds one absolute root path per line and is private to you. Install,
+  check and uninstall leave it alone. When entering a root by hand, use
+  the full path from `pwd -P`. A literal `~/` in a list entry is reported
+  as unchecked. Tilde expansion is available when naming a folder on
+  the command line.
+- Scoped setup and audit default to no list access. Use
+  `--roots-file PATH` on init or audit to choose an absolute private
+  file inside the permitted directories. Use `--roots-file none` to
+  disable selection anywhere. A failed selection stays unavailable.
+- Init reads the list to deduplicate before it creates or appends.
+  A read-only list that already contains the root needs no write.
+  A selected list inside Git must be ignored and untracked.
+- Rerun init with the same list selection to register after a
+  migration. If the current session can't register, a permitted user
+  can edit the private list separately. Preserve its existing entries.
+- An audit without folders reports the selected list and skips blank
+  lines. A disabled, missing, unreadable or empty list yields exit 2.
 
 ## `install [--check | --uninstall]`
 
-Find `install` at the repository's top. People run it to install, update
-and uninstall the wiring. Agents run `install --check` to check it.
-Both `install` and `install --check` run only from
-the clone at `~/.agents/context-workbench` (the same folder, not a symlink
-to it). Elsewhere they stop and say where to clone. `install --uninstall`
-can run from another copy. It still removes wiring for
-`~/.agents/context-workbench`.
+Run `install` from the top of the trusted Workbench checkout. Use
+`--project DIR` to wire one project. Omit it for personal wiring.
+Both modes support `--check` (read-only) and `--uninstall`. A clean
+check exits 0 with no output. Findings exit 1 and errors exit 2.
+
+### Personal wiring
+
+`~/.agents/context-workbench` must be the selected checkout or a
+compatibility link to it. For a custom location, put the link in place
+before running `install` or `install --check`. To relocate an existing
+checkout, verify it is clean, move it deliberately, add the compatibility
+link and rerun install and its check. Install diagnoses an occupied or
+incorrect slot. The checkout stays where you put it.
 
 Install and check detect each tool by its home folder. Claude Code's is
 `$CLAUDE_CONFIG_DIR` (default `~/.claude`) and Codex's is `$CODEX_HOME`
@@ -341,4 +411,82 @@ instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
   clone's `skills/` (current or retired), the import line (with the blank
   line install put before it), the Codex block (with its blank line). A file
   left empty is removed. It checks everything first, as install does.
-  The clone stays on disk.
+  The clone and the list of known roots stay on disk.
+
+### Project wiring
+
+Use the checkout you chose for this project. For example, from a standalone
+project with its checkout already at `.agents/context-workbench`:
+
+```sh
+project="$(pwd -P)"
+src="$project/.agents/context-workbench"
+"$src/install" --project "$project" --standalone
+"$src/bin/context-init" --within "$project" "$project"
+# Complete the scaffold's printed to-dos before lint.
+"$src/install" --project "$project" --check
+"$src/bin/context-lint" --within "$project"
+```
+
+Fill in the scaffold and complete its to-dos before the final lint. For
+a custom source, set `src` to the actual checkout. Choose
+`--parent-rules RELPATH` in place of `--standalone` when applicable
+rules can be read from a file inside the project. If you run init
+first, pass the placement option to both init and install. A new
+location or checkout needs its own confirmation. [Project placement](standard.md#project-placement-and-filesystem-scope)
+
+| Command | What it does |
+|---|---|
+| `install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
+| `install --project DIR --check` | Checks the project wiring and placement without looking in the tool homes. Can pass before init. Use whole-root lint to check the scaffold. |
+| `install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, checkpoint, ignore protection and Claude imports stay in place. |
+
+- Project setup preflights conflicting paths and Git visibility.
+  A custom internal checkout must already be ignored. Keep the source
+  link, generated links and local placement record out of Git.
+  With a linked worktree, pass repeatable `--within DIR` to the installer
+  for additional permitted Git metadata directories as needed.
+- If an `AGENTS.override.md` blocks setup, merge the required
+  instructions into `AGENTS.md` and have the owner move the override
+  aside. Then rerun the installer.
+- To update a shared checkout, pull in that checkout, then rerun install
+  and check for each project that uses it. If a tracked Workbench block
+  differs, select a matching checkout or use `--update-rules` during an
+  intentional update for project review.
+- After uninstall, rerun project setup to keep using project wiring.
+  To switch a shared project to personal wiring, review removal of the
+  tracked project block with its maintainers, restore the personal standard
+  field in the root marker and keep its checkpoint.
+
+#### Personal skill settings
+
+Project installs use project skills only unless you opt in. These settings
+actions need existing project wiring. Use one at a time, separately from
+installation, `--check` and uninstallation.
+
+| Command | What it does |
+|---|---|
+| `install --project DIR --show-personal-skills` | Read-only. Prints your saved directories as a JSON array, in order. `[]` means project skills only. An unverifiable record also reads as `[]`. |
+| `install --project DIR --personal-skill-dir ABS ...` | Replaces your saved ordered list with the absolute directories given. Repeat the option for each one. Paths are saved without being opened. |
+| `install --project DIR --no-personal-skills` | Clears your saved list. |
+
+- The list is one private file per OS account under
+  `.agents/workbench-personal-skills/`, ignored by Git and kept apart from
+  the shared placement record. Agents ask `--show-personal-skills` for it
+  and never read the file. Install, check, init, lint and audit never open
+  the saved directories and never add them to `--within`.
+- A normal install keeps a valid list. Uninstall removes yours, so a
+  reinstall starts with project skills only.
+- When a task calls for a personal skill, the Workbench scans the saved
+  directories in order, only as far as the tool allows. A refused read ends
+  the scan and further personal lookup that session, and the report names
+  what went unchecked. A required skill that is unavailable blocks its step
+  and dependent steps, not independent project checks.
+- If clear or uninstall reports an invalid or unsafe record, the effective
+  setting is project skills only. Workbench preserves the file and stops
+  before changing the wiring. In a permitted terminal, the owner can move
+  their own unexpected record to a private backup, or restore owner-only
+  permissions on a recognized record, then run the settings command again.
+  Leave another account's entry alone.
+- Private settings require verifiable account ownership and permissions on
+  Linux or macOS. Personal paths stay out of shared files, logs and check output.

@@ -35,21 +35,22 @@ project files.
 
 ## 1. Install the testers' copy
 
-Open the [Workbench README](README.md) in a second tab and read from the
-top through "What you need". At Install step 1, come back here and use this
-command in place of the README's clone command. It gives you the copy we're
-testing.
+Read [What you need](README.md#what-you-need), then choose where your agent may work.
+
+- **Project folder only.** Create the tutorial's practice folder in [Session 0](tutorial/README.md#session-0-make-the-folder). Follow [Install inside one project](getting-started.md#install-inside-one-project) in that folder. Use `git clone -b testers` in place of `git clone` so you get the testers' version. Keep the default project skills for the tutorial. After the wiring check, continue with Session 1 in the same folder.
+- **Personal installation across projects.** Follow the [personal install steps](README.md#install). Use `git clone -b testers` in the clone command and finish the wiring check.
+- **Custom location or setup from a terminal.** Clone the `testers` branch at your chosen location and follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
+
+**Optional feedback.** You can finish the tutorial and send a short note about where you got stuck. To use the feedback tool instead, run it yourself in a terminal allowed to read its inputs. It reads personal client settings and chat history, writes a report outside the tutorial by default, and its install summary checks personal wiring. Use your project's own wiring check for a project installation. [What the report holds](#what-the-report-holds)
+
+In that terminal, set `feedback` to the absolute path of `bin/context-feedback` in your testers' checkout. For a project installation, from the practice folder run:
 
 ```bash
-git clone -b testers https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
+feedback="$(pwd -P)/.agents/context-workbench/bin/context-feedback"
+"$feedback" start
 ```
 
-Finish [Install steps 2 to 4](README.md#install), then come back here.
-Before you start the tutorial, create your feedback notes:
-
-```bash
-~/.agents/context-workbench/bin/context-feedback start
-```
+For personal wiring use `feedback="$HOME/.agents/context-workbench/bin/context-feedback"` and then `"$feedback" start`. Set the same variable again if you open another terminal.
 
 The first time, it creates `~/workbench-feedback/notes.md` and saves
 today's date beside it. Running it again keeps your notes and that date.
@@ -61,7 +62,7 @@ seconds, and it's the most useful thing you can give us. Replace the words
 inside the quotes with what happened to you.
 
 ```bash
-~/.agents/context-workbench/bin/context-feedback note "the fresh chat found my open question"
+"$feedback" note "the fresh chat found my open question"
 ```
 
 - **Stuck?** Write the note first, then try to get unstuck from the page.
@@ -73,7 +74,7 @@ inside the quotes with what happened to you.
 
 Use your usual tool, Claude Code or Codex; one tool is enough. Run
 [tutorial Sessions 0 to 5](tutorial/README.md#session-0-make-the-folder)
-yourself; reading along doesn't count for this test. The sessions are steps
+yourself. If you created the practice folder and wired it in step 1, start at Session 1 in that same folder. The sessions are steps
 you can do in one sitting, opening a fresh chat when the page says so. You
 can skip the optional pause in Session 3 and the extra exercises after
 Session 5.
@@ -84,7 +85,7 @@ As you work, note any of these that happen:
 - Whether a fresh chat found the decision you left open in Session 2.
 - Whether your agent ever started work before you asked it to.
 
-After Session 5, [make your tutorial report](#5-send-your-feedback-report),
+After Session 5, you can [make your tutorial report](#5-send-your-feedback-report),
 or keep the practice folder until you make it later. If you're continuing,
 go on to part two and come back to section 5 at the end of the week.
 
@@ -93,7 +94,7 @@ go on to part two and come back to section 5 at the end of the week.
 Set the Workbench up in a workspace where you already use your agent, then
 work as you normally would for about a week.
 
-1. Follow [Set up a project](getting-started.md#set-up-a-project), or
+1. For project-only access, first repeat [Install inside one project](getting-started.md#install-inside-one-project) in the actual project, using the testers' branch. Then follow [Set up a project](getting-started.md#set-up-a-project), or
    [Migrate an existing project](getting-started.md#migrate-an-existing-project)
    if it already has notes or agent instructions.
 2. Work as usual. Start fresh chats when you would anyway.
@@ -101,7 +102,7 @@ work as you normally would for about a week.
    agent does something you didn't ask for, and when you switch something
    off.
 
-When you finish the week, or decide to stop sooner,
+When you finish the week or decide to stop sooner, you can
 [make and review your feedback report](#5-send-your-feedback-report).
 
 ## 5. Send your feedback report
@@ -114,7 +115,7 @@ When you finish the week, or decide to stop sooner,
    notes still go in the next report.
 
    ```bash
-   ~/.agents/context-workbench/bin/context-feedback report --tutorial "$HOME/workbench-tutorial"
+   "$feedback" report --tutorial "$HOME/workbench-tutorial"
    ```
 
    Use `--tutorial` only with your practice folder, because it copies chats
@@ -126,7 +127,7 @@ When you finish the week, or decide to stop sooner,
    setup, leave the path off.
 
    ```bash
-   ~/.agents/context-workbench/bin/context-feedback report "$HOME/my-analysis"
+   "$feedback" report "$HOME/my-analysis"
    ```
 
 4. Each command prints where its zip is and lists its files. **Nothing is
@@ -194,7 +195,6 @@ structure, the file extensions and a few standard names (`context`, `logs`,
 
 ## If something breaks
 
-- Check the install: `~/.agents/context-workbench/install --check`. No
-  output means it's fine.
+- For personal wiring, run `~/.agents/context-workbench/install --check`. For project wiring, run `./.agents/context-workbench/install --project "$(pwd -P)" --check` from the project root. A quiet exit with status zero means the wiring passed.
 - Look in [When something goes wrong](getting-started.md#6-when-something-goes-wrong).
 - Still stuck? Add a note, then ask whoever invited you.

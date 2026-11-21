@@ -1,7 +1,7 @@
 ---
 status: active
 topic: index of this repository's context files
-as-of: 2026-11-08
+as-of: 2026-11-20 · America/Chicago · approved project installation and personal skill lookup amendment
 read-when: first, when looking for context; then read only the files you need
 superseded-by: —
 ---
@@ -15,6 +15,7 @@ header before its body, then only the sections you need.
 |---|---|---|
 | `state.md` | active | Where the work stands and what comes next. First stop. |
 | `decisions.md` | active | Settled decisions (scope, layers, install shape, tooling, repository roots, process) and open questions. |
+| `project-install-proposal.md` | reference | Approved installation design, personal skill lookup choice and release checks. |
 
 ## Old names
 

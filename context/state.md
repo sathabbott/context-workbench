@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-20 · America/Chicago · change 3; installed-client checks passed; first testers started
+as-of: 2026-11-20 · America/Chicago · change 3; milestone 3 done; first testers started
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -35,7 +35,7 @@ superseded-by: —
   `context-init` counts a `.claude` folder holding only Claude Code's
   settings as a new project, and setup upgrades whenever `context-init`
   says the checkpoint is missing.
-- **Milestone 3:** change 2 shipped planning across chats and task
+- **Milestone 3 is done:** change 2 shipped planning across chats and task
   handoffs. Change 3 retires the prototype plugin, clarifies readiness
   checks and pauses, and adds a guide to
   [models and efforts](../models-and-efforts.md). Try the workflows in the

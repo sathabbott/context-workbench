@@ -31,6 +31,8 @@ If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/CLAUDE.md` and
 
 ## Two layers
 
+This section describes a personal installation. With [project installation](getting-started.md#install-inside-one-project), use the checkout selected for that project and its `install --project "$project" --check`. Keep personal preferences and private paths out of tracked project files.
+
 - **The shared layer** is the Workbench clone at
   `~/.agents/context-workbench/`. You never edit it. The
   [README](README.md#update) says how to update it.
@@ -202,6 +204,16 @@ Use a name of your own. `install` needs the names of the Workbench's skills
    should be in the list.
 
 Editing the skill in its own folder updates it for both tools at once.
+
+### Using your skills in a project installation
+
+A [project installation](getting-started.md#install-inside-one-project) uses
+only the project's skills by default, so the links above are not used by
+Workbench procedures there. To let it use a skills directory of yours, save
+its absolute path from your terminal. See
+[Personal skills in a project](getting-started.md#personal-skills-in-a-project)
+for the commands to view, change or clear the list. Save personal paths only
+through those commands, never in a shared project file.
 
 ## When you uninstall
 

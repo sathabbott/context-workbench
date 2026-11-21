@@ -142,3 +142,34 @@ To adopt this change:
    record ` · change 3` on the first line of the root's `AGENTS.md` and
    lint that file. Note in the project's upkeep log what changed and what
    didn't apply, then lint the log.
+
+## Note: a list of known roots (2026-11-20)
+
+Nothing for existing roots to do. `context-init` now adds each root it sets
+up to `~/.agents/context-workbench-roots.txt`, one absolute path per line,
+and `context-audit` with no folders checks every root on it, so
+`workbench-check` can check all your projects without asking for them.
+Roots set up before this, and repository roots you cloned, aren't on the
+list: once per machine, add each one's absolute path as a line of its own,
+by hand or by asking your agent ([scripts.md](scripts.md#the-list-of-known-roots)).
+
+## Note: installing inside a project (2026-11-20)
+
+You can now keep the Workbench inside the folder your agent can access.
+Choose project setup before cloning and confirm which parent rules apply.
+You can also use a checkout at a path you choose and complete setup in
+your terminal. Both the setup skill and the terminal use the same scripts.
+[Choose an installation](getting-started.md#3-install-step-by-step).
+
+Existing personal installations, adoption checkpoints and private roots
+lists continue to work. Use the full path from `pwd -P` for hand-written
+entries. An entry beginning with a literal `~/` is reported as unchecked.
+Project setup uses a roots list only when you
+choose one. To check just the current project, name its folder.
+
+Project skills only is the default in a project installation. Each user
+can allow selected personal skill directories in guided or terminal setup.
+A sandbox refusal ends optional skill lookup. Independent project checks
+continue. Existing personal installations need no action. If you tried an
+earlier project installation, rerun project install and its check to pick
+up the new rules. Follow your usual project review for a tracked block.

@@ -1,0 +1,294 @@
+"""Filesystem boundaries and installation choices shared by the Workbench scripts."""
+import os
+from pathlib import Path
+import stat
+
+
+class ScopeError(ValueError):
+    """The requested operation cannot be established within the selected scope."""
+
+
+PROJECT_STANDARD = ".agents/context-workbench/standard.md"
+PROJECT_BEGIN = "<!-- BEGIN context-workbench: project rules; rerun install to update -->"
+RECORD = ".agents/context-workbench-local.md"
+PERSONAL_SKILLS = ".agents/workbench-personal-skills"
+BEGIN_BASIS = "<!-- BEGIN context-workbench placement -->"
+END_BASIS = "<!-- END context-workbench placement -->"
+
+
+def _within(path, root):
+    return os.path.commonpath((path, root)) == root
+
+
+def _absolute(value):
+    value = os.fspath(value)
+    if not value or ".." in Path(value).parts:
+        raise ScopeError(f"{value!r}: use a path without '..'")
+    return os.path.abspath(value)
+
+
+def _lstat(path):
+    """A missing component can end discovery. A denied lookup is an error."""
+    try:
+        return path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as error:
+        raise ScopeError(f"{path}: {error.strerror}") from error
+
+
+def _directory_prefix(path, require_directory=False):
+    """Return the real directory prefix without crossing an ancestor symlink."""
+    directory = Path(path.anchor)
+    for part in path.parts[1:]:
+        candidate = directory / part
+        entry = _lstat(candidate)
+        if entry is not None and stat.S_ISDIR(entry.st_mode):
+            directory = candidate
+            continue
+        if require_directory:
+            reason = "symlink in the permitted path" if entry and stat.S_ISLNK(entry.st_mode) else "not a directory"
+            raise ScopeError(f"{candidate}: {reason}; use the real permitted directory")
+        break
+    return directory
+
+
+def uses_project_instructions(folder):
+    """Identify project Workbench wiring from a regular AGENTS.md."""
+    agents = Path(folder) / "AGENTS.md"
+    entry = _lstat(agents)
+    if entry is None or not stat.S_ISREG(entry.st_mode):
+        return False
+    try:
+        with agents.open(encoding="utf-8", errors="replace") as stream:
+            first = stream.readline().rstrip("\r\n")
+            field = first.split(" · ")[1:2]
+            return (first.startswith("Context root: ") and field == [f"standard: {PROJECT_STANDARD}"]
+                    or first in (PROJECT_BEGIN, BEGIN_BASIS)
+                    or any(line.rstrip("\r\n") in (PROJECT_BEGIN, BEGIN_BASIS) for line in stream))
+    except OSError as error:
+        raise ScopeError(f"{agents}: {error.strerror}") from error
+
+
+def _project_metadata(folder, personal):
+    """Use local entries as a scope hint, without trusting their contents."""
+    agents = folder / ".agents"
+    entry = _lstat(agents)
+    if entry is None or not stat.S_ISDIR(entry.st_mode):
+        return False
+    anchor = agents / "context-workbench"
+    return _lstat(folder / RECORD) is not None or (anchor != personal and _lstat(anchor) is not None)
+
+
+def _discover_project(start, source, personal):
+    """Find the scoped instructions from an invocation directory or Git subdirectory."""
+    directory = _directory_prefix(start)
+    if uses_project_instructions(directory) or _project_metadata(directory, personal):
+        return directory
+    for folder in (directory, *directory.parents):
+        if folder == folder.parent or folder == personal.parent.parent:
+            break
+        if _lstat(folder / ".git") is not None:
+            if folder != directory and (uses_project_instructions(folder) or _project_metadata(folder, personal)):
+                return folder
+            if folder != source:
+                break
+        # A plain project's local installation is discoverable without
+        # reading the rules of unrelated ancestor directories.
+        if folder != directory and _project_metadata(folder, personal):
+            return folder
+    return None
+
+
+class Scope:
+    """Explicit working folders. The process's own sandbox may narrow them further."""
+
+    def __init__(self, dirs=()):
+        dirs = tuple(dirs)
+        if any(not os.path.isabs(d) for d in dirs):
+            raise ScopeError("--within needs the absolute path of a permitted directory")
+        self.dirs = tuple(dict.fromkeys(_absolute(d) for d in dirs))
+        for directory in self.dirs:
+            _directory_prefix(Path(directory), require_directory=True)
+
+    def boundary(self, path):
+        path = _absolute(path)
+        return max((root for root in self.dirs if _within(path, root)), key=len, default=None)
+
+    def checked(self, path):
+        """Reject an out-of-scope path before probing it, and links before following them."""
+        path = _absolute(path)
+        if not self.dirs:
+            return path
+        root = self.boundary(path)
+        if root is None:
+            raise ScopeError(f"{path}: outside the permitted directories")
+        current = Path(root)
+        for part in (None, *Path(path).relative_to(root).parts):
+            if part is not None:
+                current /= part
+            try:
+                mode = current.lstat().st_mode
+            except FileNotFoundError:
+                break
+            except OSError as error:
+                raise ScopeError(f"{current}: {error.strerror}") from error
+            if stat.S_ISLNK(mode):
+                raise ScopeError(f"{current}: symlink in a scoped path; use the real permitted path")
+        return path
+
+    @classmethod
+    def for_script(cls, within, argv0, target=None):
+        if within:
+            return cls(within)
+        invoked = Path(os.path.abspath(argv0))
+        personal = Path(os.environ.get("HOME", "/")) / ".agents/context-workbench"
+        if invoked.parent.name == "bin":
+            checkout = invoked.parent.parent
+            if checkout.name == "context-workbench" and checkout.parent.name == ".agents" and checkout != personal:
+                return cls([checkout.parent.parent])
+        # A direct call from a project root or its named target must not silently
+        # switch to a private registry when the caller omitted --within.
+        source = invoked.parent.parent
+        for folder in dict.fromkeys([os.getcwd(), os.path.abspath(target) if target else os.getcwd()]):
+            project = _discover_project(Path(folder), source, personal)
+            if project is not None:
+                return cls([project])
+        return cls()
+
+
+def plain_basis_range(text):
+    """Return the offsets of the managed placement block, excluding surrounding newlines."""
+    starts, ends = [], []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        value = line.rstrip("\r\n")
+        if value == BEGIN_BASIS:
+            starts.append(offset)
+        if value == END_BASIS:
+            ends.append(offset + len(value))
+        offset += len(line)
+    if not starts and not ends:
+        return None
+    if len(starts) != 1 or len(ends) != 1 or ends[0] < starts[0]:
+        raise ScopeError("malformed or repeated Workbench placement block")
+    return starts[0], ends[0]
+
+
+def _single_line(value):
+    if not value or value.splitlines() != [value] or "\x00" in value:
+        raise ScopeError("a Workbench placement value must fit on one line")
+    return value
+
+
+def _validate_parent(project, basis):
+    if basis != "standalone":
+        if os.path.isabs(basis) or basis == ".":
+            raise ScopeError("parent rules must name a readable project-relative file")
+        path = Scope([project]).checked(os.path.join(project, _single_line(basis)))
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            raise ScopeError(f"{path}: parent rules must be a regular file")
+        with open(path, encoding="utf-8") as stream:
+            if not stream.read().strip():
+                raise ScopeError(f"{path}: empty parent rules")
+    return basis
+
+
+def basis_text(project, basis, source):
+    """The placement block stored privately for this copy. Internal sources move with it."""
+    project = _single_line(_absolute(project))
+    source = _single_line(_absolute(source))
+    if _within(source, project):
+        source = os.path.relpath(source, project)
+    return "\n".join([BEGIN_BASIS, f"Project: {project}", f"Workbench: {source}",
+                      f"Parent rules: {_single_line(basis)}", END_BASIS])
+
+
+def read_git_basis(text):
+    """Decode the generated record, rejecting extra content before a write or removal."""
+    lines = text.splitlines()
+    labels = ("Project: ", "Workbench: ", "Parent rules: ")
+    if (len(lines) != 5 or lines[0] != BEGIN_BASIS or lines[-1] != END_BASIS or
+            any(not line.startswith(label) for line, label in zip(lines[1:4], labels))):
+        raise ScopeError("invalid Workbench placement record; preserve it and check its contents")
+    return tuple(_single_line(line[len(label):]) for line, label in zip(lines[1:4], labels))
+
+
+def _placement(project, scope=None):
+    project = _absolute(project)
+    scope = scope if scope is not None and scope.dirs else Scope([project])
+    from workbench_git import GitMetadata
+    metadata = GitMetadata(project, scope)
+    git = metadata.gitdir is not None
+    record = scope.checked(os.path.join(project, RECORD if git else "AGENTS.md"))
+    try:
+        if not stat.S_ISREG(os.lstat(record).st_mode):
+            raise ScopeError(f"{record}: expected a regular file")
+        if git:
+            if metadata.run("ls-files", "-z", "--", RECORD, ".agents/context-workbench"):
+                raise ScopeError(f"{project}: project installation or placement record is tracked; run local setup")
+            if not metadata.run("check-ignore", "--", RECORD, success=(0, 1)).strip():
+                raise ScopeError(f"{record}: private placement record must be ignored")
+        with open(record, encoding="utf-8") as stream:
+            contents = stream.read()
+    except FileNotFoundError:
+        contents = ""
+    except (OSError, UnicodeDecodeError) as error:
+        raise ScopeError(f"{record}: {getattr(error, 'strerror', None) or error}") from error
+    span = plain_basis_range(contents)
+    if span:
+        start, end = span
+        recorded, source_name, basis = read_git_basis(contents if git else contents[start:end])
+        if recorded == project:
+            source = _absolute(os.path.join(project, source_name))
+            if git and source != project and _within(source, project):
+                if metadata.run("ls-files", "-z", "--", os.path.relpath(source, project)):
+                    raise ScopeError(f"{project}: project Workbench source is tracked; run local setup")
+            return source, _validate_parent(project, basis)
+    raise ScopeError(f"{project}: project location or parent rules unconfirmed; rerun project setup with --standalone or --parent-rules FILE")
+
+
+def project_source(project, scope=None):
+    """Return the source selected when this copy's placement was confirmed."""
+    return _placement(project, scope)[0]
+
+
+def validate_basis(project, standalone=False, parent_rules=None, source=None, scope=None):
+    project = _absolute(project)
+    if standalone and parent_rules is not None:
+        raise ScopeError("choose --standalone or --parent-rules FILE")
+    if standalone or parent_rules is not None:
+        return _validate_parent(project, "standalone" if standalone else parent_rules)
+    selected, basis = _placement(project, scope)
+    if source is not None and _absolute(source) != selected:
+        raise ScopeError(f"{project}: use its configured Workbench at {selected}")
+    scope = Scope([project])
+    anchor = Path(scope.checked(os.path.join(project, ".agents"))) / "context-workbench"
+    try:
+        entry = anchor.lstat()
+    except FileNotFoundError:
+        raise ScopeError(f"{anchor}: project installation missing; run the selected installer") from None
+    if stat.S_ISLNK(entry.st_mode):
+        target, relative_to = os.readlink(anchor), anchor.parent
+        while target == ".." or target.startswith("../"):
+            relative_to = relative_to.parent
+            target = target[3:]
+        destination = _absolute(os.path.join(relative_to, target))
+    elif stat.S_ISDIR(entry.st_mode):
+        destination = str(anchor)
+    else:
+        raise ScopeError(f"{anchor}: expected the Workbench directory or its installation link")
+    if destination != selected:
+        raise ScopeError(f"{anchor}: does not match the selected Workbench at {selected}")
+    if _within(selected, project):
+        scope.checked(selected)
+    return basis
+
+
+def project_block(source, nl="\n"):
+    source = Path(source)
+    preface = (source / "project-rules.md").read_text(encoding="utf-8").strip()
+    rules = (source / "rules.md").read_text(encoding="utf-8").strip()
+    rules = rules.replace("~/.agents/context-workbench/", ".agents/context-workbench/")
+    return nl.join([PROJECT_BEGIN,
+                    *preface.splitlines(), "", *rules.splitlines(), "<!-- END context-workbench -->"])

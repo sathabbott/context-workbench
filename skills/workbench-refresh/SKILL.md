@@ -13,6 +13,10 @@ If “start fresh” could mean moving an assigned role or redirecting work or
 results that still go to the old chat, ask which the user means. Use
 [handoff](../workbench-handoff/SKILL.md) if either applies.
 
+Installed paths here are personal-mode. In a project, use the copies its
+instructions name and add `--within <project folder>` to every helper (see
+[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode)).
+
 ## Save (before stopping or starting fresh)
 
 If the user didn't ask to save (you noticed a long or compacted

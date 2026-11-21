@@ -21,6 +21,11 @@ description: Draft and save a plan for a task, including how to split work acros
   approve saving and starting together. Recheck ownership, holds and
   decisions before any action that depends on them.
 
+Installed paths below are personal-mode. In a project, use the copies its
+instructions name and add `--within <project folder>` to every helper (see
+[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode));
+a plan never widens what the agent or the user has authorized.
+
 Use [workbench-handoff](../workbench-handoff/SKILL.md) to move an existing
 assignment, and [workbench-refresh](../workbench-refresh/SKILL.md) to resume
 with the same owner. If "fresh chat" could mean either, ask whether a role

@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -IB
-"""context-root [dir]: print the context root holding dir, or nothing.
+"""context-root [--within DIR]... [dir]: print the context root holding dir.
 
 dir defaults to the working directory. The root is the first folder, walking
 up from dir (dir included), holding a context/README.md whose first line is
@@ -7,6 +7,10 @@ up from dir (dir included), holding a context/README.md whose first line is
 linked Git worktree, the walk is repeated from the main worktree (the first
 entry of `git worktree list --porcelain -z`); a bare or unavailable main
 worktree means no root.
+
+Repeat --within for permitted absolute directories. Scoped discovery can
+inspect Git metadata within those directories and requires a confirmed local
+placement when using a project installation or stopping at a boundary.
 
 Output: the root's absolute path and exit 0; nothing and exit 0 when there is
 no root. An error is a message on stderr and exit 2, never "no root": dir or
@@ -24,7 +28,14 @@ import os
 import stat
 import subprocess
 
+# -I removes the script directory from Python's search path.
+SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, os.path.join(SOURCE, "bin"))
+from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
+from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_basis
+
 HEADER_SCAN_LINES = 20
+SCOPE = None
 
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
 
@@ -44,6 +55,9 @@ def lstat_or_none(path):
 
 def first_link(path):
     """The first component of path, from the top down, that is a symlink."""
+    if SCOPE is not None:
+        SCOPE.checked(path)
+        return None
     current = os.sep
     for part in path.strip(os.sep).split(os.sep):
         if not part:
@@ -92,9 +106,12 @@ def is_root(d):
 
 def walk_up(start):
     d = start
+    boundary = SCOPE.boundary(start) if SCOPE is not None else None
     while True:
         if is_root(d):
             return d
+        if d == boundary:
+            return None
         parent = os.path.dirname(d)
         if parent == d:
             return None
@@ -129,6 +146,12 @@ def git(cwd, *args):
 
 def main_worktree(d):
     """The main worktree's path if d is in a linked worktree; otherwise None."""
+    if SCOPE is not None:
+        top = repository_top(d, SCOPE)
+        if top is None:
+            return None
+        primary = scoped_main_worktree(top, SCOPE)
+        return primary if primary != top else None
     if not in_checkout(d):
         return None  # an ordinary folder: no Git to ask
     top = git(d, "rev-parse", "--show-toplevel").strip()
@@ -148,28 +171,65 @@ def main_worktree(d):
 
 
 def main(argv):
-    if len(argv) > 1 or (argv and argv[0].startswith("-")):
-        raise RootError("usage: context-root [dir]")
-    d = os.path.abspath(argv[0]) if argv else os.getcwd()
+    global SCOPE
+    within, dirs = [], []
+    args = iter(argv)
+    for arg in args:
+        if arg == "--within":
+            value = next(args, None)
+            if value is None:
+                raise RootError("--within needs an absolute directory")
+            within.append(value)
+        elif arg.startswith("-"):
+            raise RootError("usage: context-root [--within DIR]... [dir]")
+        else:
+            dirs.append(arg)
+    if len(dirs) > 1:
+        raise RootError("usage: context-root [--within DIR]... [dir]")
+    d = os.path.abspath(dirs[0]) if dirs else os.getcwd()
+    selected = Scope.for_script(within, __file__, target=d)
+    SCOPE = selected if selected.dirs else None
+    if SCOPE is not None and dirs and ".." in dirs[0].split(os.sep):
+        raise RootError("pass a scoped directory without '..'")
     link = first_link(d)
     if link:
         raise RootError(f"{d} goes through the symlink {link}; not followed (pass the real path)")
     st = lstat_or_none(d)
     if st is None or not stat.S_ISDIR(st.st_mode):
         raise RootError(f"{d}: not a directory")
-    root = walk_up(d)
+    root = source_owner(d) or walk_up(d)
     if root is None:
         primary = main_worktree(d)
         if primary is not None:
             root = walk_up(os.path.abspath(primary))
     if root is not None:
+        validate_project(root)
         print(root)
+    elif SCOPE is not None:
+        validate_basis(SCOPE.boundary(d), source=SOURCE, scope=SCOPE)
+
+
+def source_owner(d):
+    """If d is part of an internal installation, return its project root."""
+    parent = os.path.dirname(SOURCE)
+    if SCOPE is None or os.path.commonpath((d, SOURCE)) != SOURCE or SCOPE.boundary(parent) is None:
+        return None
+    owner = walk_up(parent)
+    return owner if owner is not None and uses_project_instructions(owner) else None
+
+
+def validate_project(root):
+    """Check the saved placement when a root selects the project copy."""
+    if SCOPE is not None:
+        git_directory(root, SCOPE)
+    if uses_project_instructions(root):
+        validate_basis(root, source=SOURCE, scope=SCOPE)
 
 
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
-    except RootError as e:
+    except (RootError, ScopeError, OSError) as e:
         print(f"context-root: {e}", file=sys.stderr)
         sys.exit(2)
     except Exception as e:  # never let a crash look like "no root" or a root

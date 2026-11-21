@@ -69,10 +69,13 @@ can miss a step. Look for the expected result before moving on.
    if a check fails.
 3. **Install Claude Code, Codex, or both** using each tool's own
    instructions. Sign in and **start each tool once**. That creates its
-   settings folder (`~/.claude` or `~/.codex` by default), which the
-   Workbench looks for.
+   settings folder (`~/.claude` or `~/.codex` by default). The personal
+   installer uses those folders to detect the tools you use. The project
+   installer wires both tools inside the project folder.
 
 ## 3. Install, step by step
+
+**Where can your agent work?** If it can read your home installation, follow the personal setup below. If it can only work inside this project, start with [Install inside one project](#install-inside-one-project). For a nondefault location or setup without a chat, see [Custom setup from your terminal](#custom-setup-from-your-terminal).
 
 ### Step 1. Clone the Workbench
 
@@ -82,7 +85,7 @@ git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-
 
 - **What to look for.** You should see
   `Cloning into '…/.agents/context-workbench'...`. The install script
-  expects the checkout in this folder.
+  uses this folder for the default personal setup.
 - **If the clone fails** because the folder already exists or Git can't
   access the repository, see [Install messages](#install-messages).
 - **Later on,** keep your own rules and skills in
@@ -171,6 +174,110 @@ the skills it names. If it can't find the rules or skills, see
 [Session and project questions](#session-and-project-questions).
 
 </details>
+
+### Install inside one project
+
+Start in your terminal in the folder where you want to work. For an existing Git project, use the top of the checkout. For the tutorial, first [make a fresh practice folder](tutorial/README.md#session-0-make-the-folder). That step shows project-only Codex users on Linux how to verify the folder and initialize a local Git repository there.
+
+A plain folder works when the agent sees the same folder layout you do. Some Linux Codex sandboxes show the agent an empty `.git` directory even when your folder has none. If Workbench reports `not a git repository` there, it stops because it cannot check which files Git tracks. Project-only setup of that plain folder is unavailable in this sandbox. Leave an existing project as it is.
+
+If your agent cannot run the Python you checked in step 2, first
+[prepare a Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
+
+1. **Choose which parent rules apply.** The example below is for a standalone project. If an enclosing workspace has rules that apply, make the current rules available in a permitted file inside the project. Replace `--standalone` in the command below with `--parent-rules "relative/path/to/rules.md"`. Keep private rules out of tracked files. If you cannot establish which rules apply, finish that with the workspace owner first.
+2. **Install the local copy.** In the project folder, run:
+
+   ```bash
+   project="$(pwd -P)"
+   src="$project/.agents/context-workbench"
+   git clone https://github.com/sathabbott/context-workbench.git "$src"
+   "$src/install" --project "$project" --standalone
+   "$src/install" --project "$project" --check
+   ```
+
+   If the clone already exists, verify it is the checkout you intended and skip the clone command. The installer prints the files it wires into this project for both tools. A quiet check with exit status zero means the wiring passed. In a shared repository, the portable instructions belong in Git. The installer protects the local checkout and generated links with ignore entries.
+3. **Choose who sets up the context files.** Open a fresh chat in this folder and ask “Use this project’s workbench-setup skill to set up context files here.” Follow [Set up a project](#set-up-a-project) or [Migrate an existing project](#migrate-an-existing-project). To do the same work yourself, use the terminal steps below.
+
+After setting up the context files, ask “Check this project.” From a
+terminal, run `"$src/bin/context-audit" --within "$project" "$project"`.
+It reports the project's lint and installation separately. The personal
+list of projects stays private.
+
+**Your own skills.** You don't need to do anything. By default, a project
+installation uses only the project's skills and the selected checkout. The
+Workbench makes no request to read your personal skills, and setup needs
+no agent or personal path. If you want the Workbench to use some of yours,
+see [Personal skills in a project](#personal-skills-in-a-project).
+
+### Custom setup from your terminal
+
+If you already know your project rules, doing setup yourself can save agent tokens by skipping the setup conversation. The skill and the terminal use the same installer, scaffold and lint.
+
+1. **Wire your chosen checkout to the project.** Start in the target
+   project folder. This example uses an existing clone at
+   `tools/Workbench copy` inside it. Change `src` to your checkout's
+   actual path. If the clone will be inside a Git project, ignore that
+   location before setup. A regular checkout can use its private
+   `.git/info/exclude`.
+
+   ```bash
+   project="$(pwd -P)"
+   src="$project/tools/Workbench copy"
+   "$src/install" --project "$project" --standalone
+   ```
+
+   Use `--standalone` only when no enclosing workspace rules apply.
+   Otherwise use `--parent-rules "relative/path/to/rules.md"` for a
+   permitted copy of those rules in the project. A checkout shared by
+   several projects needs read and execute access at its actual location.
+   With project-only access, keep the checkout inside the project.
+   If you already installed it in the previous section, keep your
+   original `src` and go straight to step 2.
+2. **Create the context files.**
+
+   ```bash
+   "$src/bin/context-init" --within "$project" "$project"
+   ```
+
+   Read the printed to-do list. Fill in your project's purpose, rules, and privacy in `AGENTS.md`. Preserve existing instructions and the `@AGENTS.md` line in `CLAUDE.md`. For a migration, inventory existing notes, agree where they belong, and [adopt the applicable changes](skills/workbench-maintain/SKILL.md#upgrade-a-project-to-the-latest-change) before recording the checkpoint.
+3. **Verify the result.**
+
+   ```bash
+   "$src/install" --project "$project" --check
+   (cd "$project" && "$src/bin/context-lint" --within "$project")
+   ```
+
+   Both should finish silently with exit status zero. Open a fresh chat in the project and ask which project rules it loaded and which file it used for the setup skill. Expect the selected checkout’s `skills/workbench-setup/SKILL.md`.
+
+**A personal installation at another path.** Choose this when you want personal wiring across projects. Clone at your chosen location. With `src` set to its absolute path, make `~/.agents/context-workbench` a link to it, then run `"$src/install"` and `"$src/install" --check`. For a free destination, use `mkdir -p "$HOME/.agents"` and `ln -s "$src" "$HOME/.agents/context-workbench"`. Inspect an occupied destination before making the link. To relocate an existing installation, check that its Git status is clean, move it yourself, then create the compatibility link at its old location. Existing context headers and the personal list of roots keep working.
+
+**A new clone, worktree or move.** Complete project setup in each copy and reconfirm its parent rules. Repeat that confirmation if someone sets up an enclosing workspace later. A moved plain folder also needs its absolute `Context root:` path corrected on line one. Keep its adoption checkpoint. Update a registered path in your private list from a permitted session. See [project wiring](scripts.md#project-wiring) for updates and uninstall.
+
+### Personal skills in a project
+
+Skip this if you want project skills only. After wiring the project, you can ask
+`workbench-setup` to show, replace or clear your list, or run the same installer yourself.
+In your terminal, use the `src` and `project` from the setup above. Choose
+the command for what you want to do.
+
+| To | Run |
+|---|---|
+| View your directories | `"$src/install" --project "$project" --show-personal-skills` |
+| Allow a directory | `"$src/install" --project "$project" --personal-skill-dir "/absolute/path/to/my-skills"` |
+| Switch back to project skills only | `"$src/install" --project "$project" --no-personal-skills` |
+
+The first command prints a list. An empty list (`[]`) means project skills
+only. To select several directories, repeat `--personal-skill-dir` in one
+command. It replaces the previous list and saves the paths without opening
+them. The choice belongs to your account in this project.
+
+During a Workbench procedure, this choice applies even if you name a personal
+skill or extra guidance file in chat. The client can still advertise skills at
+startup. When you opt in, personal lookup stays in your selected directories.
+A sandbox refusal ends personal lookup for that session. The agent tells you
+what it couldn't check. A step that needs the unavailable skill and any steps
+that depend on it stay blocked. Independent project checks continue. Keep
+personal paths in private settings or chat.
 
 ### Choose what to do next
 
@@ -382,8 +489,9 @@ with you.
   and use the [daily routine](#5-the-daily-routine) to pick up. The index
   in `context/README.md` points you to the state file for your task.
 - **The agent doesn't seem to know the project.** Ask it to "find the
-  context root and read the state file". If it still has no rules, run
-  `~/.agents/context-workbench/install --check`.
+  context root and read the state file". From the project root, check project
+  wiring with `./.agents/context-workbench/install --project "$(pwd -P)" --check`.
+  With personal wiring, run `~/.agents/context-workbench/install --check`.
 - **Something in the project looks wrong or out of date.** Ask the agent to
   "check this project's context files". The `workbench-check` skill reports
   broken links, stale or oversized files and install problems. Read the
@@ -396,7 +504,7 @@ with you.
   in Codex.
 - **Your tool asks permission to run a script or read a file.** Check the
   exact command or path and what it will do. For example, a setup command
-  should run `~/.agents/context-workbench/bin/context-init` on the folder
+  should run your selected checkout's `bin/context-init` on the folder
   you chose. If the path or command is unclear, ask your agent to show it
   before approving. Approve the specific action you intend.
 - **Claude Code asks "Allow external CLAUDE.md file imports?"** when you

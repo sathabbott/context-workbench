@@ -11,10 +11,14 @@ skill that fits (below).
 
 ## Where the answers are
 
-All in `~/.agents/context-workbench/`:
+All in the Workbench the project's instructions name (its installed copy),
+or in personal mode `~/.agents/context-workbench/`. In project mode don't
+probe the home folder for it. Examples use the personal-mode path:
 
 - `getting-started.md`, for newcomers: what the tools are, the install
-  walkthrough with what you should see, a first project, the daily routine.
+  walkthrough with what you should see, a first project, the daily routine,
+  and the manual setup using the same scripts in a terminal (see
+  [project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode)).
 - `tutorial/README.md`: a toy analysis across several sessions.
 - `README.md`: what the Workbench is; install, update, check, uninstall.
 - `standard.md`: the standard itself. Start with *Principles*, *Layout*
@@ -63,7 +67,8 @@ before this one ends; the `workbench-refresh` skill puts it there.
   prepare one bounded step to start while the user is away.
 - `workbench-handoff`: brief another chat or transfer an existing assignment.
   A pending transfer stays paused when the user opens a new session.
-- `workbench-check`: check the named projects and installation, explain
+- `workbench-check`: check the named projects (or, with none named, every
+  root on the list of known roots) and installation, explain
   findings, and return proposed repairs to each project's owner.
 - `workbench-refresh`: save where things stand before stopping or starting
   a fresh session, and pick up in the new one.

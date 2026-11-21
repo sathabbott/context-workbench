@@ -18,15 +18,30 @@ in your project folder?
 
 ## Session 0: make the folder
 
-In a terminal:
+Choose a place where your agent may work. In your terminal, make a new practice folder there. For example:
 
 ```bash
 mkdir ~/workbench-tutorial && cd ~/workbench-tutorial
 ```
 
-The folder is empty on purpose: the next session sets up its context first.
-If the folder already exists, see [Start another attempt](#start-another-attempt)
-to make a fresh one and keep the old one.
+If the folder already exists, stop here and [choose a new name](#start-another-attempt). The command above only changes directories when it creates the folder.
+
+**Project-only Codex on Linux?** Some Linux sandboxes show an empty `.git` directory in a plain folder, which stops setup. Use a fresh Git repository for this tutorial. First, check where you are:
+
+```bash
+pwd -P
+git rev-parse --show-toplevel
+```
+
+Continue only if the first command prints the new practice folder you just created and the second reports `not a git repository`. If Git prints a path, choose a fresh folder outside that checkout. Once both checks match, run `git init` in the new folder. You do not need to publish it.
+
+**Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. Keep the default *project skills only* for this tutorial. For personal wiring, skip this installation step.
+
+Before the first chat, check that your agent can run Python under its
+access rules. If its usual Python lives outside those rules, use the
+project-local instructions below.
+
+The practice folder starts without analysis files on purpose: the next session sets up its context first.
 
 - **In your terminal**, run the shell code blocks. Start a chat here with
   `claude` or `codex`, or open this folder in your local desktop app.
@@ -34,10 +49,42 @@ to make a fresh one and keep the old one.
   files with the check under each prompt. If a check fails, tell the agent
   what you found before moving on.
 - **At a permission prompt**, check the folder, file or command. The
-  Workbench scripts live in `~/.agents/context-workbench`. Approve an
+  Workbench scripts live in the checkout you chose, under `.agents/context-workbench` for project-only setup. Approve an
   analysis command when it matches the step you asked to run.
 - **At “End the session,”** type `/quit` in a terminal chat or leave the
   conversation in your app. Start the next chat in this same practice folder.
+
+### Prepare Python inside the project
+
+Skip this if the agent can already run your chosen Python. If you use
+`uv`, the following commands download a Python for your platform,
+create the tutorial environment and set its paths in your current
+terminal. Run them yourself before opening the chat. In a Git practice
+project, add `/.workbench-tmp/` and `/.venv/` on separate lines in the
+project's `.gitignore` so the runtime stays out of Git. [Installing Python with uv](https://docs.astral.sh/uv/guides/install-python/)
+
+```bash
+project="$(pwd -P)"
+export UV_PYTHON_INSTALL_DIR="$project/.workbench-tmp/python"
+uv python install 3.13 --no-bin
+base="$(uv python find --managed-python --system 3.13)"
+"$base" -m venv "$project/.venv"
+export PATH="$project/.venv/bin:$PATH"
+export TMPDIR="$project/.workbench-tmp/tmp" MPLCONFIGDIR="$project/.workbench-tmp/mpl"
+mkdir -p "$TMPDIR" "$MPLCONFIGDIR"
+export PYTHONDONTWRITEBYTECODE=1
+python3 -c 'from pathlib import Path; import sys; print(Path(sys.executable).resolve(), sys.base_prefix, sep="\n")'
+```
+
+Both paths should be inside the practice folder. For this recipe, start
+`claude` or `codex` from this terminal. **Repeat the Python check in the
+chat before setup** so you know which interpreter its shell actually
+starts. If either path is outside the project, correct the session's
+environment before running the Workbench scripts. Keep `.workbench-tmp/python`
+when clearing temporary files. The tutorial environment uses that interpreter.
+If the project already contains
+these environments, init will ask you to confirm the applicable
+earlier changes before recording the adoption checkpoint.
 
 ## Session 1: set up the project
 
@@ -58,7 +105,7 @@ to read.
    **Before step 2**, look for `data/spectrum.csv` in this folder. If it's
    already there, skip to step 3. The generator writes over an existing CSV.
 
-2. **Run python3 ~/.agents/context-workbench/tutorial/make-data.py here.**
+2. **Run the selected Workbench checkout’s `tutorial/make-data.py` here with Python. For a project installation, use `python3 .agents/context-workbench/tutorial/make-data.py`.**
 
    You should see `wrote data/spectrum.csv: 80 bins, 21500 events`. The
    file has one row per 1 GeV bin from 100 to 180 GeV: `mass_low`,
@@ -84,6 +131,8 @@ disk with one decision deliberately open for the next chat.
 In **your terminal**, open the practice folder you actually made. Run
 `pwd` and check the path, especially if this is your second attempt.
 Install the fit packages in that folder's own Python environment.
+If you prepared project-local Python in Session 0, the environment
+already exists. Run only the second command using that `.venv`.
 
 ```bash
 python3 -m venv .venv &&
@@ -96,6 +145,18 @@ python3 -m venv .venv &&
 - Do the installation yourself because an agent may lack network access.
   If Debian or Ubuntu reports that `venv` is missing, install the
   `python3-venv` package for your Python and try again.
+- **Project-only sessions.** Give the agent access to the in-project
+  Python when it runs Workbench scripts too. Put temporary files and
+  plotting caches in private project directories. For example, create
+  `.workbench-tmp/tmp` and `.workbench-tmp/mpl`, then set `TMPDIR` and
+  `MPLCONFIGDIR` to those absolute paths in the agent's environment.
+  Set `PYTHONDONTWRITEBYTECODE=1`. Check the paths in that environment.
+
+  ```bash
+  .venv/bin/python -c 'import sys, numpy, scipy, matplotlib; print(sys.executable, sys.base_prefix, numpy.__file__, scipy.__file__, matplotlib.__file__, sep="\n")'
+  ```
+
+  Every printed path should be inside the project, including the base Python.
 
 Then start a new session in the same folder. In chat:
 
@@ -425,6 +486,9 @@ folder with a name you haven't used yet:
 mkdir ~/workbench-tutorial-2 && cd ~/workbench-tutorial-2
 ```
 
-If that name is taken too, pick a different one. Go to
-[Session 1](#session-1-set-up-the-project) and use your new folder for the
-rest of the tutorial, including its own `.venv` in Session 2.
+If that name is taken too, pick a different one. For project-only Codex
+on Linux, follow the folder checks and Git step in [Session 0](#session-0-make-the-folder) in your new, empty practice folder.
+For project-only access, repeat [Install inside one project](../getting-started.md#install-inside-one-project)
+in the new folder. Go to [Session 1](#session-1-set-up-the-project) and use
+your new folder for the rest of the tutorial, including its own `.venv` in
+Session 2.

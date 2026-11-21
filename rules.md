@@ -32,7 +32,9 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   root, with the folder of the files you work on. A path: keep it, and read
   `<path>/AGENTS.md` if you don't have it. No output and exit 0: no root;
   skip the file rules below. Anything else is an error: report it.
-- When the root is a repository, check whether its main checkout sits
+- In project installation mode, follow the locally confirmed parent rules
+  in the project installation instructions. In personal installation mode,
+  when the root is a repository, check whether its main checkout sits
   inside a workspace root: `context-root <the parent folder of the main
   checkout>` prints it (in a linked worktree, `git worktree list` shows the
   main checkout first). If it does, the workspace's rules, prohibitions and
