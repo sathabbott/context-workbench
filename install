@@ -697,7 +697,7 @@ class ProjectInstall:
         if tracked[0]:
             if tracked[0] == self.workbench_scope.PERSONAL_SKILLS or tracked[0].startswith(
                     self.workbench_scope.PERSONAL_SKILLS + "/"):
-                raise InstallError("project personal skill settings are tracked by Git; keep them private before setup")
+                raise InstallError("project personal skill settings are tracked by Git; keep them private before changing project wiring")
             raise InstallError(f"{self.root}/{tracked[0]}: tracked by Git; move the Workbench wiring "
                                "out of Git before proceeding")
         if self.args.uninstall:
@@ -831,7 +831,7 @@ class ProjectInstall:
         try:
             return settings(self.root, self.git, selected=self.args.personal_skill_dir, clear=clear)
         except SettingsError as error:
-            raise InstallError(str(error)) from error
+            raise InstallError(f"{error}. See Personal skill settings in scripts.md") from error
         except (OSError, self.workbench_scope.ScopeError) as error:
             # Never expose a value or another user's record in diagnostics.
             raise InstallError("cannot verify or change the private personal skill settings; "

@@ -52,7 +52,12 @@ def settings(project, git, *, selected=None, clear=False):
     Directory descriptors keep file operations within the selected project.
     Saving uses an atomic rename so a reader sees one complete selection.
     """
-    if not hasattr(os, "geteuid") or not hasattr(os, "O_NOFOLLOW"):
+    if sys.platform not in ("linux", "darwin") or not hasattr(os, "O_NOFOLLOW"):
+        if clear:
+            try:
+                os.lstat(os.path.join(project, PERSONAL_SKILLS))
+            except FileNotFoundError:
+                return []
         raise SettingsError("this platform cannot verify private account settings")
     uid = os.geteuid()
     name = str(uid)

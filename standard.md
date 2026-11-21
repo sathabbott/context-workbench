@@ -577,8 +577,11 @@ Run lookup separately from required checks. Skip known exclusions and
 links or references that leave the selection. At a sandbox denial or an
 approval requirement, end personal lookup for the rest of the session.
 Report what was unavailable and unchecked privately. Never retry or seek
-wider access. A required input blocks its step and dependents. Continue
-independently permitted checks with their original scope and exit status.
+wider access. Continue independently permitted checks with their original
+scope and exit status. A required project input that is unavailable blocks
+its step and dependents. The same applies to a required personal skill or
+guidance file when lookup is off. Never recreate unavailable guidance
+from its name, startup description or memory.
 [Project wiring](scripts.md#project-wiring)
 
 In Git, track portable project instructions. Keep the local placement

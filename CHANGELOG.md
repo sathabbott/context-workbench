@@ -170,4 +170,6 @@ choose one. To check just the current project, name its folder.
 Project skills only is the default in a project installation. Each user
 can allow selected personal skill directories in guided or terminal setup.
 A sandbox refusal ends optional skill lookup. Independent project checks
-continue. Existing personal installations need no action.
+continue. Existing personal installations need no action. If you tried an
+earlier project installation, rerun project install and its check to pick
+up the new rules. Follow your usual project review for a tracked block.

@@ -362,9 +362,15 @@ class ProjectInstallTests(unittest.TestCase):
         older = record.read_bytes()
         record.chmod(0o644)
         self.assert_personal_choice(warning=True)
+        for action in ("--no-personal-skills", "--uninstall"):
+            self.install(action, code=2)
+            self.assertEqual(record.read_bytes(), older)
+            self.assert_links()
         record.chmod(0o600)
         record.write_text(f"obsolete or malformed record with {selected}\n")
         self.assert_personal_choice(warning=True)
+        self.install("--no-personal-skills", code=2)
+        self.assertTrue(record.read_text().startswith("obsolete or malformed"))
         elsewhere = self.folder / "Copied record"
         elsewhere.write_bytes(older)
         elsewhere.chmod(0o600)
@@ -374,6 +380,17 @@ class ProjectInstallTests(unittest.TestCase):
         record.unlink()
         elsewhere.rename(record.with_name(str(os.geteuid() + 1)))
         self.assert_personal_choice()
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended file permissions")
+    def test_macos_extended_file_permissions_disable_personal_skills(self):
+        self.install("--standalone")
+        selected = self.folder / "Synthetic personal selection"
+        self.install("--personal-skill-dir", str(selected))
+        record = self.personal_record()
+        subprocess.run(["/bin/chmod", "+a", "everyone allow read", record], check=True)
+        self.assert_personal_choice(warning=True)
+        subprocess.run(["/bin/chmod", "-N", record], check=True)
+        self.assert_personal_choice(selected)
 
     def test_personal_choice_does_not_follow_project_copies(self):
         selected = self.folder / "Synthetic personal selection"
@@ -414,6 +431,11 @@ class ProjectInstallTests(unittest.TestCase):
 
         self.git("add", "-f", "--", relative)
         self.assert_personal_choice(warning=True)
+        for action in ((), ("--uninstall",)):
+            _, message = self.install(*action, code=2)
+            self.assertIn("tracked by Git", message)
+            self.assertNotIn(relative, message)
+        self.assert_links()
         self.git("rm", "--cached", "--", relative)
         self.assert_personal_choice(selected)
         with (self.project / ".gitignore").open("a") as ignore:

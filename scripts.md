@@ -482,4 +482,11 @@ installation, `--check` and uninstallation.
   the scan and further personal lookup that session, and the report names
   what went unchecked. A required skill that is unavailable blocks its step
   and dependent steps, not independent project checks.
-- Personal paths stay out of shared files, logs and check output.
+- If clear or uninstall reports an invalid or unsafe record, the effective
+  setting is project skills only. Workbench preserves the file and stops
+  before changing the wiring. In a permitted terminal, the owner can move
+  their own unexpected record to a private backup, or restore owner-only
+  permissions on a recognized record, then run the settings command again.
+  Leave another account's entry alone.
+- Private settings require verifiable account ownership and permissions on
+  Linux or macOS. Personal paths stay out of shared files, logs and check output.

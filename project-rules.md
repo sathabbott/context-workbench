@@ -10,6 +10,8 @@ Use project skills only by default. A personal skill in the client's startup cat
 
 With a nonempty array, look only inside those directories in order. Read the selected file by path. Skip known exclusions and links or references that would lead outside. If the same personal name occurs twice, ask privately which one to use. Keep personal names, paths and text out of project files, logs and check output. Reading guidance gives no permission to run its code or relax project rules.
 
-Keep this lookup separate from project checks. At a sandbox refusal or an approval requirement, end all personal lookup for this session. Report the unavailable and unchecked selections privately. Never retry, switch tools or ask for wider access. If a step requires the missing guidance, report that step and its dependents blocked. Continue independent project checks in fresh tool calls.
+Keep this lookup separate from project checks. At a sandbox refusal or an approval requirement, end all personal lookup for this session. Report the unavailable and unchecked selections privately. Never retry, switch tools or ask for wider access. Continue independent project checks in fresh tool calls.
+
+If a step requires personal guidance that is off or unavailable, report that step and its dependents blocked. Never recreate the guidance from its name, startup description or memory.
 
 The private roots list is off by default here. Check this project by naming it explicitly. For an explicitly selected accessible private list use the same `--roots-file` choice during setup and audit. Keep all other applicable personal and workspace restrictions.
