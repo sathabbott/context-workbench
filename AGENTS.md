@@ -4,7 +4,7 @@ Context root: . · standard: ~/.agents/context-workbench/standard.md · change 3
 
 This repository is Context Workbench: a small standard for keeping a
 project's context in files that Claude Code and Codex both read, with the
-scripts and templates that support it. The project follows its own standard.
+scripts, templates and skills that support it. The project follows its own standard.
 
 ## Finding context
 
@@ -23,9 +23,10 @@ scripts and templates that support it. The project follows its own standard.
 | `models-and-efforts.md` | Starting model and effort by plan, the four presets, settings by chat role, your own preset. |
 | `standard.md` | The standard: the reference for people and agents. |
 | `rules.md` | The rules both tools load in every session. |
+| `project-rules.md` | The extra rules `install --project` adds to a project's `AGENTS.md`. |
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
 | `scripts.md` | What each script does, exactly. |
-| `install` | Install, check and uninstall the Workbench's wiring. |
+| `install` | Install, check and uninstall the Workbench's wiring, for a person or inside one project. |
 | `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`. |
 | `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
