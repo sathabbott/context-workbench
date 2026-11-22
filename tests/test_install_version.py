@@ -79,6 +79,14 @@ class InstallVersionTests(unittest.TestCase):
                 found[str(file)] = (hashlib.sha256(file.read_bytes()).hexdigest(), info.st_size, info.st_mtime_ns)
         return found
 
+    def worktree(self, name="linked worktree"):
+        """A linked worktree of the checkout, and its metadata folder."""
+        path = self.folder / name
+        self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(path))
+        pointer = (path / ".git").read_text().strip()
+        self.assertTrue(pointer.startswith("gitdir: "), pointer)
+        return path, Path(pointer[len("gitdir: "):])
+
     def assert_error(self, result, fragment):
         code, out, err = result
         self.assertEqual((code, out), (2, ""), err)
@@ -145,6 +153,31 @@ class InstallVersionTests(unittest.TestCase):
         self.assert_version("v0.3.0")
         self.assertEqual(self.metadata(), before)
 
+    def test_a_leftover_or_foreign_shared_index_is_no_obstacle(self):
+        """Only this checkout's own split index is refused: not a leftover
+        file, and not the main checkout's when a linked worktree is asked."""
+        self.tag("v0.3.0")
+        (self.checkout / ".git" / ("sharedindex." + "ab" * 20)).write_bytes(b"")
+        self.assert_version("v0.3.0")
+        worktree = self.folder / "linked worktree"
+        self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(worktree))
+        self.git(self.checkout, "update-index", "--split-index")
+        self.assert_error(self.version(), "split index")
+        self.assert_version("v0.3.0", script=worktree / "install")
+
+    def test_a_submodule_is_not_read(self):
+        """Git would read a populated submodule's index, and update a split
+        one, to report its state. The version doesn't look inside."""
+        library = self.repository(self.folder / "library")
+        self.git(self.checkout, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(library), "lib")
+        self.commit(self.checkout, "add a submodule")
+        self.tag("v0.3.0")
+        self.git(self.checkout / "lib", "update-index", "--split-index")
+        (self.checkout / "lib" / "notes.txt").write_text("inside the submodule\n")
+        before = self.metadata()
+        self.assert_version("v0.3.0")
+        self.assertEqual(self.metadata(), before)
+
     def test_a_split_index_is_refused_without_touching_it(self):
         self.tag("v0.3.0")
         self.git(self.checkout, "update-index", "--split-index")
@@ -206,12 +239,31 @@ class InstallVersionTests(unittest.TestCase):
         self.assert_error(self.version(script=copy / "install"), "does not describe this folder")
         self.assert_version("v0.3.0", script=worktree / "install")
 
-    def test_a_tag_object_with_another_name_is_refused(self):
-        """A ref named like a release whose tag object says otherwise."""
+    def test_a_tag_object_with_another_name_is_skipped(self):
+        """A ref named like a release whose tag object says otherwise never
+        supplies the version, and doesn't hide a valid release."""
+        commit = self.git(self.checkout, "rev-parse", "--short", "HEAD").strip()
         self.tag("v0.2.0")
         self.git(self.checkout, "update-ref", "refs/tags/v0.3.0", "refs/tags/v0.2.0")
         self.git(self.checkout, "update-ref", "-d", "refs/tags/v0.2.0")
-        self.assert_error(self.version(), "v0.3.0")
+        self.assert_version(commit)
+        self.commit(self.checkout, "second")
+        self.tag("v0.4.0")
+        self.assert_version("v0.4.0")
+
+    def test_a_worktree_without_its_back_pointer_is_refused(self):
+        self.tag("v0.3.0")
+        worktree, metadata = self.worktree()
+        os.remove(metadata / "gitdir")
+        copy = self.unpack(self.folder / "copied")
+        shutil.copy2(worktree / ".git", copy / ".git")
+        self.assert_error(self.version(script=copy / "install"), "does not describe this folder")
+
+    def test_a_worktree_with_a_relative_back_pointer(self):
+        self.tag("v0.3.0")
+        worktree, metadata = self.worktree()
+        (metadata / "gitdir").write_text(os.path.relpath(worktree / ".git", metadata) + "\n")
+        self.assert_version("v0.3.0", script=worktree / "install")
 
     def test_a_tag_name_with_a_unicode_line_break_is_skipped(self):
         commit = self.git(self.checkout, "rev-parse", "--short", "HEAD").strip()

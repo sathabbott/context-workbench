@@ -204,7 +204,7 @@ it stands, who is working on it and what the agent may do.
 |---|---|
 | An instructions file that grew until the agent skimmed it | Keeps rules in `AGENTS.md` and moves the rest to context files read in layers: the index, a file's 7-line header, then only the section needed. |
 | Notes you can't tell are still true | Gives every Markdown context file a header that says how far to trust it (`status`, `as-of`), and rewrites a state file to say what is true now. |
-| A format nothing checks | Fails `context-lint` on a Markdown file without its header or over the size budget, and on a file missing from the index. Note that agents run it after each change to context files, logs or `AGENTS.md`; there are no hooks. |
+| A format nothing checks | Fails `context-lint` on a Markdown file without its header or over the size budget, and on a file missing from the index. Note that agents run it after each change to context files, logs or instruction files (`AGENTS.md`, `AGENTS.override.md`); there are no hooks. |
 | Two tools, two setups | Gives Claude Code and Codex the same files and the same rules. |
 | “Which chat is doing this?” | Names an owner for each task; in a handoff the old owner stops until the switch is recorded. |
 | A permission given once and assumed forever | Records a standing permission in your words, with when it ends. |

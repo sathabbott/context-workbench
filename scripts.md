@@ -513,12 +513,13 @@ v0.3.0 · change 3
 | Sits exactly on a release tag | `v0.3.0` |
 | Is past a release tag | `v0.3.0-2-g1a2b3c4`: 2 commits later, at commit `1a2b3c4` |
 | Has no release tag in its history | The short commit, such as `1a2b3c4` |
-| Has a changed or untracked file | Any of the above, then `-dirty` |
+| Has a changed or untracked file (submodules aren't looked into) | Any of the above, then `-dirty` |
 | Has no Git metadata of its own (an unpacked archive) | `unknown` |
 
 - A release tag is an annotated tag named `v`, digits, a dot, digits, a
-  dot, digits. Lightweight tags and other names are skipped, and the
-  nearest release tag below them is used.
+  dot, digits, whose tag object carries the same name. Lightweight tags
+  and other names are skipped, and the nearest release tag below them is
+  used.
   [How versions are numbered](CONTRIBUTING.md#releases)
 - Only the checkout's own `.git` entry counts. A copy unpacked inside
   another repository is `unknown`. A linked worktree is its own checkout.
@@ -533,7 +534,6 @@ v0.3.0 · change 3
     linked worktree's `.git` file, say).
   - The checkout uses a split index, which Git updates whenever it reads
     it.
-  - A release tag's name differs from the name inside its tag object.
   - Git fails.
 - A commit where you expected a version has two likely causes: the
   checkout is older than the first version tag, or the tags didn't arrive
