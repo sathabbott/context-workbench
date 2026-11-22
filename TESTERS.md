@@ -142,6 +142,52 @@ You can make a report as often as you like; each run is a new zip.
 Please send the zips directly, and don't push them or your notes to the
 repository. It will be public one day, and your file names shouldn't be.
 
+## Get an update
+
+We fix things while you test, so the testers' copy changes now and then.
+Updating keeps your notes, your projects and your feedback so far. Run it
+as often as you like.
+
+1. **Update your copy.** Use the line for your installation.
+
+   For a personal installation:
+
+   ```bash
+   git -C ~/.agents/context-workbench pull --ff-only && ~/.agents/context-workbench/install && ~/.agents/context-workbench/install --check
+   ```
+
+   For a project installation, from the project's top folder:
+
+   ```bash
+   git -C .agents/context-workbench pull --ff-only && ./.agents/context-workbench/install --project "$(pwd -P)" && ./.agents/context-workbench/install --project "$(pwd -P)" --check
+   ```
+
+   Install prints what it changed, or that there was nothing to do. The
+   check at the end prints nothing when all is well. If your checkout is
+   somewhere else, use its path in both places.
+
+2. **Leave a note that you updated.** The time on the note tells us which
+   of your chats ran before the update.
+
+   ```bash
+   "$feedback" note "updated the Workbench"
+   ```
+
+   In a new terminal, [set `feedback` again](#1-install-the-testers-copy)
+   first.
+
+3. **Open a fresh chat.** A chat that was already open keeps the rules it
+   started with.
+
+- **A message about local changes?** Follow
+  [Recover from local changes](README.md#recover-from-local-changes-in-the-installed-copy).
+- **Want to see which version you have?** Run `install --version` from your
+  checkout. It prints one line, such as `v0.3.0-2-g1a2b3c4 · change 3`.
+  The part after `v0.3.0` is normal: the testers' copy is a few commits
+  ahead of the release.
+- **Your projects need nothing after most updates.** When one asks
+  something of them, whoever invited you will say so.
+
 ## What the report holds
 
 **Every report**
