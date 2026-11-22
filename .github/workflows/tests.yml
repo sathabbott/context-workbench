@@ -1,0 +1,35 @@
+# Runs the test suite and this repository's own lint on Linux and macOS,
+# for every pull request and for pushes to the branches people install from.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, testers]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux with the oldest Python the scripts accept and the newest;
+        # macOS, which costs about ten times as much a minute, with the newest.
+        include:
+          - {os: ubuntu-latest, python: "3.11"}
+          - {os: ubuntu-latest, python: "3.x"}
+          - {os: macos-latest, python: "3.x"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the tests
+        run: tests/run-tests
+      - name: Run the feedback tool's tests, where the branch has them
+        run: if [ -x tests/test-feedback ]; then tests/test-feedback; fi
+      - name: Lint this repository's context files
+        run: bin/context-lint

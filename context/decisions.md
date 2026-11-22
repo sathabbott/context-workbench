@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-11-17 · America/Chicago · configurable defaults
+as-of: 2026-11-22 · America/Chicago · version tags
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -50,6 +50,8 @@ superseded-by: —
   `install --check` reports a block that is out of date.
 - No version pinning, install records, separate launcher program or
   per-project versions.
+- A version is a Git tag tied to the numbered changes. It names what
+  someone ran and promises nothing ([Releases](../CONTRIBUTING.md#releases)).
 - Install changes no tool settings or permissions: whether a tool asks
   before running the scripts or reading the installed files is up to its
   own settings.
@@ -77,6 +79,9 @@ superseded-by: —
 
 - The repository follows its own standard.
 - How changes are made and decided: [CONTRIBUTING.md](../CONTRIBUTING.md).
+- The CHANGELOG lists the newest entry first and ends at a baseline, change
+  3, which lists everything a project must do to record it. History from
+  before the first outside user stays in Git.
 
 ## Open
 

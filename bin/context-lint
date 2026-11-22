@@ -71,6 +71,7 @@ GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", 
 # copy of the installation (a clone, the tests' fake home) uses its own.
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
+import workbench_changelog
 import workbench_git
 from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_basis
 
@@ -96,13 +97,10 @@ THIRD_PARTY = re.compile(r"##\s+Third-party checkouts\b", re.IGNORECASE)
 FROZEN = re.compile(r"##\s+Frozen instruction copies\b", re.IGNORECASE)
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 OUTSIDE_FROZEN = ("context", "logs", "notes")  # never hold a frozen copy; notes/ is never inspected
-CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{2})\)")
 CHECKPOINT = re.compile(r"change (0|[1-9][0-9]*)")
 INDEFINITE = re.compile(r"Permission duration: indefinite; user-confirmed: (\d{4}-\d{2}-\d{2})(?![\w-])")
 MARKER_LABEL = re.compile(r"permission\s+duration\s*:", re.IGNORECASE)
 LIST_QUOTE = re.compile(r"[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+>")
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Links: inline [text](target "title") and ![alt](target), and reference
 # definitions [label]: target. Code spans are blanked before matching.
 # The link text (group 1) may hold one level of brackets and run over several
@@ -401,34 +399,14 @@ def assign(path):
 # --- The installation's CHANGELOG ----------------------------------------------
 
 
-_latest = None
+_changes = None
 
 
-def opens_fence(line):
-    """The run of backticks or tildes that opens a fenced code block on this
-    line, or None: up to three spaces, then at least three of one character;
-    a backtick fence's info string holds no backtick."""
-    match = FENCE.fullmatch(line)
-    if match is None or (match.group(1)[0] == "`" and "`" in match.group(2)):
-        return None
-    return match.group(1)
-
-
-def closes_fence(line, run):
-    """The line closes the block opened by run: the same character, at least as
-    many, and nothing after but spaces or tabs."""
-    match = FENCE_CLOSE.fullmatch(line)
-    return match is not None and match.group(1)[0] == run[0] and len(match.group(1)) >= len(run)
-
-
-def latest_change():
-    """The CHANGELOG's latest change. It reads only the headings
-    "## Change N: <title> (YYYY-MM-DD)" outside fenced code blocks (a block
-    ends only at a matching fence); N runs 0, 1, 2, ... with no gap or repeat.
-    Any other heading starting "## Change", or no numbered change, makes the
-    file unusable: an error. (context-init implements the same rule.)"""
-    global _latest
-    if _latest is None:
+def change_range():
+    """(latest, baseline) of the installation's CHANGELOG, newest first, as
+    bin/workbench_changelog.py reads it. An unusable file is an error."""
+    global _changes
+    if _changes is None:
         try:
             if SCOPE is not None:
                 Scope((INSTALL_DIR,)).checked(CHANGELOG)
@@ -440,36 +418,15 @@ def latest_change():
             raise LintError(f"{show(CHANGELOG)}: missing, so the latest change is unknown")
         except (OSError, UnicodeDecodeError) as e:
             raise LintError(f"{show(CHANGELOG)}: {getattr(e, 'strerror', None) or e}")
-        numbers, fence = [], None
-        for number, line in enumerate(lines, start=1):
-            if fence:
-                if closes_fence(line, fence):
-                    fence = None
-                continue
-            fence = opens_fence(line)
-            indent = len(line) - len(line.lstrip(" "))
-            if fence or indent > 3 or not line[indent:].startswith("## Change"):
-                continue
-            match = CHANGE_HEADING.fullmatch(line[indent:].rstrip())
-            problem = None
-            if match is None:
-                problem = "not '## Change N: <title> (YYYY-MM-DD)'"
-            elif not match.group(2).strip():
-                problem = "an empty title"
-            elif int(match.group(1)) != len(numbers):
-                problem = f"change {match.group(1)} where change {len(numbers)} comes next"
-            else:
-                try:
-                    datetime.date.fromisoformat(match.group(3))
-                except ValueError:
-                    problem = f"{match.group(3)} is not a date"
-            if problem:
-                raise LintError(f"{show(CHANGELOG)}: unusable: line {number}: {problem}")
-            numbers.append(int(match.group(1)))
-        if not numbers:
-            raise LintError(f"{show(CHANGELOG)}: unusable: no numbered change")
-        _latest = numbers[-1]
-    return _latest
+        try:
+            _changes = workbench_changelog.change_range(lines)
+        except workbench_changelog.Unusable as e:
+            raise LintError(f"{show(CHANGELOG)}: unusable: {e}")
+    return _changes
+
+
+def latest_change():
+    return change_range()[0]
 
 
 # --- Budget source -----------------------------------------------------------
@@ -1048,7 +1005,11 @@ class Root:
                                              f"change), not {last!r}{behind}")
             return
         n = int(match.group(1))
-        if n < latest:
+        baseline = change_range()[1]
+        if n < baseline:
+            self.report.heuristic(self.agents, f"adoption recorded through change {n}, before the baseline "
+                                               f"{baseline}; upgrade from change {baseline}")
+        elif n < latest:
             self.report.heuristic(self.agents, f"adoption recorded through change {n}; changes {n + 1} to "
                                                f"{latest} since")
 

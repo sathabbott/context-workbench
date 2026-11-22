@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-20 · America/Chicago · change 3; milestone 3 done; first testers started
+as-of: 2026-11-22 · America/Chicago · change 3; project installation, version tags, newest-first CHANGELOG; first testers started
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -43,6 +43,23 @@ superseded-by: —
 - **Checks with the installed clients** passed on November 19 and 20, 2026:
   the tutorial end to end in Codex, and in Claude Code with a switch to
   Codex, and planning across chats in both.
+- **Project installation is available** (on `main` since November 21,
+  2026): the Workbench can live inside one project folder, or in a checkout
+  at a path you choose, and be set up from the terminal or with
+  `workbench-setup`. A project installation uses project skills only unless
+  a user allows their own skill directories. It is an unnumbered note:
+  existing roots have nothing to do, except that anyone who tried an
+  earlier project installation reruns project install and its check
+  ([CHANGELOG](../CHANGELOG.md#note-installing-inside-a-project-2026-11-20),
+  [approved design](project-install-proposal.md)).
+- **Versions:** a release is an annotated tag `v0.N.P`, where N is the
+  latest numbered change, and `install --version` prints a checkout's
+  version and change. An unnumbered note: existing roots have nothing to
+  do ([Releases](../CONTRIBUTING.md#releases),
+  [the command](../scripts.md#version)).
+- **CHANGELOG:** newest first, ending at the baseline, change 3. One
+  reader, `bin/workbench_changelog.py`, serves `context-lint`,
+  `context-init` and `install`. Projects at change 3 have nothing to do.
 - **Next:** the first outside testers are trying the tutorial and using
   the Workbench in their own projects, before wider sharing.
 

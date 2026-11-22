@@ -629,7 +629,9 @@ shows where each piece goes, with worked examples.
 ## Changes and adoption
 
 The [CHANGELOG](CHANGELOG.md) numbers the changes that existing roots have to
-act on, each with what they must do. A root records the last change it has
+act on, each with what they must do. The newest is first. The oldest one
+listed is the *baseline*: it lists everything a root must do to record that
+number, so a root with no number starts there. A root records the last change it has
 taken on at the end of its `AGENTS.md` first line as ` · change N`. The
 checkpoint records completed adoption work. The selected checkout
 determines which Workbench version runs. No number means adoption is

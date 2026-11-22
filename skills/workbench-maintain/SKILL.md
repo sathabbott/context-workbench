@@ -167,13 +167,15 @@ other people share (a repository), ask the user to update their Workbench
    `AGENTS.md` (` · change N`, or nothing: unrecorded) and the latest change
    M in the CHANGELOG. If N is M, there is nothing to do; if N is later than
    M, the Workbench is behind: ask the user to update it first.
-2. Take the numbered changes after N (every one from 0 if there is no
-   checkpoint), in order. For each, read the steps for existing roots,
+2. Take the numbered changes after N, oldest first. The CHANGELOG lists
+   the newest first, so read up from N's entry. With no checkpoint, or
+   with N below the oldest change listed (the baseline), take every
+   numbered change, starting with the baseline. For each, read the steps for existing roots,
    decide whether it applies, and check whether the root already does it,
    reusing evidence you have (a migration plan, earlier logs,
    `context-lint --audit <root>`). Do what remains, with the user where the
-   entry asks for it. For change 1, also follow *Finding and recording
-   standing permissions* below. For change 2, use
+   entry asks for it. For the baseline, also follow *Finding and recording
+   standing permissions* below, and use
    [Check settings and memory](../workbench-check/settings-and-memory.md)
    for setting-backed grants. Bring any needed global edit to the user.
 3. Only when every required action through M is done and plain
@@ -184,7 +186,7 @@ other people share (a repository), ask the user to update their Workbench
 4. Record the upgrade in the upkeep log: each change checked, what was
    done, what didn't apply.
 
-**Finding and recording standing permissions** (change 1):
+**Finding and recording standing permissions** (the baseline):
 
 - Search, ignoring case, `AGENTS.md`, `CLAUDE.md`, `logs/`, tool memory and
   all of `context/`, history files included, for wording such as "authori",
@@ -192,13 +194,17 @@ other people share (a repository), ask the user to update their Workbench
   hide in history files and old log entries that still read as live ("until
   I revoke"). A one-off approval isn't a standing permission.
 - Whether one you find is still in force is the user's to say; a history
-  file never shows it. One in force moves into `AGENTS.md`. An ended one in
+  file never shows it. One in force moves into the instructions for its
+  scope: the project's own into the root's `AGENTS.md`, a user-wide one
+  into the user's global instructions, with their go-ahead. An ended one in
   `AGENTS.md` goes through *End a standing permission*; for one found
-  elsewhere, note it in an existing log with the date it ended. Take either
+  elsewhere, note it in an existing log with the date it ended. Keep a
+  private grant or source out of tracked files, logs included. Take either
   kind out of `CLAUDE.md` and tool memory, which load in every session;
   leave history files and old log entries as they are.
 - When you show the user what you found, say up front that permissions stay
-  in `AGENTS.md`: what other files say never authorizes anything by itself.
+  in the instructions for their scope (`AGENTS.md` for the project's own):
+  what other files say never authorizes anything by itself.
   One meant for an area says so in its scope there; the area's file can
   point to it.
 - If the date a permission was given wasn't recorded and the user doesn't

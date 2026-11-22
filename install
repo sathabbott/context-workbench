@@ -19,6 +19,10 @@ to clear it. Project skills only is the default.
   install --check      report what is missing or out of date; no output
                        and exit 0 when everything is in place
   install --uninstall  remove only what install adds; the clone stays
+  install --version    print the version of the checkout holding this script
+                       and its latest numbered change, such as
+                       "v0.3.0 · change 3"; writes nothing and takes no
+                       other option
 
 For each tool whose home folder exists (Claude Code: $CLAUDE_CONFIG_DIR, by
 default ~/.claude; Codex: $CODEX_HOME, by default ~/.codex):
@@ -72,6 +76,8 @@ BEGIN_MARK = re.compile(r"<!-- BEGIN context-workbench(?:[: ]|-->)(?!placement -
 END = "<!-- END context-workbench -->"
 FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")  # a backtick fence's info string holds no backtick
 HOME = None
+RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
+DESCRIBED = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+-g[0-9a-f]+)?")
 
 
 class InstallError(Exception):
@@ -572,6 +578,113 @@ def check():
     return 1 if findings else 0
 
 
+# --- Version -------------------------------------------------------------------
+
+
+def latest_change():
+    """The latest numbered change in this checkout's CHANGELOG.md, newest
+    first, as its bin/workbench_changelog.py reads it. Anything unusable is
+    an error."""
+    path = os.path.join(HERE, "CHANGELOG.md")
+    text = read(path)  # refuses anything but a regular file before opening it
+    if text is None:
+        raise InstallError(f"{path}: missing, so the latest change is unknown")
+    sys.path.insert(0, os.path.join(HERE, "bin"))
+    try:
+        import workbench_changelog
+    except ImportError:
+        raise InstallError(f"{os.path.join(HERE, 'bin', 'workbench_changelog.py')}: missing or unreadable, "
+                           "so the CHANGELOG can't be read")
+    try:
+        return workbench_changelog.change_range(text.splitlines())[0]
+    except workbench_changelog.Unusable as e:
+        raise InstallError(f"{path}: unusable: {e}")
+
+
+def source_git(*args):
+    """Run Git on this checkout's own metadata without writing anything: no
+    inherited Git location, no personal or system configuration or ignore
+    file, no optional locks, filesystem monitor or lazy fetch, and no search
+    above this folder."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_OPTIONAL_LOCKS="0",
+               GIT_NO_LAZY_FETCH="1", GIT_CEILING_DIRECTORIES=os.path.dirname(HERE))
+    command = ["git", "-C", HERE, "-c", f"core.excludesFile={os.devnull}", "-c", "core.fsmonitor=false", *args]
+    try:
+        r = subprocess.run(command, capture_output=True, env=env, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise InstallError(f"git {' '.join(args)}: {e}")
+    if r.returncode != 0:
+        raise InstallError(f"git {' '.join(args)} failed in {HERE}: {os.fsdecode(r.stderr).strip()}")
+    return os.fsdecode(r.stdout)  # paths keep bytes that aren't UTF-8
+
+
+def worktree_pointer(gitdir):
+    """The .git file a linked worktree's metadata names, or "" when it names
+    none. The path may hold bytes that aren't UTF-8."""
+    path = os.path.join(gitdir, "gitdir")
+    if not os.path.isfile(path):
+        return ""
+    try:
+        with open(path, "rb") as f:
+            return os.fsdecode(f.read()).rstrip("\r\n")
+    except OSError as e:
+        raise InstallError(f"{path}: {e.strerror}")
+
+
+def source_version():
+    """The version of the checkout that holds this script, from its own Git
+    metadata: the nearest annotated release tag (v<digits>.<digits>.<digits>,
+    nothing else) as Git describes it, or the short commit when no release
+    tag is reachable; "-dirty" when Git lists a changed or untracked file.
+    A folder without a .git entry of its own is "unknown", even inside
+    someone else's repository."""
+    if not os.path.lexists(os.path.join(HERE, ".git")):
+        return "unknown"
+    entry = os.path.join(HERE, ".git")
+    foreign = InstallError(f"{HERE}: its .git entry does not describe this folder")
+    if os.path.realpath(source_git("rev-parse", "--show-toplevel").rstrip("\n")) != HERE:
+        raise foreign
+    gitdir = os.path.realpath(source_git("rev-parse", "--absolute-git-dir").rstrip("\n"))
+    common = os.path.realpath(os.path.join(HERE, source_git("rev-parse", "--git-common-dir").rstrip("\n")))
+    if gitdir != common:
+        # A linked worktree's metadata names the .git file it belongs to. A
+        # copy of that file in another folder would otherwise report the
+        # original, so a missing or different name is refused.
+        named = worktree_pointer(gitdir)
+        if not named:
+            raise foreign
+        named = os.path.join(gitdir, named)  # a relative pointer starts from the metadata folder
+        if os.path.join(os.path.realpath(os.path.dirname(named)), os.path.basename(named)) != entry:
+            raise foreign
+    tags = []
+    listed = source_git("for-each-ref", "--merged", "HEAD",
+                        "--format=%(objecttype)%00%(refname:strip=2)%00%(tag)", "refs/tags")
+    for line in listed.split("\n"):  # Git's own separator; a ref name may hold other line breaks
+        kind, _, rest = line.partition("\0")
+        name, _, embedded = rest.partition("\0")
+        # Git describes a commit by the name inside the tag object, so a
+        # ref that disagrees with its object is skipped like any other name.
+        if kind == "tag" and RELEASE_TAG.fullmatch(name) and embedded == name:
+            tags.append(name)
+    if tags:
+        version = source_git("describe", *(f"--match={name}" for name in tags), "HEAD").strip()
+        if not DESCRIBED.fullmatch(version):
+            raise InstallError(f"git describe gave an unexpected name in {HERE}: {version}")
+    else:
+        version = source_git("rev-parse", "--short", "HEAD").strip()
+    # "dirty" keeps a changed submodule commit and never reads inside a submodule.
+    if source_git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty"):
+        version += "-dirty"
+    return version
+
+
+def version():
+    change = latest_change()
+    print(f"{source_version()} · change {change}")
+    return 0
+
+
 class ProjectInstall:
     """Plan the wiring for a single project from this trusted checkout."""
 
@@ -905,9 +1018,15 @@ def with_final_newline(text, where):
 
 
 def main(argv):
+    if "--version" in argv:
+        if argv != ["--version"]:
+            raise InstallError("--version takes no other option")
+        return version()
     parser = argparse.ArgumentParser(prog="install", allow_abbrev=False,
                                      description="Wire Context Workbench into Claude Code and Codex.")
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--version", action="store_true",
+                        help="print this checkout's version and latest change; takes no other option")
     action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
     action.add_argument("--uninstall", action="store_true", help="remove Workbench wiring and keep the checkout")
     action.add_argument("--show-personal-skills", action="store_true",

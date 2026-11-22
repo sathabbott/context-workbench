@@ -12,6 +12,7 @@ Use this reference for the scripts' inputs, checks and exit codes.
 | Check whether a memory directory and its original project still exist | [`context-audit --memory DIRECTORY [--original-project PROJECT]`](#context-audit---memory-directory---original-project-project) | 0 both present, 1 project absent with parent present, 2 unavailable |
 | Create the context files for a project | [`context-init [dir]`](#context-init-dir) | 0 completed, 2 error |
 | Install, check or remove the Workbench wiring | [`install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
+| See which version a checkout is | [`install --version`](#version) | 0 printed, 2 error |
 
 The scripts use Python 3.11 or later and its standard library. They make no
 network requests and write no bytecode. Git queries are read-only.
@@ -168,8 +169,11 @@ lint means the files are well-formed. Verify a claim against its source.
 - **Frozen copies.** Every listed frozen instruction copy whose hash
   matches.
 - **Adoption.** A missing checkpoint
-  (`audit: adoption unrecorded; the latest change is M`) or one older than the
-  CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`).
+  (`audit: adoption unrecorded; the latest change is M`), one older than the
+  CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`),
+  or one older than its baseline B, the oldest change it lists
+  (`audit: adoption recorded through change N, before the baseline B; upgrade from change B`).
+  The plain lint reports none of these.
 - **Permission markers.** In the root's `AGENTS.md`, it checks one line at
   a time outside fenced code, comments, quotes and code spans.
   - A line holding one
@@ -490,3 +494,52 @@ installation, `--check` and uninstallation.
   Leave another account's entry alone.
 - Private settings require verifiable account ownership and permissions on
   Linux or macOS. Personal paths stay out of shared files, logs and check output.
+
+### Version
+
+`install --version` prints one line and changes nothing.
+
+```
+v0.3.0 · change 3
+```
+
+- **The version** names the checkout that holds the `install` you ran,
+  including one reached through a project's source link. To see what a
+  project uses, run its own copy:
+  `.agents/context-workbench/install --version`.
+- **The change** is the latest numbered change in that checkout's
+  `CHANGELOG.md`: the latest adoption step it offers. A project records
+  the step it has completed separately, in its ` · change N`.
+
+| The checkout | Version shown |
+|---|---|
+| Sits exactly on a release tag | `v0.3.0` |
+| Is past a release tag | `v0.3.0-2-g1a2b3c4`: 2 commits later, at commit `1a2b3c4` |
+| Has no release tag in its history | The short commit, such as `1a2b3c4` |
+| Has a changed or untracked file (files inside a submodule aren't looked at) | Any of the above, then `-dirty` |
+| Has no Git metadata of its own (an unpacked archive) | `unknown` |
+
+- A release tag is an annotated tag named `v`, digits, a dot, digits, a
+  dot, digits, whose tag object carries the same name. Lightweight tags
+  and other names are skipped, and the nearest release tag below them is
+  used.
+  [How versions are numbered](CONTRIBUTING.md#releases)
+- Only the checkout's own `.git` entry counts. A copy unpacked inside
+  another repository is `unknown`. A linked worktree is its own checkout.
+- Git runs read-only: without inherited Git variables, and without your
+  personal or system Git configuration or ignore file. A file that only
+  your personal ignore file hides still counts as untracked. One exception
+  is Git's own: in a checkout that uses a split index, Git refreshes the
+  shared index file's timestamp whenever any command reads it, this one
+  included.
+- `--version` takes no other option. Given one, `--help` included, it
+  prints nothing on standard output and exits 2.
+- It also exits 2, with only a message on standard error, in these cases.
+  - `CHANGELOG.md` is missing, unusable or not a regular file.
+  - The `.git` entry is broken, or describes another folder (a copy of a
+    linked worktree's `.git` file, say).
+  - Git fails.
+- A commit where you expected a version has two likely causes: the
+  checkout is older than the first version tag, or the tags didn't arrive
+  (a clone made with `--no-tags`, say). For missing tags, run
+  `git fetch --tags` in the checkout.

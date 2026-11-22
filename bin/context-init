@@ -58,16 +58,14 @@ IGNORED_NAMES = {".DS_Store"}
 CLAUDE_SETTINGS = {"settings.json", "settings.local.json"}  # what Claude Code writes in a project's .claude/
 GIT_NAMES = {".git", ".gitignore", ".gitattributes", ".gitmodules"}  # nothing to migrate in a new repository
 RESERVED = {"context", "logs", "notes"}  # a root's own folders: never hold another root (compared ignoring case)
-CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{2})\)")
 CHECKPOINT = re.compile(r" · change (0|[1-9][0-9]*)")
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
 from workbench_git import GitMetadata
+import workbench_changelog
 
 
 class InitError(Exception):
@@ -151,29 +149,9 @@ def fill(template, values):
     return text
 
 
-def opens_fence(line):
-    """The run of backticks or tildes that opens a fenced code block on this
-    line, or None: up to three spaces, then at least three of one character;
-    a backtick fence's info string holds no backtick."""
-    match = FENCE.fullmatch(line)
-    if match is None or (match.group(1)[0] == "`" and "`" in match.group(2)):
-        return None
-    return match.group(1)
-
-
-def closes_fence(line, run):
-    """The line closes the block opened by run: the same character, at least as
-    many, and nothing after but spaces or tabs."""
-    match = FENCE_CLOSE.fullmatch(line)
-    return match is not None and match.group(1)[0] == run[0] and len(match.group(1)) >= len(run)
-
-
 def latest_change():
-    """The CHANGELOG's latest change, by context-lint's rule: only the headings
-    "## Change N: <title> (YYYY-MM-DD)" outside fenced code blocks (a block
-    ends only at a matching fence); N runs 0, 1, 2, ... with no gap or repeat.
-    Any other heading starting "## Change", or no numbered change, makes the
-    file unusable."""
+    """The CHANGELOG's latest change, newest first, as
+    bin/workbench_changelog.py reads it. An unusable file is an error."""
     try:
         with open(CHANGELOG, encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -181,35 +159,10 @@ def latest_change():
         raise InitError(f"{CHANGELOG}: missing, so the latest change is unknown")
     except (OSError, UnicodeDecodeError) as e:
         raise InitError(f"{CHANGELOG}: {getattr(e, 'strerror', None) or e}")
-    numbers, fence = [], None
-    for number, line in enumerate(lines, start=1):
-        if fence:
-            if closes_fence(line, fence):
-                fence = None
-            continue
-        fence = opens_fence(line)
-        indent = len(line) - len(line.lstrip(" "))
-        if fence or indent > 3 or not line[indent:].startswith("## Change"):
-            continue
-        match = CHANGE_HEADING.fullmatch(line[indent:].rstrip())
-        problem = None
-        if match is None:
-            problem = "not '## Change N: <title> (YYYY-MM-DD)'"
-        elif not match.group(2).strip():
-            problem = "an empty title"
-        elif int(match.group(1)) != len(numbers):
-            problem = f"change {match.group(1)} where change {len(numbers)} comes next"
-        else:
-            try:
-                datetime.date.fromisoformat(match.group(3))
-            except ValueError:
-                problem = f"{match.group(3)} is not a date"
-        if problem:
-            raise InitError(f"{CHANGELOG}: unusable: line {number}: {problem}")
-        numbers.append(int(match.group(1)))
-    if not numbers:
-        raise InitError(f"{CHANGELOG}: unusable: no numbered change")
-    return numbers[-1]
+    try:
+        return workbench_changelog.change_range(lines)[0]
+    except workbench_changelog.Unusable as e:
+        raise InitError(f"{CHANGELOG}: unusable: {e}")
 
 
 def lexists(path):

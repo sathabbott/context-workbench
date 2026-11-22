@@ -3,8 +3,9 @@
 A fresh chat shouldn't mean explaining your whole project again. Context
 Workbench keeps your rules, decisions and progress in plain files
 (*context files*) that coding *agents* such as Claude Code and Codex can
-both read. It provides a standard for those files, scripts to check them,
-and *skills*: instructions your agent loads for a particular task.
+both read. The standard for those files is the workbench itself, a place
+to work on your project. The tools on it are scripts that check the files
+and *skills* (instructions your agent loads for a particular task).
 
 In the tutorial, you save a plan to fit a made-up mass spectrum and leave
 the background model undecided. Open a fresh chat in that folder, ask
@@ -16,6 +17,9 @@ where things stand and see if the agent finds the choice you left open.
   for each step and what to look for.
 - **Go straight to the commands.** Check [what you need](#what-you-need),
   then [install](#install).
+- **Already have a system?** See [what the Workbench adds](#already-have-a-system)
+  to an instructions file, tool memory or a knowledge format, and what it
+  costs.
 
 The Workbench is in early development (0.x, pre-release). Changes may
 require you to adjust your projects. Your agent can also miss a step, so
@@ -120,6 +124,10 @@ git -C ~/.agents/context-workbench pull --ff-only &&
   fresh session to use the updated instructions. If you used the prototype
   with `claude --plugin-dir`, start plain `claude` and use
   `/workbench-plan` or `/workbench-handoff`.
+- If `install --version` shows a commit where you expected a version,
+  the checkout may be older than the first version tag, or the tags didn't
+  arrive with the pull (a clone made with `--no-tags`, say). For missing
+  tags, run `git -C ~/.agents/context-workbench fetch --tags`.
 - To adopt a numbered change in a project, check the changes and ask
   `workbench-maintain` to upgrade that project. [Changelog](CHANGELOG.md)
 - Keep your rules and skills in your own settings. Leave the installation
@@ -134,6 +142,9 @@ git -C ~/.agents/context-workbench pull --ff-only &&
 No output and exit status 0 mean the check passed for the detected
 tools. A reported problem gives you the path and what
 to do next. To check a project's context files, use [workbench-check](#use-it).
+
+To see which version you have, run `~/.agents/context-workbench/install --version`.
+It prints one line, such as `v0.3.0 · change 3`. [What the line means](scripts.md#version)
 
 ### Recover from local changes in the installed copy
 
@@ -178,6 +189,43 @@ roots (`~/.agents/context-workbench-roots.txt`) stay. If you installed
 with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set, set them the same way when you
 uninstall. Delete `~/.agents/context-workbench` afterwards if you want it
 gone.
+
+## Already have a system?
+
+Skip this section if the Workbench is your first setup. It's for you if
+you already keep a long instructions file, lean on your tool's memory, or
+use a *knowledge format* (a folder of Markdown files with metadata
+describing what you know).
+
+Those keep what you know. A project in progress also needs to say where
+it stands, who is working on it and what the agent may do.
+
+| You've probably met… | What the Workbench does |
+|---|---|
+| An instructions file that grew until the agent skimmed it | Keeps rules in `AGENTS.md` and moves the rest to context files read in layers: the index, a file's 7-line header, then only the section needed. |
+| Notes you can't tell are still true | Gives every Markdown context file a header that says how far to trust it (`status`, `as-of`), and rewrites a state file to say what is true now. |
+| A format nothing checks | Fails `context-lint` on a Markdown file without its header or over the size budget, and on a file missing from the index. Note that agents run it after each change to context files, logs or instruction files (`AGENTS.md`, `AGENTS.override.md`); there are no hooks. |
+| Two tools, two setups | Gives Claude Code and Codex the same files and the same rules. |
+| “Which chat is doing this?” | Names an owner for each task; in a handoff the old owner stops until the switch is recorded. |
+| A permission given once and assumed forever | Records a standing permission in your words, with when it ends. |
+| Updates that quietly break projects | Numbers the changes that need action; each says what to do. [Changelog](CHANGELOG.md) |
+
+### What it costs
+
+- Accept a fixed shape: the same 7-line header on every Markdown file in
+  `context/` and `logs/`, and the same folder names in every project
+  (`context/` and `logs/`, plus `notes/` in a private workspace).
+- Install Python 3.11 or later for the scripts.
+- Expect about 100 lines of rules in every session.
+- Wire other tools in by hand; `install` knows Claude Code and Codex only.
+- Keep Markdown files with another kind of header (YAML frontmatter, say)
+  outside `context/` and `logs/`.
+
+### Build on it
+
+- Keep your own rules and skills beside the Workbench's, outside the
+  clone, so updates don't collide. [Make it yours](make-it-yours.md)
+- The maintainer's own projects and personal skills run on it.
 
 ## References
 
