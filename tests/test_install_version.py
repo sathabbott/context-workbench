@@ -44,7 +44,8 @@ class InstallVersionTests(unittest.TestCase):
         env = self.env | {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
         command = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                    "-c", "init.defaultBranch=main", "-C", str(cwd), *args]
-        return subprocess.run(command, check=True, env=env, capture_output=True, text=True, timeout=30).stdout
+        return subprocess.run(command, check=True, env=env, capture_output=True, text=True,
+                              errors="surrogateescape", timeout=30).stdout
 
     def repository(self, path):
         self.unpack(path)
@@ -63,7 +64,7 @@ class InstallVersionTests(unittest.TestCase):
     def version(self, *args, script=None, env=None, before=()):
         command = [str(script or self.checkout / "install"), *before, "--version", *args]
         result = subprocess.run(command, cwd=self.folder, env=env or self.env, capture_output=True,
-                                text=True, timeout=30)
+                                text=True, errors="surrogateescape", timeout=30)
         return result.returncode, result.stdout, result.stderr
 
     def assert_version(self, expected, **options):
@@ -83,7 +84,7 @@ class InstallVersionTests(unittest.TestCase):
         """A linked worktree of the checkout, and its metadata folder."""
         path = self.folder / name
         self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(path))
-        pointer = (path / ".git").read_text().strip()
+        pointer = os.fsdecode((path / ".git").read_bytes()).strip()
         self.assertTrue(pointer.startswith("gitdir: "), pointer)
         return path, Path(pointer[len("gitdir: "):])
 
@@ -153,17 +154,19 @@ class InstallVersionTests(unittest.TestCase):
         self.assert_version("v0.3.0")
         self.assertEqual(self.metadata(), before)
 
-    def test_a_leftover_or_foreign_shared_index_is_no_obstacle(self):
-        """Only this checkout's own split index is refused: not a leftover
-        file, and not the main checkout's when a linked worktree is asked."""
+    def test_a_split_index_still_gives_the_version(self):
+        """Git refreshes the shared index file's time whenever it reads a
+        split index. Nothing else in .git changes: no content, no other time."""
         self.tag("v0.3.0")
-        (self.checkout / ".git" / ("sharedindex." + "ab" * 20)).write_bytes(b"")
-        self.assert_version("v0.3.0")
-        worktree = self.folder / "linked worktree"
-        self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(worktree))
         self.git(self.checkout, "update-index", "--split-index")
-        self.assert_error(self.version(), "split index")
-        self.assert_version("v0.3.0", script=worktree / "install")
+        (self.checkout / ".git" / ("sharedindex." + "ab" * 20)).write_bytes(b"")
+        before = self.metadata()
+        self.assert_version("v0.3.0")
+        after = self.metadata()
+        self.assertEqual({path: entry[:2] for path, entry in after.items()},
+                         {path: entry[:2] for path, entry in before.items()})
+        touched = [path for path in after if after[path] != before[path]]
+        self.assertTrue(all(os.path.basename(path).startswith("sharedindex.") for path in touched), touched)
 
     def test_a_submodule_is_not_read(self):
         """Git would read a populated submodule's index, and update a split
@@ -177,14 +180,10 @@ class InstallVersionTests(unittest.TestCase):
         before = self.metadata()
         self.assert_version("v0.3.0")
         self.assertEqual(self.metadata(), before)
-
-    def test_a_split_index_is_refused_without_touching_it(self):
-        self.tag("v0.3.0")
-        self.git(self.checkout, "update-index", "--split-index")
-        self.assertTrue(any(name.startswith("sharedindex.") for name in os.listdir(self.checkout / ".git")))
-        before = self.metadata()
-        self.assert_error(self.version(), "split index")
-        self.assertEqual(self.metadata(), before)
+        # A changed submodule commit is the parent checkout's own change.
+        self.commit(self.checkout / "lib", "library moves on")
+        self.git(self.checkout, "add", "lib")
+        self.assert_version("v0.3.0-dirty")
 
     def test_a_personally_ignored_file_still_counts(self):
         ignore = self.home / ".config" / "git" / "ignore"
@@ -258,6 +257,23 @@ class InstallVersionTests(unittest.TestCase):
         copy = self.unpack(self.folder / "copied")
         shutil.copy2(worktree / ".git", copy / ".git")
         self.assert_error(self.version(script=copy / "install"), "does not describe this folder")
+
+    def test_a_worktree_folder_whose_name_is_not_utf8(self):
+        self.tag("v0.3.0")
+        try:
+            worktree, _ = self.worktree(os.fsdecode(b"linked \xff worktree"))
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("this filesystem refuses names that aren't UTF-8")
+        self.assert_version("v0.3.0", script=worktree / "install")
+
+    def test_a_back_pointer_that_is_not_utf8_is_read_as_a_path(self):
+        """Where the filesystem refuses such names, the pointer is still
+        read as bytes: it names another folder, so the checkout is refused
+        for that reason and not for its encoding."""
+        self.tag("v0.3.0")
+        worktree, metadata = self.worktree()
+        (metadata / "gitdir").write_bytes(os.fsencode(self.folder) + b"/other \xff folder/.git\n")
+        self.assert_error(self.version(script=worktree / "install"), "does not describe this folder")
 
     def test_a_worktree_with_a_relative_back_pointer(self):
         self.tag("v0.3.0")

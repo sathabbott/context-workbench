@@ -513,7 +513,7 @@ v0.3.0 · change 3
 | Sits exactly on a release tag | `v0.3.0` |
 | Is past a release tag | `v0.3.0-2-g1a2b3c4`: 2 commits later, at commit `1a2b3c4` |
 | Has no release tag in its history | The short commit, such as `1a2b3c4` |
-| Has a changed or untracked file (submodules aren't looked into) | Any of the above, then `-dirty` |
+| Has a changed or untracked file (files inside a submodule aren't looked at) | Any of the above, then `-dirty` |
 | Has no Git metadata of its own (an unpacked archive) | `unknown` |
 
 - A release tag is an annotated tag named `v`, digits, a dot, digits, a
@@ -525,15 +525,16 @@ v0.3.0 · change 3
   another repository is `unknown`. A linked worktree is its own checkout.
 - Git runs read-only: without inherited Git variables, and without your
   personal or system Git configuration or ignore file. A file that only
-  your personal ignore file hides still counts as untracked.
+  your personal ignore file hides still counts as untracked. One exception
+  is Git's own: in a checkout that uses a split index, Git refreshes the
+  shared index file's timestamp whenever any command reads it, this one
+  included.
 - `--version` takes no other option. Given one, `--help` included, it
   prints nothing on standard output and exits 2.
 - It also exits 2, with only a message on standard error, in these cases.
   - `CHANGELOG.md` is missing, unusable or not a regular file.
   - The `.git` entry is broken, or describes another folder (a copy of a
     linked worktree's `.git` file, say).
-  - The checkout uses a split index, which Git updates whenever it reads
-    it.
   - Git fails.
 - A commit where you expected a version has two likely causes: the
   checkout is older than the first version tag, or the tags didn't arrive

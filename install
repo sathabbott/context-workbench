@@ -649,33 +649,17 @@ def source_git(*args):
     return os.fsdecode(r.stdout)  # paths keep bytes that aren't UTF-8
 
 
-def split_index(gitdir, common):
-    """Whether this checkout's index names a shared index file. Git updates
-    that file's time whenever it reads such an index. A leftover shared
-    index, or another checkout's, doesn't count."""
-    index = os.path.join(gitdir, "index")
+def worktree_pointer(gitdir):
+    """The .git file a linked worktree's metadata names, or "" when it names
+    none. The path may hold bytes that aren't UTF-8."""
+    path = os.path.join(gitdir, "gitdir")
+    if not os.path.isfile(path):
+        return ""
     try:
-        if not os.path.lexists(index):
-            return False
-        if not os.path.isfile(index):
-            raise InstallError(f"{index} is not a regular file")
-        with open(index, "rb") as f:
-            data = f.read()
-        names = [name for folder in dict.fromkeys((gitdir, common)) for name in os.listdir(folder)]
+        with open(path, "rb") as f:
+            return os.fsdecode(f.read()).rstrip("\r\n")
     except OSError as e:
-        raise InstallError(f"{e.filename}: {e.strerror}")
-    for name in names:
-        try:
-            base = bytes.fromhex(name[len("sharedindex."):]) if name.startswith("sharedindex.") else b""
-        except ValueError:
-            continue
-        # The index's "link" extension: its name, a 4-byte size, then the shared index's hash.
-        at = data.find(base) if base else -1
-        while at != -1:
-            if at >= 8 and data[at - 8:at - 4] == b"link":
-                return True
-            at = data.find(base, at + 1)
-    return False
+        raise InstallError(f"{path}: {e.strerror}")
 
 
 def source_version():
@@ -697,15 +681,12 @@ def source_version():
         # A linked worktree's metadata names the .git file it belongs to. A
         # copy of that file in another folder would otherwise report the
         # original, so a missing or different name is refused.
-        named = (read(os.path.join(gitdir, "gitdir")) or "").rstrip("\r\n")
+        named = worktree_pointer(gitdir)
         if not named:
             raise foreign
         named = os.path.join(gitdir, named)  # a relative pointer starts from the metadata folder
         if os.path.join(os.path.realpath(os.path.dirname(named)), os.path.basename(named)) != entry:
             raise foreign
-    if split_index(gitdir, common):
-        raise InstallError(f"{gitdir}: a split index, which Git updates when it reads it; "
-                           "the version is unavailable without writing")
     tags = []
     listed = source_git("for-each-ref", "--merged", "HEAD",
                         "--format=%(objecttype)%00%(refname:strip=2)%00%(tag)", "refs/tags")
@@ -722,7 +703,8 @@ def source_version():
             raise InstallError(f"git describe gave an unexpected name in {HERE}: {version}")
     else:
         version = source_git("rev-parse", "--short", "HEAD").strip()
-    if source_git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=all"):
+    # "dirty" keeps a changed submodule commit and never reads inside a submodule.
+    if source_git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty"):
         version += "-dirty"
     return version
 
