@@ -27,17 +27,15 @@ OLD = (datetime.date.today() - datetime.timedelta(days=45)).isoformat()
 STANDARD = "~/.agents/context-workbench/standard.md"
 
 
-def latest_in(changelog):
-    """The latest change in a CHANGELOG: its first numbered heading outside
-    fences, because the newest entry is first."""
-    numbers, fenced = [], False
-    with open(changelog, encoding="utf-8") as f:
-        for line in f:
-            if line.lstrip().startswith(("```", "~~~")):
-                fenced = not fenced
-            elif not fenced and (m := re.match(r"## Change (\d+): ", line)):
-                numbers.append(int(m.group(1)))
-    return numbers[0]
+FIXTURE_CHANGES = (6, 5, 4, 3)  # the synthetic CHANGELOG, newest first, down to the baseline
+
+
+def shipped_latest():
+    """The shipped CHANGELOG's latest change, read independently of the
+    scripts: this repository is its own root and records the latest change
+    on the first line of its AGENTS.md."""
+    with open(os.path.join(AGENTS, "AGENTS.md"), encoding="utf-8") as f:
+        return int(re.fullmatch(r".* · change (\d+)", f.readline().rstrip("\n")).group(1))
 
 
 def header(status="active", topic="a topic", as_of=TODAY, read_when="when needed", superseded="—"):
@@ -77,8 +75,8 @@ class Base(unittest.TestCase):
         # A synthetic CHANGELOG, so the checkpoint tests have older changes to
         # point at; ShippedChangelogTests checks the real one.
         self.write(self.changelog, changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})"
-                                               for n in reversed(range(3, 7)))))
-        self.latest = latest_in(self.changelog)
+                                               for n in FIXTURE_CHANGES)))
+        self.latest = FIXTURE_CHANGES[0]
         self.bin = os.path.join(fake, "bin")
         self.set_config(f"project_doc_max_bytes = {self.budget}\n")
         self.env = dict(os.environ, HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
@@ -1826,6 +1824,10 @@ class ChangelogTests(Base):
             "a malformed heading": changelog("## Change three: c (2026-10-09)", "## Change 3: a (2026-10-09)"),
             "an empty title": changelog("## Change 3:   (2026-10-09)"),
             "an impossible date": changelog("## Change 3: a (2026-02-30)"),
+            "a number too long to be one": changelog(f"## Change {'9' * 5000}: b (2026-10-09)",
+                                                     "## Change 3: a (2026-10-09)"),
+            "an indented heading out of order": changelog("   ## Change 5: b (2026-10-09)",
+                                                          "## Change 3: a (2026-10-09)"),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -1838,7 +1840,7 @@ class ChangelogTests(Base):
 class ShippedChangelogTests(Base):
     def test_the_shipped_changelog_is_usable(self):
         shutil.copy(os.path.join(AGENTS, "CHANGELOG.md"), self.changelog)
-        latest = latest_in(self.changelog)
+        latest = shipped_latest()
         root = self.path("project")
         os.makedirs(root)
         code, _, err = self.run_bin("context-init", root)

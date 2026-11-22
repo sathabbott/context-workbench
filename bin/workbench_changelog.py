@@ -13,7 +13,7 @@ numbered change, makes the file unusable.
 import datetime
 import re
 
-CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]*): (.+) \((\d{4}-\d{2}-\d{2})\)")
+CHANGE_HEADING = re.compile(r"## Change (0|[1-9][0-9]{0,8}): (.+) \((\d{4}-\d{2}-\d{2})\)")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Folding older changes into a new baseline changes this number, as its own

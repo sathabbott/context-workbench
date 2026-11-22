@@ -68,13 +68,13 @@ by hand or by asking your agent ([scripts.md](scripts.md#the-list-of-known-roots
 
 ## Change 3: the baseline (2026-11-19)
 
-Everything a project must do to record ` · change 3`. A project that
-`context-init` set up starts here already. A project without a number (one
-migrated from older notes and instructions, say) works through this list
-with the user.
+Everything a project must do to record ` · change 3`. `context-init`
+writes the latest number only in a fresh folder. A project without a number
+(one set up in a folder that already held files, or migrated from older
+notes and instructions) works through this list with the user.
 
-1. **Update the Workbench first, once per installation.** Run the three
-   [update commands](README.md#update) and open a fresh session.
+1. **Update the Workbench first.** Follow [Update](README.md#update) for
+   your kind of installation, then open a fresh session.
 2. **Be a context root as the standard describes.** The first line of the
    root's `AGENTS.md` names the root (its absolute path, or `.` at the top
    of a repository) and the standard. [Layout](standard.md#layout)

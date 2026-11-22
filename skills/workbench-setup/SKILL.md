@@ -119,7 +119,9 @@ Only when the user asks for one. First decide with the user which kind
    tool-memory files included in the agreed plan for the old paths.
 4. Rules, prohibitions, privacy and standing permissions in force stay in
    `AGENTS.md`, never only in context files; every prohibition in force
-   keeps its own line. Keep the user's wording where it carries a decision.
+   keeps its own line. A permission that covers more than this project
+   belongs in the user's global instructions, never in a shared
+   repository's `AGENTS.md`: bring it to the user. Keep the user's wording where it carries a decision.
    For each standing permission, the user confirms its wording and the date
    or event that ends it, or explicitly confirms that it runs indefinitely
    (standard, *Standing permissions and finished work*).
@@ -129,8 +131,9 @@ Only when the user asks for one. First decide with the user which kind
    *Third-party checkouts*). Any other problem you can't fix goes to the
    user, never around the lint.
 6. Record the migration in the session log, record the root's adoption
-   checkpoint with the `workbench-maintain` skill's *Upgrade a project* (starting
-   at the CHANGELOG's baseline, with the migration as evidence), and tell
+   checkpoint with the `workbench-maintain` skill's *Upgrade a project* (it
+   starts from the checkpoint the root kept, or at the CHANGELOG's baseline
+   when there is none; the migration is evidence), and tell
    the user what moved.
 7. If registration is enabled, let `context-init` register the root with
    the same list and scope used at setup. An existing entry needs no write.

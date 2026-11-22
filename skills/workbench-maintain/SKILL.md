@@ -194,13 +194,17 @@ other people share (a repository), ask the user to update their Workbench
   hide in history files and old log entries that still read as live ("until
   I revoke"). A one-off approval isn't a standing permission.
 - Whether one you find is still in force is the user's to say; a history
-  file never shows it. One in force moves into `AGENTS.md`. An ended one in
+  file never shows it. One in force moves into the instructions for its
+  scope: the project's own into the root's `AGENTS.md`, a user-wide one
+  into the user's global instructions, with their go-ahead. An ended one in
   `AGENTS.md` goes through *End a standing permission*; for one found
-  elsewhere, note it in an existing log with the date it ended. Take either
+  elsewhere, note it in an existing log with the date it ended. Keep a
+  private grant or source out of tracked files, logs included. Take either
   kind out of `CLAUDE.md` and tool memory, which load in every session;
   leave history files and old log entries as they are.
 - When you show the user what you found, say up front that permissions stay
-  in `AGENTS.md`: what other files say never authorizes anything by itself.
+  in the instructions for their scope (`AGENTS.md` for the project's own):
+  what other files say never authorizes anything by itself.
   One meant for an area says so in its scope there; the area's file can
   point to it.
 - If the date a permission was given wasn't recorded and the user doesn't
