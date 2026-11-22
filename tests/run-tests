@@ -2,7 +2,7 @@
 """Tests for the Context Workbench scripts. Each test builds its fixture in a
 temporary folder, with HOME pointing to a fake home holding a copy of the
 installation (~/.agents/context-workbench: bin/, templates/ and a CHANGELOG.md
-with changes 0 to 3; the install tests add install, rules.md and skills/) and
+with changes 6 down to 3, newest first; the install tests add install, rules.md and skills/) and
 a ~/.codex/config.toml. Nothing outside the
 temporary folder is read or written, except Git's and Python's own files.
 
@@ -28,7 +28,8 @@ STANDARD = "~/.agents/context-workbench/standard.md"
 
 
 def latest_in(changelog):
-    """The latest change in a CHANGELOG (headings outside fences)."""
+    """The latest change in a CHANGELOG: its first numbered heading outside
+    fences, because the newest entry is first."""
     numbers, fenced = [], False
     with open(changelog, encoding="utf-8") as f:
         for line in f:
@@ -36,7 +37,7 @@ def latest_in(changelog):
                 fenced = not fenced
             elif not fenced and (m := re.match(r"## Change (\d+): ", line)):
                 numbers.append(int(m.group(1)))
-    return numbers[-1]
+    return numbers[0]
 
 
 def header(status="active", topic="a topic", as_of=TODAY, read_when="when needed", superseded="—"):
@@ -75,7 +76,8 @@ class Base(unittest.TestCase):
         self.changelog = os.path.join(fake, "CHANGELOG.md")
         # A synthetic CHANGELOG, so the checkpoint tests have older changes to
         # point at; ShippedChangelogTests checks the real one.
-        self.write(self.changelog, changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})" for n in range(4))))
+        self.write(self.changelog, changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})"
+                                               for n in reversed(range(3, 7)))))
         self.latest = latest_in(self.changelog)
         self.bin = os.path.join(fake, "bin")
         self.set_config(f"project_doc_max_bytes = {self.budget}\n")
@@ -1793,10 +1795,11 @@ class ChangelogTests(Base):
                 shutil.rmtree(fresh)
 
     def test_a_closed_long_fence_ends_its_block(self):
-        """The control: after a matching closing fence, a heading counts."""
+        """The control: after a matching closing fence, a heading counts. A
+        newer change goes above the older ones."""
         heading = f"## Change {self.latest + 1}: real (2026-10-12)"
-        with open(self.changelog, "a", encoding="utf-8") as f:
-            f.write(f"\n````text\n```\n## Change x: inside\n```\n````\n\n{heading}\n\nText.\n")
+        self.write(self.changelog, f"````text\n```\n## Change x: inside\n```\n````\n\n{heading}\n\nText.\n\n"
+                                   + self.read(self.changelog))
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.lint("--audit", cwd=root),
@@ -1812,15 +1815,17 @@ class ChangelogTests(Base):
         cases = {
             "missing": None,
             "no numbered change": changelog("## Note: only a note (2026-10-09)"),
-            "a gap": changelog("## Change 0: a (2026-10-09)", "## Change 2: b (2026-10-09)"),
-            "a repeat": changelog("## Change 0: a (2026-10-09)", "## Change 1: b (2026-10-09)",
-                                  "## Change 1: c (2026-10-09)"),
-            "not starting at 0": changelog("## Change 1: a (2026-10-09)", "## Change 2: b (2026-10-09)"),
-            "a leading zero": changelog("## Change 0: a (2026-10-09)", "## Change 1: b (2026-10-09)",
-                                        "## Change 02: c (2026-10-09)"),
-            "a malformed heading": changelog("## Change 0: a (2026-10-09)", "## Change three: c (2026-10-09)"),
-            "an empty title": changelog("## Change 0:   (2026-10-09)"),
-            "an impossible date": changelog("## Change 0: a (2026-02-30)"),
+            "a gap": changelog("## Change 5: b (2026-10-09)", "## Change 3: a (2026-10-09)"),
+            "a repeat": changelog("## Change 4: c (2026-10-09)", "## Change 4: b (2026-10-09)",
+                                  "## Change 3: a (2026-10-09)"),
+            "oldest first": changelog("## Change 3: a (2026-10-09)", "## Change 4: b (2026-10-09)"),
+            "the baseline is gone": changelog("## Change 5: b (2026-10-09)", "## Change 4: a (2026-10-09)"),
+            "something after the baseline": changelog("## Change 3: b (2026-10-09)", "## Change 2: a (2026-10-09)"),
+            "a leading zero": changelog("## Change 05: c (2026-10-09)", "## Change 4: b (2026-10-09)",
+                                        "## Change 3: a (2026-10-09)"),
+            "a malformed heading": changelog("## Change three: c (2026-10-09)", "## Change 3: a (2026-10-09)"),
+            "an empty title": changelog("## Change 3:   (2026-10-09)"),
+            "an impossible date": changelog("## Change 3: a (2026-02-30)"),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -1864,6 +1869,19 @@ class CheckpointTests(Base):
         self.assertClean(self.lint(cwd=root))
         line = (f"{agents}: audit: adoption recorded through change {self.latest - 2}; "
                 f"changes {self.latest - 1} to {self.latest} since")
+        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
+
+    def test_below_the_baseline(self):
+        """A checkpoint older than the oldest entry listed: the audit says
+        where the upgrade starts. The plain lint stays quiet."""
+        root = self.make_root(checkpoint=1)
+        agents = os.path.join(root, "AGENTS.md")
+        self.assertClean(self.lint(cwd=root))
+        line = f"{agents}: audit: adoption recorded through change 1, before the baseline 3; upgrade from change 3"
+        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
+        shutil.rmtree(root)
+        root = self.make_root(checkpoint=3)
+        line = f"{agents}: audit: adoption recorded through change 3; changes 4 to {self.latest} since"
         self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
 
     def test_invalid_checkpoints(self):

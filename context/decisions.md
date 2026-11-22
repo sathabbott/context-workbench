@@ -79,6 +79,9 @@ superseded-by: —
 
 - The repository follows its own standard.
 - How changes are made and decided: [CONTRIBUTING.md](../CONTRIBUTING.md).
+- The CHANGELOG lists the newest entry first and ends at a baseline, change
+  3, which lists everything a project must do to record it. History from
+  before the first outside user stays in Git.
 
 ## Open
 

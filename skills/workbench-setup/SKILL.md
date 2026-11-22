@@ -129,8 +129,8 @@ Only when the user asks for one. First decide with the user which kind
    *Third-party checkouts*). Any other problem you can't fix goes to the
    user, never around the lint.
 6. Record the migration in the session log, record the root's adoption
-   checkpoint with the `workbench-maintain` skill's *Upgrade a project* (going
-   through every change from 0, with the migration as evidence), and tell
+   checkpoint with the `workbench-maintain` skill's *Upgrade a project* (starting
+   at the CHANGELOG's baseline, with the migration as evidence), and tell
    the user what moved.
 7. If registration is enabled, let `context-init` register the root with
    the same list and scope used at setup. An existing entry needs no write.

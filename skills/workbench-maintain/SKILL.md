@@ -167,13 +167,15 @@ other people share (a repository), ask the user to update their Workbench
    `AGENTS.md` (` · change N`, or nothing: unrecorded) and the latest change
    M in the CHANGELOG. If N is M, there is nothing to do; if N is later than
    M, the Workbench is behind: ask the user to update it first.
-2. Take the numbered changes after N (every one from 0 if there is no
-   checkpoint), in order. For each, read the steps for existing roots,
+2. Take the numbered changes after N, oldest first. The CHANGELOG lists
+   the newest first, so read up from N's entry. With no checkpoint, or
+   with N below the oldest change listed (the baseline), take every
+   numbered change, starting with the baseline. For each, read the steps for existing roots,
    decide whether it applies, and check whether the root already does it,
    reusing evidence you have (a migration plan, earlier logs,
    `context-lint --audit <root>`). Do what remains, with the user where the
-   entry asks for it. For change 1, also follow *Finding and recording
-   standing permissions* below. For change 2, use
+   entry asks for it. For the baseline, also follow *Finding and recording
+   standing permissions* below, and use
    [Check settings and memory](../workbench-check/settings-and-memory.md)
    for setting-backed grants. Bring any needed global edit to the user.
 3. Only when every required action through M is done and plain
@@ -184,7 +186,7 @@ other people share (a repository), ask the user to update their Workbench
 4. Record the upgrade in the upkeep log: each change checked, what was
    done, what didn't apply.
 
-**Finding and recording standing permissions** (change 1):
+**Finding and recording standing permissions** (the baseline):
 
 - Search, ignoring case, `AGENTS.md`, `CLAUDE.md`, `logs/`, tool memory and
   all of `context/`, history files included, for wording such as "authori",

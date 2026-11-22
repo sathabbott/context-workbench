@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-22 · America/Chicago · change 3; milestone 3 done; project installation and version tags; first testers started
+as-of: 2026-11-22 · America/Chicago · change 3; project installation, version tags, newest-first CHANGELOG; first testers started
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -57,6 +57,9 @@ superseded-by: —
   version and change. An unnumbered note: existing roots have nothing to
   do ([Releases](../CONTRIBUTING.md#releases),
   [the command](../scripts.md#version)).
+- **CHANGELOG:** newest first, ending at the baseline, change 3. One
+  reader, `bin/workbench_changelog.py`, serves `context-lint`,
+  `context-init` and `install`. Projects at change 3 have nothing to do.
 - **Next:** the first outside testers are trying the tutorial and using
   the Workbench in their own projects, before wider sharing.
 

@@ -15,7 +15,7 @@ def changelog(*headings):
     return "# Changelog\n\n" + "".join(f"{h}\n\nText.\n\n" for h in headings)
 
 
-CHANGES = changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})" for n in range(4)))
+CHANGES = changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})" for n in reversed(range(3, 7))))
 
 
 class InstallVersionTests(unittest.TestCase):
@@ -37,6 +37,8 @@ class InstallVersionTests(unittest.TestCase):
         """The files --version reads, without Git metadata."""
         path.mkdir(parents=True)
         shutil.copy2(WORKBENCH / "install", path / "install")
+        (path / "bin").mkdir()
+        shutil.copy2(WORKBENCH / "bin" / "workbench_changelog.py", path / "bin" / "workbench_changelog.py")
         (path / "CHANGELOG.md").write_text(CHANGES, encoding="utf-8")
         return path
 
@@ -68,7 +70,7 @@ class InstallVersionTests(unittest.TestCase):
         return result.returncode, result.stdout, result.stderr
 
     def assert_version(self, expected, **options):
-        self.assertEqual(self.version(**options), (0, f"{expected} · change 3\n", ""))
+        self.assertEqual(self.version(**options), (0, f"{expected} · change 6\n", ""))
 
     def metadata(self, path=None):
         """Every file in the checkout's .git: its content, size and times."""
@@ -312,15 +314,16 @@ class InstallVersionTests(unittest.TestCase):
         self.tag("v0.3.0")
         cases = {
             "no numbered change": changelog("## Note: only a note (2026-10-09)"),
-            "a gap": changelog("## Change 0: a (2026-10-09)", "## Change 2: b (2026-10-09)"),
-            "a repeat": changelog("## Change 0: a (2026-10-09)", "## Change 1: b (2026-10-09)",
-                                  "## Change 1: c (2026-10-09)"),
-            "not starting at 0": changelog("## Change 1: a (2026-10-09)", "## Change 2: b (2026-10-09)"),
-            "a leading zero": changelog("## Change 0: a (2026-10-09)", "## Change 1: b (2026-10-09)",
-                                        "## Change 02: c (2026-10-09)"),
-            "a malformed heading": changelog("## Change 0: a (2026-10-09)", "## Change three: c (2026-10-09)"),
-            "an empty title": changelog("## Change 0:   (2026-10-09)"),
-            "an impossible date": changelog("## Change 0: a (2026-02-30)"),
+            "a gap": changelog("## Change 5: b (2026-10-09)", "## Change 3: a (2026-10-09)"),
+            "a repeat": changelog("## Change 4: c (2026-10-09)", "## Change 4: b (2026-10-09)",
+                                  "## Change 3: a (2026-10-09)"),
+            "oldest first": changelog("## Change 3: a (2026-10-09)", "## Change 4: b (2026-10-09)"),
+            "the baseline is gone": changelog("## Change 5: b (2026-10-09)", "## Change 4: a (2026-10-09)"),
+            "a leading zero": changelog("## Change 05: c (2026-10-09)", "## Change 4: b (2026-10-09)",
+                                        "## Change 3: a (2026-10-09)"),
+            "a malformed heading": changelog("## Change three: c (2026-10-09)", "## Change 3: a (2026-10-09)"),
+            "an empty title": changelog("## Change 3:   (2026-10-09)"),
+            "an impossible date": changelog("## Change 3: a (2026-02-30)"),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -338,11 +341,11 @@ class InstallVersionTests(unittest.TestCase):
             self.assert_error(self.version(), "CHANGELOG.md")
         with self.subTest("not text"):
             os.remove(self.checkout / "CHANGELOG.md")
-            (self.checkout / "CHANGELOG.md").write_bytes(b"\xff\xfe## Change 0: a (2026-10-09)\n")
+            (self.checkout / "CHANGELOG.md").write_bytes(b"\xff\xfe## Change 3: a (2026-10-09)\n")
             self.assert_error(self.version(), "CHANGELOG.md")
 
     def test_fenced_examples_and_notes_never_count(self):
-        heading = "## Change 4: example only (2026-10-12)"
+        heading = "## Change 7: example only (2026-10-12)"
         examples = {
             "a plain fence": "```text\n{h}\n```\n",
             "a long fence with a short inner fence": "````text\n```\n{h}\n````\n",
@@ -357,14 +360,18 @@ class InstallVersionTests(unittest.TestCase):
                                                             encoding="utf-8")
                 code, out, err = self.version()
                 self.assertEqual((code, err), (0, ""))
-                self.assertTrue(out.endswith(" · change 3\n"), out)
+                self.assertTrue(out.endswith(" · change 6\n"), out)
 
     def test_a_heading_after_a_closed_fence_counts(self):
-        text = CHANGES + "\n````text\n```\n## Change x: inside\n```\n````\n\n## Change 4: real (2026-10-12)\n"
+        text = "````text\n```\n## Change x: inside\n```\n````\n\n## Change 7: real (2026-10-12)\n\n" + CHANGES
         (self.checkout / "CHANGELOG.md").write_text(text, encoding="utf-8")
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
-        self.assertTrue(out.endswith(" · change 4\n"), out)
+        self.assertTrue(out.endswith(" · change 7\n"), out)
+
+    def test_a_copy_without_the_changelog_reader_is_an_error(self):
+        os.remove(self.checkout / "bin" / "workbench_changelog.py")
+        self.assert_error(self.version(), "workbench_changelog.py")
 
     def test_the_shipped_changelog_is_usable(self):
         shutil.copy2(WORKBENCH / "CHANGELOG.md", self.checkout / "CHANGELOG.md")

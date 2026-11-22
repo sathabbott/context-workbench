@@ -169,8 +169,11 @@ lint means the files are well-formed. Verify a claim against its source.
 - **Frozen copies.** Every listed frozen instruction copy whose hash
   matches.
 - **Adoption.** A missing checkpoint
-  (`audit: adoption unrecorded; the latest change is M`) or one older than the
-  CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`).
+  (`audit: adoption unrecorded; the latest change is M`), one older than the
+  CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`),
+  or one older than its baseline B, the oldest change it lists
+  (`audit: adoption recorded through change N, before the baseline B; upgrade from change B`).
+  The plain lint reports none of these.
 - **Permission markers.** In the root's `AGENTS.md`, it checks one line at
   a time outside fenced code, comments, quotes and code spans.
   - A line holding one

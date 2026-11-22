@@ -29,7 +29,13 @@ agrees, and the maintainer decides.
 The finished change is reviewed the same way before release. If existing
 roots must act on it, its numbered `CHANGELOG.md` entry, with what they must
 do, is written as part of the change and reviewed with it, and never edited
-after release.
+after release. A new entry goes at the top of the file.
+
+The oldest numbered entry is the baseline: it lists everything a project
+must do to record that number. The maintainer may fold the oldest changes
+into a new baseline, as its own reviewed change. The baseline entry then
+says what it replaces, and `BASELINE` in `bin/workbench_changelog.py`
+changes with it.
 
 ## Releases
 
