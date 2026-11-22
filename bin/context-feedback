@@ -795,6 +795,8 @@ def classify_simple(words, targets, cwd, root, tool):
         ops = [("script", base)]
     elif prog.endswith("context-workbench/install") and "--check" in args:
         ops = [("script", "install-check")]
+    elif prog.endswith("context-workbench/install") and args == ["--version"]:
+        ops = []  # asking for the version is a look, not work
     elif tool == "codex" and base in READERS and skills:
         ops = [("skill", n) if n in SKILLS else ("other_skill",) for n in skills]
         if any(where(p, root) for p in argument_paths):

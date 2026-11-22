@@ -25,6 +25,10 @@ project files.
 - **From the tutorial folder,** the report includes your saved chats and
   the tutorial's files. Use only toy material there, including in anything
   you ask the agent to read or print.
+- **Private rules above the practice folder?** If you set it up with
+  `--parent-rules`, the agent reads those rules, and their words can land
+  in the saved chats. Send your notes on their own, without the tutorial
+  report.
 - **From your own project,** the report holds numbers and a list of file
   names, sizes and dates. Chat text, file contents and commands stay out.
   You can hide most of the names too.
@@ -41,7 +45,7 @@ Read [What you need](README.md#what-you-need), then choose where your agent may 
 - **Personal installation across projects.** Follow the [personal install steps](README.md#install). Use `git clone -b testers` in the clone command and finish the wiring check.
 - **Custom location or setup from a terminal.** Clone the `testers` branch at your chosen location and follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
 
-**Optional feedback.** You can finish the tutorial and send a short note about where you got stuck. To use the feedback tool instead, run it yourself in a terminal allowed to read its inputs. It reads personal client settings and chat history, writes a report outside the tutorial by default, and its install summary checks personal wiring. Use your project's own wiring check for a project installation. [What the report holds](#what-the-report-holds)
+**Optional feedback.** You can finish the tutorial and send a short note about where you got stuck. To use the feedback tool instead, run it yourself in a terminal allowed to read its inputs. It reads personal client settings and chat history, writes a report outside the tutorial by default, and its install summary checks personal wiring: run from a project's own checkout, it says that checkout isn't the personal installation and stops there. Use your project's own wiring check for a project installation. [What the report holds](#what-the-report-holds)
 
 In that terminal, set `feedback` to the absolute path of `bin/context-feedback` in your testers' checkout. For a project installation, from the practice folder run:
 
@@ -130,6 +134,18 @@ When you finish the week or decide to stop sooner, you can
    "$feedback" report "$HOME/my-analysis"
    ```
 
+   **Project installation?** Each project's checkout can only look inside
+   its own project, so the tutorial's copy can't report on this one. Go
+   to your project's top folder and point `feedback` at its checkout
+   first:
+
+   ```bash
+   feedback="$(pwd -P)/.agents/context-workbench/bin/context-feedback"
+   ```
+
+   If the report's summary shows no sessions for your project, this is
+   the first thing to check.
+
 4. Each command prints where its zip is and lists its files. **Nothing is
    sent.** Open the folder beside each zip and look through it:
    `report.md` is the summary, `report.json` has the file list and the
@@ -169,13 +185,22 @@ as often as you like.
      in the line.
    - **Several projects sharing one checkout?** Pull once, then run the
      install and check commands in each project.
+   - **A checkout in each project** (the practice folder and your own
+     project, say)? Update each one.
+   - **Installed with `--within DIR`?** Add the same `--within` arguments
+     to both install commands.
 
-2. **If you use the feedback tool, leave a note that you updated.** The
-   time on the note tells us which of your chats ran before the update.
+2. **If you use the feedback tool, leave a note that you updated.** Say
+   what you had finished before the update, because that tells us which of
+   your chats ran on the older copy. The time on the note helps too.
 
    ```bash
-   "$feedback" note "updated the Workbench"
+   "$feedback" note "updated the Workbench after Session 2"
    ```
+
+   If you had only installed so far, say that. With a checkout in each
+   project, leave one note per update and name the project's part
+   ("tutorial" or "my project"), not its real name.
 
    In a new terminal, [set `feedback` again](#1-install-the-testers-copy)
    first.

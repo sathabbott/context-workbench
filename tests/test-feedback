@@ -419,6 +419,19 @@ class CountTests(Base):
                                          x_cmd(f"cat {cwd}/context/state.md", cwd, stamp())])
         self.assertIsNone(x["read_context_before_work"])
 
+    def test_asking_for_the_version_is_not_work(self):
+        """The update section tells testers' agents how to check the version.
+        That look must not count as work done before reading context."""
+        x = self.codex_only(lambda cwd: [x_cmd(f"{WB}/install --version", cwd, stamp()),
+                                         x_cmd(f"cat {cwd}/context/state.md", cwd, stamp()),
+                                         x_cmd(f"python3 {cwd}/fit.py", cwd, stamp())])
+        self.assertIs(x["read_context_before_work"], True)
+
+    def test_a_version_flag_beside_check_is_still_the_check(self):
+        x = self.codex_only(lambda cwd: [x_cmd(f"{WB}/install --version --check", cwd, stamp()),
+                                         x_cmd(f"python3 {cwd}/fit.py", cwd, stamp())])
+        self.assertEqual(x["scripts"], {"install-check": 1})
+
     def test_printing_a_workbench_path_is_not_a_script_run_and_lint_needs_a_single_command(self):
         x = self.codex_only(lambda cwd: [
             x_cmd(f"echo {WB}/bin/context-lint", cwd, stamp()),
@@ -903,11 +916,13 @@ class ReviewThreeTests(Base):
         """The CHANGELOG lists the newest change first and ends at the
         baseline, change 3. An unusable or missing file gives no number."""
         changelog = os.path.join(self.clone, "CHANGELOG.md")  # this test's own copy
+        with open(os.path.join(REPO, "AGENTS.md"), encoding="utf-8") as f:  # this repository records the latest change
+            shipped_latest = int(re.fullmatch(r".* · change (\d+)", f.readline().rstrip("\n")).group(1))
         with open(changelog, encoding="utf-8") as f:
             shipped = f.read()
         heading = "## Change {}: x (2026-11-0{})\n\nText.\n\n"
         cases = {
-            "the shipped file": (shipped, 3),
+            "the shipped file": (shipped, shipped_latest),
             "a newer change above the baseline": (heading.format(4, 2) + heading.format(3, 1), 4),
             "oldest first": (heading.format(3, 1) + heading.format(4, 2), None),
             "no numbered change": ("# Changelog\n", None),
