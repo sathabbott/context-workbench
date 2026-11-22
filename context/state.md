@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-22 · America/Chicago · change 3; milestone 3 done; project installation available; first testers started
+as-of: 2026-11-22 · America/Chicago · change 3; milestone 3 done; project installation and version tags; first testers started
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -51,6 +51,11 @@ superseded-by: —
   existing roots have nothing to do
   ([CHANGELOG](../CHANGELOG.md#note-installing-inside-a-project-2026-11-20),
   [approved design](project-install-proposal.md)).
+- **Versions:** a release is an annotated tag `v0.N.P`, where N is the
+  latest numbered change, and `install --version` prints a checkout's
+  version and change. An unnumbered note: existing roots have nothing to
+  do ([Releases](../CONTRIBUTING.md#releases),
+  [the command](../scripts.md#version)).
 - **Next:** the first outside testers are trying the tutorial and using
   the Workbench in their own projects, before wider sharing.
 

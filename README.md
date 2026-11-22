@@ -124,6 +124,9 @@ git -C ~/.agents/context-workbench pull --ff-only &&
   fresh session to use the updated instructions. If you used the prototype
   with `claude --plugin-dir`, start plain `claude` and use
   `/workbench-plan` or `/workbench-handoff`.
+- If `install --version` shows a commit where you expected a version,
+  the tags didn't arrive with the pull (a clone made with `--no-tags`,
+  say). Run `git -C ~/.agents/context-workbench fetch --tags`.
 - To adopt a numbered change in a project, check the changes and ask
   `workbench-maintain` to upgrade that project. [Changelog](CHANGELOG.md)
 - Keep your rules and skills in your own settings. Leave the installation
@@ -138,6 +141,9 @@ git -C ~/.agents/context-workbench pull --ff-only &&
 No output and exit status 0 mean the check passed for the detected
 tools. A reported problem gives you the path and what
 to do next. To check a project's context files, use [workbench-check](#use-it).
+
+To see which version you have, run `~/.agents/context-workbench/install --version`.
+It prints one line, such as `v0.3.0 · change 3`. [What the line means](scripts.md#version)
 
 ### Recover from local changes in the installed copy
 

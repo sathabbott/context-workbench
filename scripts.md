@@ -12,6 +12,7 @@ Use this reference for the scripts' inputs, checks and exit codes.
 | Check whether a memory directory and its original project still exist | [`context-audit --memory DIRECTORY [--original-project PROJECT]`](#context-audit---memory-directory---original-project-project) | 0 both present, 1 project absent with parent present, 2 unavailable |
 | Create the context files for a project | [`context-init [dir]`](#context-init-dir) | 0 completed, 2 error |
 | Install, check or remove the Workbench wiring | [`install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
+| See which version a checkout is | [`install --version`](#version) | 0 printed, 2 error |
 
 The scripts use Python 3.11 or later and its standard library. They make no
 network requests and write no bytecode. Git queries are read-only.
@@ -490,3 +491,45 @@ installation, `--check` and uninstallation.
   Leave another account's entry alone.
 - Private settings require verifiable account ownership and permissions on
   Linux or macOS. Personal paths stay out of shared files, logs and check output.
+
+### Version
+
+`install --version` prints one line and changes nothing.
+
+```
+v0.3.0 · change 3
+```
+
+- **The version** names the checkout that holds the `install` you ran,
+  including one reached through a project's source link. To see what a
+  project uses, run its own copy:
+  `.agents/context-workbench/install --version`.
+- **The change** is the latest numbered change in that checkout's
+  `CHANGELOG.md`: the latest adoption step it offers. A project records
+  the step it has completed separately, in its ` · change N`.
+
+| The checkout | Version shown |
+|---|---|
+| Sits exactly on a release tag | `v0.3.0` |
+| Is past a release tag | `v0.3.0-2-g1a2b3c4`: 2 commits later, at commit `1a2b3c4` |
+| Has no release tag in its history | The short commit, such as `1a2b3c4` |
+| Has a changed or untracked file | Any of the above, then `-dirty` |
+| Has no Git metadata of its own (an unpacked archive) | `unknown` |
+
+- A release tag is an annotated tag named `v`, digits, a dot, digits, a
+  dot, digits. Lightweight tags and other names are skipped, and the
+  nearest release tag below them is used.
+  [How versions are numbered](CONTRIBUTING.md#releases)
+- Only the checkout's own `.git` entry counts. A copy unpacked inside
+  another repository is `unknown`. A linked worktree is its own checkout.
+- Git runs read-only: without inherited Git variables, and without your
+  personal or system Git configuration or ignore file. A file that only
+  your personal ignore file hides still counts as untracked.
+- `--version` takes no other option. Given one, `--help` included, it
+  prints nothing on standard output and exits 2.
+- It also exits 2, with only a message on standard error, when
+  `CHANGELOG.md` is missing or unusable, when the `.git` entry is broken,
+  or when Git fails.
+- A commit where you expected a version means the tags didn't arrive (a
+  clone made with `--no-tags`, say). Run `git fetch --tags` in the
+  checkout.

@@ -8,6 +8,10 @@ after a root's number.
 Unnumbered notes ask nothing of existing roots. How entries are written and
 reviewed: [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Version tags follow these numbers. In a version `v0.N.P`, N is the latest
+numbered change at that commit and P counts the tags since it
+([Releases](CONTRIBUTING.md#releases)).
+
 The scripts read only headings of the form `## Change N: <title> (YYYY-MM-DD)`
 outside fenced code blocks. N runs 0, 1, 2, … with no gap or repeat; the
 last one is the latest change. Any other heading starting `## Change` makes
@@ -173,3 +177,13 @@ A sandbox refusal ends optional skill lookup. Independent project checks
 continue. Existing personal installations need no action. If you tried an
 earlier project installation, rerun project install and its check to pick
 up the new rules. Follow your usual project review for a tracked block.
+
+## Note: version tags and `install --version` (2026-11-22)
+
+Nothing for existing roots to do. Releases now carry a version tag such as
+`v0.3.0`, and `install --version` prints the version of the checkout you
+run it from with its latest numbered change: `v0.3.0 · change 3`. A normal
+`git pull` brings the tags on the commits it fetches. If a tag is missing,
+run `git fetch --tags` in the checkout. A project's ` · change N`
+checkpoint keeps its meaning, and a version makes no compatibility promise.
+[What the line means](scripts.md#version)

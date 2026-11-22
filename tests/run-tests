@@ -2527,6 +2527,7 @@ class OldPythonTests(unittest.TestCase):
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from test_install_version import InstallVersionTests
     from test_project_install import ProjectInstallTests
     from test_project_lint import ProjectLintTests
     from test_project_roots import ProjectRootTests
