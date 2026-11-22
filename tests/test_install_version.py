@@ -1,4 +1,5 @@
 """install --version, in disposable checkouts with their own Git metadata."""
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -68,6 +69,16 @@ class InstallVersionTests(unittest.TestCase):
     def assert_version(self, expected, **options):
         self.assertEqual(self.version(**options), (0, f"{expected} · change 3\n", ""))
 
+    def metadata(self, path=None):
+        """Every file in the checkout's .git: its content, size and times."""
+        found = {}
+        for folder, _, names in os.walk((path or self.checkout) / ".git"):
+            for name in names:
+                file = Path(folder) / name
+                info = file.lstat()
+                found[str(file)] = (hashlib.sha256(file.read_bytes()).hexdigest(), info.st_size, info.st_mtime_ns)
+        return found
+
     def assert_error(self, result, fragment):
         code, out, err = result
         self.assertEqual((code, out), (2, ""), err)
@@ -120,12 +131,27 @@ class InstallVersionTests(unittest.TestCase):
         self.tag("v9.9.9", personal)
         self.tag("v0.3.0")
         (self.checkout / "notes.txt").write_text("mine\n")
-        index = self.checkout / ".git" / "index"
-        before = (index.read_bytes(), index.stat().st_mtime_ns, sorted(os.listdir(self.checkout / ".git")))
+        before = self.metadata()
         self.assert_version("v0.3.0-dirty")
-        self.assertEqual((index.read_bytes(), index.stat().st_mtime_ns, sorted(os.listdir(self.checkout / ".git"))),
-                         before)
+        self.assertEqual(self.metadata(), before)
         self.assert_version("v9.9.9", script=personal / "install")
+
+    def test_a_stale_index_entry_is_not_refreshed(self):
+        """A tracked file with a new timestamp and the same content gives Git
+        cached information to refresh. It must not."""
+        self.tag("v0.3.0")
+        os.utime(self.checkout / "CHANGELOG.md", ns=(1_600_000_000 * 10**9, 1_600_000_000 * 10**9))
+        before = self.metadata()
+        self.assert_version("v0.3.0")
+        self.assertEqual(self.metadata(), before)
+
+    def test_a_split_index_is_refused_without_touching_it(self):
+        self.tag("v0.3.0")
+        self.git(self.checkout, "update-index", "--split-index")
+        self.assertTrue(any(name.startswith("sharedindex.") for name in os.listdir(self.checkout / ".git")))
+        before = self.metadata()
+        self.assert_error(self.version(), "split index")
+        self.assertEqual(self.metadata(), before)
 
     def test_a_personally_ignored_file_still_counts(self):
         ignore = self.home / ".config" / "git" / "ignore"
@@ -168,6 +194,29 @@ class InstallVersionTests(unittest.TestCase):
         env = self.env | {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}
         self.assert_version(f"v0.3.0-1-g{later}", script=link / "install", env=env)
         self.assert_version("v0.3.0")
+
+    def test_a_copied_worktree_pointer_is_refused(self):
+        """Another folder holding a copy of a linked worktree's .git file
+        must not report that worktree's version."""
+        self.tag("v0.3.0")
+        worktree = self.folder / "linked worktree"
+        self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(worktree))
+        copy = self.unpack(self.folder / "copied")
+        shutil.copy2(worktree / ".git", copy / ".git")
+        self.assert_error(self.version(script=copy / "install"), "does not describe this folder")
+        self.assert_version("v0.3.0", script=worktree / "install")
+
+    def test_a_tag_object_with_another_name_is_refused(self):
+        """A ref named like a release whose tag object says otherwise."""
+        self.tag("v0.2.0")
+        self.git(self.checkout, "update-ref", "refs/tags/v0.3.0", "refs/tags/v0.2.0")
+        self.git(self.checkout, "update-ref", "-d", "refs/tags/v0.2.0")
+        self.assert_error(self.version(), "v0.3.0")
+
+    def test_a_tag_name_with_a_unicode_line_break_is_skipped(self):
+        commit = self.git(self.checkout, "rev-parse", "--short", "HEAD").strip()
+        self.tag("v0.3.0\u2028rc1")
+        self.assert_version(commit)
 
     def test_broken_metadata_is_an_error(self):
         self.tag("v0.3.0")
@@ -214,6 +263,14 @@ class InstallVersionTests(unittest.TestCase):
             self.assert_error(self.version(), "CHANGELOG.md")
         with self.subTest("a folder"):
             (self.checkout / "CHANGELOG.md").mkdir()
+            self.assert_error(self.version(), "CHANGELOG.md")
+        with self.subTest("a pipe, which must not be opened"):
+            os.rmdir(self.checkout / "CHANGELOG.md")
+            os.mkfifo(self.checkout / "CHANGELOG.md")
+            self.assert_error(self.version(), "CHANGELOG.md")
+        with self.subTest("not text"):
+            os.remove(self.checkout / "CHANGELOG.md")
+            (self.checkout / "CHANGELOG.md").write_bytes(b"\xff\xfe## Change 0: a (2026-10-09)\n")
             self.assert_error(self.version(), "CHANGELOG.md")
 
     def test_fenced_examples_and_notes_never_count(self):

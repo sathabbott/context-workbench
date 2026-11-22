@@ -592,13 +592,10 @@ def latest_change():
     outside fenced code blocks (a block ends only at a matching fence); N runs
     0, 1, 2, ... with no gap or repeat. Anything else is an error."""
     path = os.path.join(HERE, "CHANGELOG.md")
-    try:
-        with open(path, encoding="utf-8") as f:
-            lines = f.read().splitlines()
-    except FileNotFoundError:
+    text = read(path)  # refuses anything but a regular file before opening it
+    if text is None:
         raise InstallError(f"{path}: missing, so the latest change is unknown")
-    except (OSError, UnicodeDecodeError) as e:
-        raise InstallError(f"{path}: {getattr(e, 'strerror', None) or e}")
+    lines = text.splitlines()
     numbers, fence = [], None
     for number, line in enumerate(lines, start=1):
         if fence:
@@ -662,15 +659,39 @@ def source_version():
     someone else's repository."""
     if not os.path.lexists(os.path.join(HERE, ".git")):
         return "unknown"
-    top = source_git("rev-parse", "--show-toplevel").rstrip("\n")
-    if os.path.realpath(top) != HERE:
-        raise InstallError(f"{HERE}: its .git entry does not describe this folder")
+    entry = os.path.join(HERE, ".git")
+    foreign = InstallError(f"{HERE}: its .git entry does not describe this folder")
+    if os.path.realpath(source_git("rev-parse", "--show-toplevel").rstrip("\n")) != HERE:
+        raise foreign
+    gitdir = os.path.realpath(source_git("rev-parse", "--absolute-git-dir").rstrip("\n"))
+    common = os.path.realpath(source_git("rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\n"))
+    # A linked worktree's metadata names the .git file it belongs to. A copy
+    # of that file in another folder would otherwise report the original.
+    back = os.path.join(gitdir, "gitdir")
+    if os.path.lexists(back):
+        named = (read(back) or "").rstrip("\r\n")
+        named = os.path.join(gitdir, named)  # a relative pointer starts from the metadata folder
+        if os.path.join(os.path.realpath(os.path.dirname(named)), os.path.basename(named)) != entry:
+            raise foreign
+    for folder in dict.fromkeys((gitdir, common)):
+        try:
+            split = any(name.startswith("sharedindex.") for name in os.listdir(folder))
+        except OSError as e:
+            raise InstallError(f"{folder}: {e.strerror}")
+        if split:
+            raise InstallError(f"{folder}: a split index, which Git updates when it reads it; "
+                               "the version is unavailable without writing")
     tags = []
-    listed = source_git("for-each-ref", "--merged", "HEAD", "--format=%(objecttype) %(refname:strip=2)", "refs/tags")
-    for line in listed.splitlines():
-        kind, _, name = line.partition(" ")
-        if kind == "tag" and RELEASE_TAG.fullmatch(name):
-            tags.append(name)
+    listed = source_git("for-each-ref", "--merged", "HEAD",
+                        "--format=%(objecttype)%00%(refname:strip=2)%00%(tag)", "refs/tags")
+    for line in listed.split("\n"):  # Git's own separator; a ref name may hold other line breaks
+        kind, _, rest = line.partition("\0")
+        name, _, embedded = rest.partition("\0")
+        if kind != "tag" or not RELEASE_TAG.fullmatch(name):
+            continue
+        if embedded != name:
+            raise InstallError(f"{HERE}: the tag {name} holds a tag object named {embedded!r}")
+        tags.append(name)
     if tags:
         version = source_git("describe", *(f"--match={name}" for name in tags), "HEAD").strip()
         if not DESCRIBED.fullmatch(version):

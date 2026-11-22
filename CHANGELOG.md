@@ -183,7 +183,8 @@ up the new rules. Follow your usual project review for a tracked block.
 Nothing for existing roots to do. Releases now carry a version tag such as
 `v0.3.0`, and `install --version` prints the version of the checkout you
 run it from with its latest numbered change: `v0.3.0 · change 3`. A normal
-`git pull` brings the tags on the commits it fetches. If a tag is missing,
+`git pull` brings the tags on the commits it fetches. A checkout older
+than the first version tag shows a commit instead. If a tag is missing,
 run `git fetch --tags` in the checkout. A project's ` · change N`
 checkpoint keeps its meaning, and a version makes no compatibility promise.
 [What the line means](scripts.md#version)

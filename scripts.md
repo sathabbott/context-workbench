@@ -527,9 +527,15 @@ v0.3.0 · change 3
   your personal ignore file hides still counts as untracked.
 - `--version` takes no other option. Given one, `--help` included, it
   prints nothing on standard output and exits 2.
-- It also exits 2, with only a message on standard error, when
-  `CHANGELOG.md` is missing or unusable, when the `.git` entry is broken,
-  or when Git fails.
-- A commit where you expected a version means the tags didn't arrive (a
-  clone made with `--no-tags`, say). Run `git fetch --tags` in the
-  checkout.
+- It also exits 2, with only a message on standard error, in these cases.
+  - `CHANGELOG.md` is missing, unusable or not a regular file.
+  - The `.git` entry is broken, or describes another folder (a copy of a
+    linked worktree's `.git` file, say).
+  - The checkout uses a split index, which Git updates whenever it reads
+    it.
+  - A release tag's name differs from the name inside its tag object.
+  - Git fails.
+- A commit where you expected a version has two likely causes: the
+  checkout is older than the first version tag, or the tags didn't arrive
+  (a clone made with `--no-tags`, say). For missing tags, run
+  `git fetch --tags` in the checkout.

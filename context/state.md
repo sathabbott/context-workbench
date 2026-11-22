@@ -48,7 +48,8 @@ superseded-by: —
   at a path you choose, and be set up from the terminal or with
   `workbench-setup`. A project installation uses project skills only unless
   a user allows their own skill directories. It is an unnumbered note:
-  existing roots have nothing to do
+  existing roots have nothing to do, except that anyone who tried an
+  earlier project installation reruns project install and its check
   ([CHANGELOG](../CHANGELOG.md#note-installing-inside-a-project-2026-11-20),
   [approved design](project-install-proposal.md)).
 - **Versions:** a release is an annotated tag `v0.N.P`, where N is the

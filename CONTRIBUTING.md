@@ -47,8 +47,9 @@ It names what someone ran. It makes no compatibility promise.
   give `v0.5.0`, and there is no `v0.4.0`.
 - A merge that adds a numbered change is tagged when it lands. Other merges
   are tagged when the maintainer wants people to pick them up.
-- The first tag, `v0.3.0`, marks the commit that added `install --version`.
-  Only this tag lands after its numbered change instead of with it.
+- The first tag is `v0.3.0`, on the reviewed commit on `main` that ships
+  `install --version`, if change 3 is still the latest then. Only this tag
+  lands after its numbered change instead of with it.
 - Creating a tag and pushing it are two steps, and the maintainer approves
   every push.
 - Tags only for now: no GitHub Releases.

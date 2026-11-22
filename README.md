@@ -125,8 +125,9 @@ git -C ~/.agents/context-workbench pull --ff-only &&
   with `claude --plugin-dir`, start plain `claude` and use
   `/workbench-plan` or `/workbench-handoff`.
 - If `install --version` shows a commit where you expected a version,
-  the tags didn't arrive with the pull (a clone made with `--no-tags`,
-  say). Run `git -C ~/.agents/context-workbench fetch --tags`.
+  the checkout may be older than the first version tag, or the tags didn't
+  arrive with the pull (a clone made with `--no-tags`, say). For missing
+  tags, run `git -C ~/.agents/context-workbench fetch --tags`.
 - To adopt a numbered change in a project, check the changes and ask
   `workbench-maintain` to upgrade that project. [Changelog](CHANGELOG.md)
 - Keep your rules and skills in your own settings. Leave the installation
@@ -202,8 +203,8 @@ it stands, who is working on it and what the agent may do.
 | You've probably met… | What the Workbench does |
 |---|---|
 | An instructions file that grew until the agent skimmed it | Keeps rules in `AGENTS.md` and moves the rest to context files read in layers: the index, a file's 7-line header, then only the section needed. |
-| Notes you can't tell are still true | Gives every file a header that says how far to trust it (`status`, `as-of`), and rewrites a state file to say what is true now. |
-| A format nothing checks | Fails `context-lint` on a missing header, an unindexed file or a file over the size budget. Note that agents run it after each change; there are no hooks. |
+| Notes you can't tell are still true | Gives every Markdown context file a header that says how far to trust it (`status`, `as-of`), and rewrites a state file to say what is true now. |
+| A format nothing checks | Fails `context-lint` on a Markdown file without its header or over the size budget, and on a file missing from the index. Note that agents run it after each change to context files, logs or `AGENTS.md`; there are no hooks. |
 | Two tools, two setups | Gives Claude Code and Codex the same files and the same rules. |
 | “Which chat is doing this?” | Names an owner for each task; in a handoff the old owner stops until the switch is recorded. |
 | A permission given once and assumed forever | Records a standing permission in your words, with when it ends. |
@@ -211,13 +212,14 @@ it stands, who is working on it and what the agent may do.
 
 ### What it costs
 
-- Accept a fixed shape: the same 7-line header on every context file, and
-  the same folder names (`context/`, `logs/`, `notes/`) in every project.
+- Accept a fixed shape: the same 7-line header on every Markdown file in
+  `context/` and `logs/`, and the same folder names in every project
+  (`context/` and `logs/`, plus `notes/` in a private workspace).
 - Install Python 3.11 or later for the scripts.
 - Expect about 100 lines of rules in every session.
 - Wire other tools in by hand; `install` knows Claude Code and Codex only.
-- Keep files in another format (YAML frontmatter, say) outside `context/`
-  and `logs/`.
+- Keep Markdown files with another kind of header (YAML frontmatter, say)
+  outside `context/` and `logs/`.
 
 ### Build on it
 
