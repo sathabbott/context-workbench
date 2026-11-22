@@ -10,8 +10,8 @@ maintainer before starting something large; an issue on GitHub works.
    project names or email addresses, in files or in commit metadata.
 3. Run the checks that cover your change: `tests/run-tests` for the
    scripts and the install script, and `bin/context-lint` (from the
-   repository's top) for context files. GitHub runs both on Linux for
-   every pull request; run them on your own machine first.
+   repository's top) for context files. GitHub runs both on Linux and
+   macOS for every pull request; run them on your own machine first.
 4. Get an independent review: someone (or a fresh agent session) who didn't
    write the change gets the requirements, the diff and the evidence from
    the checks. Fix what it finds, or say why not.
