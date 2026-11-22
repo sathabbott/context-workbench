@@ -185,12 +185,16 @@ as often as you like.
 
 - **A message about local changes?** Follow
   [Recover from local changes](README.md#recover-from-local-changes-in-the-installed-copy)
-  in the checkout whose pull stopped. Those commands name the personal
-  checkout; for a project installation, put `.agents/context-workbench` in
-  its place. Then run the update line again.
-- **Install says the project's rules block differs?** Add `--update-rules`
-  to the install command, then look at what changed in the project's
-  `AGENTS.md` before you commit it.
+  for the checkout whose pull stopped. Those commands name the personal
+  checkout. For a project installation, run them from the project's top
+  folder with `.agents/context-workbench` in its place, and skip that
+  guide's last check, which looks at personal wiring. Then run the update
+  line again; its check is the one that counts.
+- **Install says the project's rules block differs?** The Workbench's
+  rules changed. `--update-rules` on the install command replaces that
+  block in the project's `AGENTS.md`, so use it only when the project
+  means to take the new rules. Save your own edits to that file first, and
+  check with whoever looks after it if the project is shared.
 - **Want to see which version you have?** Run
   `~/.agents/context-workbench/install --version`, or
   `./.agents/context-workbench/install --version` in a project. It prints
