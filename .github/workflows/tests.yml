@@ -1,0 +1,31 @@
+# Runs the test suite and this repository's own lint on Linux, for every
+# pull request and for pushes to the branches people install from.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, testers]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Python the scripts accept, and the newest.
+        python: ["3.11", "3.x"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the tests
+        run: tests/run-tests
+      - name: Run the feedback tool's tests, where the branch has them
+        run: if [ -x tests/test-feedback ]; then tests/test-feedback; fi
+      - name: Lint this repository's context files
+        run: bin/context-lint
