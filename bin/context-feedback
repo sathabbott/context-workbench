@@ -289,15 +289,19 @@ def version_of(program):
 def latest_change(changelog):
     """The checkout's latest numbered change, as its own
     bin/workbench_changelog.py reads it (the newest entry is first). None when
-    the file or the reader is missing, unreadable or unusable."""
+    the file or the reader is missing, unreadable or unusable, and when the
+    reader returns anything but a whole number."""
     try:
-        with open(changelog, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        data, too_large = read_bounded(changelog, MB)  # a regular file only; never waits on a pipe
+        if too_large:
+            return None
+        lines = data.decode("utf-8").splitlines()
         sys.path.insert(0, str(BIN))
         import workbench_changelog
-        return workbench_changelog.change_range(lines)[0]
-    except (OSError, ImportError, ValueError):
+        latest = workbench_changelog.change_range(lines)[0]
+    except Exception:  # the file or the reader is missing, unreadable, unusable or not what we expect
         return None
+    return latest if type(latest) is int else None  # the allowlist: a number or nothing
 
 
 def git_line(*args):

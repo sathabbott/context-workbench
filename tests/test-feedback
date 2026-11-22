@@ -919,11 +919,35 @@ class ReviewThreeTests(Base):
                 shutil.rmtree(self.out, ignore_errors=True)  # one report per output folder
                 _, report, _, _ = self.report()
                 self.assertEqual(report["environment"]["workbench"]["latest_change"], expected)
+        def reported():
+            shutil.rmtree(self.out, ignore_errors=True)
+            return self.report()[1]["environment"]["workbench"]["latest_change"]
+
+        with self.subTest("not UTF-8"):
+            with open(changelog, "wb") as f:
+                f.write(b"## Change 4: \xff (2026-11-02)\n\n" + heading.format(3, 1).encode())
+            self.assertIsNone(reported())
+        with self.subTest("a pipe, which must not be opened"):
+            os.remove(changelog)
+            os.mkfifo(changelog)
+            self.assertIsNone(reported())
         with self.subTest("missing"):
             os.remove(changelog)
-            shutil.rmtree(self.out, ignore_errors=True)
-            _, report, _, _ = self.report()
-            self.assertIsNone(report["environment"]["workbench"]["latest_change"])
+            self.assertIsNone(reported())
+        reader = os.path.join(self.clone, "bin", "workbench_changelog.py")
+        with open(changelog, "w", encoding="utf-8") as f:
+            f.write(shipped)
+        for name, source in {"a reader without the function": "x = 1\n",
+                             "a reader that doesn't parse": "def (:\n",
+                             "a reader that returns text": "def change_range(lines):\n    return ('CANARY', 3)\n",
+                             "a reader that returns True": "def change_range(lines):\n    return (True, 3)\n"}.items():
+            with self.subTest(name):
+                with open(reader, "w", encoding="utf-8") as f:
+                    f.write(source)
+                self.assertIsNone(reported())
+        with self.subTest("no reader"):
+            os.remove(reader)
+            self.assertIsNone(reported())
 
     def test_the_generated_file_is_accepted(self):
         write_practice_csv(self.path("work", "practice"))

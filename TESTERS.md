@@ -163,11 +163,15 @@ as often as you like.
    ```
 
    Install prints what it changed, or that there was nothing to do. The
-   check at the end prints nothing when all is well. If your checkout is
-   somewhere else, use its path in both places.
+   check at the end prints nothing when all is well.
 
-2. **Leave a note that you updated.** The time on the note tells us which
-   of your chats ran before the update.
+   - **Checkout somewhere else?** Replace its path each time it appears
+     in the line.
+   - **Several projects sharing one checkout?** Pull once, then run the
+     install and check commands in each project.
+
+2. **If you use the feedback tool, leave a note that you updated.** The
+   time on the note tells us which of your chats ran before the update.
 
    ```bash
    "$feedback" note "updated the Workbench"
@@ -180,11 +184,20 @@ as often as you like.
    started with.
 
 - **A message about local changes?** Follow
-  [Recover from local changes](README.md#recover-from-local-changes-in-the-installed-copy).
-- **Want to see which version you have?** Run `install --version` from your
-  checkout. It prints one line, such as `v0.3.0-2-g1a2b3c4 · change 3`.
-  The part after `v0.3.0` is normal: the testers' copy is a few commits
-  ahead of the release.
+  [Recover from local changes](README.md#recover-from-local-changes-in-the-installed-copy)
+  in the checkout whose pull stopped. Those commands name the personal
+  checkout; for a project installation, put `.agents/context-workbench` in
+  its place. Then run the update line again.
+- **Install says the project's rules block differs?** Add `--update-rules`
+  to the install command, then look at what changed in the project's
+  `AGENTS.md` before you commit it.
+- **Want to see which version you have?** Run
+  `~/.agents/context-workbench/install --version`, or
+  `./.agents/context-workbench/install --version` in a project. It prints
+  one line, such as `v0.3.0-2-g1a2b3c4 · change 3`. The part after
+  `v0.3.0` is normal: the testers' copy is a few commits ahead of the
+  release. A copy that can't see a version tag shows only a short commit,
+  such as `1a2b3c4 · change 3`.
 - **Your projects need nothing after most updates.** When one asks
   something of them, whoever invited you will say so.
 
