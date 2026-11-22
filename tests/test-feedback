@@ -899,6 +899,32 @@ class ReviewThreeTests(Base):
         self.assertIn("is not the file the tutorial generates", err)
         self.assertFalse(os.path.exists(self.out))
 
+    def test_the_latest_change_is_the_first_numbered_heading(self):
+        """The CHANGELOG lists the newest change first and ends at the
+        baseline, change 3. An unusable or missing file gives no number."""
+        changelog = os.path.join(self.clone, "CHANGELOG.md")  # this test's own copy
+        with open(changelog, encoding="utf-8") as f:
+            shipped = f.read()
+        heading = "## Change {}: x (2026-11-0{})\n\nText.\n\n"
+        cases = {
+            "the shipped file": (shipped, 3),
+            "a newer change above the baseline": (heading.format(4, 2) + heading.format(3, 1), 4),
+            "oldest first": (heading.format(3, 1) + heading.format(4, 2), None),
+            "no numbered change": ("# Changelog\n", None),
+        }
+        for name, (text, expected) in cases.items():
+            with self.subTest(name):
+                with open(changelog, "w", encoding="utf-8") as f:
+                    f.write(text)
+                shutil.rmtree(self.out, ignore_errors=True)  # one report per output folder
+                _, report, _, _ = self.report()
+                self.assertEqual(report["environment"]["workbench"]["latest_change"], expected)
+        with self.subTest("missing"):
+            os.remove(changelog)
+            shutil.rmtree(self.out, ignore_errors=True)
+            _, report, _, _ = self.report()
+            self.assertIsNone(report["environment"]["workbench"]["latest_change"])
+
     def test_the_generated_file_is_accepted(self):
         write_practice_csv(self.path("work", "practice"))
         code, _, err = self.feedback("report", "--out", self.out, "--tutorial", self.path("work", "practice"))

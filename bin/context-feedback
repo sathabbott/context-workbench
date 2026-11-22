@@ -287,17 +287,17 @@ def version_of(program):
 
 
 def latest_change(changelog):
-    numbers, fenced = [], False
+    """The checkout's latest numbered change, as its own
+    bin/workbench_changelog.py reads it (the newest entry is first). None when
+    the file or the reader is missing, unreadable or unusable."""
     try:
         with open(changelog, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                if line.lstrip().startswith(("```", "~~~")):
-                    fenced = not fenced
-                elif not fenced and (m := re.match(r"## Change (\d+): ", line)):
-                    numbers.append(int(m.group(1)))
-    except OSError:
+            lines = f.read().splitlines()
+        sys.path.insert(0, str(BIN))
+        import workbench_changelog
+        return workbench_changelog.change_range(lines)[0]
+    except (OSError, ImportError, ValueError):
         return None
-    return numbers[-1] if numbers else None
 
 
 def git_line(*args):
