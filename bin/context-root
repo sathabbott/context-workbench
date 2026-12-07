@@ -32,7 +32,7 @@ import subprocess
 SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, "bin"))
 from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
-from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_basis
+from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_basis, validate_read_basis
 
 HEADER_SCAN_LINES = 20
 SCOPE = None
@@ -223,7 +223,7 @@ def validate_project(root):
     if SCOPE is not None:
         git_directory(root, SCOPE)
     if uses_project_instructions(root):
-        validate_basis(root, source=SOURCE, scope=SCOPE)
+        validate_read_basis(root, SOURCE, SCOPE)
 
 
 if __name__ == "__main__":

@@ -214,12 +214,12 @@ def read_git_basis(text):
     return tuple(_single_line(line[len(label):]) for line, label in zip(lines[1:4], labels))
 
 
-def _placement(project, scope=None):
+def _placement(project, scope=None, *, empty_git_mount=False):
     project = _absolute(project)
     scope = scope if scope is not None and scope.dirs else Scope([project])
     from workbench_git import GitMetadata
-    metadata = GitMetadata(project, scope)
-    git = metadata.gitdir is not None
+    metadata = None if empty_git_mount else GitMetadata(project, scope)
+    git = metadata is not None and metadata.gitdir is not None
     record = scope.checked(os.path.join(project, RECORD if git else "AGENTS.md"))
     try:
         if not stat.S_ISREG(os.lstat(record).st_mode):
@@ -259,7 +259,23 @@ def validate_basis(project, standalone=False, parent_rules=None, source=None, sc
         raise ScopeError("choose --standalone or --parent-rules FILE")
     if standalone or parent_rules is not None:
         return _validate_parent(project, "standalone" if standalone else parent_rules)
-    selected, basis = _placement(project, scope)
+    return _validate_saved_basis(project, source, scope)
+
+
+def validate_read_basis(project, source, scope):
+    """Verify placement for a read-only check. Return True for a masked plain folder."""
+    project = _absolute(project)
+    scope = scope if scope is not None and scope.dirs else Scope([project])
+    from workbench_git import empty_git_mount
+    masked = empty_git_mount(project, scope)
+    if masked and _lstat(Path(scope.checked(os.path.join(project, RECORD)))) is not None:
+        raise ScopeError(f"{project}: Git metadata is unavailable for this repository's placement check")
+    _validate_saved_basis(project, source, scope, empty_git_mount=masked)
+    return masked
+
+
+def _validate_saved_basis(project, source, scope, *, empty_git_mount=False):
+    selected, basis = _placement(project, scope, empty_git_mount=empty_git_mount)
     if source is not None and _absolute(source) != selected:
         raise ScopeError(f"{project}: use its configured Workbench at {selected}")
     scope = Scope([project])

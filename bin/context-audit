@@ -21,7 +21,7 @@ BIN = Path(__file__).resolve().parent
 ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 
 sys.path.insert(0, str(BIN))  # the scripts run in isolated Python
-from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_basis
+from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_read_basis
 
 
 def check(command, allow_findings=True):
@@ -76,7 +76,7 @@ def trusted_project(root, scope):
         return False
     # A registry entry identifies data. It cannot authorize running another
     # checkout's programs.
-    validate_basis(root, source=BIN.parent, scope=scope)
+    validate_read_basis(root, BIN.parent, scope)
     return True
 
 

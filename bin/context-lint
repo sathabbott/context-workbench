@@ -73,7 +73,7 @@ INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 import workbench_changelog
 import workbench_git
-from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_basis
+from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_read_basis
 
 CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
 DEFAULT_BUDGET = 32768  # Codex's default project_doc_max_bytes (32 KiB in Codex 0.166)
@@ -930,7 +930,8 @@ class Root:
         if not (project_marker or git_basis):
             return
         self.standard = PROJECT_STANDARD
-        validate_basis(self.path, source=INSTALL_DIR, scope=SCOPE)
+        if validate_read_basis(self.path, INSTALL_DIR, SCOPE):
+            self._repository = False
         if INSTALL_DIR != self.path and inside(INSTALL_DIR, self.path):
             self.source = INSTALL_DIR
 
@@ -1503,7 +1504,8 @@ class Root:
         """The repository top holding d (nearest folder with .git, up to stop)."""
         cur = d
         while True:
-            if exists(os.path.join(cur, ".git")):
+            has_git = self.repository if cur == self.path else exists(os.path.join(cur, ".git"))
+            if has_git:
                 if SCOPE is not None:
                     workbench_git.git_directory(cur, SCOPE)
                 return cur
@@ -1568,7 +1570,7 @@ class Root:
                 if SCOPE is not None and ".workbench-tmp" in dirnames:
                     dirnames.remove(".workbench-tmp")
             names = dirnames + filenames
-            has_git = ".git" in names
+            has_git = self.repository if dirpath == self.path else ".git" in names
             parent_top = tops.get(os.path.dirname(dirpath), top) if dirpath != folder else top
             here = dirpath if has_git else parent_top
             if not third_party and dirpath != folder and self.exempt(dirpath, here):

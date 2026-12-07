@@ -177,31 +177,41 @@ the skills it names. If it can't find the rules or skills, see
 
 ### Install inside one project
 
-Start in your terminal in the folder where you want to work. For an existing Git project, use the top of the checkout. For the tutorial, first [make a fresh practice folder](tutorial/README.md#session-0-make-the-folder). That step shows project-only Codex users on Linux how to verify the folder and initialize a local Git repository there.
+Start in a terminal in the folder where you want the Workbench to live. For the tutorial, use a fresh folder on your project disk. Run `git rev-parse --show-toplevel` there. Expect “not a git repository”. If it prints a path, choose a fresh folder outside that checkout.
 
-A plain folder works when the agent sees the same folder layout you do. Some Linux Codex sandboxes show the agent an empty `.git` directory even when your folder has none. If Workbench reports `not a git repository` there, it stops because it cannot check which files Git tracks. Project-only setup of that plain folder is unavailable in this sandbox. Leave an existing project as it is.
+For an existing Git project, start at the top of its checkout. If the project already has notes or agent instructions, [agree on a migration first](#migrate-an-existing-project). Run the clone and installer commands below when ready to wire the project. Run `context-init` when the migration calls for creating context files.
 
-If your agent cannot run the Python you checked in step 2, first
-[prepare a Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
+**On CMSLPC EL9 (x86_64)**, if `python3 --version` shows Python 3.9, select the shared Python before you start. Run this block again when opening a new terminal, and launch Codex from that terminal.
+
+```bash
+export PATH="/cvmfs/sft.cern.ch/lcg/releases/Python/3.11.9-2924c/x86_64-el9-gcc14-opt/bin:$PATH"
+python3 --version
+"$SHELL" -lc 'python3 --version'
+```
+
+Both should print Python 3.11.9. Elsewhere, use [Python 3.11 or later](#2-before-you-start). If the agent can only run software inside the project, first [prepare its Python there](tutorial/README.md#prepare-python-inside-the-project).
 
 1. **Choose which parent rules apply.** The example below is for a standalone project. If an enclosing workspace has rules that apply, make the current rules available in a permitted file inside the project. Replace `--standalone` in the command below with `--parent-rules "relative/path/to/rules.md"`. Keep private rules out of tracked files. If you cannot establish which rules apply, finish that with the workspace owner first.
-2. **Install the local copy.** In the project folder, run:
+2. **Install and check the project.** Run this block in the project's normal terminal. If the clone already exists, verify it is the intended checkout and start at the installer line with `project` and `src` set as shown.
 
    ```bash
    project="$(pwd -P)"
    src="$project/.agents/context-workbench"
-   git clone https://github.com/sathabbott/context-workbench.git "$src"
-   "$src/install" --project "$project" --standalone
-   "$src/install" --project "$project" --check
+   git clone https://github.com/sathabbott/context-workbench.git "$src" &&
+     "$src/install" --project "$project" --standalone &&
+     "$src/install" --project "$project" --check &&
+     "$src/bin/context-init" --within "$project" "$project" &&
+     "$src/bin/context-lint" --within "$project" "$project"
    ```
 
-   If the clone already exists, verify it is the checkout you intended and skip the clone command. The installer prints the files it wires into this project for both tools. A quiet check with exit status zero means the wiring passed. In a shared repository, the portable instructions belong in Git. The installer protects the local checkout and generated links with ignore entries.
-3. **Choose who sets up the context files.** Open a fresh chat in this folder and ask “Use this project’s workbench-setup skill to set up context files here.” Follow [Set up a project](#set-up-a-project) or [Migrate an existing project](#migrate-an-existing-project). To do the same work yourself, use the terminal steps below.
+   The installer lists the files it wired into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh practice folder lint finishes silently with exit 0. If you prepared Python inside the folder first, lint also passes and init asks you to [record the applicable Workbench changes](skills/workbench-maintain/SKILL.md#upgrade-a-project-to-the-latest-change).
+3. **Open a fresh chat in the same folder.** Tell the agent the project's purpose and privacy rules so it can fill in the placeholders in `AGENTS.md`. Ask it to lint the saved edit. The command below works in a new shell from the project root:
 
-After setting up the context files, ask “Check this project.” From a
-terminal, run `"$src/bin/context-audit" --within "$project" "$project"`.
-It reports the project's lint and installation separately. The personal
-list of projects stays private.
+   ```bash
+   .agents/context-workbench/bin/context-lint --within "$(pwd -P)" "$(pwd -P)/AGENTS.md"
+   ```
+
+   A clean edit finishes silently with exit 0. If a managed Linux session shows an empty, read-only `.git` in a confirmed plain folder, file lint still works. Run the installation check in the normal terminal where setup ran. It needs to see whether Git tracks or ignores the installation files.
 
 **Your own skills.** You don't need to do anything. By default, a project
 installation uses only the project's skills and the selected checkout. The

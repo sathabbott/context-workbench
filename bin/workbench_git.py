@@ -84,6 +84,22 @@ def git_paths(project, scope):
     return gitdir, common
 
 
+def empty_git_mount(project, scope):
+    """Some Linux sandboxes mount a read-only empty directory at a plain project's .git."""
+    entry = os.path.join(project, ".git")
+    info = metadata_stat(entry, scope)
+    if info is None or not stat.S_ISDIR(info.st_mode):
+        return False
+    try:
+        fd = os.open(entry, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            return bool(os.fstatvfs(fd).f_flag & os.ST_RDONLY) and not os.listdir(fd)
+        finally:
+            os.close(fd)
+    except OSError as error:
+        raise ScopeError(f"{entry}: cannot inspect Git metadata: {error.strerror}") from error
+
+
 def git_directory(project, scope):
     """Return the common Git directory for a project top, or None."""
     return git_paths(project, scope)[1]
@@ -150,6 +166,9 @@ class GitMetadata:
         self.gitdir, self.common = git_paths(project, scope)
         if self.gitdir is None:
             return
+        if empty_git_mount(project, scope):
+            raise ScopeError(f"{project}: .git is empty and read-only; Git tracking and ignore checks "
+                             "are unavailable here. Run the project installation check in your terminal.")
         for folder, basename in ((self.gitdir, "index"), (self.gitdir, "HEAD"),
                                  (self.common, "info/exclude"), (self.common, "refs"),
                                  (self.common, "objects"), (self.common, "packed-refs")):

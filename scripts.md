@@ -257,6 +257,11 @@ directory. Paths that cross a symlink or contain `..` are unavailable.
   a different checkout, run its audit from that trusted copy. The
   calling audit reports the project unavailable and only runs its own
   checkout's programs.
+  A confirmed plain project can still run file lint when its sandbox
+  shows an empty, read-only `.git` mount. The project installation check
+  needs Git tracking and ignore information. In that session the audit
+  reports the wiring check unavailable and exits 2. Run the full audit
+  from the normal terminal that set up the project.
 - Checks personal wiring once when needed in an unconfined audit.
   Scoped audits leave the tool homes alone and report personal
   installation health as unavailable.
