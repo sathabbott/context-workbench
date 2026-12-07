@@ -1504,9 +1504,8 @@ class Root:
         """The repository top holding d (nearest folder with .git, up to stop)."""
         cur = d
         while True:
-            if cur == self.path and not self.repository:
-                return None
-            if exists(os.path.join(cur, ".git")):
+            has_git = self.repository if cur == self.path else exists(os.path.join(cur, ".git"))
+            if has_git:
                 if SCOPE is not None:
                     workbench_git.git_directory(cur, SCOPE)
                 return cur

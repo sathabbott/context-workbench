@@ -26,11 +26,9 @@ mkdir workbench-tutorial && cd workbench-tutorial
 
 If the folder already exists, stop here and [choose a new name](#start-another-attempt). The command above only changes directories when it creates the folder.
 
-**Project-only agent?** Use a plain practice folder outside other checkouts. From that folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back for Session 1. That recipe creates your context files. Keep the default *project skills only* for the tutorial.
+Before installing, check that your terminal and agent can run Python 3.11 or later. If the agent can only run software inside the folder, [prepare Python there first](#prepare-python-inside-the-project).
 
-Before the first chat, check that your agent can run Python under its
-access rules. If its usual Python lives outside those rules, use the
-project-local instructions below.
+**Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back for Session 1. That recipe creates your context files. Keep the default *project skills only* for the tutorial.
 
 The practice folder starts without analysis files on purpose: the next session sets up its context first.
 
@@ -73,9 +71,9 @@ chat before setup** so you know which interpreter its shell actually
 starts. If either path is outside the project, correct the session's
 environment before running the Workbench scripts. Keep `.workbench-tmp/python`
 when clearing temporary files. The tutorial environment uses that interpreter.
-If the project already contains
-these environments, init will ask you to confirm the applicable
-earlier changes before recording the adoption checkpoint.
+If you prepare these environments first, `context-init` prints a to-do to
+record which Workbench changes this project has adopted. You can run file
+lint before completing that to-do.
 
 ## Session 1: set up the project
 

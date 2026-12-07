@@ -100,10 +100,12 @@ with patch.object(os, "fstatvfs", return_value=SimpleNamespace(f_flag=os.ST_RDON
         self.assertError(self.run_local(source, "context-lint", cwd=project), "unconfirmed")
         self.assertEqual(run("bin/context-root"), (0, project + "\n", ""))
         self.assertClean(run("bin/context-lint"))
+        self.assertClean(run("bin/context-lint", str(Path(project, "AGENTS.md"))))
         self.assertClean(run("bin/context-lint", str(state)))
         state.write_text("# No header\n")
         self.assertProblems(run("bin/context-lint", str(state)), "no header")
         self.assertError(run("install", "--project", project, "--check"), "Git tracking and ignore checks")
+        self.assertError(run("install", "--project", project, "--standalone"), "Git tracking and ignore checks")
         # A broken repository, a conflicting record, and missing parent rules stay unverified.
         (marker / "HEAD").touch()
         self.assertError(run("bin/context-lint"), "unconfirmed")

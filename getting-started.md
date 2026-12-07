@@ -177,16 +177,19 @@ the skills it names. If it can't find the rules or skills, see
 
 ### Install inside one project
 
-Start in a terminal in the folder where you want the Workbench to live. For the tutorial, use a fresh plain folder on your project disk, outside other checkouts. For an existing Git project, start at the top of its checkout. The commands below install the Workbench and create its context files here.
+Start in a terminal in the folder where you want the Workbench to live. For the tutorial, use a fresh folder on your project disk. Run `git rev-parse --show-toplevel` there. Expect “not a git repository”. If it prints a path, choose a fresh folder outside that checkout.
 
-**On CMSLPC**, if `python3 --version` shows Python 3.9, select the shared Python before you start. Run this line again when opening a new terminal, and launch Codex from that terminal.
+For an existing Git project, start at the top of its checkout. If the project already has notes or agent instructions, [agree on a migration first](#migrate-an-existing-project). Run the clone and installer commands below when ready to wire the project. Run `context-init` when the migration calls for creating context files.
+
+**On CMSLPC EL9 (x86_64)**, if `python3 --version` shows Python 3.9, select the shared Python before you start. Run this block again when opening a new terminal, and launch Codex from that terminal.
 
 ```bash
 export PATH="/cvmfs/sft.cern.ch/lcg/releases/Python/3.11.9-2924c/x86_64-el9-gcc14-opt/bin:$PATH"
 python3 --version
+"$SHELL" -lc 'python3 --version'
 ```
 
-Expect Python 3.11.9. Elsewhere, use [Python 3.11 or later](#2-before-you-start). If the agent can only run software inside the project, first [prepare its Python there](tutorial/README.md#prepare-python-inside-the-project).
+Both should print Python 3.11.9. Elsewhere, use [Python 3.11 or later](#2-before-you-start). If the agent can only run software inside the project, first [prepare its Python there](tutorial/README.md#prepare-python-inside-the-project).
 
 1. **Choose which parent rules apply.** The example below is for a standalone project. If an enclosing workspace has rules that apply, make the current rules available in a permitted file inside the project. Replace `--standalone` in the command below with `--parent-rules "relative/path/to/rules.md"`. Keep private rules out of tracked files. If you cannot establish which rules apply, finish that with the workspace owner first.
 2. **Install and check the project.** Run this block in the project's normal terminal. If the clone already exists, verify it is the intended checkout and start at the installer line with `project` and `src` set as shown.
@@ -201,7 +204,7 @@ Expect Python 3.11.9. Elsewhere, use [Python 3.11 or later](#2-before-you-start)
      "$src/bin/context-lint" --within "$project" "$project"
    ```
 
-   The installer lists the files it wires into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh folder the last command finishes silently with exit 0. If you have existing instructions or notes, review the to-dos with [Migrate an existing project](#migrate-an-existing-project).
+   The installer lists the files it wired into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh practice folder lint finishes silently with exit 0. If you prepared Python inside the folder first, lint also passes and init asks you to [record the applicable Workbench changes](skills/workbench-maintain/SKILL.md#upgrade-a-project-to-the-latest-change).
 3. **Open a fresh chat in the same folder.** Tell the agent the project's purpose and privacy rules so it can fill in the placeholders in `AGENTS.md`. Ask it to lint the saved edit. The command below works in a new shell from the project root:
 
    ```bash
