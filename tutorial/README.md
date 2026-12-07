@@ -21,21 +21,12 @@ in your project folder?
 Choose a place where your agent may work. In your terminal, make a new practice folder there. For example:
 
 ```bash
-mkdir ~/workbench-tutorial && cd ~/workbench-tutorial
+mkdir workbench-tutorial && cd workbench-tutorial
 ```
 
 If the folder already exists, stop here and [choose a new name](#start-another-attempt). The command above only changes directories when it creates the folder.
 
-**Project-only Codex on Linux?** Some Linux sandboxes show an empty `.git` directory in a plain folder, which stops setup. Use a fresh Git repository for this tutorial. First, check where you are:
-
-```bash
-pwd -P
-git rev-parse --show-toplevel
-```
-
-Continue only if the first command prints the new practice folder you just created and the second reports `not a git repository`. If Git prints a path, choose a fresh folder outside that checkout. Once both checks match, run `git init` in the new folder. You do not need to publish it.
-
-**Project-only agent?** From the practice folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back here for Session 1. Keep the default *project skills only* for this tutorial. For personal wiring, skip this installation step.
+**Project-only agent?** Use a plain practice folder outside other checkouts. From that folder follow [Install inside one project](../getting-started.md#install-inside-one-project), then come back for Session 1. That recipe creates your context files. Keep the default *project skills only* for the tutorial.
 
 Before the first chat, check that your agent can run Python under its
 access rules. If its usual Python lives outside those rules, use the
@@ -93,7 +84,9 @@ fit and one rule that protects your data. *Context files* are the plain
 files where a project keeps its rules, decisions and progress for agents
 to read.
 
-1. **Set up context files for this project. It's a private workspace for a
+1. **Project installation:** **I created the context files in my terminal. Fill in the project details in AGENTS.md for a private toy peak-finding analysis and lint the saved edit.**
+
+   **Personal installation:** **Set up context files for this project. It's a private workspace for a
    toy peak-finding analysis.**
 
    Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and
@@ -479,15 +472,14 @@ for a fit script, results, plot or a background choice you didn't make.
 
 ## Start another attempt
 
-Keep your first folder with its data and notes. In a terminal, make a new
-folder with a name you haven't used yet:
+Keep your first folder with its data and notes. From its parent folder,
+make a new practice folder with a name you haven't used yet:
 
 ```bash
-mkdir ~/workbench-tutorial-2 && cd ~/workbench-tutorial-2
+mkdir workbench-tutorial-2 && cd workbench-tutorial-2
 ```
 
-If that name is taken too, pick a different one. For project-only Codex
-on Linux, follow the folder checks and Git step in [Session 0](#session-0-make-the-folder) in your new, empty practice folder.
+If the new name is taken too, pick a different one.
 For project-only access, repeat [Install inside one project](../getting-started.md#install-inside-one-project)
 in the new folder. Go to [Session 1](#session-1-set-up-the-project) and use
 your new folder for the rest of the tutorial, including its own `.venv` in

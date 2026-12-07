@@ -75,6 +75,47 @@ class ProjectLintTests(Base):
         self.assertError(self.run_local(source, "context-root", cwd=project), "unconfirmed")
         self.assertError(self.run_local(source, "context-lint", cwd=project), "unconfirmed")
 
+    def test_read_only_empty_git_in_confirmed_plain_folder(self):
+        project = self.make_root()
+        source = self.local(project)
+        shutil.copy2(HERE.parent / "install", source)
+        marker = Path(project, ".git")
+        marker.mkdir()
+        state = Path(project, "context/main/state.md")
+        # Supply the filesystem flag for a read-only mount without requiring mount privileges.
+        runner = """
+import os, runpy, sys
+from types import SimpleNamespace
+from unittest.mock import patch
+sys.argv = sys.argv[1:]
+with patch.object(os, "fstatvfs", return_value=SimpleNamespace(f_flag=os.ST_RDONLY)):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+        def run(script, *args):
+            result = subprocess.run([sys.executable, "-IB", "-c", runner, str(Path(source, script)), *args],
+                                    cwd=project, env=self.env, capture_output=True, text=True, timeout=30)
+            return result.returncode, result.stdout, result.stderr
+
+        self.assertError(self.run_local(source, "context-lint", cwd=project), "unconfirmed")
+        self.assertEqual(run("bin/context-root"), (0, project + "\n", ""))
+        self.assertClean(run("bin/context-lint"))
+        self.assertClean(run("bin/context-lint", str(state)))
+        state.write_text("# No header\n")
+        self.assertProblems(run("bin/context-lint", str(state)), "no header")
+        self.assertError(run("install", "--project", project, "--check"), "Git tracking and ignore checks")
+        # A broken repository, a conflicting record, and missing parent rules stay unverified.
+        (marker / "HEAD").touch()
+        self.assertError(run("bin/context-lint"), "unconfirmed")
+        (marker / "HEAD").unlink()
+        record = Path(project, RECORD)
+        record.touch()
+        self.assertError(run("bin/context-lint"), "repository's placement")
+        record.unlink()
+        agents = Path(project, "AGENTS.md")
+        agents.write_text(agents.read_text().replace("Parent rules: standalone", "Parent rules: missing.md"))
+        self.assertEqual(run("bin/context-lint")[0], 2)
+
     def test_custom_source_excluded_but_other_folders_checked(self):
         project = self.make_root()
         source = self.local(project, custom=True)

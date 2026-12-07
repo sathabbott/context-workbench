@@ -39,7 +39,7 @@ the guides tell you what to look for.
 
 Choose where the agent may work before cloning.
 
-- **Inside one project only.** Follow [Install inside one project](getting-started.md#install-inside-one-project). Everything the agent needs from the Workbench can live in that project.
+- **Inside one project only.** Start in a plain folder on your project disk or at the top of an existing Git checkout. [Install inside one project](getting-started.md#install-inside-one-project) sets up the Workbench there and checks your first context files.
 - **A location you choose, or setup without a chat.** Follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
 - **Personal installation across projects.** Use the steps below.
 
