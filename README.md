@@ -17,13 +17,17 @@ where things stand and see if the agent finds the choice you left open.
   for each step and what to look for.
 - **Go straight to the commands.** Check [what you need](#what-you-need),
   then [install](#install).
-- **Already have a system?** See [what the Workbench adds](#already-have-a-system)
-  to an instructions file, tool memory or a knowledge format, and what it
-  costs.
 
 The Workbench is in early development (0.x, pre-release). Changes may
 require you to adjust your projects. Your agent can also miss a step, so
 the guides tell you what to look for.
+
+### Already use an agent? 
+
+[Pick up yesterday’s work in a fresh chat](getting-started.md#pick-up-a-checked-result-in-a-fresh-chat);
+find the input you checked and the decision you left open.
+
+Or [compare the Workbench with your setup](#already-have-a-system).
 
 ## What you need
 

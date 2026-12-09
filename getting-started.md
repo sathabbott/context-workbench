@@ -370,8 +370,62 @@ fresh session. Ask your agent to take stock first.
 
 ## 5. The daily routine
 
-1. **Start in the context root you set up.** For a private workspace,
-   open the workspace folder itself. To check progress before you act,
+Open the project folder you set up (the workspace folder itself for a private
+workspace). Suppose you’re in the tutorial folder, looking at `data/spectrum.csv`,
+a table of event counts. What would you like to do with it?
+
+| I want to… | Try asking… |
+|---|---|
+| Understand the file | “Why are there only 80 rows when we generated 21,500 events? Show me how you know.” |
+| Check it myself | “Give me a command to add up the counts. I’ll run it.” |
+| Try a small piece first | “Try just the four rows with lower edges (`mass_low`) from 110 through 113. Show me their counts and the sum, then stop.” |
+| Leave something for tomorrow | “Save which input we checked, how we checked it and what I still need to decide.” |
+
+If the answer is all you need, you can stop there.
+
+### Pick up a checked result in a fresh chat
+
+Say you’re about to fit a peak. You want to check how many events are in the
+input, and you still need to choose a *background model* to describe the events
+under the peak. What does the next chat need to pick up the fit?
+
+You can read along without installing anything. To try it, use the tutorial
+folder with the [Session 2 plan](tutorial/README.md#session-2-plan-the-analysis)
+saved and the background model still open. No tutorial folder yet?
+[Run the tutorial](tutorial/README.md) through Session 2. Already chose a
+model? [Start in a fresh practice folder](tutorial/README.md#start-another-attempt)
+and work through Sessions 1 and 2 there.
+
+1. **Check the input.** Ask, “How many data rows are in `data/spectrum.csv`,
+   and what’s the sum of the `count` column? Leave the fit for later.”
+   Each row covers one mass interval (a *bin*). To check the answer yourself,
+   run this in the practice folder. It skips the header and adds the third
+   column (`count`). The result should be `80 21500` (80 bins holding 21,500 events).
+
+   ```bash
+   awk -F, 'NR > 1 { events += $3 } END { print NR - 1, events }' data/spectrum.csv
+   ```
+2. **Leave a record.** Ask, “Record the CSV path, how we got the total and
+   the result in the fit’s state file. Leave the background model open.”
+   Follow `context/README.md` to that file. Its fit section should name
+   `data/spectrum.csv`, how you counted, 80 bins and 21,500 events, and the
+   background model as open.
+3. **Open a fresh chat in the same folder.** Ask, “Which input did we check
+   for the fit, where can I verify the total, and what do I still need to
+   decide?” Compare its answer with the CSV and the saved fit section. It
+   should point you to the `count` column and leave the model choice to you.
+   If it gives an old answer, point it to the updated fit section and ask
+   it to check again.
+
+Ran the count in a side chat? Ask, “Give me a note to paste into the fit
+chat with what you checked and what I decided to leave open.” Paste it
+there, ask that chat to record it, and check the fit section. You still
+own the fit. [Try a second opinion](tutorial/README.md#plan-a-second-opinion)
+or [continue the fit](tutorial/README.md#session-3-decide-do-the-work-record).
+
+### When work spans sessions
+
+1. **Find out where things stand.** To check progress before you act,
    ask in a fresh session.
 
    > Tell me where things stand and what comes next. Wait for me before
