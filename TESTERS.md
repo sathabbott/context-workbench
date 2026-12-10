@@ -19,21 +19,25 @@ project files.
 ## Before you start: what comes back to us
 
 - **Only use the Workbench where your collaboration already allows Claude
-  Code or Codex.** Nothing here changes those rules.
-- **Nothing is sent automatically.** At the end, one command makes a zip.
-  You open it and decide whether to send it.
-- **From the tutorial folder,** the report includes your saved chats and
-  the tutorial's files. Use only toy material there, including in anything
-  you ask the agent to read or print.
-- **Private rules above the practice folder?** If you set it up with
-  `--parent-rules`, the agent reads those rules, and their words can land
-  in the saved chats. Send your notes on their own, without the tutorial
-  report.
-- **From your own project,** the report holds numbers and a list of file
-  names, sizes and dates. Chat text, file contents and commands stay out.
-  You can hide most of the names too.
-- **Your feedback notes** go in word for word, so keep private details out
-  of them as well.
+  Code or Codex**
+  - Nothing here changes those rules.
+- **Nothing is sent automatically**
+  - At the end, one command makes a zip. You open it and decide whether to send it.
+- **From the tutorial folder**
+  - The report includes your saved chats and
+    the tutorial's files. Use only toy material there, including in anything
+    you ask the agent to read or print.
+- **Private rules above the practice folder?**
+  - If you set it up with
+    `--parent-rules`, the agent reads those rules, and their words can land
+    in the saved chats. Send your notes on their own, without the tutorial
+    report.
+- **From your own project**
+  - The report holds numbers and a list of file
+    names, sizes and dates. Chat text, file contents and commands stay out.
+    You can hide most of the names too.
+- **Your feedback notes**
+  - These go in word for word, so keep private details out of them as well.
 
 [What the report holds](#what-the-report-holds) has the full list.
 
@@ -41,9 +45,12 @@ project files.
 
 Read [What you need](README.md#what-you-need), then choose where your agent may work.
 
-- **Project folder only.** Create the tutorial's practice folder in [Session 0](tutorial/README.md#session-0-make-the-folder). Follow [Install inside one project](getting-started.md#install-inside-one-project) in that folder. Use `git clone -b testers` in place of `git clone` so you get the testers' version. Keep the default project skills for the tutorial. After the wiring check, continue with Session 1 in the same folder.
-- **Personal installation across projects.** Follow the [personal install steps](README.md#install). Use `git clone -b testers` in the clone command and finish the wiring check.
-- **Custom location or setup from a terminal.** Clone the `testers` branch at your chosen location and follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
+- **Project folder only**
+  - Create the tutorial's practice folder in [Session 0](tutorial/README.md#session-0-make-the-folder). Follow [Install inside one project](getting-started.md#install-inside-one-project) in that folder. Use `git clone -b testers` in place of `git clone` so you get the testers' version. Keep the default project skills for the tutorial. After the wiring check, continue with Session 1 in the same folder.
+- **Personal installation across projects**
+  - Follow the [personal install steps](README.md#install). Use `git clone -b testers` in the clone command and finish the wiring check.
+- **Custom location or setup from a terminal**
+  - Clone the `testers` branch at your chosen location and follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
 
 **Optional feedback.** You can finish the tutorial and send a short note about where you got stuck. To use the feedback tool instead, run it yourself in a terminal allowed to read its inputs. It reads personal client settings and chat history, writes a report outside the tutorial by default, and its install summary checks personal wiring: run from a project's own checkout, it says that checkout isn't the personal installation and stops there. Use your project's own wiring check for a project installation. [What the report holds](#what-the-report-holds)
 
@@ -69,10 +76,12 @@ inside the quotes with what happened to you.
 "$feedback" note "the fresh chat found my open question"
 ```
 
-- **Stuck?** Write the note first, then try to get unstuck from the page.
-  If that fails, ask whoever invited you. "I had to ask" is a finding, not
-  a failure.
-- **Not sure it's worth a note?** It is.
+- **Stuck?**
+  - Write the note first, then try to get unstuck from the page.
+    If that fails, ask whoever invited you. "I had to ask" is a finding, not
+    a failure.
+- **Not sure it's worth a note?**
+  - It is.
 
 ## 3. Part one: the tutorial
 
@@ -181,14 +190,14 @@ as often as you like.
    Install prints what it changed, or that there was nothing to do. The
    check at the end prints nothing when all is well.
 
-   - **Checkout somewhere else?** Replace its path each time it appears
-     in the line.
-   - **Several projects sharing one checkout?** Pull once, then run the
-     install and check commands in each project.
-   - **A checkout in each project** (the practice folder and your own
-     project, say)? Update each one.
-   - **Installed with `--within DIR`?** Add the same `--within` arguments
-     to both install commands.
+   - **Checkout somewhere else?**
+     - Replace its path each time it appears in the line.
+   - **Several projects sharing one checkout?**
+     - Pull once, then run the install and check commands in each project.
+   - **A checkout in each project?**
+     - Update each one (the practice folder and your own project, for example).
+   - **Installed with `--within DIR`?**
+     - Add the same `--within` arguments to both install commands.
 
 2. **If you use the feedback tool, leave a note that you updated.** Say
    what you had finished before the update, because that tells us which of
@@ -208,73 +217,87 @@ as often as you like.
 3. **Open a fresh chat.** A chat that was already open keeps the rules it
    started with.
 
-- **A message about local changes?** Follow
-  [Recover from local changes](README.md#recover-from-local-changes-in-the-installed-copy)
-  for the checkout whose pull stopped. Those commands name the personal
-  checkout. For a project installation, run them from the project's top
-  folder with `.agents/context-workbench` in its place, and skip that
-  guide's last check, which looks at personal wiring. Then run the update
-  line again; its check is the one that counts.
-- **Install says the project's rules block differs?** The Workbench's
-  rules changed. `--update-rules` on the install command replaces that
-  block in the project's `AGENTS.md`, so use it only when the project
-  means to take the new rules. Save your own edits to that file first, and
-  check with whoever looks after it if the project is shared.
-- **Want to see which version you have?** Run
-  `~/.agents/context-workbench/install --version`, or
-  `./.agents/context-workbench/install --version` in a project. It prints
-  one line, such as `v0.3.0-2-g1a2b3c4 · change 3`. The part after
-  `v0.3.0` is normal: the testers' copy is a few commits ahead of the
-  release. A copy that can't see a version tag shows only a short commit,
-  such as `1a2b3c4 · change 3`.
-- **Your projects need nothing after most updates.** When one asks
-  something of them, whoever invited you will say so.
+- **A message about local changes?**
+  - Follow
+    [Recover from local changes](README.md#recover-from-local-changes-in-the-installed-copy)
+    for the checkout whose pull stopped. Those commands name the personal
+    checkout. For a project installation, run them from the project's top
+    folder with `.agents/context-workbench` in its place, and skip that
+    guide's last check, which looks at personal wiring. Then run the update
+    line again; its check is the one that counts.
+- **Install says the project's rules block differs?**
+  - The Workbench's
+    rules changed. `--update-rules` on the install command replaces that
+    block in the project's `AGENTS.md`, so use it only when the project
+    means to take the new rules. Save your own edits to that file first, and
+    check with whoever looks after it if the project is shared.
+- **Want to see which version you have?**
+  - Run
+    `~/.agents/context-workbench/install --version`, or
+    `./.agents/context-workbench/install --version` in a project. It prints
+    one line, such as `v0.3.0-2-g1a2b3c4 · change 3`. The part after
+    `v0.3.0` is normal: the testers' copy is a few commits ahead of the
+    release. A copy that can't see a version tag shows only a short commit,
+    such as `1a2b3c4 · change 3`.
+- **Your projects need nothing after most updates**
+  - When one asks something of them, whoever invited you will say so.
 
 ## What the report holds
 
 **Every report**
 
-- **Your setup:** operating system and shell, the versions of Python, Git,
-  Claude Code and Codex, which Workbench copy you run, and the result of
-  `install --check` as counts.
-- **Your tool settings, as facts only:** whether each tool's settings
-  folder exists, the *size* of your personal instruction file, whether the
-  Workbench lines are in it, and how many entries your skills folder has.
-  Never their contents or names.
-- **Your notes file,** as you wrote it.
+- **Your setup**
+  - Operating system and shell, the versions of Python, Git,
+    Claude Code and Codex, which Workbench copy you run, and the result of
+    `install --check` as counts.
+- **Your tool settings, as facts only**
+  - Whether each tool's settings
+    folder exists, the *size* of your personal instruction file, whether the
+    Workbench lines are in it, and how many entries your skills folder has.
+    Never their contents or names.
+- **Your notes file**
+  - Included as you wrote it.
 
 **The tutorial report** (`--tutorial`)
 
-- **Files:** copies of the folder's `AGENTS.md`, `CLAUDE.md` and the text
-  files under `context/` and `logs/` (up to 1 MB each), plus a list of the
-  other files with sizes and dates. The list skips `.git/` and `.venv/`.
-- **Chats:** the saved chats for that folder since the day you first ran
-  `start` (30 days back if you never did): your messages, the agent's
-  replies, commands, their output and local paths. Text that looks like an
-  e-mail address is masked.
-- **Checks:** the Workbench's file check for the folder, with its messages.
-- **Numbers:** the same counts as for your own project, below.
+- **Files**
+  - Copies of the folder's `AGENTS.md`, `CLAUDE.md` and the text
+    files under `context/` and `logs/` (up to 1 MB each), plus a list of the
+    other files with sizes and dates. The list skips `.git/` and `.venv/`.
+- **Chats**
+  - The saved chats for that folder since the day you first ran
+    `start` (30 days back if you never did): your messages, the agent's
+    replies, commands, their output and local paths. Text that looks like an
+    e-mail address is masked.
+- **Checks**
+  - The Workbench's file check for the folder, with its messages.
+- **Numbers**
+  - The same counts as for your own project, below.
 
 **The report for your own project**
 
-- **Files:** a list of the Markdown files under `context/` and `logs/`:
-  path, size, date, and the status and date from each file's header. Also
-  whether the project is a workspace or a repository, and the size of its
-  `AGENTS.md`. No contents.
-- **Chats, as numbers:** for each chat started in the project since the day
-  you first ran `start` (and any whose start date can't be read): which
-  tool and version, when it started and ended, how many turns, which model,
-  how many *tokens* (the units your tool measures text in), and how often
-  each Workbench skill and script ran. Daily totals show which days you
-  used the tool.
-- **Three habits we measure,** from the actions the script recognises: how
-  often the agent read saved context, or used a Workbench skill or script,
-  before other work; ran the file check later in the chat after editing a
-  context file; and reread context within 15 tool calls after a long chat
-  was summarised.
-- **Checks:** how many problems the file check found of each kind. No
-  messages.
-- **Never:** chat text, file contents, commands or tool output.
+- **Files**
+  - A list of the Markdown files under `context/` and `logs/`:
+    path, size, date, and the status and date from each file's header. Also
+    whether the project is a workspace or a repository, and the size of its
+    `AGENTS.md`. No contents.
+- **Chats, as numbers**
+  - For each chat started in the project since the day
+    you first ran `start` (and any whose start date can't be read): which
+    tool and version, when it started and ended, how many turns, which model,
+    how many *tokens* (the units your tool measures text in), and how often
+    each Workbench skill and script ran. Daily totals show which days you
+    used the tool.
+- **Three habits we measure**
+  - From the actions the script recognises, it counts how
+    often the agent read saved context, or used a Workbench skill or script,
+    before other work; ran the file check later in the chat after editing a
+    context file; and reread context within 15 tool calls after a long chat
+    was summarised.
+- **Checks**
+  - How many problems the file check found of each kind. No messages.
+- **Never**
+  - Chat text, file contents, commands or tool output.
 
 **File names feel private too?** Add `--hide-names` to the command for your
 own project. Names in the file list become short codes. The folder
