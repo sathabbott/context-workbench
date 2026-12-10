@@ -42,13 +42,15 @@ changes with it.
 A version is an annotated Git tag on `main`, named `vMAJOR.MINOR.PATCH`.
 It names what someone ran. It makes no compatibility promise.
 
-- **Major** stays `0` before 1.0. The rule for 1.0 and later is open until
-  a 1.0 is planned.
-- **Minor** is the latest numbered change in `CHANGELOG.md` at the tagged
-  commit. Change 3 gives `v0.3.x`; change 4 will give `v0.4.0`.
-- **Patch** counts the tags since that change: unnumbered notes, optional
-  features, fixes and documentation. It restarts at 0 with each numbered
-  change.
+- **Major**
+  - It stays `0` before 1.0. The rule for 1.0 and later is open until a 1.0 is planned.
+- **Minor**
+  - Use the latest numbered change in `CHANGELOG.md` at the tagged
+    commit. Change 3 gives `v0.3.x`; change 4 will give `v0.4.0`.
+- **Patch**
+  - Count the tags since that change: unnumbered notes, optional
+    features, fixes and documentation. It restarts at 0 with each numbered
+    change.
 - One tag per released commit. A merge that brings in several numbered
   changes gets one tag with the highest number: changes 4 and 5 together
   give `v0.5.0`, and there is no `v0.4.0`.

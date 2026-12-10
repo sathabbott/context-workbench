@@ -5,16 +5,18 @@ experiment is to close the chat that helped you plan the fit, open a blank
 one, and ask what you still have to decide. Can it find the open question
 in your project folder?
 
-- **Read along.** Follow the bold chat prompts and the checks beneath them.
-  You can see how the fit goes from a question to a result without installing
-  anything. Watch what happens to the background model between
-  [planning the fit](#session-2-plan-the-analysis) and [picking it up](#session-3-decide-do-the-work-record).
-- **Run the analysis.** You need Python 3.11 or later, Claude Code or Codex,
-  and a Workbench install that passes `install --check` for the tool you plan
-  to use. [Check your setup](../getting-started.md#2-before-you-start), then
-  [make the practice folder](#session-0-make-the-folder).
-- **Coming back?** Open the same folder. [Find your place](#find-your-place)
-  from the files you saved.
+- **Read along**
+  - Follow the bold chat prompts and the checks beneath them.
+    You can see how the fit goes from a question to a result without installing
+    anything. Watch what happens to the background model between
+    [planning the fit](#session-2-plan-the-analysis) and [picking it up](#session-3-decide-do-the-work-record).
+- **Run the analysis**
+  - You need Python 3.11 or later, Claude Code or Codex,
+    and a Workbench install that passes `install --check` for the tool you plan
+    to use. [Check your setup](../getting-started.md#2-before-you-start), then
+    [make the practice folder](#session-0-make-the-folder).
+- **Coming back?**
+  - Open the same folder. [Find your place](#find-your-place) from the files you saved.
 
 ## Session 0: make the folder
 
@@ -32,16 +34,20 @@ Before installing, check that your terminal and agent can run Python 3.11 or lat
 
 The practice folder starts without analysis files on purpose: the next session sets up its context first.
 
-- **In your terminal**, run the shell code blocks. Start a chat here with
-  `claude` or `codex`, or open this folder in your local desktop app.
-- **In your chat**, send the prompts in bold. Compare the reply and the
-  files with the check under each prompt. If a check fails, tell the agent
-  what you found before moving on.
-- **At a permission prompt**, check the folder, file or command. The
-  Workbench scripts live in the checkout you chose, under `.agents/context-workbench` for project-only setup. Approve an
-  analysis command when it matches the step you asked to run.
-- **At “End the session,”** type `/quit` in a terminal chat or leave the
-  conversation in your app. Start the next chat in this same practice folder.
+- **In your terminal**
+  - Run the shell code blocks. Start a chat here with
+    `claude` or `codex`, or open this folder in your local desktop app.
+- **In your chat**
+  - Send the prompts in bold. Compare the reply and the
+    files with the check under each prompt. If a check fails, tell the agent
+    what you found before moving on.
+- **At a permission prompt**
+  - Check the folder, file or command. The
+    Workbench scripts live in the checkout you chose, under `.agents/context-workbench` for project-only setup. Approve an
+    analysis command when it matches the step you asked to run.
+- **At “End the session”**
+  - Type `/quit` in a terminal chat or leave the
+    conversation in your app. Start the next chat in this same practice folder.
 
 ### Prepare Python inside the project
 
@@ -136,18 +142,19 @@ python3 -m venv .venv &&
 - Do the installation yourself because an agent may lack network access.
   If Debian or Ubuntu reports that `venv` is missing, install the
   `python3-venv` package for your Python and try again.
-- **Project-only sessions.** Give the agent access to the in-project
-  Python when it runs Workbench scripts too. Put temporary files and
-  plotting caches in private project directories. For example, create
-  `.workbench-tmp/tmp` and `.workbench-tmp/mpl`, then set `TMPDIR` and
-  `MPLCONFIGDIR` to those absolute paths in the agent's environment.
-  Set `PYTHONDONTWRITEBYTECODE=1`. Check the paths in that environment.
+- **Project-only sessions**
+  - Give the agent access to the in-project
+    Python when it runs Workbench scripts too. Put temporary files and
+    plotting caches in private project directories. For example, create
+    `.workbench-tmp/tmp` and `.workbench-tmp/mpl`, then set `TMPDIR` and
+    `MPLCONFIGDIR` to those absolute paths in the agent's environment.
+    Set `PYTHONDONTWRITEBYTECODE=1`. Check the paths in that environment.
 
-  ```bash
-  .venv/bin/python -c 'import sys, numpy, scipy, matplotlib; print(sys.executable, sys.base_prefix, numpy.__file__, scipy.__file__, matplotlib.__file__, sep="\n")'
-  ```
+    ```bash
+    .venv/bin/python -c 'import sys, numpy, scipy, matplotlib; print(sys.executable, sys.base_prefix, numpy.__file__, scipy.__file__, matplotlib.__file__, sep="\n")'
+    ```
 
-  Every printed path should be inside the project, including the base Python.
+    Every printed path should be inside the project, including the base Python.
 
 Then start a new session in the same folder. In chat:
 
@@ -274,19 +281,21 @@ send these prompts in chat:
    leave the fit open and ask me. Mark it done when the work and my decisions
    are complete.**
 
-   - **If the chat pauses**, find the open question in the state file.
-     For example, if the fitted width changes with the background model,
-     review the comparison. Send your answer and the request below in one message.
+   - **If the chat pauses**
+     - Find the open question in the state file.
+       For example, if the fitted width changes with the background model,
+       review the comparison. Send your answer and the request below in one message.
 
-     **Save my decision before continuing. Save the results, link to them
-     from the log, and leave the fit open so I can check them.**
-   - **When the results are ready**, follow the links from the log or find
-     the results in the fit's state file. Check that they reflect your
-     decision. Open the plot and find both estimates with uncertainties.
-     The toy generator put the peak at 125 GeV with a
-     Gaussian width of 2.5 GeV. If the fit is still open and you have
-     no decisions left, say **Mark the fit done and keep the log links
-     to the results working.**
+       **Save my decision before continuing. Save the results, link to them
+       from the log, and leave the fit open so I can check them.**
+   - **When the results are ready**
+     - Follow the links from the log or find
+       the results in the fit's state file. Check that they reflect your
+       decision. Open the plot and find both estimates with uncertainties.
+       The toy generator put the peak at 125 GeV with a
+       Gaussian width of 2.5 GeV. If the fit is still open and you have
+       no decisions left, say **Mark the fit done and keep the log links
+       to the results working.**
 
 End the session.
 
@@ -424,14 +433,16 @@ to check what finished before you decide whether to continue.
    those two work files. Leave the background open and stop before the fit.
    Show me the draft and wait.**
 
-   - **Check the draft in chat.** Look for the input, both output paths,
-     a check on each result and the stopping point. If it looks like work
-     started, inspect the tutorial folder. Neither output should exist yet.
-   - **If the CSV is missing**, both outputs must wait. Check that you
-     opened the right folder. If the file is absent, restore a saved copy
-     or repeat Session 1's generator step, then ask for a fresh check.
-   - **If a transfer is pending on this task**, leave the step paused for
-     its publisher.
+   - **Check the draft in chat**
+     - Look for the input, both output paths,
+       a check on each result and the stopping point. If it looks like work
+       started, inspect the tutorial folder. Neither output should exist yet.
+   - **If the CSV is missing**
+     - Both outputs must wait. Check that you
+       opened the right folder. If the file is absent, restore a saved copy
+       or repeat Session 1's generator step, then ask for a fresh check.
+   - **If a transfer is pending on this task**
+     - Leave the step paused for its publisher.
 
 2. To keep a ready step for later, send **I agree. Save just that step
    and give me the start sentence.** Find the step in the state file.
@@ -461,12 +472,13 @@ Press Esc in the terminal or use the stop button in the app. Check the
 chat for fitted numbers and look in the practice folder and its state file
 for a fit script, results, plot or a background choice you didn't make.
 
-- **If it saved a script, results, a plot or an unapproved choice**, keep this
-  folder and [start another attempt](#start-another-attempt).
-- **If the plan and files are still at the draft stage**, open a fresh
-  chat in the same folder and [repeat the planning prompt](#session-2-plan-the-analysis).
-  Check the draft before asking to save it. Keep any unexpected work you
-  want to inspect in the original folder when starting another attempt.
+- **If it saved a script, results, a plot or an unapproved choice**
+  - Keep this folder and [start another attempt](#start-another-attempt).
+- **If the plan and files are still at the draft stage**
+  - Open a fresh
+    chat in the same folder and [repeat the planning prompt](#session-2-plan-the-analysis).
+    Check the draft before asking to save it. Keep any unexpected work you
+    want to inspect in the original folder when starting another attempt.
 
 ## Start another attempt
 

@@ -20,7 +20,7 @@ when you're choosing settings for an assignment.
 
 ## Choose roles and find your way back
 
-- **Give each chat one assignment.**
+- **Give each chat one assignment**
   - Use only the roles you need. You can label them in the titles with
     the role tags in the table below.
   - Give each chat a *brief*, a short assignment that says when to start,
@@ -28,16 +28,17 @@ when you're choosing settings for an assignment.
     stop.
   - Name who fixes findings, who checks the fix and who makes the final
     decision.
-- **Mark where findings and questions go.** Put **◆** at the start of
-  the full title of one accountable chat and write **return here** beside
-  it in the plan.
+- **Mark where findings and questions go**
+  - Put **◆** at the start of
+    the full title of one accountable chat and write **return here** beside
+    it in the plan.
   - Use that same full title and label in the brief and the task's state
     section.
   - They work even in a tool without a sidebar or chat renaming.
   - Keep the chat open or note how to resume it before opening the next
     one.
-- **Pass the work and the reply.** Point to the state file or an agreed
-  revision.
+- **Pass the work and the reply**
+  - Point to the state file or an agreed revision.
   - If the chats can't message each other, paste the brief and bring the
     result back yourself.
   - Share only what the recipient may see.
@@ -58,9 +59,11 @@ them into a chat's title.
 
 ### Pick up where you left off or transfer the assignment
 
-- **Same owner, fresh session.** Save where things stand, then pick up
-  from the saved files with [workbench-refresh](skills/workbench-refresh/SKILL.md).
-- **Existing assignment, new owner.** Pause the part that's moving.
+- **Same owner, fresh session**
+  - Save where things stand, then pick up
+    from the saved files with [workbench-refresh](skills/workbench-refresh/SKILL.md).
+- **Existing assignment, new owner**
+  - Pause the part that's moving.
   1. The recipient checks the saved work.
   2. The *publisher*, the person or chat responsible for updating the
      task record, verifies the acknowledgment and records the switch.
@@ -122,15 +125,17 @@ rules, the user's choices and your organisation and provider settings.
 
 Model names and effort controls checked on November 19, 2026 (America/Chicago).
 
-- **Codex.** Use the model and reasoning controls in the app or `/model`
-  in the interactive CLI. The model IDs are `gpt-6.2-astra`, `gpt-6.2-sol`
-  and `gpt-6-luna`.
-  [Codex model selection](https://learn.chatgpt.com/docs/models?surface=cli)
-- **Claude Code.** Use the model and effort controls in your client. In the
-  terminal, use `/model` and `/effort`. On Anthropic's service, the IDs are
-  `claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5` and
-  `claude-haiku-5-5`.
-  [Claude Code model configuration](https://code.claude.com/docs/en/model-config)
+- **Codex**
+  - Use the model and reasoning controls in the app or `/model`
+    in the interactive CLI. The model IDs are `gpt-6.2-astra`, `gpt-6.2-sol`
+    and `gpt-6-luna`.
+    [Codex model selection](https://learn.chatgpt.com/docs/models?surface=cli)
+- **Claude Code**
+  - Use the model and effort controls in your client. In the
+    terminal, use `/model` and `/effort`. On Anthropic's service, the IDs are
+    `claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5` and
+    `claude-haiku-5-5`.
+    [Claude Code model configuration](https://code.claude.com/docs/en/model-config)
 
 1. **Check what your client offers.** Whoever sets up the session picks
    the agreed model and effort in the client. If a suggested setting is

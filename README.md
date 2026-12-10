@@ -11,12 +11,12 @@ In the tutorial, you save a plan to fit a made-up mass spectrum and leave
 the background model undecided. Open a fresh chat in that folder, ask
 where things stand and see if the agent finds the choice you left open.
 
-- **See how it works.** Read through the [tutorial](tutorial/README.md)
-  without installing anything.
-- **Install with a walkthrough.** Follow [Getting started](getting-started.md)
-  for each step and what to look for.
-- **Go straight to the commands.** Check [what you need](#what-you-need),
-  then [install](#install).
+- **See how it works**
+  - Read through the [tutorial](tutorial/README.md) without installing anything.
+- **Install with a walkthrough**
+  - Follow [Getting started](getting-started.md) for each step and what to look for.
+- **Go straight to the commands**
+  - Check [what you need](#what-you-need), then [install](#install).
 
 The Workbench is in early development (0.x, pre-release). Changes may
 require you to adjust your projects. Your agent can also miss a step, so
@@ -43,9 +43,12 @@ Or [compare the Workbench with your setup](#already-have-a-system).
 
 Choose where the agent may work before cloning.
 
-- **Inside one project only.** Start in a plain folder on your project disk or at the top of an existing Git checkout. [Install inside one project](getting-started.md#install-inside-one-project) sets up the Workbench there and checks your first context files.
-- **A location you choose, or setup without a chat.** Follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
-- **Personal installation across projects.** Use the steps below.
+- **Inside one project only**
+  - Start in a plain folder on your project disk or at the top of an existing Git checkout. [Install inside one project](getting-started.md#install-inside-one-project) sets up the Workbench there and checks your first context files.
+- **A location you choose, or setup without a chat**
+  - Follow [Custom setup from your terminal](getting-started.md#custom-setup-from-your-terminal).
+- **Personal installation across projects**
+  - Use the steps below.
 
 A project installation uses only the project's skills unless you choose to [allow your own](getting-started.md#personal-skills-in-a-project).
 

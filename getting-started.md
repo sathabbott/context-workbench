@@ -3,15 +3,18 @@
 This guide is for you if you're comfortable in a terminal but new to AI
 coding agents such as Claude Code and Codex.
 
-- **Just looking?** Read [what the Workbench adds](#1-what-the-tools-are-and-what-the-workbench-adds)
-  or follow the [tutorial](tutorial/README.md) on the page. You can read
-  along without an agent account or an installation.
-- **Ready to try it?** Check [what you need](#2-before-you-start) and
-  [install it step by step](#3-install-step-by-step). If you just want the
-  commands, use the [README](README.md#what-you-need).
-- **Already installed?** [Set up a project](#set-up-a-project), or
-  [plan a migration](#migrate-an-existing-project) if the project already
-  has notes, logs or substantial agent instructions.
+- **Just looking?**
+  - Read [what the Workbench adds](#1-what-the-tools-are-and-what-the-workbench-adds)
+    or follow the [tutorial](tutorial/README.md) on the page. You can read
+    along without an agent account or an installation.
+- **Ready to try it?**
+  - Check [what you need](#2-before-you-start) and
+    [install it step by step](#3-install-step-by-step). If you just want the
+    commands, use the [README](README.md#what-you-need).
+- **Already installed?**
+  - [Set up a project](#set-up-a-project), or
+    [plan a migration](#migrate-an-existing-project) if the project already
+    has notes, logs or substantial agent instructions.
 
 ## 1. What the tools are, and what the Workbench adds
 
@@ -83,13 +86,15 @@ can miss a step. Look for the expected result before moving on.
 git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
 ```
 
-- **What to look for.** You should see
-  `Cloning into '…/.agents/context-workbench'...`. The install script
-  uses this folder for the default personal setup.
-- **If the clone fails** because the folder already exists or Git can't
-  access the repository, see [Install messages](#install-messages).
-- **Later on,** keep your own rules and skills in
-  [your settings](make-it-yours.md), outside this folder.
+- **What to look for**
+  - You should see
+    `Cloning into '…/.agents/context-workbench'...`. The install script
+    uses this folder for the default personal setup.
+- **If the clone fails**
+  - If the folder already exists or Git can't
+    access the repository, see [Install messages](#install-messages).
+- **Later on**
+  - Keep your own rules and skills in [your settings](make-it-yours.md), outside this folder.
 
 ### Step 2. Install the rules and skills
 
@@ -291,14 +296,17 @@ personal paths in private settings or chat.
 
 ### Choose what to do next
 
-- **Practise first.** [Try the peak-fit tutorial](tutorial/README.md), a
-  toy analysis. Run it yourself from Session 0, or read along on the page.
-  You'll save a plan and check that a fresh chat can find the decision you
-  left open.
-- **Set up a project.** [Choose where the context should live](#set-up-a-project),
-  in a private workspace or a shared Git repository.
-- **Migrate an existing project.** [Ask for an inventory and a plan](#migrate-an-existing-project)
-  if you already have project notes, logs or agent instructions to organise.
+- **Practise first**
+  - [Try the peak-fit tutorial](tutorial/README.md), a
+    toy analysis. Run it yourself from Session 0, or read along on the page.
+    You'll save a plan and check that a fresh chat can find the decision you
+    left open.
+- **Set up a project**
+  - [Choose where the context should live](#set-up-a-project),
+    in a private workspace or a shared Git repository.
+- **Migrate an existing project**
+  - [Ask for an inventory and a plan](#migrate-an-existing-project)
+    if you already have project notes, logs or agent instructions to organise.
 
 ## 4. Your first project
 
@@ -306,17 +314,19 @@ personal paths in private settings or chat.
 
 1. **Choose the folder that will hold the context.** This is your
    *context root*.
-   - **Private workspace.** Choose a plain folder outside any Git checkout
-     or other context root. If you need a new folder, run
-     `mkdir ~/my-analysis` or use your own folder name. Keep context and
-     personal notes here on your machine. You can put your project
-     repositories inside the workspace. If you're unsure which kind to
-     use, choose this one.
-   - **Shared repository.** Choose the top folder of a Git repository,
-     where `.git` lives. If you're starting from an empty folder, run
-     `git init` there first. Its context files are meant to be committed
-     and shared with everyone who can read the repository. Keep anything
-     private in a workspace outside the checkout.
+   - **Private workspace**
+     - Choose a plain folder outside any Git checkout
+       or other context root. If you need a new folder, run
+       `mkdir ~/my-analysis` or use your own folder name. Keep context and
+       personal notes here on your machine. You can put your project
+       repositories inside the workspace. If you're unsure which kind to
+       use, choose this one.
+   - **Shared repository**
+     - Choose the top folder of a Git repository,
+       where `.git` lives. If you're starting from an empty folder, run
+       `git init` there first. Its context files are meant to be committed
+       and shared with everyone who can read the repository. Keep anything
+       private in a workspace outside the checkout.
    - For either option, keep raw data in your project's approved storage.
      Give the agent access only to data you're authorized to use with its
      service.
@@ -489,59 +499,65 @@ tell each chat yourself, add this line to your global instructions.
 
 ### Install messages
 
-- **Git says the clone folder already exists.** From your terminal, check
-  what is there.
+- **Git says the clone folder already exists**
+  - From your terminal, check what is there.
 
-  ```bash
-  git -C ~/.agents/context-workbench rev-parse --show-toplevel
-  git -C ~/.agents/context-workbench remote get-url origin
-  git -C ~/.agents/context-workbench status --short
-  ```
+    ```bash
+    git -C ~/.agents/context-workbench rev-parse --show-toplevel
+    git -C ~/.agents/context-workbench remote get-url origin
+    git -C ~/.agents/context-workbench status --short
+    ```
 
-  The first command should name the install folder itself and the second
-  should name the Workbench repository. If both match and the third command
-  is quiet, continue at [Step 2](#step-2-install-the-rules-and-skills).
-  If the Workbench clone has local edits,
-  [check and preserve them](README.md#recover-from-local-changes-in-the-installed-copy).
-  If it's an incomplete download or a different folder, inspect and move
-  it aside before retrying the clone. Ask whoever shared the Workbench
-  with you if you're unsure.
-- **Git can't access the repository.** Check that the account you're
-  using for Git has access to the Workbench repository, then retry Step 1.
-- **`skipped Claude Code` or `skipped Codex`.** The settings folder for
-  that tool is missing. Start the tool once and rerun install if you use it.
-- **A message starting with `install:`.** Install stopped. Use the
-  message to find the problem. Install checks for obstacles before making
-  changes. If it stopped while applying changes, any changes it already
-  printed took effect. Fix the named problem, rerun install, then check
-  with `~/.agents/context-workbench/install --check`.
+    The first command should name the install folder itself and the second
+    should name the Workbench repository. If both match and the third command
+    is quiet, continue at [Step 2](#step-2-install-the-rules-and-skills).
+    If the Workbench clone has local edits,
+    [check and preserve them](README.md#recover-from-local-changes-in-the-installed-copy).
+    If it's an incomplete download or a different folder, inspect and move
+    it aside before retrying the clone. Ask whoever shared the Workbench
+    with you if you're unsure.
+- **Git can't access the repository**
+  - Check that the account you're
+    using for Git has access to the Workbench repository, then retry Step 1.
+- **`skipped Claude Code` or `skipped Codex`**
+  - The settings folder for
+    that tool is missing. Start the tool once and rerun install if you use it.
+- **A message starting with `install:`**
+  - Install stopped. Use the
+    message to find the problem. Install checks for obstacles before making
+    changes. If it stopped while applying changes, any changes it already
+    printed took effect. Fix the named problem, rerun install, then check
+    with `~/.agents/context-workbench/install --check`.
   - If neither tool's settings folder exists, start the tool you plan to
     use, then rerun install.
   - If you already have a skill with the same name as a Workbench skill,
     move or rename yours, then rerun install.
-- **`nothing to do: already installed`.** You can rerun install as often
-  as you like.
-- **`env: invalid option -- 'S'`** (some older Linux versions). Run
-  `python3 ~/.agents/context-workbench/install` and check with
-  `python3 ~/.agents/context-workbench/install --check`. Ask your agent
-  to run the Workbench's scripts with `python3` too. You can put that in
-  your [personal rules](make-it-yours.md).
+- **`nothing to do: already installed`**
+  - You can rerun install as often as you like.
+- **`env: invalid option -- 'S'`**
+  - Some older Linux versions show this error. Run
+    `python3 ~/.agents/context-workbench/install` and check with
+    `python3 ~/.agents/context-workbench/install --check`. Ask your agent
+    to run the Workbench's scripts with `python3` too. You can put that in
+    your [personal rules](make-it-yours.md).
 
 ### Python and login shells
 
 Run the [Python checks](#2-before-you-start) first.
 
-- **The terminal check fails.** Install or select a newer Python (on a
-  Mac, for example, from python.org or Homebrew), then check again.
-- **The terminal check passes and the Codex check fails.** Check where
-  your shell sets the `PATH` for the newer Python. Run `echo "$SHELL"`
-  to see which shell you use. If your Python setup lives only in
-  `~/.zshrc` or `~/.bashrc`, add the relevant setup to your login profile
-  too. For zsh this is usually `~/.zprofile`. Bash reads the first
-  available one of `~/.bash_profile`, `~/.bash_login` and `~/.profile`.
-  If you use a conda initialization block for this Python, include the
-  whole block from `# >>> conda initialize >>>` to
-  `# <<< conda initialize <<<`.
+- **The terminal check fails**
+  - Install or select a newer Python (on a
+    Mac, for example, from python.org or Homebrew), then check again.
+- **The terminal check passes and the Codex check fails**
+  - Check where
+    your shell sets the `PATH` for the newer Python. Run `echo "$SHELL"`
+    to see which shell you use. If your Python setup lives only in
+    `~/.zshrc` or `~/.bashrc`, add the relevant setup to your login profile
+    too. For zsh this is usually `~/.zprofile`. Bash reads the first
+    available one of `~/.bash_profile`, `~/.bash_login` and `~/.profile`.
+    If you use a conda initialization block for this Python, include the
+    whole block from `# >>> conda initialize >>>` to
+    `# <<< conda initialize <<<`.
 
 Open a new terminal and repeat the checks. Once they pass, open a fresh
 agent session. If a check still fails, ask whoever shared the Workbench
@@ -549,45 +565,52 @@ with you.
 
 ### Session and project questions
 
-- **You're back after a break.** Open the context root for your project
-  and use the [daily routine](#5-the-daily-routine) to pick up. The index
-  in `context/README.md` points you to the state file for your task.
-- **The agent doesn't seem to know the project.** Ask it to "find the
-  context root and read the state file". From the project root, check project
-  wiring with `./.agents/context-workbench/install --project "$(pwd -P)" --check`.
-  With personal wiring, run `~/.agents/context-workbench/install --check`.
-- **Something in the project looks wrong or out of date.** Ask the agent to
-  "check this project's context files". The `workbench-check` skill reports
-  broken links, stale or oversized files and install problems. Read the
-  findings and ask for any repairs you want made.
-- **The agent doesn't use the skill you expected.** Name the skill in
-  chat, or invoke it with your request. For example, use
-  `/workbench-plan Draft a plan to check the fit. Show me the draft and wait.`
-  in Claude Code or
-  `$workbench-plan Draft a plan to check the fit. Show me the draft and wait.`
-  in Codex.
-- **Your tool asks permission to run a script or read a file.** Check the
-  exact command or path and what it will do. For example, a setup command
-  should run your selected checkout's `bin/context-init` on the folder
-  you chose. If the path or command is unclear, ask your agent to show it
-  before approving. Approve the specific action you intend.
-- **Claude Code asks "Allow external CLAUDE.md file imports?"** when you
-  start a session inside a repository in your workspace. Check that the
-  path shown is your workspace's `AGENTS.md` before you allow the import.
-  For workspace work, start sessions in the workspace folder itself.
-- **Codex ignores the rules.** A nonempty global `AGENTS.override.md`
-  takes precedence over `AGENTS.md`. The install check flags that path
-  even if the override is empty. See how to
-  [keep your personal instructions](make-it-yours.md) if you move the
-  override aside.
-- **A Workbench script says `needs Python 3.11 or later`** when your agent
-  runs it. Compare the terminal and Codex checks and follow
-  [Python and login shells](#python-and-login-shells).
-- **Not sure where something belongs, or how something works?** Ask the
-  agent "Where should this go?" or "How does the Workbench work?" The
-  `workbench-help` skill answers from the standard.
-- **Still stuck?** Ask whoever shared the Workbench with you, or open an
-  issue on its GitHub page.
+- **You're back after a break**
+  - Open the context root for your project
+    and use the [daily routine](#5-the-daily-routine) to pick up. The index
+    in `context/README.md` points you to the state file for your task.
+- **The agent doesn't seem to know the project**
+  - Ask it to "find the
+    context root and read the state file". From the project root, check project
+    wiring with `./.agents/context-workbench/install --project "$(pwd -P)" --check`.
+    With personal wiring, run `~/.agents/context-workbench/install --check`.
+- **Something in the project looks wrong or out of date**
+  - Ask the agent to
+    "check this project's context files". The `workbench-check` skill reports
+    broken links, stale or oversized files and install problems. Read the
+    findings and ask for any repairs you want made.
+- **The agent doesn't use the skill you expected**
+  - Name the skill in
+    chat, or invoke it with your request. For example, use
+    `/workbench-plan Draft a plan to check the fit. Show me the draft and wait.`
+    in Claude Code or
+    `$workbench-plan Draft a plan to check the fit. Show me the draft and wait.`
+    in Codex.
+- **Your tool asks permission to run a script or read a file**
+  - Check the
+    exact command or path and what it will do. For example, a setup command
+    should run your selected checkout's `bin/context-init` on the folder
+    you chose. If the path or command is unclear, ask your agent to show it
+    before approving. Approve the specific action you intend.
+- **Claude Code asks "Allow external CLAUDE.md file imports?"**
+  - If you see this when starting a session inside a repository in your workspace, check that the
+    path shown is your workspace's `AGENTS.md` before you allow the import.
+    For workspace work, start sessions in the workspace folder itself.
+- **Codex ignores the rules**
+  - A nonempty global `AGENTS.override.md`
+    takes precedence over `AGENTS.md`. The install check flags that path
+    even if the override is empty. See how to
+    [keep your personal instructions](make-it-yours.md) if you move the
+    override aside.
+- **A Workbench script says `needs Python 3.11 or later`**
+  - If you see this when your agent runs the script, compare the terminal and Codex checks and follow
+    [Python and login shells](#python-and-login-shells).
+- **Not sure where something belongs, or how something works?**
+  - Ask the
+    agent "Where should this go?" or "How does the Workbench work?" The
+    `workbench-help` skill answers from the standard.
+- **Still stuck?**
+  - Ask whoever shared the Workbench with you, or open an issue on its GitHub page.
 
 ## 7. Where to go next
 

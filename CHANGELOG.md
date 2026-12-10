@@ -2,13 +2,16 @@
 
 The newest entry is first.
 
-- **Numbered changes** are the ones a project must act on. A project
-  records the last one it has taken on at the end of the first line of its
-  `AGENTS.md`: ` · change N`. A new project starts at the latest change.
-- **Notes** ask nothing of existing projects.
-- **The baseline** is the oldest numbered change, at the end of this file.
-  It lists everything a project must do to record that number, so nothing
-  older is kept here.
+- **Numbered changes**
+  - A project must act on these. A project
+    records the last one it has taken on at the end of the first line of its
+    `AGENTS.md`: ` · change N`. A new project starts at the latest change.
+- **Notes**
+  - These ask nothing of existing projects.
+- **The baseline**
+  - This is the oldest numbered change, at the end of this file.
+    It lists everything a project must do to record that number, so nothing
+    older is kept here.
 
 To bring a project up to date, ask the `workbench-maintain` skill to upgrade
 it. It takes the changes after the project's number, oldest first, or

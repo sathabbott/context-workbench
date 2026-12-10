@@ -31,14 +31,19 @@ Check what your plan includes:
 
 ## 2. Set it in your tool
 
-- **Codex terminal:** type `/model`. It opens the model and effort picker.
-- **Codex desktop app:** open the model menu and choose the model from your row. Then open the reasoning control and choose the effort from that row. Reasoning is the effort setting.
-- **Claude Code:** type `/model sonnet`, then `/effort medium`.
+- **Codex terminal**
+  - Type `/model`. It opens the model and effort picker.
+- **Codex desktop app**
+  - Open the model menu and choose the model from your row. Then open the reasoning control and choose the effort from that row. Reasoning is the effort setting.
+- **Claude Code**
+  - Type `/model sonnet`, then `/effort medium`.
 
 If a setting named in this guide isn’t in your picker:
 
-- **The model is there, but the effort is missing?** Choose the nearest effort offered for that model.
-- **The model is missing?** Use the model your tool has already selected.
+- **The model is there, but the effort is missing?**
+  - Choose the nearest effort offered for that model.
+- **The model is missing?**
+  - Use the model your tool has already selected.
 
 More on the settings:
 
@@ -106,13 +111,16 @@ GPT-6.2 Astra and Fable 5.2 are optional choices for a demanding investigation. 
 
 - Note that on Claude Pro, **Fable uses separately billed credits**. If the `/model` picker shows “Requires usage credits” on the Fable row, using it costs extra.
 - On Claude Max and Ultra, Fable is included for up to 50% of your weekly usage limits.
-- **Fable not included, or it would cost extra?** Stay on the Deep Dive setting, Opus 5.5 / High.
+- **Fable not included, or it would cost extra?**
+  - Stay on the Deep Dive setting, Opus 5.5 / High.
 - See [Fable by plan](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan) for the rest.
 
 ## When your allowance runs low
 
-- **Allowance is tight:** keep your Standard setting and request one fit at a time. This holds on either tool.
-- **You hit a usage limit:** write down the check you were on and its last result, then resume after the reset.
+- **Allowance is tight**
+  - Keep your Standard setting and request one fit at a time. This holds on either tool.
+- **You hit a usage limit**
+  - Write down the check you were on and its last result, then resume after the reset.
 
 ## Optional: settings when you split the work
 
@@ -134,10 +142,14 @@ The presets apply here too, as columns.
 2. Choose one column for the whole split. Start with **Standard**, unless you have allowance to spare. Intensive is for one chat with a failing check, so it has no column here.
 3. For each chat, read across its role’s row to your column, and set that model and effort. For the fit plot, use the **Implement** row for the chat changing the plot and the **Review** row for the chat checking it.
 
-- **The model follows how open the job is.** The plan gets the biggest model. The implementer gets clear instructions and a smaller one.
-- **The effort follows how much checking the job needs.** In each table column below, the reviewer gets a higher effort or a bigger model than the implementer. On a Luna-only plan, both use GPT-6 Luna / High.
-- **The coordinator stays on the small model.** Its job doesn’t get harder when the physics does.
-- **Intensive isn’t a way to staff a split.** It’s what one stuck chat does: raise that chat’s effort one step, find the cause, then go back.
+- **The model follows how open the job is**
+  - The plan gets the biggest model. The implementer gets clear instructions and a smaller one.
+- **The effort follows how much checking the job needs**
+  - In each table column below, the reviewer gets a higher effort or a bigger model than the implementer. On a Luna-only plan, both use GPT-6 Luna / High.
+- **The coordinator stays on the small model**
+  - Its job doesn’t get harder when the physics does.
+- **Intensive isn’t a way to staff a split**
+  - It’s what one stuck chat does: raise that chat’s effort one step, find the cause, then go back.
 
 **Claude Code**
 
@@ -159,11 +171,16 @@ The presets apply here too, as columns.
 | Review `[review]` | GPT-6.2 Sol / High | GPT-6.2 Astra / Medium | GPT-6.2 Astra / High |
 | Coordinate `[coord]` | GPT-6 Luna / High | GPT-6 Luna / High | GPT-6 Luna / High |
 
-- ***Extra high in Claude Code is called `xhigh`.** It is the level above High. Type `/effort xhigh`.
-- **Fable not included in your plan?** Use Opus 5.5 / High where a plan cell says Fable, and Opus 5.5 / Extra high* where a review cell does.
-- **Only Luna on your plan?** Keep it at High and give it one piece you can check.
-- **For the fit plot,** give the review chat the script, the new plot and the saved fit so it can check the change independently. A fresh review chat can use the same model as the author. You decide whether to accept the plot.
-- **What about GPT-6.1 Terra?** OpenAI positions it for writing, reading charts and screenshots, and working in apps. It ranks below Sol for software engineering, so it has no role here.
+- **\*Extra high in Claude Code is called `xhigh`**
+  - It is the level above High. Type `/effort xhigh`.
+- **Fable not included in your plan?**
+  - Use Opus 5.5 / High where a plan cell says Fable, and Opus 5.5 / Extra high* where a review cell does.
+- **Only Luna on your plan?**
+  - Keep it at High and give it one piece you can check.
+- **For the fit plot**
+  - Give the review chat the script, the new plot and the saved fit so it can check the change independently. A fresh review chat can use the same model as the author. You decide whether to accept the plot.
+- **What about GPT-6.1 Terra?**
+  - OpenAI positions it for writing, reading charts and screenshots, and working in apps. It ranks below Sol for software engineering, so it has no role here.
 
 ## Optional: your own preset
 
@@ -191,11 +208,15 @@ When you suggest or choose the model and effort for a chat with one of these rol
 | Coordinate `[coord]` | Haiku 5.5 / High | GPT-6 Luna / High |
 ```
 
-- **It mixes the columns.** She spends more than Standard on the plan and the review, and keeps the implementer on Standard.
-- **Her Codex plan cell goes beyond the Overkill column.** She uses Astra / Ultra where the table says Astra / Extra high. Don’t copy that cell on a student plan.
+- **It mixes the columns**
+  - She spends more than Standard on the plan and the review, and keeps the implementer on Standard.
+- **Her Codex plan cell goes beyond the Overkill column**
+  - She uses Astra / Ultra where the table says Astra / Extra high. Don’t copy that cell on a student plan.
 - **Your rule wins over the tables in this guide.**
-- **If a setting isn’t available, her rule asks the assistant to say so** instead of picking a substitute. That is stricter than the fallback in step 2.
-- **The rule applies when your assistant suggests or chooses settings.** It doesn’t change the picker of a chat you open yourself; set that as in step 2.
+- **If a setting isn’t available**
+  - Her rule asks the assistant to say so instead of picking a substitute. That is stricter than the fallback in step 2.
+- **The rule applies when your assistant suggests or chooses settings**
+  - It doesn’t change the picker of a chat you open yourself; set that as in step 2.
 
 ## Where these suggestions come from
 

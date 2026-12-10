@@ -3,11 +3,13 @@
 Keep your own rules and skills outside the Workbench clone so you can update
 it without running into your personal edits. Choose what you want to add.
 
-- **A preference to follow**, such as “show the calculation”, goes in a
-  *rule*. [Choose where to put your rule](#where-things-go).
-- **Instructions for one kind of task** go in a *skill*: a folder with a
-  `SKILL.md` file. [Use the skill example](#worked-example-wiring-in-a-skill-of-your-own)
-  if you already have one to add.
+- **A preference to follow**
+  - Put a preference such as “show the calculation” in a *rule*.
+    [Choose where to put your rule](#where-things-go).
+- **Instructions for one kind of task**
+  - Put them in a *skill*: a folder with a
+    `SKILL.md` file. [Use the skill example](#worked-example-wiring-in-a-skill-of-your-own)
+    if you already have one to add.
 
 Both worked examples are optional. After adding a rule, try it in a fresh
 chat to see whether the agent follows it.
@@ -33,13 +35,15 @@ If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/CLAUDE.md` and
 
 This section describes a personal installation. With [project installation](getting-started.md#install-inside-one-project), use the checkout selected for that project and its `install --project "$project" --check`. Keep personal preferences and private paths out of tracked project files.
 
-- **The shared layer** is the Workbench clone at
-  `~/.agents/context-workbench/`. You never edit it. The
-  [README](README.md#update) says how to update it.
-- **Your personal layer** is your own lines, sections and skills. A
-  personal rule can add to the shared rules or make them stricter. You can
-  also change a default where the standard gives you that choice.
-  A skill tells an agent how to do one kind of task.
+- **The shared layer**
+  - This is the Workbench clone at
+    `~/.agents/context-workbench/`. You never edit it. The
+    [README](README.md#update) says how to update it.
+- **Your personal layer**
+  - This holds your own lines, sections and skills. A
+    personal rule can add to the shared rules or make them stricter. You can
+    also change a default where the standard gives you that choice.
+    A skill tells an agent how to do one kind of task.
 
 Keep Claude Code's Workbench import line,
 `@~/.agents/context-workbench/rules.md`, in `CLAUDE.md`. For Codex,
@@ -53,18 +57,20 @@ After editing your global instructions, check the wiring.
 ~/.agents/context-workbench/install --check
 ```
 
-- **“The rules block is out of date.”** If you accidentally edited inside
-  the block, save your rule outside it before rerunning `install`, which
-  replaces the block. If an update already replaced your rule, look in your
-  editor's history or a backup, then put it outside the block.
-- **`AGENTS.override.md` warning.** The installer flags the global override
-  path whenever it exists, including an empty file or a dangling link.
-  Codex chooses the first nonempty instruction file, checking
-  `AGENTS.override.md` before `AGENTS.md`. To use `AGENTS.md`, save any
-  personal rules you still want from the override in `AGENTS.md`, move the
-  override aside and rerun the check.
-- **No output and exit 0.** The check passed. Open a fresh session after
-  editing your instructions to try the rule.
+- **“The rules block is out of date.”**
+  - If you accidentally edited inside
+    the block, save your rule outside it before rerunning `install`, which
+    replaces the block. If an update already replaced your rule, look in your
+    editor's history or a backup, then put it outside the block.
+- **`AGENTS.override.md` warning**
+  - The installer flags the global override
+    path whenever it exists, including an empty file or a dangling link.
+    Codex chooses the first nonempty instruction file, checking
+    `AGENTS.override.md` before `AGENTS.md`. To use `AGENTS.md`, save any
+    personal rules you still want from the override in `AGENTS.md`, move the
+    override aside and rerun the check.
+- **No output and exit 0**
+  - The check passed. Open a fresh session after editing your instructions to try the rule.
 
 ## Choose your defaults
 

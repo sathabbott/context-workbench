@@ -64,21 +64,23 @@ CHANGELOG come from that checkout.
 
 ## `context-lint [--audit] [PATH...]`
 
-- **Which root.** `context-lint PATH...` takes the absolute paths a change
-  touched, including old paths of moved or deleted files. It assigns each
-  path to the nearest folder above it holding a `context/README.md`, whatever
-  that index's header says, so a broken header can't hide its project. From
-  a linked worktree outside any root, it goes through the main worktree, as
-  `context-root` does, if it can inspect the required paths. A symlink, a path
-  with no root, or a relative path is an error. Without paths, it checks the
-  whole root holding the working directory.
-- **The size budget** outside scope is the top-level
-  `project_doc_max_bytes` in Codex's `config.toml` (in `$CODEX_HOME`, by
-  default `~/.codex`) when that key is set, otherwise 32,768 bytes. A
-  value that isn't a positive integer is a problem, and the budget is then
-  unknown. Invalid TOML is an error. See [Filesystem scope](#filesystem-scope)
-  for the scoped default and explicit override.
-- **What it checks**, for each path:
+- **Which root**
+  - `context-lint PATH...` takes the absolute paths a change
+    touched, including old paths of moved or deleted files. It assigns each
+    path to the nearest folder above it holding a `context/README.md`, whatever
+    that index's header says, so a broken header can't hide its project. From
+    a linked worktree outside any root, it goes through the main worktree, as
+    `context-root` does, if it can inspect the required paths. A symlink, a path
+    with no root, or a relative path is an error. Without paths, it checks the
+    whole root holding the working directory.
+- **The size budget**
+  - Outside scope, lint uses the top-level
+    `project_doc_max_bytes` in Codex's `config.toml` (in `$CODEX_HOME`, by
+    default `~/.codex`) when that key is set, otherwise 32,768 bytes. A
+    value that isn't a positive integer is a problem, and the budget is then
+    unknown. Invalid TOML is an error. See [Filesystem scope](#filesystem-scope)
+    for the scoped default and explicit override.
+- **What it checks for each path**
   - a file in `context/`: covered by the index; if it is Markdown, a valid
     header, `superseded-by` paths that exist (a value without spaces is
     paths, separated by commas; with a space, a description, not checked),
@@ -118,64 +120,72 @@ CHANGELOG come from that checkout.
   A repository top below the root that holds its own `context/README.md`
   (a repository's own root inside a workspace root) is another root: a run
   for this root never enters it, and paths inside it are checked under it.
-- **Frozen instruction copies.** Each row of the section names a file by its
-  path relative to the root (first cell, in backticks or bare) and its
-  SHA256 (second cell: 64 lowercase hexadecimal digits). A row is eligible
-  only if the path is plain (no empty, `.` or `..` parts, no trailing `/`),
-  names a file called `AGENTS.md` or `AGENTS.override.md` strictly below the
-  root, outside `context/`, `logs/` and `notes/` (in any spelling the
-  filesystem could take for them), with no symlink on the way, not inside a
-  Git checkout below the root, and the root itself is not a repository.
-  Rows naming the same file (a case alias counts) grant nothing. An
-  ineligible row's file is never opened; an eligible one is hashed, never
-  parsed. A missing file, an ineligible row, a duplicate or a hash mismatch
-  is a problem; a file it can't read is an error. A matching copy skips only
-  its own instruction-size check (in a plain folder, where Codex loads it
-  alone), and `--audit` reports it.
-- **Worktrees outside the root** are checked under the root the resolver maps
-  them to. A whole-root run checks the linked worktrees of repositories in
-  the root that sit outside every root, aren't reached through a symlink,
-  and whose main worktree belongs to this root. In scoped mode, Git
-  metadata and worktrees needed for the check must be available in scope.
-- **Boundaries.** Its inputs include the root's `AGENTS.md`, `context/`,
-  `logs/`, the selected source's `CHANGELOG.md` and any required local
-  placement and Git metadata. Personal lint can also read Codex's
-  `config.toml`. Of other instruction files it normally
-  reads only names and sizes, plus the bytes of eligible listed frozen
-  copies, which it hashes and never parses. `--audit`'s link check also
-  looks up whether link targets exist (never under `notes/`), and reads
-  anchors only in the root's `AGENTS.md`, `context/` and `logs/`. It never
-  follows a symlink, except to size an instruction file as Codex reads it.
-  A symlink in `context/` or `logs/`, or a symlinked folder a path goes
-  through below the root, is a problem.
-- **Output:** clean is no output and exit 0. Problems: one line each
-  (`path: problem`, with paths under the home folder written `~/…`), at most
-  ten, then `… N more`, exit 1. An error: a message on stderr, exit 2. Errors
-  include invalid TOML, a path with no root, a folder or file it can't read,
-  an unusable `CHANGELOG.md` (a heading starting `## Change` that breaks the
-  rules at its top, or no numbered change), and a Git command that fails in
-  a checkout. A check that couldn't run never looks clean; a crash is an
-  error too.
+- **Frozen instruction copies**
+  - Each row of the section names a file by its
+    path relative to the root (first cell, in backticks or bare) and its
+    SHA256 (second cell: 64 lowercase hexadecimal digits). A row is eligible
+    only if the path is plain (no empty, `.` or `..` parts, no trailing `/`),
+    names a file called `AGENTS.md` or `AGENTS.override.md` strictly below the
+    root, outside `context/`, `logs/` and `notes/` (in any spelling the
+    filesystem could take for them), with no symlink on the way, not inside a
+    Git checkout below the root, and the root itself is not a repository.
+    Rows naming the same file (a case alias counts) grant nothing. An
+    ineligible row's file is never opened; an eligible one is hashed, never
+    parsed. A missing file, an ineligible row, a duplicate or a hash mismatch
+    is a problem; a file it can't read is an error. A matching copy skips only
+    its own instruction-size check (in a plain folder, where Codex loads it
+    alone), and `--audit` reports it.
+- **Worktrees outside the root**
+  - Lint checks them under the root the resolver maps
+    them to. A whole-root run checks the linked worktrees of repositories in
+    the root that sit outside every root, aren't reached through a symlink,
+    and whose main worktree belongs to this root. In scoped mode, Git
+    metadata and worktrees needed for the check must be available in scope.
+- **Boundaries**
+  - Its inputs include the root's `AGENTS.md`, `context/`,
+    `logs/`, the selected source's `CHANGELOG.md` and any required local
+    placement and Git metadata. Personal lint can also read Codex's
+    `config.toml`. Of other instruction files it normally
+    reads only names and sizes, plus the bytes of eligible listed frozen
+    copies, which it hashes and never parses. `--audit`'s link check also
+    looks up whether link targets exist (never under `notes/`), and reads
+    anchors only in the root's `AGENTS.md`, `context/` and `logs/`. It never
+    follows a symlink, except to size an instruction file as Codex reads it.
+    A symlink in `context/` or `logs/`, or a symlinked folder a path goes
+    through below the root, is a problem.
+- **Output**
+  - Clean is no output and exit 0. Problems: one line each
+    (`path: problem`, with paths under the home folder written `~/…`), at most
+    ten, then `… N more`, exit 1. An error: a message on stderr, exit 2. Errors
+    include invalid TOML, a path with no root, a folder or file it can't read,
+    an unusable `CHANGELOG.md` (a heading starting `## Change` that breaks the
+    rules at its top, or no numbered change), and a Git command that fails in
+    a checkout. A check that couldn't run never looks clean; a crash is an
+    error too.
 
 ### Audit findings
 
 `--audit` adds findings labelled `audit:` and prints every line. A clean
 lint means the files are well-formed. Verify a claim against its source.
 
-- **Age.** `active` files whose `as-of` is over 30 days old.
-- **Size.** Files and instruction sets over 75% of the budget. Also
-  instruction sets over the budget in third-party checkouts, the
-  repositories nested in them and the worktrees they cover.
-- **Frozen copies.** Every listed frozen instruction copy whose hash
-  matches.
-- **Adoption.** A missing checkpoint
-  (`audit: adoption unrecorded; the latest change is M`), one older than the
-  CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`),
-  or one older than its baseline B, the oldest change it lists
-  (`audit: adoption recorded through change N, before the baseline B; upgrade from change B`).
-  The plain lint reports none of these.
-- **Permission markers.** In the root's `AGENTS.md`, it checks one line at
-  a time outside fenced code, comments, quotes and code spans.
+- **Age**
+  - `active` files whose `as-of` is over 30 days old.
+- **Size**
+  - Files and instruction sets over 75% of the budget. Also
+    instruction sets over the budget in third-party checkouts, the
+    repositories nested in them and the worktrees they cover.
+- **Frozen copies**
+  - Every listed frozen instruction copy whose hash matches.
+- **Adoption**
+  - A missing checkpoint
+    (`audit: adoption unrecorded; the latest change is M`), one older than the
+    CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`),
+    or one older than its baseline B, the oldest change it lists
+    (`audit: adoption recorded through change N, before the baseline B; upgrade from change B`).
+    The plain lint reports none of these.
+- **Permission markers**
+  - In the root's `AGENTS.md`, it checks one line at
+    a time outside fenced code, comments, quotes and code spans.
   - A line holding one
     `Permission duration: indefinite; user-confirmed: YYYY-MM-DD` with a real
     calendar date yields `audit: line L: indefinite permission marker (user-confirmed DATE)`.
@@ -184,15 +194,17 @@ lint means the files are well-formed. Verify a claim against its source.
     `audit: line L: malformed permission marker …`.
   - It reads no other prose for this check and never ends or renews a
     permission.
-- **Links.** [Audit link checks](#audit-link-checks) describes what it reads
-  and how it reports a broken link.
+- **Links**
+  - [Audit link checks](#audit-link-checks) describes what it reads
+    and how it reports a broken link.
 
 ### Audit link checks
 
-- **Where it looks.** The root's `AGENTS.md` and Markdown files in
-  `context/`, apart from `history` files and the index's *Old names*
-  section. It skips links in logs.
-- **Links it reads.**
+- **Where it looks**
+  - The root's `AGENTS.md` and Markdown files in
+    `context/`, apart from `history` files and the index's *Old names*
+    section. It skips links in logs.
+- **Links it reads**
   - Inline links `[text](target)`. The text may wrap within a paragraph,
     which a list item or a table row ends. Images inside it count. `\[`
     is plain text. Backslash escapes in the target are undone.
@@ -202,7 +214,7 @@ lint means the files are well-formed. Verify a claim against its source.
     list, closed by a fence at most 3 spaces deeper), HTML comments (one
     starting a line may run over several), code spans and lines starting
     `>` (whose links belong to where the quote came from).
-- **Targets it checks.**
+- **Targets it checks**
   - A target written `file:12`, `file:12:3`, `file:12-20` or `file:L12`
     counts as `file` when only that exists. A colon followed by a line
     number, as in `name:12`, denotes a file and line.
@@ -217,7 +229,8 @@ lint means the files are well-formed. Verify a claim against its source.
     targets under `notes/` (in any spelling the filesystem could take for
     it), targets reached through a symlink, and anchors in other files.
     Scoped audit also skips link targets outside the permitted directories.
-- **How it reports a finding.** Control characters in messages are escaped.
+- **How it reports a finding**
+  - Control characters in messages are escaped.
   - A relative target doesn't exist or the system can't look up its name
     (`PATH` is relative to the root when it is inside it).
     `audit: line L: broken link (TARGET): PATH does not exist`
@@ -294,13 +307,14 @@ The new index labels its calendar date with the local UTC
 offset, for example `as-of: 2026-11-17 · UTC-0600`. Set `TZ` for the
 invocation if the user chooses a different time zone. Two kinds:
 
-- **A plain folder** (a workspace that holds checkouts): `AGENTS.md` whose
-  first line is `Context root: <dir> · standard: …`, `CLAUDE.md`
-  (`@AGENTS.md`), `context/README.md`, `logs/` and `notes/`.
-- **The top folder of a Git repository** (tracked, shareable context): the
-  same, but the first line is `Context root: . · standard: …`, because the
-  absolute path differs on every clone, and there is no `notes/`, because
-  private writing never goes into a repository.
+- **A plain folder (a workspace that holds checkouts)**
+  - The folder gets `AGENTS.md` whose
+    first line is `Context root: <dir> · standard: …`, `CLAUDE.md`
+    (`@AGENTS.md`), `context/README.md`, `logs/` and `notes/`.
+- **The top folder of a Git repository (tracked, shareable context)**
+  - It gets the same files, but the first line is `Context root: . · standard: …`, because the
+    absolute path differs on every clone, and there is no `notes/`, because
+    private writing never goes into a repository.
 
 In a folder that held nothing, the first line ends with ` · change M`, the
 CHANGELOG's latest change: a new root has nothing to adopt. Counted as
@@ -385,18 +399,19 @@ reports a finding if `<codex home>/AGENTS.override.md` exists, including an
 empty file or a dangling link. Codex chooses the first nonempty
 instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
 
-- **`install`** links each of the Workbench's skills (a folder in the
-  clone's `skills/` holding a `SKILL.md`) as `<claude home>/skills/<name>`
-  and `~/.agents/skills/<name>` (where Codex reads personal skills), and
-  removes links to skills the clone no longer has (any link whose target is
-  directly in the clone's `skills/` counts as install's); adds the line
-  `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`
-  unless it is already there (outside fenced code blocks, not indented as
-  code); and writes `rules.md` into `<codex home>/AGENTS.md` between
-  `<!-- BEGIN context-workbench: … -->` and
-  `<!-- END context-workbench -->`, replacing an existing block in place or
-  appending one after a blank line. It works out every change first. These
-  checks stop it before any changes (exit 2, naming the path).
+- **`install`**
+  - It links each of the Workbench's skills (a folder in the
+    clone's `skills/` holding a `SKILL.md`) as `<claude home>/skills/<name>`
+    and `~/.agents/skills/<name>` (where Codex reads personal skills), and
+    removes links to skills the clone no longer has (any link whose target is
+    directly in the clone's `skills/` counts as install's); adds the line
+    `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`
+    unless it is already there (outside fenced code blocks, not indented as
+    code); and writes `rules.md` into `<codex home>/AGENTS.md` between
+    `<!-- BEGIN context-workbench: … -->` and
+    `<!-- END context-workbench -->`, replacing an existing block in place or
+    appending one after a blank line. It works out every change first. These
+    checks stop it before any changes (exit 2, naming the path).
   - A link's place holds something else (say, one of your own skills with
     a Workbench skill's name), or its parent isn't a folder.
   - A file it needs isn't UTF-8 text or isn't a regular file.
@@ -410,17 +425,19 @@ instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
   temporary file renamed into place, only if the file still holds what was
   read. It prints each change as it makes it. If a later write fails, the
   changes it already printed have been made. The command is idempotent.
-- **`install --check`** changes nothing. It reports, one line each: local
-  changes in the clone (`git status`, listing the paths; Git's own
-  environment variables are ignored), a missing or foreign skill link, a
-  leftover link to a skill the clone no longer has, a missing import line, a
-  missing or out-of-date Codex block, and a global Codex override path.
-  No output and exit 0 means healthy. Findings exit 1. Errors exit 2.
-- **`install --uninstall`** removes only what install adds: links into the
-  clone's `skills/` (current or retired), the import line (with the blank
-  line install put before it), the Codex block (with its blank line). A file
-  left empty is removed. It checks everything first, as install does.
-  The clone and the list of known roots stay on disk.
+- **`install --check`**
+  - It changes nothing. It reports, one line each: local
+    changes in the clone (`git status`, listing the paths; Git's own
+    environment variables are ignored), a missing or foreign skill link, a
+    leftover link to a skill the clone no longer has, a missing import line, a
+    missing or out-of-date Codex block, and a global Codex override path.
+    No output and exit 0 means healthy. Findings exit 1. Errors exit 2.
+- **`install --uninstall`**
+  - It removes only what install adds: links into the
+    clone's `skills/` (current or retired), the import line (with the blank
+    line install put before it), the Codex block (with its blank line). A file
+    left empty is removed. It checks everything first, as install does.
+    The clone and the list of known roots stay on disk.
 
 ### Project wiring
 
@@ -508,13 +525,15 @@ installation, `--check` and uninstallation.
 v0.3.0 · change 3
 ```
 
-- **The version** names the checkout that holds the `install` you ran,
-  including one reached through a project's source link. To see what a
-  project uses, run its own copy:
-  `.agents/context-workbench/install --version`.
-- **The change** is the latest numbered change in that checkout's
-  `CHANGELOG.md`: the latest adoption step it offers. A project records
-  the step it has completed separately, in its ` · change N`.
+- **The version**
+  - It names the checkout that holds the `install` you ran,
+    including one reached through a project's source link. To see what a
+    project uses, run its own copy:
+    `.agents/context-workbench/install --version`.
+- **The change**
+  - This is the latest numbered change in that checkout's
+    `CHANGELOG.md`: the latest adoption step it offers. A project records
+    the step it has completed separately, in its ` · change N`.
 
 | The checkout | Version shown |
 |---|---|
