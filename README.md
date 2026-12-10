@@ -1,11 +1,24 @@
 # Context Workbench
 
-A fresh chat shouldn't mean explaining your whole project again. Context
-Workbench keeps your rules, decisions and progress in plain files
-(*context files*) that coding *agents* such as Claude Code and Codex can
-both read. The standard for those files is the workbench itself, a place
-to work on your project. The tools on it are scripts that check the files
-and *skills* (instructions your agent loads for a particular task).
+Context Workbench gives Claude Code, Codex and other coding agents\* a
+proper place to work on your project, whether that's an analysis, a
+codebase or a paper. Set it up once, and your agent keeps the project's
+notebook as it works: the rules you set, the decisions you made, where
+things stand and what happened along the way. These are plain files you
+can read (*context files*), and you don't maintain them by hand. A fresh
+chat reads them and picks up where the last one stopped.
+
+The bench comes with tools your agent picks up when a task calls for
+them. *Skills* (instructions an agent loads for one kind of task) plan
+work across chats with an independent reviewer, hand work to another
+chat, and save your place at the end of a session. Scripts check that
+the files stay in shape. The agent also records what you've allowed it
+to do, in your words, with when each permission ends.
+
+\* Built and tested with Claude Code and Codex. Other agents that can
+read `AGENTS.md` and skill files should work too, but they're untested.
+`install` sets up only Claude Code and Codex, so you wire others in by
+hand (see [What it costs](#what-it-costs)).
 
 In the tutorial, you save a plan to fit a made-up mass spectrum and leave
 the background model undecided. Open a fresh chat in that folder, ask
