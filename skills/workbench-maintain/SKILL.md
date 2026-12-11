@@ -170,7 +170,7 @@ Workbench and keep the adopted marker if an older tool asks to remove it.
    Stop on a newer minor, a malformed or ambiguous marker, a legacy
    number with no known mapping, a missing target or a tag/changelog
    conflict. A verified release has only `vMAJOR.MINOR.PATCH` after
-   `Checkout:`. With any other successful checkout result, show it and
+   `Checkout:`. With any other value, show it and
    confirm with the user that this is the intended checkout before adopting.
 2. Apply later minor checklists oldest first. A legacy ` · change 3`
    marker starts at the v0.4.0 upgrade steps and skips the older baseline.

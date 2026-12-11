@@ -25,8 +25,9 @@ its then-current adoption was recorded as `change 3`.
 1. **Software:** Versioning work was checked directly in a disposable
    checkout. The v0.4.0 tag and publication are pending.
 2. **Placement and collaborators:** Checked the repository-relative root.
-   The migration guide tells users with older checkouts to update their
-   tools first and keep the new marker. Publication of that guide is pending.
+   The published branch still has its earlier marker. The migration guide
+   tells users to update their tools first and keep the new marker.
+   Publication of that guide is pending.
 3. **Baseline:** Already covered by the November 19 upkeep.
 4. **Wiring:** No separate Workbench installation belongs to this checkout.
 5. **Adoption:** Repository lint passed with the v0.4.0 marker in the

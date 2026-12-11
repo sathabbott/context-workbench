@@ -377,6 +377,27 @@ what it couldn't check. A step that needs the unavailable skill and any steps
 that depend on it stay blocked. Independent project checks continue. Keep
 personal paths in private settings or chat.
 
+### Set up another agent
+
+Use the agent's own settings to load the Workbench rules and skills. The
+installer configures Codex and Claude Code. In a Kilo CLI trial the rules
+and skills loaded, and the saved files passed the tutorial checks for
+Sessions 1 and 2. Sessions 3–5 are unverified.
+
+1. **Find where the agent loads rules and skills.** Look in its setup guide,
+   or ask the agent which startup instruction file and skill directories it
+   uses for this account and project.
+2. **Choose an accessible location.** Put the Workbench checkout where the
+   session can read its files and run its scripts. Point the agent's startup
+   instructions at the checkout's `rules.md`. Use the agent's supported
+   method to make the checkout's `skills/` directory available at user
+   scope. Follow its documented method for linking or registering skills.
+3. **Check from a fresh session.** Open it in the project you want to work
+   on. Ask it to use `workbench-help`, show which skill file it read and
+   find the project’s context root. If you normally start in a child folder,
+   open the check there. Compare the reported paths with the checkout and the
+   folder that holds your project’s `context/README.md`.
+
 ### Choose what to do next
 
 - **Practise first**

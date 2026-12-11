@@ -42,6 +42,12 @@ examples are ignored.
    to check the whole root, log the completed steps, and record
    ` · version v0.4.0` on the first line of its `AGENTS.md`.
 
+The refreshed rules cover nested private workspaces. Work follows the
+nearest root for the task’s files and still follows enclosing restrictions.
+Lint reports a damaged child boundary and leaves the child’s files to its own
+lint. The updated rules also say how to stop a refused operation, keep its
+dependent steps on hold and continue independent work.
+
 ### Baseline for older or unrecorded projects
 
 Follow these steps along with the v0.4.0 checklist above. They replace the
