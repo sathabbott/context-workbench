@@ -63,7 +63,7 @@ UPGRADE = "the migration records it at the end, with the workbench-maintain skil
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 try:
-    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
+    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, project_block, read_git_basis, validate_basis
     from workbench_git import GitMetadata
     import workbench_changelog
 except ModuleNotFoundError as e:
@@ -180,9 +180,9 @@ def lexists(path):
 
 
 def is_root(d):
-    """d holds a context/README.md (or a symlinked context/, which is never
-    followed and still counts)."""
-    return os.path.islink(os.path.join(d, "context")) or lexists(os.path.join(d, "context", "README.md"))
+    """Recognize a marked root even if its index has gone missing."""
+    context = os.path.join(d, "context")
+    return bool(context_marker(d)) or os.path.islink(context) or lexists(os.path.join(context, "README.md"))
 
 
 def is_repository_top(d):

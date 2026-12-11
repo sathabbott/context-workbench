@@ -132,21 +132,71 @@ class NestedRootTests(Base):
         self.write(agents, self.read(os.path.join(outer, "AGENTS.md")))
         self.assert_boundary_problem(outer, child, agents)
 
-    def test_parent_frozen_copy_cannot_read_child_notes(self):
+    def test_dot_child_marker_requires_git_metadata(self):
         outer = self.make_root()
         child = self.make_root(os.path.join(outer, "child"))
+        agents = os.path.join(child, "AGENTS.md")
+        self.write(agents, self.marker(".") + "\n")
+        message = "repository root marker requires Git metadata"
+        self.assertError(self.run_bin("context-root", child), message)
+        self.assertProblems(self.lint(cwd=outer), agents, message)
+
+    def test_ordinary_context_docs_do_not_stop_lint_or_audit(self):
+        outer = self.make_root()
+        plain = Path(outer, "article")
+        self.write(plain / "context" / "README.md", "# Article vocabulary\n")
+        big = plain / "AGENTS.md"
+        self.write(big, "x" * 40000)
+        repo = self.make_repo(os.path.join(outer, "app"), {
+            "context/README.md": "# Application vocabulary\n",
+            "src/context/README.md": "# Web context\n",
+        })
+        result = self.assertProblems(self.lint(cwd=outer), str(big), "over the budget")
+        self.assertNotIn("child context root", result)
+        self.assertClean(self.lint(os.path.join(repo, "src", "context")))
+        agents = Path(outer, "AGENTS.md")
+        agents.write_text(agents.read_text() + "\n[Missing app note](app/src/context/missing.md)\n")
+        self.assertProblems(self.lint("--audit", agents), "app/src/context/missing.md", "does not exist")
+
+    def test_missing_child_index_blocks_fallback_and_note_probes(self):
+        for missing in ("index", "context directory"):
+            with self.subTest(missing=missing):
+                outer = Path(self.make_root(self.path(missing)))
+                child = Path(self.make_root(outer / "child"))
+                index = child / "context" / "README.md"
+                if missing == "index":
+                    index.unlink()
+                else:
+                    (child / "context").rename(child / "moved")
+                self.assertError(self.run_bin("context-root", child), f"{index}: missing context index")
+                self.assertProblems(self.lint(cwd=outer), str(index), "child context root")
+                self.assert_child_notes_outside_parent(outer, child)
+                notes = child / "notes"
+                misplaced = notes / "new-root"
+                misplaced.mkdir()
+                self.assertError(self.run_bin("context-init", "--roots-file", "none", misplaced),
+                                 f"is inside {notes}")
+                self.assertFalse((misplaced / "context").exists())
+
+    def test_parent_frozen_copy_and_audit_link_cannot_read_child_notes(self):
+        outer = self.make_root()
+        child = self.make_root(os.path.join(outer, "child"))
+        self.assert_child_notes_outside_parent(outer, child)
+
+    def assert_child_notes_outside_parent(self, outer, child):
         note = os.path.join(child, "notes", "AGENTS.md")
         self.write(note, "Synthetic child notes\n")
         digest = hashlib.sha256(Path(note).read_bytes()).hexdigest()
         agents = Path(outer, "AGENTS.md")
         agents.write_text(
             agents.read_text()
-            + "\n## Frozen instruction copies\n\n"
+            + "\n[Private child note](child/notes/AGENTS.md#section)\n"
+            "\n## Frozen instruction copies\n\n"
             "| File | SHA256 | Note |\n|---|---|---|\n"
             f"| `child/notes/AGENTS.md` | `{digest}` | Boundary test |\n"
         )
         for target in (outer, agents):
             with self.subTest(target=target):
-                result = guarded_command(self, Path(self.agents), "bin/context-lint", note, target)
-                self.assertNotIn("accessed forbidden", result[1] + result[2])
-                self.assertIn(result[0], (0, 1), result[1] + result[2])
+                result = guarded_command(self, Path(self.agents), "bin/context-lint", note, "--audit", target)
+                output = self.assertProblems(result, "belongs to the child context root")
+                self.assertNotIn("accessed forbidden", output)

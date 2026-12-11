@@ -33,9 +33,7 @@ import subprocess
 SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, "bin"))
 from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
-from workbench_scope import Scope, ScopeError, context_marker, uses_project_instructions, validate_basis, validate_read_basis
-
-HEADER_SCAN_LINES = 20
+from workbench_scope import Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_basis, validate_read_basis
 SCOPE = None
 
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
@@ -75,37 +73,24 @@ def first_link(path):
 def is_root(d):
     context = os.path.join(d, "context")
     st = lstat_or_none(context)
-    if st is None:
-        return False
-    if stat.S_ISLNK(st.st_mode):
+    if st is not None and stat.S_ISLNK(st.st_mode):
         raise RootError(f"{context} is a symlink; context roots never follow symlinks")
-    if not stat.S_ISDIR(st.st_mode):
-        return False
     readme = os.path.join(context, "README.md")
-    st = lstat_or_none(readme)
-    if st is None:
-        return False
-    if stat.S_ISLNK(st.st_mode):
+    index = lstat_or_none(readme) if st is not None and stat.S_ISDIR(st.st_mode) else None
+    if index is not None and stat.S_ISLNK(index.st_mode):
         raise RootError(f"{readme} is a symlink; context roots never follow symlinks")
-    if not stat.S_ISREG(st.st_mode):
+    marker = context_marker(d)
+    if index is None or not stat.S_ISREG(index.st_mode) or not has_context_header(readme):
+        if marker:
+            problem = "missing context index" if index is None else "malformed context index"
+            raise RootError(f"{readme}: {problem}; check this Workbench root")
         return False
-    try:
-        with open(readme, "rb") as f:
-            lines = [f.readline() for _ in range(HEADER_SCAN_LINES)]
-    except OSError as e:
-        raise RootError(f"{readme}: {e.strerror}")
-    lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in lines]
-    if lines[0] == "---":
-        for line in lines[1:]:
-            if line == "---":
-                break
-            if line.startswith("status:"):
-                if lstat_or_none(os.path.join(d, ".git")) is None and context_marker(d) != f"Context root: {d}":
-                    raise RootError(f"{d}/AGENTS.md: expected 'Context root: {d}'; check the workspace marker")
-                return True
-    if context_marker(d):
-        raise RootError(f"{readme}: malformed context index; check its Workbench header")
-    return False
+    if lstat_or_none(os.path.join(d, ".git")) is None:
+        if marker == "Context root: .":
+            raise RootError(f"{d}/AGENTS.md: repository root marker requires Git metadata; open the Git checkout")
+        if marker != f"Context root: {d}":
+            raise RootError(f"{d}/AGENTS.md: expected 'Context root: {d}'; check the workspace marker")
+    return True
 
 
 def walk_up(start):

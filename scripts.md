@@ -49,9 +49,10 @@ CHANGELOG come from that checkout.
   `dir` included, holding a `context/README.md` whose first line is `---` and
   whose header has a `status:` line. Prints that folder's absolute path. The
   nearest root wins for plain workspaces and repositories. A plain root's
-  `AGENTS.md` marker must name its physical folder. An unrecognizable
-  index at a marked Workbench root or a mismatched plain-workspace marker
-  stops discovery.
+  `AGENTS.md` marker must name its physical folder. Discovery stops if a
+  marked Workbench root has a missing or unrecognizable index, if a plain
+  workspace marker names a different path, or if a repository marker
+  needs unavailable Git metadata.
 - If that finds nothing and `dir` is in a linked Git worktree, it walks up
   from the main checkout. Personal discovery uses the first entry from
   `git worktree list --porcelain -z`. Scoped discovery checks the metadata
@@ -69,12 +70,15 @@ CHANGELOG come from that checkout.
 - **Which root**
   - `context-lint PATH...` takes the absolute paths a change
     touched, including old paths of moved or deleted files. It assigns each
-    path to the nearest folder above it holding a `context/README.md`, whatever
-    that index's header says, so a broken header can't hide its project. From
+    path to its nearest Workbench boundary. A root marker in `AGENTS.md`
+    keeps that boundary even when its index is broken or missing. From
     a linked worktree outside any root, it goes through the main worktree, as
     `context-root` does, if it can inspect the required paths. A symlink, a path
     with no root, or a relative path is an error. Without paths, it checks the
-    whole root holding the working directory.
+    whole root holding the working directory. Parent lint checks the index
+    header and marker at each child boundary, then leaves the child's files
+    to child lint. Parent audit and frozen-copy references also respect
+    that boundary.
 - **The size budget**
   - Outside scope, lint uses the top-level
     `project_doc_max_bytes` in Codex's `config.toml` (in `$CODEX_HOME`, by
@@ -337,10 +341,9 @@ adoption checkpoint.
 Before writing anything, it refuses (exit 2): a folder reached through a
 symlink (pass the real path); a folder inside Git's own metadata (a `.git`
 folder, or a bare repository: a file `HEAD` and folders `objects/` and
-`refs/`); a folder inside a Git checkout but not at its
-  top; a root inside a repository root or inside another root's
-  `context/`, `logs/` or `notes/` (in any letter case); a repository top
-  holding any root; a symlinked
+`refs/`); a folder inside a Git checkout below its top; a root inside a
+repository root or inside another root's `context/`, `logs/` or `notes/`
+(in any letter case); a repository top holding any root; a symlinked
 `context/`, `logs/` or `notes/`; an unconfirmed project placement,
 unavailable required Git metadata or an unusable `CHANGELOG.md`.
 After wiring and scaffold are both in place, whole-root lint should exit

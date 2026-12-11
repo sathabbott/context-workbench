@@ -74,7 +74,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, uses_project_instructions, validate_read_basis
+    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_read_basis
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
         raise
@@ -347,15 +347,21 @@ def main_worktree(d):
 
 
 def holds_index(d):
-    """d holds a context/README.md, whatever its header says. A symlinked
-    context/ counts, so that it is reported rather than skipped."""
+    """Recognize a Workbench boundary even when a marked index is damaged or missing."""
+    if context_marker(d):
+        return True
     context = os.path.join(d, "context")
     st = lstat(context)
     if st is None:
         return False
     if stat.S_ISLNK(st.st_mode):
         return True
-    return stat.S_ISDIR(st.st_mode) and exists(os.path.join(context, "README.md"))
+    if not stat.S_ISDIR(st.st_mode):
+        return False
+    readme = os.path.join(context, "README.md")
+    index = lstat(readme)
+    return index is not None and (stat.S_ISLNK(index.st_mode) or
+                                  (stat.S_ISREG(index.st_mode) and has_context_header(readme)))
 
 
 def walk_up(start):
@@ -1240,6 +1246,9 @@ class Root:
         if is_link(self.context):
             self.report.problem(self.context, "a symlink; context/ must be a real folder (never followed)")
             return False
+        if not is_real_dir(self.context):
+            self.report.problem(self.context, "context/ must be a real directory")
+            return False
         return True
 
     def check_context_path(self, path):
@@ -1571,6 +1580,8 @@ class Root:
                 return None
             if holds_index(folder):
                 return folder
+            if exists(os.path.join(folder, ".git")):
+                return None
         return None
 
     def check_child_boundary(self, folder):
@@ -1587,9 +1598,14 @@ class Root:
             problems, _ = read_header(index)
             for problem in problems:
                 self.report.problem(index, f"child context root: {problem}")
-        if not exists(os.path.join(folder, ".git")) and context_marker(folder) != f"Context root: {folder}":
-            self.report.problem(os.path.join(folder, "AGENTS.md"),
-                                f"child context root: expected 'Context root: {folder}'")
+        if not exists(os.path.join(folder, ".git")):
+            marker = context_marker(folder)
+            if marker == "Context root: .":
+                self.report.problem(os.path.join(folder, "AGENTS.md"),
+                                    "child context root: repository root marker requires Git metadata")
+            elif marker != f"Context root: {folder}":
+                self.report.problem(os.path.join(folder, "AGENTS.md"),
+                                    f"child context root: expected 'Context root: {folder}'")
         return True
 
     def scan(self, folder, top, third_party=False):

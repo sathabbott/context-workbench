@@ -84,6 +84,23 @@ def context_marker(folder):
         raise ScopeError(f"{agents}: {error.strerror}") from error
 
 
+def has_context_header(index):
+    """Recognize a Workbench index from its opening delimiter and status key."""
+    try:
+        with open(index, "rb") as stream:
+            if stream.readline().rstrip(b"\r\n") != b"---":
+                return False
+            for _ in range(19):
+                line = stream.readline()
+                if not line or line.rstrip(b"\r\n") == b"---":
+                    return False
+                if line.startswith(b"status:"):
+                    return True
+    except OSError as error:
+        raise ScopeError(f"{index}: {error.strerror}") from error
+    return False
+
+
 def _project_metadata(folder, personal):
     """Use local entries as a scope hint, without trusting their contents."""
     agents = folder / ".agents"
