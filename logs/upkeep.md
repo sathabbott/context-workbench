@@ -17,12 +17,17 @@ row).
 
 The maintainer updated the installation and verified `install --check`.
 The repository had no references to the retired plugin, no repeated planning
-or readiness rules and no pending transfer. Repository lint passed.
+or readiness rules and no pending transfer. Repository lint passed, and
+its then-current adoption was recorded as `change 3`.
 
 ## 2026-12-10 · America/Chicago · v0.4.0 upgrade steps
 
-The repository uses the candidate checkout directly. It has no separate
-project installation to refresh. Its root remains repository-relative.
-The earlier upkeep covered the legacy baseline. The versioned changelog and
-upgrade instructions now cover adoption. The first-line marker records the
-version adopted by this repository.
+1. **Software:** Versioning work was checked directly in a disposable
+   checkout. The v0.4.0 tag and publication are pending.
+2. **Placement and collaborators:** Checked the repository-relative root.
+   The migration guide tells users with older checkouts to update their
+   tools first and keep the new marker. Publication of that guide is pending.
+3. **Baseline:** Already covered by the November 19 upkeep.
+4. **Wiring:** No separate Workbench installation belongs to this checkout.
+5. **Adoption:** Repository lint passed with the v0.4.0 marker in the
+   versioning worktree. Rerun this check on the release candidate.

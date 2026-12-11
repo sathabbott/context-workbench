@@ -53,6 +53,6 @@ approved commit on `main`. There is one release tag per commit.
     They keep their adoption marker.
 
 Add one changelog entry for each new release. The maintainer approves each
-tag push in a separate step. Releases use Git tags.
+tag push in a separate step. Use Git tags only. Do not publish GitHub Releases.
 
 [Find the checkout release and project adoption](versioning.md).

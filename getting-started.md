@@ -78,7 +78,7 @@ can miss a step. Look for the expected result before moving on.
 
 ## 3. Install, step by step
 
-**Where can your agent work?** If it can read your home installation, follow the personal setup below. If it can only work inside this project, start with [Install inside one project](#install-inside-one-project). For a nondefault location or setup without a chat, see [Custom setup from your terminal](#custom-setup-from-your-terminal).
+**Where can your agent work?** If it can read your home installation, follow the personal setup below. If it can only work inside this project, start with [Install inside one project](#install-inside-one-project). On another machine, [check the remote environment](#set-up-the-workbench-on-a-remote-linux-host). For a nondefault location or setup without a chat, see [Custom setup from your terminal](#custom-setup-from-your-terminal).
 
 ### Step 1. Clone the Workbench
 
@@ -180,21 +180,104 @@ the skills it names. If it can't find the rules or skills, see
 
 </details>
 
+### Set up the Workbench on a remote Linux host
+
+Use this section to choose where to put the Workbench when your agent runs
+on another machine. A *checkout* is the copy of the Workbench that provides
+its scripts and skills. Your remote terminal and your agent can have
+different access to that copy, even on the same machine.
+
+These checks describe what to look for in your own session. Access depends
+on how you open the project and which permissions the client has there.
+
+#### 1. Check which machine and Python your agent uses
+
+Open the intended project in your remote terminal. Run these commands there,
+then ask the agent to run them from the session you plan to use.
+
+```sh
+hostname -s
+pwd -P
+command -v python3
+python3 --version
+```
+
+- **Check the host and folder**
+
+  - Look for your remote host and the physical path of the project you
+    opened. The physical path can differ from the path you typed if a
+    directory is a symlink.
+
+- **Check Python in both places**
+
+  - Workbench needs Python **3.11 or later** for personal and project
+    installations. If the remote host starts with an older `python3`,
+    choose a Python environment your site provides.
+  - If your site gives you a directory containing its newer `python3`,
+    put that directory first on `PATH` before starting the client from
+    the remote terminal.
+
+    ```sh
+    export PATH="/path/to/your/site/python/bin:$PATH"
+    python3 --version
+    ```
+
+  - Replace the example path with the one your site gives you. For a
+    client opened from an editor or app, use the remote environment that
+    starts that client. Open a fresh session and repeat the check there.
+  - If the agent can only run programs inside the project, see
+    [Prepare Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
+
+#### 2. Choose a checkout the agent can use
+
+Say you have one project on the remote host and an existing Workbench
+checkout. Ask the agent to read the checkout's
+`skills/workbench-check/SKILL.md` and run its `bin/context-lint --help`
+using the full path to that checkout and the session’s usual permissions. A help message and exit 0 confirm the script starts with that
+session's Python.
+
+| What the session can use | Setup |
+|---|---|
+| Your personal checkout and user-level skills are available across projects | Use the [personal install](#step-1-clone-the-workbench). |
+| The project can use a specific checkout outside its own folder | Use [custom project setup](#custom-setup-from-your-terminal) with that checkout. If you share it across projects, repeat the access check and setup in each project. |
+| The session can use software only inside the project | Use [Install inside one project](#install-inside-one-project). Set up the checkout inside that folder, then check its script from the agent session. |
+
+If access to an outside checkout is denied, use the project-local route
+where your permissions allow it. Check again in a fresh session. A
+successful run in your terminal alone can't establish that the client can
+use the checkout.
+
+#### 3. Check the installation from a fresh session
+
+- **Check rules and skills**
+
+  - Ask which Workbench rules are active and which file provides
+    `workbench-check`. Look for the checkout you chose. If the skill is
+    missing, check which folder the client opened and whether it can read
+    the skill file from there.
+
+- **Check the project**
+
+  - Ask the agent to find the context root and run lint. The context root
+    is the folder that holds this project's `context/README.md`. Check
+    that the reported root is where you keep the project notes. Lint
+    should finish silently with exit 0.
+
+- **Check the wiring**
+
+  - Run the installer check for your installation mode. If the agent
+    reports that Git tracking and ignore checks are unavailable in a
+    managed session, run the same installer check in the remote terminal
+    where you set up the Workbench. Keep that result separate from the
+    agent's lint result. See [Project wiring](scripts.md#project-wiring).
+
 ### Install inside one project
 
 Start in a terminal in the folder where you want the Workbench to live. For the tutorial, use a fresh folder on your project disk. Run `git rev-parse --show-toplevel` there. Expect “not a git repository”. If it prints a path, choose a fresh folder outside that checkout.
 
 For an existing Git project, start at the top of its checkout. If the project already has notes or agent instructions, [agree on a migration first](#migrate-an-existing-project). Run the clone and installer commands below when ready to wire the project. Run `context-init` when the migration calls for creating context files.
 
-**On CMSLPC EL9 (x86_64)**, if `python3 --version` shows Python 3.9, select the shared Python before you start. Run this block again when opening a new terminal, and launch Codex from that terminal.
-
-```bash
-export PATH="/cvmfs/sft.cern.ch/lcg/releases/Python/3.11.9-2924c/x86_64-el9-gcc14-opt/bin:$PATH"
-python3 --version
-"$SHELL" -lc 'python3 --version'
-```
-
-Both should print Python 3.11.9. Elsewhere, use [Python 3.11 or later](#2-before-you-start). If the agent can only run software inside the project, first [prepare its Python there](tutorial/README.md#prepare-python-inside-the-project).
+On another machine, [check the remote environment](#set-up-the-workbench-on-a-remote-linux-host) before installing.
 
 1. **Choose which parent rules apply.** The example below is for a standalone project. If an enclosing workspace has rules that apply, make the current rules available in a permitted file inside the project. Replace `--standalone` in the command below with `--parent-rules "relative/path/to/rules.md"`. Keep private rules out of tracked files. If you cannot establish which rules apply, finish that with the workspace owner first.
 2. **Install and check the project.** Run this block in the project's normal terminal. If the clone already exists, verify it is the intended checkout and start at the installer line with `project` and `src` set as shown.
@@ -209,7 +292,7 @@ Both should print Python 3.11.9. Elsewhere, use [Python 3.11 or later](#2-before
      "$src/bin/context-lint" --within "$project" "$project"
    ```
 
-   The installer lists the files it wired into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh practice folder lint finishes silently with exit 0. If you prepared Python inside the folder first, lint also passes and init asks you to [record the applicable Workbench changes](skills/workbench-maintain/SKILL.md#upgrade-a-project-to-the-latest-change).
+   The installer lists the files it wired into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh practice folder lint finishes silently with exit 0. If you prepared Python inside the folder first, lint also passes and init asks you to [record the applicable Workbench changes](skills/workbench-maintain/SKILL.md#upgrade-a-project).
 3. **Open a fresh chat in the same folder.** Tell the agent the project's purpose and privacy rules so it can fill in the placeholders in `AGENTS.md`. Ask it to lint the saved edit. The command below works in a new shell from the project root:
 
    ```bash
@@ -254,7 +337,7 @@ If you already know your project rules, doing setup yourself can save agent toke
    "$src/bin/context-init" --within "$project" "$project"
    ```
 
-   Read the printed to-do list. Fill in your project's purpose, rules, and privacy in `AGENTS.md`. Preserve existing instructions and the `@AGENTS.md` line in `CLAUDE.md`. For a migration, inventory existing notes, agree where they belong, and [adopt the applicable changes](skills/workbench-maintain/SKILL.md#upgrade-a-project-to-the-latest-change) before recording the checkpoint.
+   Read the printed to-do list. Fill in your project's purpose, rules, and privacy in `AGENTS.md`. Preserve existing instructions and the `@AGENTS.md` line in `CLAUDE.md`. For a migration, inventory existing notes, agree where they belong, and [adopt the applicable changes](skills/workbench-maintain/SKILL.md#upgrade-a-project) before recording the checkpoint.
 3. **Verify the result.**
 
    ```bash

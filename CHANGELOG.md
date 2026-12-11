@@ -20,8 +20,9 @@ examples are ignored.
 1. **Update the Workbench.**
    Follow [Update](README.md#update) and open a fresh session. Check the
    [checkout and upgrade target](versioning.md#1-check-your-workbench).
-   If the release is unverified, confirm that this is the checkout you intend
-   to use. Resolve any conflict between the tag and changelog before continuing.
+   If the checkout does not report an exact release tag, confirm that this
+   is the checkout you intend to use. Resolve any conflict between the tag
+   and changelog before continuing.
 2. **Check project placement and tell collaborators.**
    Check the root name and standard path in the first line of `AGENTS.md`.
    Keep your existing marker. On shared projects, tell collaborators to
@@ -44,7 +45,7 @@ examples are ignored.
 ### Baseline for older or unrecorded projects
 
 Follow these steps along with the v0.4.0 checklist above. They replace the
-baseline shipped before v0.4.0. Project root naming and the final adoption
+baseline shipped with v0.3.x. Project root naming and the final adoption
 check are in the checklist above.
 
 1. **Find the standing permissions agents rely on now**, in `AGENTS.md`,
