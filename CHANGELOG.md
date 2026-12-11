@@ -25,9 +25,9 @@ examples are ignored.
    and changelog before continuing.
 2. **Check project placement and tell collaborators.**
    Check the root name and standard path in the first line of `AGENTS.md`.
-   Keep your existing marker. On shared projects, tell collaborators to
-   update first and keep the new marker if v0.3.0 tools ask about their old
-   checkpoint.
+   Keep the existing adoption marker until step 5. On shared projects, tell
+   collaborators to update first and keep the new marker if v0.3.0 tools ask
+   about their old checkpoint.
 3. **Check the baseline if it applies.**
    A project at `change 3` has already completed the baseline below.
    If your project recorded `change 0` through `change 2`, or has no
@@ -40,7 +40,9 @@ examples are ignored.
 5. **Record adoption.**
    Use [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project)
    to check the whole root, log the completed steps, and record
-   ` · version v0.4.0` on the first line of its `AGENTS.md`.
+   ` · version v0.4.0` as the final field on the first line of its
+   `AGENTS.md`. This replaces the previous adoption suffix, including
+   ` · change N`, once all applicable steps pass.
 
 The refreshed rules cover nested private workspaces. Work follows the
 nearest root for the task’s files and still follows enclosing restrictions.

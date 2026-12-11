@@ -84,7 +84,15 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
 
 - **Verify adoption and pickup**
 
-  Run `install --version` from the Workbench checkout. Open a fresh agent session in the project. Ask the agent to find the first line of the root's `AGENTS.md` and the Workbench v0.4.0 upgrade entry. Complete its applicable instructions with the project owner. Check that the fresh session finds the saved work and that lint passes. When the work is complete, `AGENTS.md` records adoption of v0.4.0.
+  Run `install --version` from the Workbench checkout. On the v0.4.0 release,
+  expect `Checkout: v0.4.0` and `Project upgrade target: v0.4.0`. If main
+  has advanced to a later release, use the reported target. For a description
+  such as `v0.4.0-2-g1a2b3c4` or an error about a checkout-tag conflict,
+  follow [Workbench versions](versioning.md#3-upgrade-when-there-are-steps-to-do)
+  before adopting. In a fresh session, ask for the project root's first
+  `AGENTS.md` line and its applicable upgrade steps. Complete those with
+  the project owner and verify the session finds the saved work and lint
+  passes. The project records the adoption target after the checks pass.
 
 ## If you need the earlier setup
 
