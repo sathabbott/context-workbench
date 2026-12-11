@@ -314,16 +314,25 @@ def list_root(root, chosen, scope):
             info = os.fstat(f.fileno())
             if not stat.S_ISREG(info.st_mode):
                 raise InitError("the list must be a regular file")
-            fcntl.flock(f, fcntl.LOCK_EX)
-            contents = f.read()
-            if root in contents.splitlines():
+            fcntl.flock(f, fcntl.LOCK_SH)
+            if not os.path.samestat(info, os.stat(path, follow_symlinks=False)):
+                raise InitError("the list changed during registration; rerun setup")
+            if root in f.read().splitlines():
                 return f"known roots: already on {label}"
-            # Reopen only if an append is needed, while holding the read lock.
-            # If a different file replaced the list, do not append to it.
-            writer = os.open(path, os.O_WRONLY | os.O_APPEND | flags)
-            with os.fdopen(writer, "a", encoding="utf-8") as out:
+            # Release the shared lock before waiting for the exclusive one.
+            # Keep the first descriptor open for the file identity check.
+            fcntl.flock(f, fcntl.LOCK_UN)
+            writer = os.open(path, os.O_RDWR | os.O_APPEND | flags)
+            with os.fdopen(writer, "r+", encoding="utf-8", newline="") as out:
                 if not os.path.samestat(info, os.fstat(out.fileno())):
                     raise InitError("the list changed during registration; rerun setup")
+                # NFS needs a writable descriptor for the exclusive lock.
+                fcntl.flock(out, fcntl.LOCK_EX)
+                if not os.path.samestat(info, os.stat(path, follow_symlinks=False)):
+                    raise InitError("the list changed during registration; rerun setup")
+                contents = out.read().removeprefix("\ufeff")
+                if root in contents.splitlines():
+                    return f"known roots: already on {label}"
                 out.write(("\n" if contents and not contents.endswith("\n") else "") + root + "\n")
     except (OSError, ValueError, InitError) as e:
         return f"to do: add {root} to {label} by hand from a permitted session ({getattr(e, 'strerror', None) or e})"

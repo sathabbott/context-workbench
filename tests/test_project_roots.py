@@ -253,6 +253,62 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assert_done(result)
         self.assertCountEqual(path.read_text().splitlines(), list(map(str, roots)))
 
+    def test_registration_uses_a_writable_exclusive_lock_and_checks_the_path(self):
+        project = self.make_root(self.path("project"))
+        runner = """
+import errno
+import fcntl
+import os
+from pathlib import Path
+import runpy
+import sys
+
+replace_on_lock, registry = sys.argv[1:3]
+path = Path(registry)
+flock = fcntl.flock
+
+def nfs_flock(stream, operation):
+    fd = stream.fileno()
+    mode = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
+    if operation == fcntl.LOCK_EX and mode == os.O_RDONLY:
+        raise OSError(errno.EBADF, "exclusive lock requires a writable descriptor")
+    if ((replace_on_lock == "shared" and operation == fcntl.LOCK_SH)
+            or (replace_on_lock == "exclusive" and operation == fcntl.LOCK_EX)):
+        path.rename(path.with_suffix(".saved"))
+        path.write_text("/replacement root\\n")
+    if replace_on_lock == "listed" and operation == fcntl.LOCK_EX:
+        # Model a second registrar writing before the first takes its exclusive lock.
+        with path.open("a", encoding="utf-8") as other:
+            other.write(f"\\n{sys.argv[-1]}\\n")
+    return flock(stream, operation)
+
+fcntl.flock = nfs_flock
+sys.argv = sys.argv[3:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        for replace_on_lock in ("never", "listed", "shared", "exclusive"):
+            with self.subTest(replace_on_lock=replace_on_lock):
+                path = Path(self.path(replace_on_lock, "roots.txt"))
+                path.parent.mkdir()
+                before = ("\ufeff" + (project if replace_on_lock == "shared" else "/existing root")).encode()
+                path.write_bytes(before)
+                result = subprocess.run(
+                    [sys.executable, "-IB", "-c", runner, replace_on_lock, path,
+                     self.bin + "/context-init", "--roots-file", path, project],
+                    cwd=self.tmp, env=self.env, text=True, capture_output=True, timeout=30,
+                )
+                output = self.assert_done((result.returncode, result.stdout, result.stderr))
+                if replace_on_lock == "never":
+                    self.assertIn("known roots: added", output)
+                    self.assertEqual(path.read_bytes(), before + f"\n{project}\n".encode())
+                elif replace_on_lock == "listed":
+                    self.assertIn("known roots: already on", output)
+                    self.assertEqual(path.read_bytes(), before + f"\n{project}\n".encode())
+                else:
+                    self.assertIn("the list changed during registration", output)
+                    self.assertEqual(path.read_bytes(), b"/replacement root\n")
+                    self.assertEqual(path.with_suffix(".saved").read_bytes(), before)
+
     @unittest.skipIf(os.geteuid() == 0, "root bypasses ordinary file permissions")
     def test_registration_reads_before_writing_and_skips_already_listed_root(self):
         project = self.make_root(self.path("project"))
