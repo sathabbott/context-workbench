@@ -1,9 +1,10 @@
 """Private per-account records shared by Workbench settings."""
 
 import errno
+import hashlib
+import ipaddress
 import json
 import os
-import re
 import stat
 import sys
 from contextlib import ExitStack
@@ -32,33 +33,75 @@ def require_private(fd, uid):
     return info
 
 
-def nfs_volume(device):
-    """Return kernel-provided NFSv4 identity for a directory device.
+def nfs_file_handle(fd):
+    """Get the Linux handle and mount ID for the opened directory."""
+    import ctypes
 
-    A client mount's device number can change. An NFS filesystem ID is
-    meaningful within its server, so keep the endpoint in the binding too.
-    An invisible or ambiguous volume cannot authorize cross-device reads.
+    class FileHandle(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_uint), ("kind", ctypes.c_int),
+                    ("data", ctypes.c_ubyte * 128)]
+
+    try:
+        handle_at = ctypes.CDLL(None).name_to_handle_at
+    except AttributeError:
+        return None
+    handle = FileHandle()
+    handle.size = len(handle.data)
+    mount = ctypes.c_int()
+    handle_at.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.POINTER(FileHandle),
+                         ctypes.POINTER(ctypes.c_int), ctypes.c_int]
+    # AT_EMPTY_PATH identifies the file already held by fd. Do not reopen a
+    # name or use the handle to obtain access to anything.
+    if handle_at(fd, b"", ctypes.byref(handle), ctypes.byref(mount), 0x1000):
+        return None
+    if not (0 < handle.size <= len(handle.data) and handle.kind > 0 and mount.value > 0):
+        return None
+    digest = hashlib.sha256(bytes(handle.data[:handle.size])).hexdigest()
+    return str(mount.value), handle.kind, digest
+
+
+def nfs_directory(fd, device):
+    """Bind an NFSv4 directory handle to the server that issued it.
+
+    The kernel mount ID and device number select current metadata. Neither
+    is a persistent identity. Mountinfo is usable even when a sandbox's
+    separate network namespace hides the NFS volume table.
     """
     if sys.platform != "linux":
         return None
-    local = f"{os.major(device)}:{os.minor(device)}"
+    handle = nfs_file_handle(fd)
+    if handle is None:
+        return None
+    mount, kind, digest = handle
     try:
-        with open("/proc/fs/nfsfs/volumes", encoding="ascii") as volumes:
-            if volumes.readline().split() != ["NV", "SERVER", "PORT", "DEV", "FSID", "FSC"]:
-                return None
-            matches = [fields for line in volumes if len(fields := line.split()) > 3
-                       and fields[3] == local]
-    except (OSError, UnicodeError):
+        with open("/proc/self/mountinfo", encoding="utf-8", errors="surrogateescape") as mounts:
+            rows = [fields for line in mounts if (fields := line.split()) and fields[0] == mount]
+    except OSError:
         return None
-    if len(matches) != 1 or len(matches[0]) != 6:
+    if len(rows) != 1 or len(rows[0]) < 10:
         return None
-    version, server, port, _, fsid, _ = matches[0]
-    if (version != "v4" or not re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{32}", server)
-            or not re.fullmatch(r"[0-9a-f]{1,4}", port)
-            or not re.fullmatch(r"[0-9a-f]{1,16}:[0-9a-f]{1,16}", fsid)
-            or not any(int(value, 16) for value in fsid.split(":"))):
+    fields = rows[0]
+    options_start = fields[6:]
+    if (fields[2] != f"{os.major(device)}:{os.minor(device)}"
+            or "-" not in options_start):
         return None
-    return [version, server, port, fsid]
+    remote = options_start[options_start.index("-") + 1:]
+    if len(remote) != 3 or remote[0] != "nfs4" or ":/" not in remote[1]:
+        return None
+    _, source, options = remote
+    options = options.split(",")
+    addresses = [option[5:] for option in options if option.startswith("addr=")]
+    ports = [option[5:] for option in options if option.startswith("port=")]
+    if len(addresses) != 1 or len(ports) > 1:
+        return None
+    try:
+        address = str(ipaddress.ip_address(addresses[0]))
+        port = int(ports[0]) if ports else 2049
+    except ValueError:
+        return None
+    if not 0 < port <= 65535:
+        return None
+    return ["nfs4", address, port, source, kind, digest]
 
 
 def settings(project, git, location, key, field, validate, *, selected=None, clear=False):
@@ -150,10 +193,10 @@ def settings(project, git, location, key, field, validate, *, selected=None, cle
                 raise SettingsError("the private settings record changed")
 
         def nfs_identity():
-            volume = nfs_volume(root_stat.st_dev)
-            if volume is None:
+            remote = nfs_directory(root, root_stat.st_dev)
+            if remote is None:
                 return None
-            return [uid, project, [*volume, root_stat.st_uid], root_stat.st_ino]
+            return [uid, project, [*remote, root_stat.st_uid], root_stat.st_ino]
 
         if fd is not None:
             with os.fdopen(fd, "rb") as record:

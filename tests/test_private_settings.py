@@ -15,9 +15,11 @@ import unittest
 MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "bin/workbench_private_settings.py"))
 SETTINGS = MODULE["settings"]
 ERROR = MODULE["SettingsError"]
-VOLUME = MODULE["nfs_volume"]
-HEADER = "NV SERVER PORT DEV FSID FSC\n"
-VOLUMES = HEADER + "v4 c0000201 801 0:41 acbd:344 no\nv4 c0000201 801 0:52 acbd:344 no\n"
+NFS_DIRECTORY = MODULE["nfs_directory"]
+ROW_41 = "101 99 0:41 / /fixture rw - nfs4 example.invalid:/export rw,addr=192.0.2.1\n"
+ROW_52 = "102 99 0:52 / /fixture rw - nfs4 example.invalid:/export rw,addr=192.0.2.1\n"
+MOUNTS = ROW_41 + ROW_52
+DIRECTORY = ["nfs4", "192.0.2.1", 2049, "example.invalid:/export", 12, "a" * 64]
 LOCATION = ".agents/test-settings"
 
 
@@ -33,7 +35,7 @@ class PrivateSettingsTests(unittest.TestCase):
                         "selection", str, selected=field, clear=clear)
 
     @contextmanager
-    def on_device(self, number, volumes=VOLUMES, *, inode=None, owner=None, root=None):
+    def on_device(self, number, mounts=MOUNTS, *, digest="a" * 64, inode=None, owner=None, root=None):
         """Change only the root's stat identity, consistently by name and fd."""
         root = root or self.root
         actual_stat, actual_fstat = os.stat, os.fstat
@@ -51,12 +53,16 @@ class PrivateSettingsTests(unittest.TestCase):
             return os.stat_result(fields)
 
         def table(*args, **kwargs):
-            if volumes is None:
-                raise PermissionError("test volume table is hidden")
-            return StringIO(volumes)
+            if mounts is None:
+                raise PermissionError("test mount table is hidden")
+            return StringIO(mounts)
 
         with (patch("sys.platform", "linux"),
-              patch.dict(VOLUME.__globals__, {"open": table}),
+              patch.dict(NFS_DIRECTORY.__globals__, {
+                  "open": table,
+                  "nfs_file_handle": lambda fd: ({"41": "101", "52": "102"}[str(number)], 12, digest)
+                  if digest else None,
+              }),
               patch.object(os, "stat", lambda *args, **kwargs: translated(actual_stat(*args, **kwargs))),
               patch.object(os, "fstat", lambda fd: translated(actual_fstat(fd)))):
             yield
@@ -75,15 +81,15 @@ class PrivateSettingsTests(unittest.TestCase):
             self.choice("selected")
         before = self.record.read_bytes()
         origin = self.root.stat()
-        row = "v4 c0000201 801 0:52 acbd:344 no\n"
         cases = {
-            "other filesystem": dict(volumes=VOLUMES.replace(row, row.replace("acbd:344", "acbd:345"))),
-            "other server": dict(volumes=VOLUMES.replace(row, row.replace("c0000201", "c0000202"))),
-            "other port": dict(volumes=VOLUMES.replace(row, row.replace("801", "802"))),
-            "missing metadata": dict(volumes=None),
-            "unmapped device": dict(volumes=VOLUMES.replace(row, "")),
-            "zero filesystem ID": dict(volumes=VOLUMES.replace(row, row.replace("acbd:344", "0:0"))),
-            "ambiguous mapping": dict(volumes=VOLUMES + row),
+            "other filesystem": dict(digest="b" * 64),
+            "other server": dict(mounts=MOUNTS.replace(ROW_52, ROW_52.replace("192.0.2.1", "192.0.2.2"))),
+            "other export": dict(mounts=MOUNTS.replace(ROW_52, ROW_52.replace(":/export", ":/different"))),
+            "other port": dict(mounts=MOUNTS.replace(ROW_52, ROW_52.rstrip() + ",port=2050\n")),
+            "missing metadata": dict(mounts=None),
+            "unmapped device": dict(mounts=MOUNTS.replace("0:52", "0:81")),
+            "missing handle": dict(digest=None),
+            "ambiguous mount": dict(mounts=MOUNTS + ROW_52),
             "changed owner": dict(owner=origin.st_uid + 1),
             "changed inode": dict(inode=origin.st_ino + 1),
         }
@@ -92,7 +98,7 @@ class PrivateSettingsTests(unittest.TestCase):
                 with self.assertRaisesRegex(ERROR, "do not belong"):
                     self.choice()
                 self.assertEqual(self.record.read_bytes(), before)
-        with self.on_device(52, volumes=None):
+        with self.on_device(52, mounts=None):
             with self.assertRaisesRegex(ERROR, "filesystem"):
                 self.choice("would replace")
         self.assertEqual(self.record.read_bytes(), before)
@@ -114,14 +120,13 @@ class PrivateSettingsTests(unittest.TestCase):
             with self.assertRaisesRegex(ERROR, "do not belong"):
                 self.choice()
         # Model the root-inode collision on a different mounted filesystem.
-        with self.on_device(52, HEADER + "v4 c0000201 801 0:52 acbd:345 no\n",
-                            inode=origin.st_ino):
+        with self.on_device(52, digest="b" * 64, inode=origin.st_ino):
             with self.assertRaisesRegex(ERROR, "do not belong"):
                 self.choice()
         self.assertEqual(self.record.read_bytes(), before)
 
     def test_old_format_keeps_its_strict_device_and_account_binding(self):
-        with self.on_device(41, HEADER):
+        with self.on_device(41, ""):
             self.choice("old")
             self.assertEqual(self.choice(), "old")
         before = self.record.read_bytes()
@@ -153,9 +158,9 @@ class PrivateSettingsTests(unittest.TestCase):
                 def after_validation(*args):
                     self.root.rename(moved)
                     self.root.mkdir()
-                    return ["v4", "c0000201", "801", "acbd:344"]
+                    return DIRECTORY
 
-                with self.on_device(52), patch.dict(SETTINGS.__globals__, {"nfs_volume": after_validation}):
+                with self.on_device(52), patch.dict(SETTINGS.__globals__, {"nfs_directory": after_validation}):
                     with self.assertRaisesRegex(ERROR, "location changed"):
                         self.choice(action)
                 self.assertFalse(self.record.exists())
@@ -173,9 +178,9 @@ class PrivateSettingsTests(unittest.TestCase):
 
         def after_validation(*args):
             replacement.replace(self.record)
-            return ["v4", "c0000201", "801", "acbd:344"]
+            return DIRECTORY
 
-        with self.on_device(52), patch.dict(SETTINGS.__globals__, {"nfs_volume": after_validation}):
+        with self.on_device(52), patch.dict(SETTINGS.__globals__, {"nfs_directory": after_validation}):
             with self.assertRaisesRegex(ERROR, "record changed"):
                 self.choice()
         with self.on_device(52):
