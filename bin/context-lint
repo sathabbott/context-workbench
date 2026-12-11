@@ -965,9 +965,10 @@ class Root:
                 self._repository = exists(os.path.join(self.path, ".git"))
                 if (self._repository and self.standard == STANDARD
                         and context_marker(self.path) == f"Context root: {self.path}"
-                        and not exists(os.path.join(self.path, RECORD))
                         and workbench_git.empty_git_mount(self.path, Scope([self.path]))):
-                    self._repository = False
+                    record = os.path.join(self.path, RECORD)
+                    if first_link(record, include_last=False) is None and not exists(record):
+                        self._repository = False
         return self._repository
 
     def check_root_agents(self):

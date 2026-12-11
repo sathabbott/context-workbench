@@ -136,21 +136,29 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 mask = os.stat(sys.argv[1])
+record = sys.argv[2]
 fstatvfs = os.fstatvfs
-sys.argv = sys.argv[2:]
+lstat = os.lstat
+sys.argv = sys.argv[3:]
+
+def guard_record(path, *args, **kwargs):
+    if record and os.fspath(path) == record:
+        raise RuntimeError("probed the placement record through a private symlink")
+    return lstat(path, *args, **kwargs)
 
 def mount_flags(fd):
     if os.path.samestat(mask, os.fstat(fd)):
         return SimpleNamespace(f_flag=os.ST_RDONLY)
     return fstatvfs(fd)
 
-with patch.object(os, "fstatvfs", side_effect=mount_flags):
+with (patch.object(os, "fstatvfs", side_effect=mount_flags),
+      patch.object(os, "lstat", side_effect=guard_record)):
     runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
-        def masked_lint():
+        def masked_lint(guarded_record=""):
             result = subprocess.run(
-                [sys.executable, "-IB", "-c", runner, marker,
+                [sys.executable, "-IB", "-c", runner, marker, guarded_record,
                  Path(self.bin, "context-lint"), project],
                 cwd=child, env=self.env, capture_output=True, text=True, timeout=30,
             )
@@ -162,6 +170,16 @@ with patch.object(os, "fstatvfs", side_effect=mount_flags):
         self.write(record, "Repository install placement record\n")
         self.assertError(masked_lint(), "Git metadata is unavailable for this repository's placement check")
         record.unlink()
+        record.parent.rmdir()
+        private_child = Path(self.make_root(project / "private-child"))
+        private_notes = private_child / "notes"
+        self.write(private_notes / record.name, "Private placement lookalike\n")
+        record.parent.symlink_to(private_notes, target_is_directory=True)
+        code, out, error = masked_lint(str(record))
+        self.assertEqual((code, out), (2, ""), error)
+        self.assertNotIn("probed the placement record", error)
+        self.assertIn("git worktree list", error)
+        record.parent.unlink()
         agents.write_text(instructions.replace(f"Context root: {project}", "Context root: .", 1))
         self.assertError(masked_lint(), "git worktree list")
         marker.rmdir()
