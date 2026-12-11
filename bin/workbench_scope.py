@@ -70,6 +70,20 @@ def uses_project_instructions(folder):
         raise ScopeError(f"{agents}: {error.strerror}") from error
 
 
+def context_marker(folder):
+    """Read just a regular AGENTS.md's context marker, without following a link."""
+    agents = Path(folder) / "AGENTS.md"
+    entry = _lstat(agents)
+    if entry is None or not stat.S_ISREG(entry.st_mode):
+        return ""
+    try:
+        with agents.open(encoding="utf-8", errors="replace", newline="\n") as stream:
+            first = stream.readline().rstrip("\r\n")
+            return first.split(" · ", 1)[0] if first.startswith("Context root: ") else ""
+    except OSError as error:
+        raise ScopeError(f"{agents}: {error.strerror}") from error
+
+
 def _project_metadata(folder, personal):
     """Use local entries as a scope hint, without trusting their contents."""
     agents = folder / ".agents"
@@ -186,11 +200,14 @@ def _validate_parent(project, basis):
         if os.path.isabs(basis) or basis == ".":
             raise ScopeError("parent rules must name a readable project-relative file")
         path = Scope([project]).checked(os.path.join(project, _single_line(basis)))
-        if not stat.S_ISREG(os.lstat(path).st_mode):
-            raise ScopeError(f"{path}: parent rules must be a regular file")
-        with open(path, encoding="utf-8") as stream:
-            if not stream.read().strip():
-                raise ScopeError(f"{path}: empty parent rules")
+        try:
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                raise ScopeError(f"{path}: parent rules must be a regular file")
+            with open(path, encoding="utf-8") as stream:
+                if not stream.read().strip():
+                    raise ScopeError(f"{path}: empty parent rules")
+        except (OSError, UnicodeDecodeError) as error:
+            raise ScopeError(f"{path}: cannot read parent rules: {getattr(error, 'strerror', None) or error}") from error
     return basis
 
 

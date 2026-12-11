@@ -58,15 +58,16 @@ global instructions.
 Only when the user asks for one. First decide with the user which kind
 (standard, *Layout*):
 
-- **a workspace**: a plain folder that holds the project's repositories;
+- **a workspace**: a plain folder that can hold other workspaces or repositories;
   its context stays private on this machine;
 - **a repository**: the top folder of a Git repository; its context is
   tracked and shared with everyone who can read it, so nothing private goes
   in it.
 
 1. Run `context-init <folder>`. It never overwrites; read its "to do" lines.
-   It refuses a folder inside a Git checkout below the checkout's top, and
-   roots inside roots (except a repository's own root inside a workspace).
+   A plain workspace and its child roots can be initialized in either
+   order. Keep child roots outside the workspace's `context/`, `logs/` and
+   `notes/`. For a Git checkout, use its top folder.
 2. With the user, fill in `AGENTS.md`: what the project is, its rules and
    prohibitions, any standing permissions (in the user's words, each with
    the date given and the date or event that ends it, or "indefinitely"

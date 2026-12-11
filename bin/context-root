@@ -16,7 +16,8 @@ Output: the root's absolute path and exit 0; nothing and exit 0 when there is
 no root. An error is a message on stderr and exit 2, never "no root": dir or
 the main worktree reached through a symlink, a symlinked context/ or
 context/README.md, a dir that doesn't exist, a folder or file that can't be
-read, a Git command that fails in a checkout, git missing.
+read, a malformed Workbench index, a plain workspace marker that does not
+name its physical folder, a failed Git command, or missing Git.
 Never follows a symlink; runs git read-only with GIT_OPTIONAL_LOCKS=0, and
 only inside a checkout. Standard: ~/.agents/context-workbench/standard.md.
 """
@@ -32,7 +33,7 @@ import subprocess
 SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, "bin"))
 from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
-from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_basis, validate_read_basis
+from workbench_scope import Scope, ScopeError, context_marker, uses_project_instructions, validate_basis, validate_read_basis
 
 HEADER_SCAN_LINES = 20
 SCOPE = None
@@ -94,13 +95,16 @@ def is_root(d):
     except OSError as e:
         raise RootError(f"{readme}: {e.strerror}")
     lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in lines]
-    if lines[0] != "---":
-        return False
-    for line in lines[1:]:
-        if line == "---":
-            return False
-        if line.startswith("status:"):
-            return True
+    if lines[0] == "---":
+        for line in lines[1:]:
+            if line == "---":
+                break
+            if line.startswith("status:"):
+                if lstat_or_none(os.path.join(d, ".git")) is None and context_marker(d) != f"Context root: {d}":
+                    raise RootError(f"{d}/AGENTS.md: expected 'Context root: {d}'; check the workspace marker")
+                return True
+    if context_marker(d):
+        raise RootError(f"{readme}: malformed context index; check its Workbench header")
     return False
 
 

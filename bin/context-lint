@@ -74,8 +74,10 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_read_basis
+    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, uses_project_instructions, validate_read_basis
 except ModuleNotFoundError as e:
+    if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
+        raise
     print(f"context-lint: missing Workbench module {e.name}; use a complete checkout at {INSTALL_DIR}", file=sys.stderr)
     sys.exit(2)
 
@@ -1124,6 +1126,9 @@ class Root:
         target = os.path.join(self.path, *parts)
         if self.in_installation(target):
             return bad(f"{path} is part of the Workbench installation")
+        child = self.child_boundary(target)
+        if child is not None:
+            return bad(f"{path} belongs to the child context root {show(child)}")
         link = first_link(target)
         if link and inside(link, self.path):
             return bad(f"{path} goes through the symlink {show(link)}; not followed")
@@ -1396,6 +1401,8 @@ class Root:
             return "skip"
         if SCOPE is not None and SCOPE.boundary(dest) is None:
             return "skip"  # audit links are optional, and this destination is out of scope
+        if self.child_boundary(dest) is not None:
+            return "skip"
         try:
             current = os.sep if SCOPE is None else SCOPE.boundary(dest)
             for part in os.path.relpath(dest, current).split(os.sep)[:-1]:
@@ -1553,6 +1560,38 @@ class Root:
             if dirpath != d and has_instructions(filenames):
                 self.check_chain(dirpath, top)
 
+    def child_boundary(self, path):
+        """Find the first child root above a target without probing that target."""
+        if not inside(path, self.path):
+            return None
+        folder = self.path
+        for part in os.path.relpath(path, self.path).split(os.sep)[:-1]:
+            folder = os.path.join(folder, part)
+            if not is_real_dir(folder):
+                return None
+            if holds_index(folder):
+                return folder
+        return None
+
+    def check_child_boundary(self, folder):
+        """Report damage at a child root without scanning its files."""
+        if not holds_index(folder):
+            return False
+        context = os.path.join(folder, "context")
+        index = os.path.join(context, "README.md")
+        if is_link(context):
+            self.report.problem(context, "child context root: context/ must be a real directory")
+        elif not is_real_file(index):
+            self.report.problem(index, "child context root: the index must be a regular file")
+        else:
+            problems, _ = read_header(index)
+            for problem in problems:
+                self.report.problem(index, f"child context root: {problem}")
+        if not exists(os.path.join(folder, ".git")) and context_marker(folder) != f"Context root: {folder}":
+            self.report.problem(os.path.join(folder, "AGENTS.md"),
+                                f"child context root: expected 'Context root: {folder}'")
+        return True
+
     def scan(self, folder, top, third_party=False):
         """Every instruction chain below folder. Returns the
         repository tops found and the third-party checkouts skipped. With
@@ -1572,9 +1611,10 @@ class Root:
                 skipped.append(dirpath)
                 dirnames[:] = []
                 continue
-            if has_git and dirpath != self.path and dirpath != folder and holds_index(dirpath):
+            if dirpath != self.path and dirpath != folder and (has_git or here is None) \
+                    and self.check_child_boundary(dirpath):
                 dirnames[:] = []
-                continue  # a repository's own root inside this one: its own lint checks it
+                continue  # a child root's own lint checks its files
             tops[dirpath] = here
             if has_git:
                 if SCOPE is not None:

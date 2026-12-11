@@ -65,6 +65,10 @@ Choose where the agent may work before cloning.
 
 A project installation uses only the project's skills unless you choose to [allow your own](getting-started.md#personal-skills-in-a-project).
 
+A private workspace can hold smaller workspaces and Git checkouts with
+their own context. Each root keeps its own state and logs. The enclosing
+workspace's rules continue to apply. [See the layout](standard.md#layout).
+
 1. Clone the repository to your personal Workbench folder.
 
    ```bash

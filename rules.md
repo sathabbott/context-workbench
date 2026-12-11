@@ -16,29 +16,40 @@ you may inspect the file before reading it to answer the question.
 Ownership checks and pending transfers still take precedence. A named
 recipient asked to verify the saved work follows the handoff procedure.
 
+During a Workbench procedure, if your tool denies access or a Workbench
+script refuses an operation to protect a path, file or existing work, stop
+that operation and the steps that need it. Tell the user what was refused
+and what it was for. Wait for the user's decision before trying again. Use
+the tool's own approval prompt when applicable. Keep the same boundary
+with any other command, tool or path. Continue independent permitted work.
+A narrower procedure rule wins.
+
 ## Context files (Context Workbench)
 
 The file rules below apply only inside a context root: a folder holding
 `context/README.md` (the standard: `~/.agents/context-workbench/standard.md`).
 Never create one unasked. Below, `context/` and `logs/` mean the root's.
 
-- **Find the root.** If your instructions contain
-  `Context root: <absolute path>` and the files you work on are inside it,
-  that is the root and its `AGENTS.md` is loaded, unless the files are inside
-  a repository below it that is a context root of its own: that repository
-  is then their root. Otherwise (including `Context root: .`, which means
-  the repository holding that `AGENTS.md`), before working with project
-  files, run `~/.agents/context-workbench/bin/context-root <folder>` once per
-  root, with the folder of the files you work on. A path: keep it, and read
-  `<path>/AGENTS.md` if you don't have it. No output and exit 0: no root;
-  skip the file rules below. Anything else is an error: report it.
-- In project installation mode, follow the locally confirmed parent rules
-  in the project installation instructions. In personal installation mode,
-  when the root is a repository, check whether its main checkout sits
-  inside a workspace root: `context-root <the parent folder of the main
-  checkout>` prints it (in a linked worktree, `git worktree list` shows the
-  main checkout first). If it does, the workspace's rules, prohibitions and
-  privacy still apply: read its `AGENTS.md` if you don't have it.
+- **Find the root.** Before working with project files, run
+  the selected installation's `bin/context-root <folder>` once per root
+  with the folder the task concerns. The personal copy is at
+  `~/.agents/context-workbench`. A child folder with its own context
+  root has its own state and logs. The root printed for that folder wins
+  even when an enclosing root's `Context root:` line is already loaded.
+  No output with exit 0 means there is no root. If the command reports an
+  error, report it and pause work that needs the root.
+- **Read the applicable instructions.** In project installation mode,
+  use the confirmed parent rules and scope in the project installation
+  instructions. In personal installation mode, look for an enclosing
+  workspace by running `context-root` from the parent of the selected root.
+  For a repository root use the parent of its main checkout, the first
+  entry from `git worktree list`. Repeat for each enclosing workspace.
+  Read the applicable workspace instructions from outermost to innermost.
+  Use `AGENTS.override.md` in place of `AGENTS.md` where present. Read the
+  selected root's `AGENTS.md` for its marker and context pointers. All
+  enclosing prohibitions and privacy restrictions still apply. If required
+  instructions are unavailable, name the missing source and pause work
+  that needs it.
 - Before working in a repository whose instructions you don't have
   (neither tool reliably loads them), read its `AGENTS.override.md` if
   present, else its `AGENTS.md`.

@@ -96,15 +96,12 @@ repository. Everything tracked there must be fine for every reader to see.
 
 - The folder names are the same in every project: `context/`, `logs/`,
   `notes/`.
-- **Roots don't nest, with one exception**
-  - A repository root may sit inside
-    a workspace root (say, a shared repository with its own context, checked
-    out in your private workspace). Each file belongs to the nearest root
-    above it, so when you work on the repository's files, its `context/` is
-    the context. The workspace's rules, prohibitions and privacy still apply
-    there. Neither tool reliably loads the workspace's `AGENTS.md` in a
-    session started inside the repository, so the rules tell an agent working
-    there to read it.
+- **A plain workspace can hold other roots**
+  - It can hold another plain workspace or a Git repository with its own
+    root. Initialize them in either order. Keep child roots outside each
+    root's `context/`, `logs/` and `notes/`. A repository root cannot hold
+    another root. Each file belongs to the nearest root above it. The
+    enclosing workspaces' rules, prohibitions and privacy still apply.
 - **The root's `AGENTS.md`**
   - Start it with one line naming the root:
 
@@ -161,26 +158,26 @@ The two tools load instructions differently:
    project's instructions. Personal and parent restrictions still apply.
    If the selected source or installation is unavailable, complete project
    setup before using it.
-2. **The first line.** If an agent's instructions contain
-   `Context root: <absolute path>` and the files it works on are inside that
-   path, that is the root, and its `AGENTS.md` is loaded. The exception: files
-   inside a repository below it that is a context root of its own belong to
-   that repository's root.
-3. **Otherwise, `context-root`.** Run the selected source's
-   `bin/context-root` on the folder holding the files, once per root.
+2. **Find the task's root.** Run the selected source's `bin/context-root` on
+   the folder holding the files, once per root. A child root owns its own
+   state and logs even when the enclosing root's instructions are loaded.
    For a project installation pass `--within DIR` with the physical path
    of the project instructions' directory. Keep the absolute path it
-   prints and read that root's `AGENTS.md`. A linked worktree outside any
+   prints. A linked worktree outside any
    root can resolve to the root of its main checkout when the necessary
-   metadata and checkout are available.
-4. **A repository root inside a workspace.** When the repository's main
-   checkout sits inside a workspace root, the agent also reads the
-   workspace's applicable rules, prohibitions and privacy. For a personal
-   installation, look for the workspace root from the main checkout's
-   parent folder. For a project installation, read the applicable rules
-   from the confirmed location described below and check permitted parent
-   paths where needed.
-5. **Repository instructions.** Before working in a repository whose
+   metadata and checkout are available. A failed lookup stops work that
+   needs the root.
+3. **Read enclosing workspace instructions.** In a personal installation,
+   look up enclosing roots from the selected root's parent, or from the
+   parent of its main checkout for a repository root. Repeat for each
+   enclosing workspace. In a project installation, use the confirmed
+   permitted parent source described below. Read the applicable rules from
+   outermost to innermost. Use `AGENTS.override.md` where present, and read
+   the selected root's `AGENTS.md` for its marker and context pointers. A
+   child may add restrictions. Every applicable parent restriction still
+   applies. If a required source is unavailable, report it and pause work
+   that needs it.
+4. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
 

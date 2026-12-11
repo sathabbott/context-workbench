@@ -186,7 +186,7 @@ class ContextRootTests(Base):
         self.assertError(self.run_bin("context-root", self.path("missing")), "not a directory")
 
     def test_index_without_header_is_not_a_root(self):
-        root = self.make_root()
+        root = self.path("unrelated")
         self.write(os.path.join(root, "context", "README.md"), "# Some project's own context docs\n")
         self.assertEqual(self.run_bin("context-root", root), (0, "", ""))
 
@@ -325,7 +325,7 @@ class LintTests(Base):
         readme = os.path.join(root, "context", "README.md")
         text = self.read(readme)
         self.write(readme, text.replace("status: active\n", "", 1))
-        self.assertEqual(self.run_bin("context-root", root), (0, "", ""))
+        self.assertError(self.run_bin("context-root", root), f"{readme}: malformed context index")
         self.assertProblems(self.lint(readme), f"{readme}: header")
         self.assertProblems(self.lint(cwd=root), f"{readme}: header")
         self.assertProblems(self.lint(os.path.join(root, "context", "main", "state.md"), os.path.join(root, "context")),
@@ -1094,13 +1094,12 @@ class CodeReviewTests(Base):
         self.assertClean(self.lint(agents))
         self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: audit: in a third-party checkout: 1200 bytes")
 
-    # 6. Init never nests.
-
-    def test_init_refuses_to_enclose_a_root(self):
+    def test_repository_init_refuses_to_enclose_a_plain_root(self):
         outer = self.path("outer")
         self.make_root(os.path.join(outer, "inner"))
+        self.git(outer, "init", "-q")
         self.assertError(self.run_bin("context-init", outer), "holds the context root")
-        self.assertEqual(sorted(os.listdir(outer)), ["inner"])
+        self.assertEqual(sorted(os.listdir(outer)), [".git", "inner"])
 
 
 class AuditTests(Base):
@@ -1145,7 +1144,8 @@ class CentralAuditTests(Base):
         alias = self.path("good-alias")
         os.symlink(good, alias)
         finding = self.make_root(self.path("finding"))
-        self.write(os.path.join(finding, "context", "README.md"), "# Damaged index\n")
+        readme = os.path.join(finding, "context", "README.md")
+        self.write(readme, self.read(readme).replace(f"as-of: {TODAY}", "as-of: invalid-date", 1))
         targets = [failed, resolver_error, self.path("missing"), no_root, alias, good,
                    os.path.join(good, "context"), finding]
 
@@ -1621,10 +1621,15 @@ class InitTests(Base):
         self.assertError(self.run_bin("context-init", os.path.join(repo, "sub")), "inside the Git checkout")
         self.assertFalse(os.path.exists(os.path.join(repo, "sub", "context")))
 
-    def test_refuses_to_nest(self):
+    def test_plain_root_not_inside_reserved_folders(self):
         root = self.make_root()
-        os.makedirs(os.path.join(root, "inner"))
-        self.assertError(self.run_bin("context-init", os.path.join(root, "inner")), "don't nest")
+        for folder in ("context", "logs", "notes"):
+            with self.subTest(folder=folder):
+                child = os.path.join(root, folder, "child")
+                os.makedirs(child)
+                self.assertError(self.run_bin("context-init", child), f"is inside {os.path.join(root, folder)}")
+                self.assertFalse(os.path.exists(os.path.join(child, "context")))
+                shutil.rmtree(child)
 
     def test_repository_root_inside_a_root(self):
         root = self.make_root()
@@ -1931,6 +1936,17 @@ class CheckpointTests(Base):
                         self.assertError(self.run_bin(command, root), f"missing Workbench module {name}")
             finally:
                 os.rename(moved, path)
+
+    def test_missing_transitive_import_is_not_reported_as_a_workbench_sibling(self):
+        root = self.make_root()
+        path = os.path.join(self.bin, "workbench_changelog.py")
+        self.write(path, "import unavailable_test_module\n")
+        for command in ("context-init", "context-lint"):
+            with self.subTest(command=command):
+                code, output, error = self.run_bin(command, root)
+                self.assertEqual((code, output), (1, ""))
+                self.assertIn("unavailable_test_module", error)
+                self.assertNotIn("missing Workbench module", error)
 
     def test_where_it_is_checked(self):
         root = self.make_root(checkpoint=None)
@@ -2587,5 +2603,6 @@ if __name__ == "__main__":
     from test_project_install import ProjectInstallTests
     from test_project_lint import ProjectLintTests
     from test_project_roots import ProjectRootTests
+    from test_nested_roots import NestedRootTests
 
     unittest.main()

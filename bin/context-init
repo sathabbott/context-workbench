@@ -67,6 +67,8 @@ try:
     from workbench_git import GitMetadata
     import workbench_changelog
 except ModuleNotFoundError as e:
+    if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
+        raise
     print(f"context-init: missing Workbench module {e.name}; use a complete checkout at {INSTALL_DIR}", file=sys.stderr)
     sys.exit(2)
 
@@ -244,17 +246,17 @@ def enclosing_root(d, scope):
             return cur
 
 
-def roots_below(root, allow_repositories, source=None, project=False):
+def roots_below(root, repository, scope, source=None, project=False):
     """Context roots inside root, without following symlinks or entering .git
-    folders or root/notes/. With allow_repositories, a root at the top of a
-    Git repository is allowed and not searched further."""
+    folders or root/notes/. A plain workspace can hold other workspaces and
+    repository roots. Stop at their boundaries."""
     found = []
     pending = [root]
     while pending:
         dirpath = pending.pop()
         if dirpath != root and is_root(dirpath):
             reserved = os.path.relpath(dirpath, root).split(os.sep)[0].casefold() in RESERVED
-            if reserved or not (allow_repositories and is_repository_top(dirpath)):
+            if reserved or repository or checkout_top(dirpath, scope) not in (None, dirpath):
                 found.append(dirpath)
             continue
         try:
@@ -402,9 +404,9 @@ def main(argv):
                         "(tracked context) or in a plain folder holding checkouts")
     existing = enclosing_root(os.path.dirname(root), scope) if os.path.dirname(root) != root else None
     if existing is not None:
-        if not repository or is_repository_top(existing):
+        if is_repository_top(existing):
             raise InitError(f"{root} is inside the context root {existing}; context roots don't nest "
-                            "(only a repository's own root may sit inside a workspace root)")
+                            "inside a repository root")
         first = os.path.relpath(root, existing).split(os.sep)[0]
         if first.casefold() in RESERVED:
             reserved = os.path.join(existing, first)
@@ -446,7 +448,7 @@ def main(argv):
             if contents == expected:
                 installer_only = contents
     owned_source = INSTALL_DIR if project and INSTALL_DIR != root else None
-    below = roots_below(root, allow_repositories=not repository, source=owned_source, project=project)
+    below = roots_below(root, repository, scope, source=owned_source, project=project)
     if below:
         raise InitError(f"{root} holds the context root {below[0]}; context roots don't nest")
     folders = ("context", "logs") if repository else ("context", "logs", "notes")

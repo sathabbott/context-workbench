@@ -48,8 +48,10 @@ CHANGELOG come from that checkout.
 - Walks up from `dir` (default: the working directory) to the first folder,
   `dir` included, holding a `context/README.md` whose first line is `---` and
   whose header has a `status:` line. Prints that folder's absolute path. The
-  nearest root wins, so a repository's own root inside another root is found
-  first from inside the repository.
+  nearest root wins for plain workspaces and repositories. A plain root's
+  `AGENTS.md` marker must name its physical folder. An unrecognizable
+  index at a marked Workbench root or a mismatched plain-workspace marker
+  stops discovery.
 - If that finds nothing and `dir` is in a linked Git worktree, it walks up
   from the main checkout. Personal discovery uses the first entry from
   `git worktree list --porcelain -z`. Scoped discovery checks the metadata
@@ -336,11 +338,9 @@ Before writing anything, it refuses (exit 2): a folder reached through a
 symlink (pass the real path); a folder inside Git's own metadata (a `.git`
 folder, or a bare repository: a file `HEAD` and folders `objects/` and
 `refs/`); a folder inside a Git checkout but not at its
-top; a plain folder inside another root; a repository inside a repository
-root, or inside another root's `context/`, `logs/` or `notes/` (in any
-letter case); a folder holding a root, except that a plain folder may hold
-repositories that are roots of their own outside its `context/` and
-`logs/`; a repository top holding any root; a symlinked
+  top; a root inside a repository root or inside another root's
+  `context/`, `logs/` or `notes/` (in any letter case); a repository top
+  holding any root; a symlinked
 `context/`, `logs/` or `notes/`; an unconfirmed project placement,
 unavailable required Git metadata or an unusable `CHANGELOG.md`.
 After wiring and scaffold are both in place, whole-root lint should exit
