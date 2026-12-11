@@ -55,6 +55,14 @@ for a personal or project installation. Existing personal lists keep
 their default location. Project installations use a list only after you
 choose one.
 
+On a verifiable Linux NFSv4 mount, a new roots-list or personal-skill
+selection can follow the same directory across nodes. To use a selection
+saved with older tools across nodes, save it again with this installer.
+
+`install --version` uses annotated release tags whose names match the
+changelog format. An unrelated tag leaves the earlier release visible in
+the Git description.
+
 ### Baseline for older or unrecorded projects
 
 Follow these steps along with the v0.4.0 checklist above. They replace the

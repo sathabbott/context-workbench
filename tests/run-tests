@@ -1927,12 +1927,13 @@ class CheckpointTests(Base):
     def test_missing_sibling_modules(self):
         root = self.make_root()
         shared = ("context-init", "context-lint")
+        including_audit = (*shared, "context-audit")
         for name, commands in (
                 ("workbench_changelog", shared),
-                ("workbench_git", shared),
-                ("workbench_scope", shared),
-                ("workbench_roots", ("context-init",)),
-                ("workbench_private_settings", ("context-init",))):
+                ("workbench_git", including_audit),
+                ("workbench_scope", including_audit),
+                ("workbench_roots", ("context-init", "context-audit")),
+                ("workbench_private_settings", ("context-init", "context-audit"))):
             path = os.path.join(self.bin, name + ".py")
             moved = path + ".saved"
             os.rename(path, moved)
@@ -2606,6 +2607,7 @@ class OldPythonTests(unittest.TestCase):
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from test_install_version import InstallVersionTests
+    from test_private_settings import PrivateSettingsTests
     from test_project_install import ProjectInstallTests
     from test_project_lint import ProjectLintTests
     from test_project_roots import ProjectRootTests

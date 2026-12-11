@@ -366,6 +366,11 @@ registration separately and can still exit 0 when local setup succeeded.
   `install --show-roots-file` and restore the mode's default with
   `install --reset-roots-file` in the same mode. A saved choice belongs
   to one account, and in project mode to its confirmed installation.
+  On Linux, a new save on a verifiable NFSv4 filesystem can be read on
+  another node using the same directory. An older saved choice remains
+  usable where it was saved. To use that choice across nodes, save it
+  with the new installer. Older Workbench commands preserve the new
+  record and may report it as unavailable.
 - Run a project script through its installed `.agents/context-workbench`
   path to use that project's saved choice. With a direct checkout path,
   use a single `--within` directory for the project. If you need additional

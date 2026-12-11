@@ -19,8 +19,14 @@ import subprocess
 
 BIN = Path(__file__).resolve().parent
 sys.path.insert(0, str(BIN))  # the scripts run in isolated Python
-from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_read_basis
-from workbench_roots import ROOTS_LIST, configured_roots_file
+try:
+    from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_read_basis
+    from workbench_roots import ROOTS_LIST, configured_roots_file
+except ModuleNotFoundError as e:
+    if e.name not in {"workbench_scope", "workbench_git", "workbench_roots", "workbench_private_settings"}:
+        raise
+    print(f"context-audit: missing Workbench module {e.name}; use a complete checkout at {BIN.parent}", file=sys.stderr)
+    sys.exit(2)
 
 
 def check(command, allow_findings=True):

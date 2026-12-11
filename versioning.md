@@ -22,7 +22,9 @@ Project upgrade target: v0.4.0
 ```
 
 The first line comes from Git. An *annotated tag* is the label the maintainer
-puts on a release commit. A commit after that tag can show a description such
+puts on a release commit. Workbench skips names that do not match the
+changelog's three-number format and ignores lightweight tags. A commit
+after a valid annotated tag can show a description such
 as `v0.4.0-2-g1a2b3c4`. Local edits add `-dirty`. A shallow clone may show
 only a commit hash. An archive or a failed Git check reports an unknown
 checkout release and its reason. An exact local release tag appears as

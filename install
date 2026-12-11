@@ -74,8 +74,6 @@ BEGIN_MARK = re.compile(r"<!-- BEGIN context-workbench(?:[: ]|-->)(?!placement -
 END = "<!-- END context-workbench -->"
 FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")  # a backtick fence's info string holds no backtick
 HOME = None
-RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
-DESCRIBED = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+-g[0-9a-f]+)?")
 
 
 class InstallError(Exception):
@@ -634,11 +632,10 @@ def worktree_pointer(gitdir):
         raise InstallError(f"{path}: {e.strerror}")
 
 
-def source_version():
+def source_version(release_tag):
     """The version of the checkout that holds this script, from its own Git
-    metadata: the nearest annotated release tag (v<digits>.<digits>.<digits>,
-    nothing else) as Git describes it, or the short commit when no release
-    tag is reachable; "-dirty" when Git lists a changed or untracked file.
+    metadata: the nearest annotated tag matching the changelog grammar,
+    or the short commit when no release tag is reachable; "-dirty" when Git lists a changed or untracked file.
     A folder without a .git entry of its own is "unknown", even inside
     someone else's repository."""
     if not os.path.lexists(os.path.join(HERE, ".git")):
@@ -667,11 +664,11 @@ def source_version():
         name, _, embedded = rest.partition("\0")
         # Git describes a commit by the name inside the tag object, so a
         # ref that disagrees with its object is skipped like any other name.
-        if kind == "tag" and RELEASE_TAG.fullmatch(name) and embedded == name:
+        if kind == "tag" and re.fullmatch(release_tag, name) and embedded == name:
             tags.append(name)
     if tags:
         version = source_git("describe", *(f"--match={name}" for name in tags), "HEAD").strip()
-        if not DESCRIBED.fullmatch(version):
+        if not re.fullmatch(rf"{release_tag}(?:-[0-9]+-g[0-9a-f]+)?", version):
             raise InstallError(f"git describe gave an unexpected name in {HERE}: {version}")
     else:
         version = source_git("rev-parse", "--short", "HEAD").strip()
@@ -685,13 +682,14 @@ def version():
     newest = changelog_release()
     import workbench_changelog
     try:
-        checkout = source_version()
+        checkout = source_version(workbench_changelog.VERSION)
     except GitUnavailable as e:
         checkout = f"unknown (Git unavailable: {e})"
     except InstallError as e:
         checkout = f"unknown (Git check failed: {e})"
-    if RELEASE_TAG.fullmatch(checkout) and checkout != workbench_changelog.version_text(newest):
-        raise InstallError(f"checkout tag {checkout} conflicts with the newest CHANGELOG entry "
+    tag = checkout.removesuffix("-dirty")
+    if re.fullmatch(workbench_changelog.VERSION, tag) and tag != workbench_changelog.version_text(newest):
+        raise InstallError(f"checkout tag {tag} conflicts with the newest CHANGELOG entry "
                            f"{workbench_changelog.version_text(newest)}; resolve the conflict before upgrading")
     target = workbench_changelog.adoption_target(newest)
     print(f"Checkout: {checkout}")

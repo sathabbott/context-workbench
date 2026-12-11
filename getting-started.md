@@ -270,6 +270,13 @@ use the checkout.
     managed session, run the same installer check in the remote terminal
     where you set up the Workbench. Keep that result separate from the
     agent's lint result. See [Project wiring](scripts.md#project-wiring).
+  - An audit without a folder also needs to verify that a saved project
+    list is ignored and untracked. If the session cannot see Git metadata
+    and reports the list as unavailable, name the project folder to audit
+    it directly. For example, from that project run
+    `./.agents/context-workbench/bin/context-audit "$(pwd -P)"`. Run the
+    same command without the folder in the remote terminal to check the
+    saved list there. Keep both results.
 
 ### Install inside one project
 

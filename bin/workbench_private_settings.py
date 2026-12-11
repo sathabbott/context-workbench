@@ -3,6 +3,7 @@
 import errno
 import json
 import os
+import re
 import stat
 import sys
 from contextlib import ExitStack
@@ -29,6 +30,35 @@ def require_private(fd, uid):
         if ctypes.get_errno() != errno.ENOENT:
             raise SettingsError("cannot verify private access to the settings file")
     return info
+
+
+def nfs_volume(device):
+    """Return kernel-provided NFSv4 identity for a directory device.
+
+    A client mount's device number can change. An NFS filesystem ID is
+    meaningful within its server, so keep the endpoint in the binding too.
+    An invisible or ambiguous volume cannot authorize cross-device reads.
+    """
+    if sys.platform != "linux":
+        return None
+    local = f"{os.major(device)}:{os.minor(device)}"
+    try:
+        with open("/proc/fs/nfsfs/volumes", encoding="ascii") as volumes:
+            if volumes.readline().split() != ["NV", "SERVER", "PORT", "DEV", "FSID", "FSC"]:
+                return None
+            matches = [fields for line in volumes if len(fields := line.split()) > 3
+                       and fields[3] == local]
+    except (OSError, UnicodeError):
+        return None
+    if len(matches) != 1 or len(matches[0]) != 6:
+        return None
+    version, server, port, _, fsid, _ = matches[0]
+    if (version != "v4" or not re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{32}", server)
+            or not re.fullmatch(r"[0-9a-f]{1,4}", port)
+            or not re.fullmatch(r"[0-9a-f]{1,16}:[0-9a-f]{1,16}", fsid)
+            or not any(int(value, 16) for value in fsid.split(":"))):
+        return None
+    return [version, server, port, fsid]
 
 
 def settings(project, git, location, key, field, validate, *, selected=None, clear=False):
@@ -92,9 +122,39 @@ def settings(project, git, location, key, field, validate, *, selected=None, cle
             verify_git(git, location, name)
             fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
         except FileNotFoundError:
-            fd = None
+            entry, fd = None, None
         root_stat = os.fstat(root)
         identity = [uid, project, root_stat.st_dev, root_stat.st_ino]
+        version = 1
+        saved_version = None
+
+        def check_paths():
+            # The descriptors still refer to the old directories if their
+            # names were replaced during validation.
+            try:
+                matches = (
+                    os.path.samestat(root_stat, os.stat(project, follow_symlinks=False))
+                    and os.path.samestat(os.fstat(agents), os.stat(".agents", dir_fd=root, follow_symlinks=False))
+                    and os.path.samestat(os.fstat(folder), os.stat(folder_name, dir_fd=agents, follow_symlinks=False))
+                )
+            except FileNotFoundError:
+                matches = False
+            if not matches:
+                raise SettingsError("the private settings location changed")
+            try:
+                current = os.stat(name, dir_fd=folder, follow_symlinks=False)
+            except FileNotFoundError:
+                current = None
+            if (entry is None) != (current is None) or (
+                    entry is not None and not os.path.samestat(entry, current)):
+                raise SettingsError("the private settings record changed")
+
+        def nfs_identity():
+            volume = nfs_volume(root_stat.st_dev)
+            if volume is None:
+                return None
+            return [uid, project, [*volume, root_stat.st_uid], root_stat.st_ino]
+
         if fd is not None:
             with os.fdopen(fd, "rb") as record:
                 if not os.path.samestat(entry, require_private(record.fileno(), uid)):
@@ -103,27 +163,37 @@ def settings(project, git, location, key, field, validate, *, selected=None, cle
                     saved = json.load(record)
                 except (ValueError, RecursionError) as error:
                     raise SettingsError("invalid private settings record") from error
-                if (not isinstance(saved, dict) or saved.get(key) != 1
+                saved_version = saved.get(key) if isinstance(saved, dict) else None
+                if (type(saved_version) is not int or saved_version not in (1, 2)
                         or not isinstance(saved.get("project"), list)
                         or len(saved["project"]) != 4 or saved["project"][0] != uid):
                     raise SettingsError("unrecognized private settings record; the file was preserved")
                 saved_value = validate(saved.get(field))
                 if selected is None and not clear:
-                    if saved["project"] != identity:
+                    binding = nfs_identity() if saved_version == 2 else identity
+                    if binding is None or saved["project"] != binding:
                         raise SettingsError("settings do not belong to this project location")
+                    check_paths()
                     return saved_value
         if clear and fd is not None:
+            check_paths()
             os.unlink(name, dir_fd=folder)
         if selected is None:
             return None
+        binding = nfs_identity()
+        if binding is not None:
+            version, identity = 2, binding
+        elif saved_version == 2:
+            raise SettingsError("cannot verify the saved settings filesystem; the file was preserved")
         tmp = ".install-" + os.urandom(12).hex()
         flags = os.O_WRONLY | os.O_EXCL | os.O_CREAT | os.O_NOFOLLOW
         fd = os.open(tmp, flags, 0o600, dir_fd=folder)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as output:
                 require_private(output.fileno(), uid)
-                json.dump({key: 1, "project": identity, field: selected}, output)
+                json.dump({key: version, "project": identity, field: selected}, output)
                 output.write("\n")
+            check_paths()
             os.replace(tmp, name, src_dir_fd=folder, dst_dir_fd=folder)
         except BaseException:
             os.unlink(tmp, dir_fd=folder)

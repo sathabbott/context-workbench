@@ -140,7 +140,10 @@ class InstallVersionTests(unittest.TestCase):
 
     def test_conflicting_exact_release_tag_is_an_error(self):
         self.tag("v0.4.0")
-        self.assert_error(self.version(), "tag v0.4.0 conflicts with the newest CHANGELOG entry v0.6.0")
+        expected = "tag v0.4.0 conflicts with the newest CHANGELOG entry v0.6.0"
+        self.assert_error(self.version(), expected)
+        (self.checkout / "local note.txt").write_text("dirty checkout")
+        self.assert_error(self.version(), expected)
 
     # Tags.
 
@@ -162,8 +165,10 @@ class InstallVersionTests(unittest.TestCase):
     def test_invalid_names_above_a_valid_tag_are_skipped(self):
         self.tag("v0.6.0")
         later = self.commit(self.checkout, "second")
-        for name in ("vnotes.2.rc1", "v0.4.0-rc1", "v0.4", "release/v0.4.0", "0.4.0"):
+        for name in ("vnotes.2.rc1", "v0.4.0-rc1", "v0.4", "release/v0.4.0", "0.4.0",
+                     "v00.6.0", "v0.06.0", "v0.6.00", "v0.1234567890.0"):
             self.tag(name)
+        self.git(self.checkout, "tag", "v0.9.0")  # lightweight, even when closer
         self.assert_version(f"v0.6.0-1-g{later}")
 
     def test_a_tag_on_another_branch_is_not_reachable(self):
