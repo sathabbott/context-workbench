@@ -18,10 +18,9 @@ import stat
 import subprocess
 
 BIN = Path(__file__).resolve().parent
-ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
-
 sys.path.insert(0, str(BIN))  # the scripts run in isolated Python
 from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_read_basis
+from workbench_roots import ROOTS_LIST, configured_roots_file
 
 
 def check(command, allow_findings=True):
@@ -97,6 +96,13 @@ def audit(folders, scope, budget, listed=False):
         print(f"Scoped lint budget: {budget or 32768:,} bytes")
     for folder in folders:
         folder = Path(folder) if listed else Path(os.path.expanduser(folder)).absolute()
+        if listed and scope.dirs:
+            problem = folder_input_problem(folder)
+            if problem or scope.boundary(folder) is None:
+                print(f"Project folder unchecked ({problem or 'outside the permitted directories'})")
+                status = 2
+                unchecked += 1
+                continue
         print(f"\nProject folder {str(folder)!r}", flush=True)
         state, reason = folder_status(folder, scope)
         if state != "present":
@@ -184,7 +190,8 @@ def known_roots(chosen, scope):
     """The folders on the list of known roots, or None (after saying why) when
     there is no usable list."""
     if chosen == "none" or (chosen is None and scope.dirs):
-        print("All-roots coverage unavailable (known-roots list disabled). Name the project folders.")
+        print("All-roots coverage unavailable (known-roots list disabled). "
+              "Name the project folders or select a private roots list.")
         return None
     label = ROOTS_LIST if chosen is None else chosen
     try:
@@ -211,12 +218,19 @@ def known_roots(chosen, scope):
     return folders
 
 
+def folder_input_problem(path):
+    if any("\udc80" <= character <= "\udcff" for character in os.fspath(path)):
+        return "path contains invalid UTF-8"
+    if not path.is_absolute() or ".." in path.parts or "\0" in os.fspath(path):
+        return "use the absolute path without '..'"
+    return ""
+
+
 def folder_status(value, scope):
     path = Path(value)
-    if any("\udc80" <= character <= "\udcff" for character in os.fspath(path)):
-        return "unknown", "path contains invalid UTF-8"
-    if not path.is_absolute() or ".." in path.parts or "\0" in os.fspath(path):
-        return "unknown", "use the absolute path without '..'"
+    problem = folder_input_problem(path)
+    if problem:
+        return "unknown", problem
     boundary = scope.boundary(path) if scope.dirs else path.anchor
     if boundary is None:
         return "out of scope", "outside the permitted directories"
@@ -276,7 +290,14 @@ def main():
     if args.memory is not None and not args.folders:
         return memory_location(args.memory, args.original_project, scope)
     if args.memory is None and args.original_project is None:
-        folders = args.folders or known_roots(args.roots_file, scope)
+        folders = args.folders
+        if not folders:
+            try:
+                chosen = configured_roots_file(args.roots_file, scope, BIN.parent, sys.argv[0], args.within)
+            except (ScopeError, OSError, ValueError) as error:
+                print(f"All-roots coverage unavailable (known-roots list disabled; saved choice unavailable: {error})")
+                return 2
+            folders = known_roots(chosen, scope)
         return audit(folders, scope, args.budget_bytes, listed=not args.folders) if folders else 2
     parser.error("pass project folders (none: the known roots), or use --memory with an optional --original-project")
 

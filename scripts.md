@@ -356,14 +356,23 @@ registration separately and can still exit 0 when local setup succeeded.
 
 - The personal default is `~/.agents/context-workbench-roots.txt`. It
   holds one absolute root path per line and is private to you. Install,
-  check and uninstall leave it alone. When entering a root by hand, use
+  check and uninstall preserve the list and its selection. When entering a root by hand, use
   the full path from `pwd -P`. A literal `~/` in a list entry is reported
   as unchecked. Tilde expansion is available when naming a folder on
   the command line.
-- Scoped setup and audit default to no list access. Use
-  `--roots-file PATH` on init or audit to choose an absolute private
-  file inside the permitted directories. Use `--roots-file none` to
-  disable selection anywhere. A failed selection stays unavailable.
+- Scoped setup and audit default to no list access. Save a choice with
+  `install --roots-file PATH` or `install --roots-file none`. In project
+  mode add `--project DIR`. Show the setting privately with
+  `install --show-roots-file` and restore the mode's default with
+  `install --reset-roots-file` in the same mode. A saved choice belongs
+  to one account, and in project mode to its confirmed installation.
+- Run a project script through its installed `.agents/context-workbench`
+  path to use that project's saved choice. With a direct checkout path,
+  pass the project as the first `--within` directory. The command's
+  working folder and named audit folders do not select a settings record.
+- Use `--roots-file PATH` or `--roots-file none` on init or audit for a
+  one-call choice. A failed selection stays unavailable. Discovery
+  and explicitly named audits work independently of the list.
 - Init reads the list to deduplicate before it creates or appends.
   A read-only list that already contains the root needs no write.
   A selected list inside Git must be ignored and untracked.
@@ -371,7 +380,8 @@ registration separately and can still exit 0 when local setup succeeded.
   migration. If the current session can't register, a permitted user
   can edit the private list separately. Preserve its existing entries.
 - An audit without folders reports the selected list and skips blank
-  lines. A disabled, missing, unreadable or empty list yields exit 2.
+  lines. Scoped audits count out-of-scope entries as unchecked and omit
+  their paths. A disabled, missing, unreadable or empty list yields exit 2.
 
 ## `install [--check | --uninstall]`
 

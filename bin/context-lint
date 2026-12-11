@@ -74,7 +74,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_read_basis
+    from workbench_scope import PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_read_basis
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
         raise
@@ -945,7 +945,8 @@ class Root:
         if self.standard != PROJECT_STANDARD:
             return False
         anchor = os.path.join(self.path, ".agents", "context-workbench")
-        return (inside(path, anchor) or inside(path, os.path.join(self.path, PERSONAL_SKILLS))
+        return (inside(path, anchor) or any(inside(path, os.path.join(self.path, name))
+                                            for name in PRIVATE_PROJECT_SETTINGS)
                 or (self.source is not None and inside(path, self.source)))
 
     def marker_example(self):

@@ -39,10 +39,14 @@ every directory the person chooses, or use `--no-personal-skills` to clear
 it. Replacing the list requires the user's choice. Keep its paths in
 private chat. Never inspect a personal directory to suggest or validate it.
 
-Use the same explicitly selected private roots list for setup and audit.
-In project mode the list defaults to off. Check named project folders and
-report omitted registration separately. Only inspect settings, memory and
-parent rules available within the confirmed scope.
+In project mode the roots list defaults to off. If the user chooses a
+private list, save it with the project installer and `--roots-file PATH`
+using a permitted absolute path. Show or reset it with `--show-roots-file`
+or `--reset-roots-file`. Personal installs keep their existing default
+and may save a different private location. A custom personal checkout
+can suggest a private sibling file. Check named project folders if the
+list is unavailable and report omitted registration separately. Only
+inspect settings, memory and parent rules within the confirmed scope.
 
 People can also follow [Custom setup from your terminal](../../getting-started.md#custom-setup-from-your-terminal)
 without a chat. Both routes call the same scripts.

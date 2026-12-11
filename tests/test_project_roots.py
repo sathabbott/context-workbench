@@ -328,6 +328,95 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertEqual(checks, [f"Checking root {str(root)!r}" for root in roots])
         self.assertIn("All-roots coverage: complete", output)
 
+    def test_saved_personal_roots_choice_and_one_call_override(self):
+        source = Path(self.agents)
+        shutil.copy2(SOURCE / "install", source)
+        project = self.make_root()
+        legacy = Path(self.home, ".agents", "context-workbench-roots.txt")
+        legacy.write_text(f"{project}\n")
+        chosen = Path(self.path("chosen.txt"))
+        override = Path(self.path("override.txt"))
+        show = ("install", "--show-roots-file")
+        self.assertEqual(self.assert_done(self.local_command(source, *show)).strip(), str(legacy))
+        self.assert_done(self.local_command(source, "install", "--roots-file", chosen))
+        self.assertEqual(self.assert_done(self.local_command(source, *show)).strip(), str(chosen))
+        self.assert_done(self.run_bin("context-init", project))
+        self.assert_done(self.run_bin("context-init", "--roots-file", override, project))
+        for path in (legacy, chosen, override):
+            self.assertEqual(path.read_text(), f"{project}\n")
+        audit = self.run_bin("context-audit")
+        self.assertIn(f"Known roots from {chosen}: 1", audit[1])
+        self.assert_done(self.local_command(source, "install", "--roots-file", "none"))
+        self.assertEqual(self.run_bin("context-audit")[0], 2)
+        self.assert_done(self.local_command(source, "install", "--reset-roots-file"))
+        self.assertEqual(self.assert_done(self.local_command(source, *show)).strip(), str(legacy))
+        self.assertEqual(chosen.read_text(), f"{project}\n")
+        custom = self.project_source(Path(self.path("custom")))
+        code, out, err = self.local_command(custom, *show)
+        self.assertEqual((code, out.strip()), (0, str(legacy)), out + err)
+        self.assertIn(str(custom.parent / "context-workbench-roots.txt"), err)
+
+    def test_saved_project_roots_use_install_binding_and_hide_other_entries(self):
+        source = self.project_source(Path(self.path("shared-source")))
+        first, second = (Path(self.path(name)) for name in ("first", "second"))
+        for project in (first, second):
+            project.mkdir()
+            self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+            self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+            self.assertEqual(self.assert_done(self.local_command(
+                source, "install", "--project", project, "--show-roots-file")).strip(), "none")
+        legacy = Path(self.home, ".agents", "context-workbench-roots.txt")
+        legacy.write_text("/private personal root\n")
+        outside = "/private unrelated project"
+        first_list = first / "roots.txt"
+        second_list = second / "roots.txt"
+        for project, chosen in ((first, first_list), (second, second_list)):
+            self.assert_done(self.local_command(source, "install", "--project", project, "--roots-file", chosen))
+            self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+            self.assertEqual(chosen.read_text(), f"{project}\n")
+        first_list.write_text(f"{first}\n{outside}\n")
+        result = self.local_command(first / ".agents/context-workbench", "bin/context-audit",
+                                    "--within", second, "--within", first, cwd=second)
+        self.assertEqual(result[0], 2, result[1] + result[2])
+        self.assertIn(f"Checking root {str(first)!r}", result[1])
+        self.assertIn("incomplete (1 entries unchecked)", result[1])
+        for hidden in (str(second_list), outside, str(legacy)):
+            self.assertNotIn(hidden, result[1] + result[2])
+        self.assert_done(self.local_command(source, "install", "--project", first, "--roots-file", second_list))
+        denied = self.assert_done(self.local_command(source, "bin/context-init", "--within", first, first))
+        self.assertIn("outside the permitted directories", denied)
+        self.assertEqual(second_list.read_text(), f"{second}\n")
+        self.assertEqual(legacy.read_text(), "/private personal root\n")
+        self.assert_done(self.local_command(source, "install", "--project", first, "--uninstall"))
+        self.assert_done(self.local_command(source, "install", "--project", first, "--standalone"))
+        self.assertEqual(self.assert_done(self.local_command(
+            source, "install", "--project", first, "--show-roots-file")).strip(), str(second_list))
+        self.assertEqual(
+            self.local_command(source, "bin/context-root", "--within", second, second, cwd=first),
+            (0, f"{second}\n", ""),
+        )
+
+    def test_project_roots_settings_refuse_links_and_tracked_records(self):
+        project = Path(self.path("project"))
+        project.mkdir()
+        self.git(project, "init", "-q")
+        source = self.project_source(Path(self.path("shared-source")))
+        command = ("install", "--project", project)
+        self.assert_done(self.local_command(source, *command, "--standalone"))
+        chosen = project / "roots.txt"
+        self.assert_done(self.local_command(source, *command, "--roots-file", chosen))
+        record = project / f".agents/workbench-roots-settings/{os.geteuid()}"
+        self.assertEqual(record.stat().st_mode & 0o777, 0o600)
+        self.git(project, "add", "-f", str(record))
+        self.assertError(self.local_command(source, *command, "--roots-file", "none"), "untracked and ignored")
+        self.git(project, "rm", "-f", "--cached", str(record))
+        saved = record.with_suffix(".saved")
+        record.rename(saved)
+        record.symlink_to(saved)
+        self.assertError(self.local_command(source, *command, "--reset-roots-file"), "invalid private settings file")
+        self.assertTrue(record.is_symlink())
+        self.assertFalse(chosen.exists())
+
     def test_central_personal_audit_isolates_default_and_explicit_inventories(self):
         source = Path(self.agents)
         shutil.copytree(SOURCE / "skills", source / "skills")
@@ -404,6 +493,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertIn("All-roots coverage: incomplete (5 entries unchecked)", out)
         self.assertIn("invalid UTF-8", out)
         self.assertIn("outside the permitted directories", out)
+        self.assertNotIn(repr(str(outside)), out)
+        self.assertNotIn("relative folder", out)
         self.assertIn("path crosses a symlink", out)
         self.assertIn("Project folder missing", out)
         self.assertIn("use the absolute path", out)

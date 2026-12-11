@@ -351,6 +351,23 @@ If you already know your project rules, doing setup yourself can save agent toke
 
 **A new clone, worktree or move.** Complete project setup in each copy and reconfirm its parent rules. Repeat that confirmation if someone sets up an enclosing workspace later. A moved plain folder also needs its absolute `Context root:` path corrected on line one. Keep its adoption checkpoint. Update a registered path in your private list from a permitted session. See [project wiring](scripts.md#project-wiring) for updates and uninstall.
 
+### Choose a private list of known roots
+
+Use this if you want an audit to find several project folders from one private
+list. Personal setup keeps its existing list. Project setup leaves the list off
+until you choose a permitted private file.
+
+| To | Run in your chosen Workbench checkout |
+|---|---|
+| See the current choice | `./install --show-roots-file` |
+| Save a list path | `./install --roots-file "/absolute/path/to/roots.txt"` |
+| Turn the list off | `./install --roots-file none` |
+| Restore the default | `./install --reset-roots-file` |
+
+Add `--project "$project"` for project wiring. For a personal installation
+at a custom checkout, the show command suggests a private file beside it.
+Selecting a new path keeps the old list where it is. [List of known roots](scripts.md#the-list-of-known-roots)
+
 ### Personal skills in a project
 
 Skip this if you want project skills only. After wiring the project, you can ask

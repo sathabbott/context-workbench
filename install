@@ -721,7 +721,7 @@ class ProjectInstall:
         self.source_inside = os.path.commonpath([self.root, HERE]) == self.root
         self.source_target = (os.path.relpath(HERE, os.path.dirname(self.source))
                               if self.source_inside else HERE)
-        reserved = (".git", *self.FOLDERS, self.RECORD, workbench_scope.PERSONAL_SKILLS)
+        reserved = (".git", *self.FOLDERS, self.RECORD, *workbench_scope.PRIVATE_PROJECT_SETTINGS)
         if HERE in (self.path(".agents"), self.path(".claude")) or any(
                 os.path.commonpath([self.path(relpath), HERE]) == self.path(relpath) for relpath in reserved):
             raise InstallError(f"{HERE}: choose a Workbench checkout outside the project's wiring and Git metadata")
@@ -817,7 +817,8 @@ class ProjectInstall:
     def git_ignores(self, paths):
         """Ensure standard wire paths are ignored and custom paths already protected."""
         custom = os.path.relpath(HERE, self.root) if self.source_inside and HERE not in (self.root, self.source) else None
-        tracked_paths = [self.SOURCE, self.RECORD, self.workbench_scope.PERSONAL_SKILLS, *paths]
+        private_settings = self.workbench_scope.PRIVATE_PROJECT_SETTINGS
+        tracked_paths = [self.SOURCE, self.RECORD, *private_settings, *paths]
         if custom is not None:
             tracked_paths.append(custom)
         tracked = self.git.run("ls-files", "-z", "--", *tracked_paths).split("\0")
@@ -825,6 +826,9 @@ class ProjectInstall:
             if tracked[0] == self.workbench_scope.PERSONAL_SKILLS or tracked[0].startswith(
                     self.workbench_scope.PERSONAL_SKILLS + "/"):
                 raise InstallError("project personal skill settings are tracked by Git; keep them private before changing project wiring")
+            if tracked[0] == self.workbench_scope.PROJECT_ROOTS_SETTINGS or tracked[0].startswith(
+                    self.workbench_scope.PROJECT_ROOTS_SETTINGS + "/"):
+                raise InstallError("project roots-list settings are tracked by Git; keep them private before changing project wiring")
             raise InstallError(f"{self.root}/{tracked[0]}: tracked by Git; move the Workbench wiring "
                                "out of Git before proceeding")
         if self.args.uninstall:
@@ -837,7 +841,7 @@ class ProjectInstall:
             path = path.removeprefix("./")
             if pattern and not pattern.startswith("!"):
                 continue
-            if path == self.workbench_scope.PERSONAL_SKILLS and self.inspect(self.path(path)) is not None:
+            if path in private_settings and self.inspect(self.path(path)) is not None:
                 raise InstallError("the private settings directory already exists outside Git ignore protection; "
                                    "check its contents and ignore the intended directory before setup")
             if path == custom:
@@ -965,6 +969,9 @@ class ProjectInstall:
                                "check project permissions, Git ignore rules and file ownership") from error
 
     def run(self):
+        if roots_options(self.args):
+            self.workbench_scope.validate_basis(self.root, source=HERE, scope=self.scope)
+            return roots_settings_action(self.args, self.root, self.scope)
         if self.args.show_personal_skills or self.args.personal_skill_dir or self.args.no_personal_skills:
             self.workbench_scope.validate_basis(self.root, source=HERE, scope=self.scope)
             selected = self.personal_settings(clear=self.args.no_personal_skills)
@@ -1031,6 +1038,28 @@ def with_final_newline(text, where):
     return start, end
 
 
+def roots_options(args):
+    return args.show_roots_file or args.roots_file is not None or args.reset_roots_file
+
+
+def roots_settings_action(args, project=None, scope=None):
+    """Set, reset or show one installation's private roots-list choice."""
+    from workbench_roots import ROOTS_LIST, SettingsError, roots_settings
+
+    try:
+        selected = roots_settings(project, scope, selected=args.roots_file, clear=args.reset_roots_file)
+    except (SettingsError, OSError) as error:
+        raise InstallError(f"cannot read or change private roots-list settings: {error}") from error
+    if args.show_roots_file:
+        print(selected if selected is not None else ("none" if project else os.path.expanduser(ROOTS_LIST)))
+        if project is None and HERE != INSTALL_DIR:
+            suggestion = os.path.join(os.path.dirname(HERE), "context-workbench-roots.txt")
+            print(f"Optional private roots list beside the custom checkout: {suggestion}", file=sys.stderr)
+    else:
+        print("roots-list choice reset" if args.reset_roots_file else "roots-list choice saved")
+    return 0
+
+
 def main(argv):
     if "--version" in argv:
         if argv != ["--version"]:
@@ -1049,6 +1078,12 @@ def main(argv):
                         help="replace this user's list with the given absolute directories (repeatable)")
     action.add_argument("--no-personal-skills", action="store_true",
                         help="switch this project back to project skills only for this user")
+    action.add_argument("--show-roots-file", action="store_true",
+                        help="privately show the effective roots-list path or 'none'")
+    action.add_argument("--roots-file", metavar="PATH|none",
+                        help="save this installation's private roots-list choice")
+    action.add_argument("--reset-roots-file", action="store_true",
+                        help="restore the default without changing any list file")
     parser.add_argument("--project", metavar="DIR", help="wire both clients inside this project")
     parser.add_argument("--within", metavar="DIR", action="append", default=[],
                         help="allow additional Git metadata in this directory for project wiring (repeatable)")
@@ -1059,7 +1094,8 @@ def main(argv):
     args = parser.parse_args(argv)
     settings_action = args.show_personal_skills or args.personal_skill_dir or args.no_personal_skills
     if args.project is not None:
-        if (args.check or args.uninstall or settings_action) and (args.standalone or args.parent_rules is not None or args.update_rules):
+        if (args.check or args.uninstall or settings_action or roots_options(args)) and (
+                args.standalone or args.parent_rules is not None or args.update_rules):
             parser.error("placement and --update-rules can only be specified when installing project wiring")
         if not args.project or any(not path for path in args.within):
             parser.error("--project and --within require nonempty paths")
@@ -1077,6 +1113,9 @@ def main(argv):
     if settings_action or args.within or args.standalone or args.parent_rules is not None or args.update_rules:
         parser.error("project wiring options require --project DIR")
     personal_paths()
+    if roots_options(args):
+        sys.path.insert(0, os.path.join(HERE, "bin"))
+        return roots_settings_action(args)
     if not (args.check or args.uninstall):
         install()
         return 0

@@ -16,4 +16,4 @@ At an access denial, an approval requirement or an error you cannot classify, en
 
 If a step requires personal guidance that is off or unavailable, report that step and its dependents blocked. Never recreate the guidance from its name, startup description or memory.
 
-The private roots list is off by default here. Check this project by naming it explicitly. For an explicitly selected accessible private list use the same `--roots-file` choice during setup and audit. Keep all other applicable personal and workspace restrictions.
+The private roots list is off by default here. A saved choice belongs to this project and account. Run the project installer with `--show-roots-file` to report it privately when asked. A one-call `--roots-file` choice overrides it. If the list is unavailable, name the project folders for audit. Keep all other applicable personal and workspace restrictions.

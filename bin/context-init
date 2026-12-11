@@ -58,16 +58,17 @@ IGNORED_NAMES = {".DS_Store"}
 CLAUDE_SETTINGS = {"settings.json", "settings.local.json"}  # what Claude Code writes in a project's .claude/
 GIT_NAMES = {".git", ".gitignore", ".gitattributes", ".gitmodules"}  # nothing to migrate in a new repository
 RESERVED = {"context", "logs", "notes"}  # a root's own folders: never hold another root (compared ignoring case)
-ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 try:
-    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, project_block, read_git_basis, validate_basis
+    from workbench_scope import PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, project_block, read_git_basis, validate_basis
     from workbench_git import GitMetadata
+    from workbench_roots import ROOTS_LIST, configured_roots_file
     import workbench_changelog
 except ModuleNotFoundError as e:
-    if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
+    if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git",
+                      "workbench_roots", "workbench_private_settings"}:
         raise
     print(f"context-init: missing Workbench module {e.name}; use a complete checkout at {INSTALL_DIR}", file=sys.stderr)
     sys.exit(2)
@@ -133,7 +134,8 @@ def installation_only(path, project, source, alias, basis_record):
                     continue
                 if path == os.path.join(project, ".agents", "skills") and skill_link(entry, source, alias):
                     continue
-            if entry.path == os.path.join(project, PERSONAL_SKILLS) and entry.is_dir(follow_symlinks=False):
+            if (os.path.relpath(entry.path, project) in PRIVATE_PROJECT_SETTINGS
+                    and entry.is_dir(follow_symlinks=False)):
                 continue  # Private account records are outside scaffold discovery.
             if entry.path == basis_record and entry.is_file(follow_symlinks=False):
                 continue
@@ -251,6 +253,7 @@ def roots_below(root, repository, scope, source=None, project=False):
     folders or root/notes/. A plain workspace can hold other workspaces and
     repository roots. Stop at their boundaries."""
     found = []
+    settings = {os.path.join(root, name) for name in PRIVATE_PROJECT_SETTINGS} if project else set()
     pending = [root]
     while pending:
         dirpath = pending.pop()
@@ -262,7 +265,7 @@ def roots_below(root, repository, scope, source=None, project=False):
         try:
             with os.scandir(dirpath) as entries:
                 pending.extend(entry.path for entry in entries if entry.path != source and entry.name != ".git"
-                               and not (project and entry.path == os.path.join(root, PERSONAL_SKILLS))
+                               and entry.path not in settings
                                and not (dirpath == root and entry.name == "notes")
                                and entry.is_dir(follow_symlinks=False))
         except OSError as error:
@@ -562,7 +565,12 @@ def main(argv):
     print("created: " + (", ".join(created) if created else "nothing (all present)"))
     for item in todo:
         print("to do: " + item)
-    print(list_root(root, args.roots_file, scope))
+    try:
+        roots_choice = configured_roots_file(args.roots_file, scope, INSTALL_DIR, sys.argv[0], args.within)
+    except (ScopeError, OSError, ValueError) as error:
+        print(f"known roots: registration disabled; saved choice unavailable ({error})")
+    else:
+        print(list_root(root, roots_choice, scope))
     if project:
         lint = os.path.join(root, ".agents", "context-workbench", "bin", "context-lint")
         scoped = [part for directory in scope.dirs for part in ("--within", directory)]

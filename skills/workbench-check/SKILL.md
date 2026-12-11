@@ -90,12 +90,12 @@ project clean.
 ## Check several projects
 
 1. **Get the folders.** Use the paths the user gives you. If they name
-   none, the list of known roots (`~/.agents/context-workbench-roots.txt`)
-   supplies them in step 2. Keep private paths in the user's local report.
-   In project mode, use `--within <project folder>` and `--roots-file none`
-   by default, so name the folders; use an optional private list only if
-   the project names it. If access to a list is refused or disabled, ask
-   for folders and don't register or edit a list by hand.
+   none, the selected private list supplies them in step 2. Keep private
+   paths in the user's local report. In project mode, use the project's
+   installed command and `--within <project folder>`. The list defaults
+   to off, and a saved project choice applies unless the user gives a
+   one-call override. If access is refused or disabled, ask for folders
+   and keep the private list as it is.
 2. **Check their roots and the installation.** Run
    `~/.agents/context-workbench/bin/context-audit <folder> <folder> ...`
    with the selected paths, or with no folders to check the known roots.
