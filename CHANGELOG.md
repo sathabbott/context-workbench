@@ -50,6 +50,11 @@ Lint reports a damaged child boundary and leaves the child’s files to its own
 lint. The updated rules also say how to stop a refused operation, keep its
 dependent steps on hold and continue independent work.
 
+You can [save a private roots-list location](getting-started.md#choose-a-private-list-of-known-roots)
+for a personal or project installation. Existing personal lists keep
+their default location. Project installations use a list only after you
+choose one.
+
 ### Baseline for older or unrecorded projects
 
 Follow these steps along with the v0.4.0 checklist above. They replace the

@@ -44,6 +44,8 @@ def configured_roots_file(chosen, scope, source, argv0, within):
     else:
         project = None
     if project is None and within:
+        if len(scope.dirs) != 1:
+            raise SettingsError("ambiguous project binding; run through the installed project path")
         project = scope.dirs[0]
     if project is None:
         raise SettingsError("run from the installed project path or name its scope with --within")

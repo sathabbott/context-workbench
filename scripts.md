@@ -368,8 +368,9 @@ registration separately and can still exit 0 when local setup succeeded.
   to one account, and in project mode to its confirmed installation.
 - Run a project script through its installed `.agents/context-workbench`
   path to use that project's saved choice. With a direct checkout path,
-  pass the project as the first `--within` directory. The command's
-  working folder and named audit folders do not select a settings record.
+  use a single `--within` directory for the project. If you need additional
+  permitted directories, use the installed project path. The working
+  folder and named audit folders do not select a settings record.
 - Use `--roots-file PATH` or `--roots-file none` on init or audit for a
   one-call choice. A failed selection stays unavailable. Discovery
   and explicitly named audits work independently of the list.

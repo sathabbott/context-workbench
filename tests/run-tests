@@ -1926,12 +1926,18 @@ class CheckpointTests(Base):
 
     def test_missing_sibling_modules(self):
         root = self.make_root()
-        for name in ("workbench_changelog", "workbench_git", "workbench_scope"):
+        shared = ("context-init", "context-lint")
+        for name, commands in (
+                ("workbench_changelog", shared),
+                ("workbench_git", shared),
+                ("workbench_scope", shared),
+                ("workbench_roots", ("context-init",)),
+                ("workbench_private_settings", ("context-init",))):
             path = os.path.join(self.bin, name + ".py")
             moved = path + ".saved"
             os.rename(path, moved)
             try:
-                for command in ("context-init", "context-lint"):
+                for command in commands:
                     with self.subTest(command=command, missing=name):
                         self.assertError(self.run_bin(command, root), f"missing Workbench module {name}")
             finally:
