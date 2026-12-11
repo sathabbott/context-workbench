@@ -21,11 +21,11 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
 2. Fetch main and the announced version. Review the release and main before switching.
 
    ```bash
-   git fetch origin
-   git fetch origin tag v0.4.0
-   git log -1 --oneline origin/main
-   git show --no-patch v0.4.0
-   if git merge-base --is-ancestor v0.4.0 origin/main; then
+   if git fetch origin &&
+      git fetch origin tag v0.4.0 &&
+      git merge-base --is-ancestor v0.4.0 origin/main; then
+     git log -1 --oneline origin/main
+     git show --no-patch v0.4.0
      echo "v0.4.0 is on origin/main"
    else
      echo "STOP: could not verify v0.4.0 on origin/main"
