@@ -127,7 +127,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
                 first = tuple((project / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md"))
                 latest = RUN_TESTS["shipped_latest"]()
-                checkpoint = f"standard: .agents/context-workbench/standard.md · change {latest}".encode()
+                checkpoint = f"standard: .agents/context-workbench/standard.md · version v0.{latest}.0".encode()
                 self.assertTrue(first[0].splitlines()[0].endswith(checkpoint))
                 self.assert_done(self.local_command(source, "install", "--project", project, "--check"))
                 self.assert_done(self.local_command(project / ".agents/context-workbench", "bin/context-init",

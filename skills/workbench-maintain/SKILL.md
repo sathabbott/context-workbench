@@ -157,34 +157,38 @@ single permission can be retired without a separate plan.
   The end of the user's grant takes effect when it ends, even if the
   setting still allows the action.
 
-## Upgrade a project to the latest change
+## Upgrade a project
 
-When the user asks, or at the end of a migration. Before upgrading a root
-other people share (a repository), ask the user to update their Workbench
-(`git pull`, then `install`), or do it with their go-ahead.
+Use this when the user asks to upgrade or at the end of a migration. In a
+shared root, have the project owner tell collaborators to update their
+Workbench and keep the adopted marker if an older tool asks to remove it.
 
-1. Read the checkpoint at the end of the first line of the root's
-   `AGENTS.md` (` · change N`, or nothing: unrecorded) and the latest change
-   M in the CHANGELOG. If N is M, there is nothing to do; if N is later than
-   M, the Workbench is behind: ask the user to update it first.
-2. Take the numbered changes after N, oldest first. The CHANGELOG lists
-   the newest first, so read up from N's entry. With no checkpoint, or
-   with N below the oldest change listed (the baseline), take every
-   numbered change, starting with the baseline. For each, read the steps for existing roots,
-   decide whether it applies, and check whether the root already does it,
-   reusing evidence you have (a migration plan, earlier logs,
-   `context-lint --audit <root>`). Do what remains, with the user where the
-   entry asks for it. For the baseline, also follow *Finding and recording
-   standing permissions* below, and use
-   [Check settings and memory](../workbench-check/settings-and-memory.md)
-   for setting-backed grants. Bring any needed global edit to the user.
-3. Only when every required action through M is done and plain
-   `context-lint <root>` (without `--audit`) prints nothing: reread
-   `AGENTS.md`, change only its first line so it ends with ` · change M`,
-   and lint that path. Otherwise keep the old checkpoint (or its absence)
-   and tell the user what remains and why.
-4. Record the upgrade in the upkeep log: each change checked, what was
-   done, what didn't apply.
+1. Run `install --version` from the Workbench checkout the project uses.
+   Read the project upgrade target and the root's first `AGENTS.md` line.
+   A version at the same major and minor as the target is already adopted.
+   Stop on a newer minor, a malformed or ambiguous marker, a legacy
+   number with no known mapping, a missing target or a tag/changelog
+   conflict. If the checkout release is unverified, show that result and
+   confirm with the user that this is the intended checkout before adopting.
+2. Apply later minor checklists oldest first. A legacy ` · change 3`
+   marker starts at the v0.4.0 upgrade steps and skips the older baseline.
+   Legacy numbers 0 through 2, older versions below the baseline, and
+   roots with unrecorded adoption start with the baseline. Read applicable
+   steps, reuse any evidence that a step already passed, and do the rest
+   with the owner where needed. For the baseline also follow *Finding and
+   recording standing permissions* below.
+3. Run plain `context-lint` on the whole root using the project's existing
+   scope. When it passes, record the steps completed toward the target
+   and what did not apply in the existing upkeep log. Lint the log. On
+   retry, reuse the log for steps already recorded and verified. Keep the
+   earlier marker if any step or check is unfinished.
+4. Reread the first line and recheck the target. If either changed, stop and
+   reassess before editing. Replace the earlier adoption suffix, or add a
+   suffix if absent, with ` · version vMAJOR.MINOR.PATCH` using the target.
+   Change only the first line. Lint the root again. On failure, restore the
+   starting first line only if it still equals the line this upgrade wrote.
+   If another edit changed it, leave the line in place and report what you
+   observed. The log records steps completed, and the marker records adoption.
 
 **Finding and recording standing permissions** (the baseline):
 

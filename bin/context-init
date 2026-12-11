@@ -23,7 +23,7 @@ symlinked context/, logs/ or notes/; and an unusable CHANGELOG.md.
 In a dir that held nothing (.DS_Store aside; a repository's own .git and Git
 metadata files count as nothing, and so does a .claude folder holding only
 Claude Code's settings files and empty folders), the first line ends with
-" · change M", the latest change in its installation's CHANGELOG.md: a new
+" · version vMAJOR.MINOR.PATCH", its checkout's project upgrade target: a new
 root has nothing to adopt. In a dir that already held something (a
 migration), it never writes this adoption checkpoint; the migration records
 it at the end, with the workbench-maintain skill's "Upgrade a project".
@@ -58,14 +58,17 @@ IGNORED_NAMES = {".DS_Store"}
 CLAUDE_SETTINGS = {"settings.json", "settings.local.json"}  # what Claude Code writes in a project's .claude/
 GIT_NAMES = {".git", ".gitignore", ".gitattributes", ".gitmodules"}  # nothing to migrate in a new repository
 RESERVED = {"context", "logs", "notes"}  # a root's own folders: never hold another root (compared ignoring case)
-CHECKPOINT = re.compile(r" · change (0|[1-9][0-9]*)")
 ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
-from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
-from workbench_git import GitMetadata
-import workbench_changelog
+try:
+    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, project_block, read_git_basis, validate_basis
+    from workbench_git import GitMetadata
+    import workbench_changelog
+except ModuleNotFoundError as e:
+    print(f"context-init: missing Workbench module {e.name}; use a complete checkout at {INSTALL_DIR}", file=sys.stderr)
+    sys.exit(2)
 
 
 class InitError(Exception):
@@ -149,18 +152,17 @@ def fill(template, values):
     return text
 
 
-def latest_change():
-    """The CHANGELOG's latest change, newest first, as
-    bin/workbench_changelog.py reads it. An unusable file is an error."""
+def adoption_target():
+    """The project upgrade target in this checkout's changelog."""
     try:
         with open(CHANGELOG, encoding="utf-8") as f:
             lines = f.read().splitlines()
     except FileNotFoundError:
-        raise InitError(f"{CHANGELOG}: missing, so the latest change is unknown")
+        raise InitError(f"{CHANGELOG}: missing, so the project upgrade target is unknown")
     except (OSError, UnicodeDecodeError) as e:
         raise InitError(f"{CHANGELOG}: {getattr(e, 'strerror', None) or e}")
     try:
-        return workbench_changelog.change_range(lines)[0]
+        return workbench_changelog.adoption_target(workbench_changelog.versions(lines)[0])
     except workbench_changelog.Unusable as e:
         raise InitError(f"{CHANGELOG}: unusable: {e}")
 
@@ -455,7 +457,7 @@ def main(argv):
         for name in ("AGENTS.md", "CLAUDE.md", "context/README.md"):
             scope.checked(os.path.join(root, name))
 
-    latest = latest_change()
+    target = adoption_target()
     try:
         ignored = IGNORED_NAMES | (GIT_NAMES if repository else set())
         if installer_only is not None:
@@ -485,7 +487,7 @@ def main(argv):
     now = datetime.datetime.now().astimezone()
     values = {"ROOT": named, "NAME": os.path.basename(root) or root,
               "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": standard,
-              "CHECKPOINT": f" · change {latest}" if fresh else ""}
+              "CHECKPOINT": f" · version {workbench_changelog.version_text(target)}" if fresh else ""}
     created, todo = [], []
 
     for folder in folders:
@@ -516,19 +518,22 @@ def main(argv):
     agents = os.path.join(root, "AGENTS.md")
     with open(agents, encoding="utf-8", errors="replace") as f:
         first = f.readline().rstrip("\r\n")
-    checkpoint = CHECKPOINT.fullmatch(first[len(marker):]) if first.startswith(marker) else None
-    if first != marker and (checkpoint is None or int(checkpoint.group(1)) > latest):
-        old_marker, _, old_standard = first.rpartition(" · standard: ")
-        old_standard, _, old_change = old_standard.partition(" · change ")
-        old_checkpoint = CHECKPOINT.fullmatch(f" · change {old_change}")
-        preserve = (project and old_marker.startswith("Context root: ") and old_checkpoint is not None
-                    and old_standard in (STANDARD, PROJECT_STANDARD))
-        if preserve:
-            todo.append(f"AGENTS.md exists: make its first line\n    {marker}{old_checkpoint.group()}\n"
-                        "  keeping its existing adoption checkpoint")
-        else:
-            todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
-                        f"  without an adoption checkpoint: {UPGRADE}")
+    try:
+        checkpoint = workbench_changelog.checkpoint(first)
+    except workbench_changelog.InvalidCheckpoint as e:
+        todo.append(f"AGENTS.md exists: {e}. Review the first line before changing it.")
+    else:
+        problem = workbench_changelog.checkpoint_problem(checkpoint, target)
+        if problem:
+            todo.append(f"AGENTS.md exists: {problem}")
+        recorded = f" · {checkpoint}" if checkpoint else ""
+        if first != marker + recorded:
+            if checkpoint:
+                todo.append(f"AGENTS.md exists: correct the root and standard on the first line to\n"
+                            f"    {marker}{recorded}\n  keeping its existing adoption checkpoint")
+            else:
+                todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
+                            f"  without an adoption checkpoint: {UPGRADE}")
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if not fresh:

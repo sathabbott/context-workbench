@@ -148,8 +148,8 @@ git -C ~/.agents/context-workbench pull --ff-only &&
   the checkout may be older than the first version tag, or the tags didn't
   arrive with the pull (a clone made with `--no-tags`, say). For missing
   tags, run `git -C ~/.agents/context-workbench fetch --tags`.
-- To adopt a numbered change in a project, check the changes and ask
-  `workbench-maintain` to upgrade that project. [Changelog](CHANGELOG.md)
+- To see whether your project has an upgrade to do, check its adoption
+  marker and the [Workbench version guide](versioning.md).
 - Keep your rules and skills in your own settings. Leave the installation
   clone unedited. [Make it yours](make-it-yours.md)
 
@@ -164,7 +164,8 @@ tools. A reported problem gives you the path and what
 to do next. To check a project's context files, use [workbench-check](#use-it).
 
 To see which version you have, run `~/.agents/context-workbench/install --version`.
-It prints one line, such as `v0.3.0 · change 3`. [What the line means](scripts.md#version)
+It shows the checkout release and its project upgrade target.
+[How to read the two values](versioning.md#1-check-your-workbench) · [Move from testers to main](tester-migration.md)
 
 ### Recover from local changes in the installed copy
 

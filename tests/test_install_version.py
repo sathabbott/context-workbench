@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -15,7 +16,7 @@ def changelog(*headings):
     return "# Changelog\n\n" + "".join(f"{h}\n\nText.\n\n" for h in headings)
 
 
-CHANGES = changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})" for n in reversed(range(3, 7))))
+CHANGES = changelog(*(f"## v0.{n}.0 (2026-11-0{n + 1})" for n in reversed(range(4, 7))))
 
 
 class InstallVersionTests(unittest.TestCase):
@@ -70,7 +71,7 @@ class InstallVersionTests(unittest.TestCase):
         return result.returncode, result.stdout, result.stderr
 
     def assert_version(self, expected, **options):
-        self.assertEqual(self.version(**options), (0, f"{expected} · change 6\n", ""))
+        self.assertEqual(self.version(**options), (0, f"Checkout: {expected}\nProject upgrade target: v0.6.0\n", ""))
 
     def metadata(self, path=None):
         """Every file in the checkout's .git: its content, size and times."""
@@ -95,29 +96,63 @@ class InstallVersionTests(unittest.TestCase):
         self.assertEqual((code, out), (2, ""), err)
         self.assertIn(fragment, err)
 
+    def assert_git_unknown(self, result, fragment, reason="Git check failed"):
+        code, out, err = result
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(f"Checkout: unknown ({reason}:", out)
+        self.assertIn(fragment, out)
+        self.assertTrue(out.endswith("Project upgrade target: v0.6.0\n"), out)
+
+    def test_git_unavailable_or_failed(self):
+        commands = self.folder / "commands"
+        commands.mkdir()
+        (commands / "python3").symlink_to(sys.executable)
+        env = self.env | {"PATH": str(commands)}
+        self.assert_git_unknown(self.version(env=env), "git", "Git unavailable")
+        git = commands / "git"
+        git.write_text("#!/bin/sh\nprintf 'repository check failed\\n' >&2\nexit 1\n")
+        git.chmod(0o644)
+        self.assert_git_unknown(self.version(env=env), "git", "Git unavailable")
+        git.chmod(0o755)
+        self.assert_git_unknown(self.version(env=env), "repository check failed")
+
+    def test_shallow_clone_at_matching_tag_or_without_tags(self):
+        self.tag("v0.6.0")
+        tagged = self.folder / "tagged"
+        untagged = self.folder / "untagged"
+        self.git(self.folder, "clone", "-q", "--depth=1", "--branch", "v0.6.0", self.checkout.as_uri(), str(tagged))
+        self.git(self.folder, "clone", "-q", "--depth=1", "--no-tags", self.checkout.as_uri(), str(untagged))
+        self.assert_version("v0.6.0", script=tagged / "install")
+        commit = self.git(untagged, "rev-parse", "--short", "HEAD")
+        self.assert_version(commit.strip(), script=untagged / "install")
+
+    def test_conflicting_exact_release_tag_is_an_error(self):
+        self.tag("v0.4.0")
+        self.assert_error(self.version(), "tag v0.4.0 conflicts with the newest CHANGELOG entry v0.6.0")
+
     # Tags.
 
     def test_release_tag_then_a_commit_past_it(self):
-        self.tag("v0.3.0")
-        self.assert_version("v0.3.0")
+        self.tag("v0.6.0")
+        self.assert_version("v0.6.0")
         later = self.commit(self.checkout, "second")
-        self.assert_version(f"v0.3.0-1-g{later}")
+        self.assert_version(f"v0.6.0-1-g{later}")
 
     def test_no_tag_gives_the_short_commit(self):
         commit = self.git(self.checkout, "rev-parse", "--short", "HEAD").strip()
         self.assert_version(commit)
 
     def test_a_lightweight_tag_is_ignored(self):
-        self.git(self.checkout, "tag", "v0.3.0")
+        self.git(self.checkout, "tag", "v0.6.0")
         commit = self.git(self.checkout, "rev-parse", "--short", "HEAD").strip()
         self.assert_version(commit)
 
     def test_invalid_names_above_a_valid_tag_are_skipped(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         later = self.commit(self.checkout, "second")
         for name in ("vnotes.2.rc1", "v0.4.0-rc1", "v0.4", "release/v0.4.0", "0.4.0"):
             self.tag(name)
-        self.assert_version(f"v0.3.0-1-g{later}")
+        self.assert_version(f"v0.6.0-1-g{later}")
 
     def test_a_tag_on_another_branch_is_not_reachable(self):
         self.git(self.checkout, "switch", "-q", "-c", "side")
@@ -130,40 +165,40 @@ class InstallVersionTests(unittest.TestCase):
     # Local edits.
 
     def test_a_changed_file_is_dirty(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         with open(self.checkout / "CHANGELOG.md", "a", encoding="utf-8") as file:
             file.write("\n## Note: a local note (2026-11-22)\n")
-        self.assert_version("v0.3.0-dirty")
+        self.assert_version("v0.6.0-dirty")
 
     def test_an_untracked_file_is_dirty_and_nothing_is_written(self):
         """The status is this checkout's own: a clean personal installation
         doesn't hide it. The run leaves the index as it was."""
         personal = self.repository(self.home / ".agents" / "context-workbench")
-        self.tag("v9.9.9", personal)
-        self.tag("v0.3.0")
+        self.tag("v0.6.0", personal)
+        self.tag("v0.6.0")
         (self.checkout / "notes.txt").write_text("mine\n")
         before = self.metadata()
-        self.assert_version("v0.3.0-dirty")
+        self.assert_version("v0.6.0-dirty")
         self.assertEqual(self.metadata(), before)
-        self.assert_version("v9.9.9", script=personal / "install")
+        self.assert_version("v0.6.0", script=personal / "install")
 
     def test_a_stale_index_entry_is_not_refreshed(self):
         """A tracked file with a new timestamp and the same content gives Git
         cached information to refresh. It must not."""
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         os.utime(self.checkout / "CHANGELOG.md", ns=(1_600_000_000 * 10**9, 1_600_000_000 * 10**9))
         before = self.metadata()
-        self.assert_version("v0.3.0")
+        self.assert_version("v0.6.0")
         self.assertEqual(self.metadata(), before)
 
     def test_a_split_index_still_gives_the_version(self):
         """Git refreshes the shared index file's time whenever it reads a
         split index. Nothing else in .git changes: no content, no other time."""
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         self.git(self.checkout, "update-index", "--split-index")
         (self.checkout / ".git" / ("sharedindex." + "ab" * 20)).write_bytes(b"")
         before = self.metadata()
-        self.assert_version("v0.3.0")
+        self.assert_version("v0.6.0")
         after = self.metadata()
         self.assertEqual({path: entry[:2] for path, entry in after.items()},
                          {path: entry[:2] for path, entry in before.items()})
@@ -176,48 +211,48 @@ class InstallVersionTests(unittest.TestCase):
         library = self.repository(self.folder / "library")
         self.git(self.checkout, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(library), "lib")
         self.commit(self.checkout, "add a submodule")
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         self.git(self.checkout / "lib", "update-index", "--split-index")
         (self.checkout / "lib" / "notes.txt").write_text("inside the submodule\n")
         before = self.metadata()
-        self.assert_version("v0.3.0")
+        self.assert_version("v0.6.0")
         self.assertEqual(self.metadata(), before)
         # A changed submodule commit is the parent checkout's own change.
         self.commit(self.checkout / "lib", "library moves on")
         self.git(self.checkout, "add", "lib")
-        self.assert_version("v0.3.0-dirty")
+        self.assert_version("v0.6.0-dirty")
 
     def test_a_personally_ignored_file_still_counts(self):
         ignore = self.home / ".config" / "git" / "ignore"
         ignore.parent.mkdir(parents=True)
         ignore.write_text("notes.txt\n")
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         (self.checkout / "notes.txt").write_text("mine\n")
-        self.assert_version("v0.3.0-dirty")
+        self.assert_version("v0.6.0-dirty")
 
     # Whose metadata.
 
     def test_an_unpacked_copy_is_unknown(self):
         copy = self.unpack(self.folder / "unpacked")
-        self.assert_version("unknown", script=copy / "install")
+        self.assert_version("unknown (Git unavailable: no .git metadata in this checkout)", script=copy / "install")
 
     def test_an_unpacked_copy_inside_another_repository_is_unknown(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         copy = self.unpack(self.checkout / "vendor" / "workbench")
-        self.assert_version("unknown", script=copy / "install")
+        self.assert_version("unknown (Git unavailable: no .git metadata in this checkout)", script=copy / "install")
 
     def test_a_project_installation_reached_through_its_source_link(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         project = self.folder / "My project"
         (project / ".agents").mkdir(parents=True)
         self.git(project, "init", "-q")
         os.symlink(self.checkout, project / ".agents" / "context-workbench")
-        self.assert_version("v0.3.0", script=project / ".agents" / "context-workbench" / "install")
+        self.assert_version("v0.6.0", script=project / ".agents" / "context-workbench" / "install")
 
     def test_a_linked_worktree_is_its_own_checkout(self):
         """Its HEAD decides, not the main checkout's, and not an inherited
         GIT_DIR that names another repository."""
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         worktree = self.folder / "linked worktree"
         self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(worktree))
         later = self.commit(worktree, "worktree only")
@@ -226,19 +261,19 @@ class InstallVersionTests(unittest.TestCase):
         link = self.folder / "source link"
         os.symlink(worktree, link)
         env = self.env | {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}
-        self.assert_version(f"v0.3.0-1-g{later}", script=link / "install", env=env)
-        self.assert_version("v0.3.0")
+        self.assert_version(f"v0.6.0-1-g{later}", script=link / "install", env=env)
+        self.assert_version("v0.6.0")
 
     def test_a_copied_worktree_pointer_is_refused(self):
         """Another folder holding a copy of a linked worktree's .git file
         must not report that worktree's version."""
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         worktree = self.folder / "linked worktree"
         self.git(self.checkout, "worktree", "add", "-q", "-b", "next", str(worktree))
         copy = self.unpack(self.folder / "copied")
         shutil.copy2(worktree / ".git", copy / ".git")
-        self.assert_error(self.version(script=copy / "install"), "does not describe this folder")
-        self.assert_version("v0.3.0", script=worktree / "install")
+        self.assert_git_unknown(self.version(script=copy / "install"), "does not describe this folder")
+        self.assert_version("v0.6.0", script=worktree / "install")
 
     def test_a_tag_object_with_another_name_is_skipped(self):
         """A ref named like a release whose tag object says otherwise never
@@ -249,47 +284,47 @@ class InstallVersionTests(unittest.TestCase):
         self.git(self.checkout, "update-ref", "-d", "refs/tags/v0.2.0")
         self.assert_version(commit)
         self.commit(self.checkout, "second")
-        self.tag("v0.4.0")
-        self.assert_version("v0.4.0")
+        self.tag("v0.6.0")
+        self.assert_version("v0.6.0")
 
     def test_a_worktree_without_its_back_pointer_is_refused(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         worktree, metadata = self.worktree()
         os.remove(metadata / "gitdir")
         copy = self.unpack(self.folder / "copied")
         shutil.copy2(worktree / ".git", copy / ".git")
-        self.assert_error(self.version(script=copy / "install"), "does not describe this folder")
+        self.assert_git_unknown(self.version(script=copy / "install"), "does not describe this folder")
 
     def test_a_worktree_folder_whose_name_is_not_utf8(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         try:
             worktree, _ = self.worktree(os.fsdecode(b"linked \xff worktree"))
         except (OSError, subprocess.CalledProcessError):
             self.skipTest("this filesystem refuses names that aren't UTF-8")
-        self.assert_version("v0.3.0", script=worktree / "install")
+        self.assert_version("v0.6.0", script=worktree / "install")
 
     def test_a_back_pointer_that_is_not_utf8_is_read_as_a_path(self):
         """Where the filesystem refuses such names, the pointer is still
         read as bytes: it names another folder, so the checkout is refused
         for that reason and not for its encoding."""
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         worktree, metadata = self.worktree()
         (metadata / "gitdir").write_bytes(os.fsencode(self.folder) + b"/other \xff folder/.git\n")
-        self.assert_error(self.version(script=worktree / "install"), "does not describe this folder")
+        self.assert_git_unknown(self.version(script=worktree / "install"), "does not describe this folder")
 
     def test_a_worktree_with_a_relative_back_pointer(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         worktree, metadata = self.worktree()
         (metadata / "gitdir").write_text(os.path.relpath(worktree / ".git", metadata) + "\n")
-        self.assert_version("v0.3.0", script=worktree / "install")
+        self.assert_version("v0.6.0", script=worktree / "install")
 
     def test_a_tag_name_with_a_unicode_line_break_is_skipped(self):
         commit = self.git(self.checkout, "rev-parse", "--short", "HEAD").strip()
-        self.tag("v0.3.0\u2028rc1")
+        self.tag("v0.6.0\u2028rc1")
         self.assert_version(commit)
 
     def test_broken_metadata_is_an_error(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         cases = {
             "a .git file that names nothing": lambda path: (path / ".git").write_text("gitdir: /nonexistent/place\n"),
             "a .git file that is not a pointer": lambda path: (path / ".git").write_text("not a pointer\n"),
@@ -301,29 +336,33 @@ class InstallVersionTests(unittest.TestCase):
                 # Inside a tagged repository: its version must not leak in.
                 copy = self.unpack(self.checkout / "vendor" / f"copy {number}")
                 damage(copy)
-                self.assert_error(self.version(script=copy / "install"), "git")
+                self.assert_git_unknown(self.version(script=copy / "install"), "git")
 
     def test_a_repository_without_a_commit_is_an_error(self):
         copy = self.unpack(self.folder / "empty repository")
         self.git(copy, "init", "-q")
-        self.assert_error(self.version(script=copy / "install"), "git")
+        self.assert_git_unknown(self.version(script=copy / "install"), "git")
 
     # The CHANGELOG.
 
     def test_an_unusable_changelog_is_an_error(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
+        release = "## v0.4.0 (2026-10-09)"
         cases = {
-            "no numbered change": changelog("## Note: only a note (2026-10-09)"),
-            "a gap": changelog("## Change 5: b (2026-10-09)", "## Change 3: a (2026-10-09)"),
-            "a repeat": changelog("## Change 4: c (2026-10-09)", "## Change 4: b (2026-10-09)",
-                                  "## Change 3: a (2026-10-09)"),
-            "oldest first": changelog("## Change 3: a (2026-10-09)", "## Change 4: b (2026-10-09)"),
-            "the baseline is gone": changelog("## Change 5: b (2026-10-09)", "## Change 4: a (2026-10-09)"),
-            "a leading zero": changelog("## Change 05: c (2026-10-09)", "## Change 4: b (2026-10-09)",
-                                        "## Change 3: a (2026-10-09)"),
-            "a malformed heading": changelog("## Change three: c (2026-10-09)", "## Change 3: a (2026-10-09)"),
-            "an empty title": changelog("## Change 3:   (2026-10-09)"),
-            "an impossible date": changelog("## Change 3: a (2026-02-30)"),
+            "no release": changelog("## Note: only a note"),
+            "missing minor": changelog("## v0.6.0 (2026-10-09)", release),
+            "patch without minor": changelog("## v0.5.1 (2026-10-09)", release),
+            "a repeat": changelog(release, release),
+            "oldest first": changelog(release, "## v0.5.0 (2026-10-09)"),
+            "baseline missing": changelog("## v0.5.0 (2026-10-09)"),
+            "after the baseline": changelog(release, "## v0.3.0 (2026-10-09)"),
+            "a leading zero": changelog("## v0.05.0 (2026-10-09)", release),
+            "capital V": changelog("## V0.5.0 (2026-10-09)", release),
+            "no version prefix": changelog("## 0.5.0 (2026-10-09)", release),
+            "an impossible date": changelog("## v0.4.0 (2026-02-30)"),
+            "an old numbered heading": changelog("## Change 5: obsolete (2026-10-09)", release),
+            "too many digits": changelog(f"## v0.{'9' * 5000}.0 (2026-10-09)", release),
+            "an indented malformed heading": changelog("   ## v0.5.0(2026-10-09)", release),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -345,7 +384,7 @@ class InstallVersionTests(unittest.TestCase):
             self.assert_error(self.version(), "CHANGELOG.md")
 
     def test_fenced_examples_and_notes_never_count(self):
-        heading = "## Change 7: example only (2026-10-12)"
+        heading = "## v0.7.0 (2026-10-12)"
         examples = {
             "a plain fence": "```text\n{h}\n```\n",
             "a long fence with a short inner fence": "````text\n```\n{h}\n````\n",
@@ -360,14 +399,14 @@ class InstallVersionTests(unittest.TestCase):
                                                             encoding="utf-8")
                 code, out, err = self.version()
                 self.assertEqual((code, err), (0, ""))
-                self.assertTrue(out.endswith(" · change 6\n"), out)
+                self.assertTrue(out.endswith("Project upgrade target: v0.6.0\n"), out)
 
     def test_a_heading_after_a_closed_fence_counts(self):
-        text = "````text\n```\n## Change x: inside\n```\n````\n\n## Change 7: real (2026-10-12)\n\n" + CHANGES
+        text = "````text\n```\n## Change x: inside\n```\n````\n\n## v0.7.0 (2026-10-12)\n\n" + CHANGES
         (self.checkout / "CHANGELOG.md").write_text(text, encoding="utf-8")
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
-        self.assertTrue(out.endswith(" · change 7\n"), out)
+        self.assertTrue(out.endswith("Project upgrade target: v0.7.0\n"), out)
 
     def test_a_copy_without_the_changelog_reader_is_an_error(self):
         os.remove(self.checkout / "bin" / "workbench_changelog.py")
@@ -377,12 +416,12 @@ class InstallVersionTests(unittest.TestCase):
         shutil.copy2(WORKBENCH / "CHANGELOG.md", self.checkout / "CHANGELOG.md")
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
-        self.assertRegex(out, r" · change [0-9]+\n\Z")
+        self.assertRegex(out, r"Project upgrade target: v0\.4\.0\n\Z")
 
     # No other option.
 
     def test_every_other_option_is_refused(self):
-        self.tag("v0.3.0")
+        self.tag("v0.6.0")
         project = str(self.folder)
         others = (["--check"], ["--uninstall"], ["--help"], ["-h"], ["--project", project],
                   ["--within", project], ["--standalone"], ["--parent-rules", "AGENTS.md"], ["--update-rules"],

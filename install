@@ -19,10 +19,8 @@ to clear it. Project skills only is the default.
   install --check      report what is missing or out of date; no output
                        and exit 0 when everything is in place
   install --uninstall  remove only what install adds; the clone stays
-  install --version    print the version of the checkout holding this script
-                       and its latest numbered change, such as
-                       "v0.3.0 · change 3"; writes nothing and takes no
-                       other option
+  install --version    show this checkout's release and project upgrade
+                       target; writes nothing and takes no other option
 
 For each tool whose home folder exists (Claude Code: $CLAUDE_CONFIG_DIR, by
 default ~/.claude; Codex: $CODEX_HOME, by default ~/.codex):
@@ -581,14 +579,12 @@ def check():
 # --- Version -------------------------------------------------------------------
 
 
-def latest_change():
-    """The latest numbered change in this checkout's CHANGELOG.md, newest
-    first, as its bin/workbench_changelog.py reads it. Anything unusable is
-    an error."""
+def changelog_release():
+    """Read the newest release heading from the local changelog."""
     path = os.path.join(HERE, "CHANGELOG.md")
     text = read(path)  # refuses anything but a regular file before opening it
     if text is None:
-        raise InstallError(f"{path}: missing, so the latest change is unknown")
+        raise InstallError(f"{path}: missing, so the project upgrade target is unknown")
     sys.path.insert(0, os.path.join(HERE, "bin"))
     try:
         import workbench_changelog
@@ -596,9 +592,13 @@ def latest_change():
         raise InstallError(f"{os.path.join(HERE, 'bin', 'workbench_changelog.py')}: missing or unreadable, "
                            "so the CHANGELOG can't be read")
     try:
-        return workbench_changelog.change_range(text.splitlines())[0]
+        return workbench_changelog.versions(text.splitlines())[0]
     except workbench_changelog.Unusable as e:
         raise InstallError(f"{path}: unusable: {e}")
+
+
+class GitUnavailable(InstallError):
+    """The checkout's Git version could not be probed."""
 
 
 def source_git(*args):
@@ -612,8 +612,10 @@ def source_git(*args):
     command = ["git", "-C", HERE, "-c", f"core.excludesFile={os.devnull}", "-c", "core.fsmonitor=false", *args]
     try:
         r = subprocess.run(command, capture_output=True, env=env, timeout=30)
+    except (FileNotFoundError, PermissionError) as e:
+        raise GitUnavailable(str(e)) from e
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise InstallError(f"git {' '.join(args)}: {e}")
+        raise InstallError(f"git {' '.join(args)}: {e}") from e
     if r.returncode != 0:
         raise InstallError(f"git {' '.join(args)} failed in {HERE}: {os.fsdecode(r.stderr).strip()}")
     return os.fsdecode(r.stdout)  # paths keep bytes that aren't UTF-8
@@ -640,7 +642,7 @@ def source_version():
     A folder without a .git entry of its own is "unknown", even inside
     someone else's repository."""
     if not os.path.lexists(os.path.join(HERE, ".git")):
-        return "unknown"
+        raise GitUnavailable("no .git metadata in this checkout")
     entry = os.path.join(HERE, ".git")
     foreign = InstallError(f"{HERE}: its .git entry does not describe this folder")
     if os.path.realpath(source_git("rev-parse", "--show-toplevel").rstrip("\n")) != HERE:
@@ -680,8 +682,20 @@ def source_version():
 
 
 def version():
-    change = latest_change()
-    print(f"{source_version()} · change {change}")
+    newest = changelog_release()
+    import workbench_changelog
+    try:
+        checkout = source_version()
+    except GitUnavailable as e:
+        checkout = f"unknown (Git unavailable: {e})"
+    except InstallError as e:
+        checkout = f"unknown (Git check failed: {e})"
+    if RELEASE_TAG.fullmatch(checkout) and checkout != workbench_changelog.version_text(newest):
+        raise InstallError(f"checkout tag {checkout} conflicts with the newest CHANGELOG entry "
+                           f"{workbench_changelog.version_text(newest)}; resolve the conflict before upgrading")
+    target = workbench_changelog.adoption_target(newest)
+    print(f"Checkout: {checkout}")
+    print(f"Project upgrade target: {workbench_changelog.version_text(target)}")
     return 0
 
 
@@ -1026,7 +1040,7 @@ def main(argv):
                                      description="Wire Context Workbench into Claude Code and Codex.")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--version", action="store_true",
-                        help="print this checkout's version and latest change; takes no other option")
+                        help="show the checkout release and project upgrade target; takes no other option")
     action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
     action.add_argument("--uninstall", action="store_true", help="remove Workbench wiring and keep the checkout")
     action.add_argument("--show-personal-skills", action="store_true",

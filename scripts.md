@@ -94,9 +94,10 @@ CHANGELOG come from that checkout.
     in a tracked file and wrong on every other clone; otherwise
     `Context root: <the root's absolute path>`. The standard field selects
     personal or project wiring. A project marker requires the configured
-    project source and confirmed placement. When the line ends with
-    ` · change N`, N is a whole number without leading zeros, no later
-    than the selected source's CHANGELOG. Every row of its
+    project source and confirmed placement. The adoption checkpoint uses
+    ` · version vMAJOR.MINOR.PATCH` with whole numbers and no leading zeros.
+    Lint accepts legacy ` · change N` for N from zero to three and reports
+    adoption beyond the checkout's current minor as a problem. Every row of its
     *Third-party checkouts* section names a checkout: one relative path,
     without `..`, not the root, an existing folder holding a `.git` entry.
     Its *Frozen instruction copies* section is checked once per root in every
@@ -158,8 +159,8 @@ CHANGELOG come from that checkout.
     (`path: problem`, with paths under the home folder written `~/…`), at most
     ten, then `… N more`, exit 1. An error: a message on stderr, exit 2. Errors
     include invalid TOML, a path with no root, a folder or file it can't read,
-    an unusable `CHANGELOG.md` (a heading starting `## Change` that breaks the
-    rules at its top, or no numbered change), and a Git command that fails in
+    an unusable `CHANGELOG.md` (for example a malformed release heading
+    or a missing baseline), and a Git command that fails in
     a checkout. A check that couldn't run never looks clean; a crash is an
     error too.
 
@@ -177,12 +178,9 @@ lint means the files are well-formed. Verify a claim against its source.
 - **Frozen copies**
   - Every listed frozen instruction copy whose hash matches.
 - **Adoption**
-  - A missing checkpoint
-    (`audit: adoption unrecorded; the latest change is M`), one older than the
-    CHANGELOG's latest (`audit: adoption recorded through change N; changes N+1 to M since`),
-    or one older than its baseline B, the oldest change it lists
-    (`audit: adoption recorded through change N, before the baseline B; upgrade from change B`).
-    The plain lint reports none of these.
+  - A missing, legacy or older adoption checkpoint. The result gives the
+    current target and says when to start at the baseline. These findings
+    appear in audit.
 - **Permission markers**
   - In the root's `AGENTS.md`, it checks one line at
     a time outside fenced code, comments, quotes and code spans.
@@ -316,8 +314,8 @@ invocation if the user chooses a different time zone. Two kinds:
     absolute path differs on every clone, and there is no `notes/`, because
     private writing never goes into a repository.
 
-In a folder that held nothing, the first line ends with ` · change M`, the
-CHANGELOG's latest change: a new root has nothing to adopt. Counted as
+In a folder that held nothing, the first line ends with the current
+project upgrade target, such as ` · version v0.4.0`. Counted as
 nothing: `.DS_Store`; at a repository top, `.git`, `.gitignore`,
 `.gitattributes` and `.gitmodules`; and, in either kind of root, a real
 `.claude` folder (not a symlink) holding nothing but `settings.json`
@@ -519,51 +517,33 @@ installation, `--check` and uninstallation.
 
 ### Version
 
-`install --version` prints one line and changes nothing.
+`install --version` shows the checkout and its project upgrade target
+without making changes.
 
+```text
+Checkout: v0.4.0
+Project upgrade target: v0.4.0
 ```
-v0.3.0 · change 3
-```
 
-- **The version**
-  - It names the checkout that holds the `install` you ran,
-    including one reached through a project's source link. To see what a
-    project uses, run its own copy:
-    `.agents/context-workbench/install --version`.
-- **The change**
-  - This is the latest numbered change in that checkout's
-    `CHANGELOG.md`: the latest adoption step it offers. A project records
-    the step it has completed separately, in its ` · change N`.
+Run it from the Workbench checkout you use, including the checkout reached
+through a project's source link. See [Workbench versions](versioning.md) for
+examples and how to upgrade.
 
-| The checkout | Version shown |
+| Checkout state | Reported checkout |
 |---|---|
-| Sits exactly on a release tag | `v0.3.0` |
-| Is past a release tag | `v0.3.0-2-g1a2b3c4`: 2 commits later, at commit `1a2b3c4` |
-| Has no release tag in its history | The short commit, such as `1a2b3c4` |
-| Has a changed or untracked file (files inside a submodule aren't looked at) | Any of the above, then `-dirty` |
-| Has no Git metadata of its own (an unpacked archive) | `unknown` |
+| Clean, exactly at the matching annotated tag | `v0.4.0` |
+| Past an annotated tag | `v0.4.0-2-g1a2b3c4` |
+| No reachable annotated tag | Short commit, such as `1a2b3c4` |
+| Changed or untracked files | Git description with `-dirty` |
+| Git unavailable or check failed | `unknown` with the reason |
 
-- A release tag is an annotated tag named `v`, digits, a dot, digits, a
-  dot, digits, whose tag object carries the same name. Lightweight tags
-  and other names are skipped, and the nearest release tag below them is
-  used.
-  [How versions are numbered](CONTRIBUTING.md#releases)
-- Only the checkout's own `.git` entry counts. A copy unpacked inside
-  another repository is `unknown`. A linked worktree is its own checkout.
-- Git runs read-only: without inherited Git variables, and without your
-  personal or system Git configuration or ignore file. A file that only
-  your personal ignore file hides still counts as untracked. One exception
-  is Git's own: in a checkout that uses a split index, Git refreshes the
-  shared index file's timestamp whenever any command reads it, this one
-  included.
-- `--version` takes no other option. Given one, `--help` included, it
-  prints nothing on standard output and exits 2.
-- It also exits 2, with only a message on standard error, in these cases.
-  - `CHANGELOG.md` is missing, unusable or not a regular file.
-  - The `.git` entry is broken, or describes another folder (a copy of a
-    linked worktree's `.git` file, say).
-  - Git fails.
-- A commit where you expected a version has two likely causes: the
-  checkout is older than the first version tag, or the tags didn't arrive
-  (a clone made with `--no-tags`, say). For missing tags, run
-  `git fetch --tags` in the checkout.
+Git reads only the checkout's own metadata. It ignores inherited Git
+variables and personal or system Git config and ignore files. It skips
+lightweight tags and tags whose ref or tag object has a non-release name.
+It does not inspect files inside submodules. Git can refresh a shared index
+timestamp when reading a split index.
+
+`--version` takes no other options. A missing or unusable changelog and a
+clean checkout tag that conflicts with the newest release heading also
+exit 2 with a diagnostic. When only Git is unavailable or fails, the command
+still exits zero if it can report a validated project target.

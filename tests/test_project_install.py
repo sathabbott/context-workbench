@@ -572,7 +572,7 @@ finally:
 
         output = command(source / "bin/context-init", *scope, self.project, scripts=["context-init"], guard_records=True)
         self.assertNotIn(str(selected), output)
-        self.assertIn(" · change ", (self.project / "AGENTS.md").read_text().splitlines()[0])
+        self.assertIn(" · version ", (self.project / "AGENTS.md").read_text().splitlines()[0])
         lint = source / "bin/context-lint"
         self.assertEqual(command(lint, "--audit", *scope, scripts=["context-lint"], guard_records=True), "")
         self.assertEqual(command(lint, "--audit", *scope, self.project / PERSONAL_RECORDS, self.personal_record(),

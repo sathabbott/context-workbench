@@ -2,7 +2,7 @@
 """Tests for the Context Workbench scripts. Each test builds its fixture in a
 temporary folder, with HOME pointing to a fake home holding a copy of the
 installation (~/.agents/context-workbench: bin/, templates/ and a CHANGELOG.md
-with changes 6 down to 3, newest first; the install tests add install, rules.md and skills/) and
+with minor versions 6 down to 4, newest first; the install tests add install, rules.md and skills/) and
 a ~/.codex/config.toml. Nothing outside the
 temporary folder is read or written, except Git's and Python's own files.
 
@@ -27,15 +27,15 @@ OLD = (datetime.date.today() - datetime.timedelta(days=45)).isoformat()
 STANDARD = "~/.agents/context-workbench/standard.md"
 
 
-FIXTURE_CHANGES = (6, 5, 4, 3)  # the synthetic CHANGELOG, newest first, down to the baseline
+FIXTURE_MINORS = (6, 5, 4)  # the synthetic CHANGELOG, newest first, down to the baseline
 
 
 def shipped_latest():
-    """The shipped CHANGELOG's latest change, read independently of the
-    scripts: this repository is its own root and records the latest change
+    """The shipped CHANGELOG's latest minor, read independently of the
+    scripts: this repository is its own root and records the latest version
     on the first line of its AGENTS.md."""
     with open(os.path.join(AGENTS, "AGENTS.md"), encoding="utf-8") as f:
-        return int(re.fullmatch(r".* · change (\d+)", f.readline().rstrip("\n")).group(1))
+        return int(re.fullmatch(r".* · version v0\.(\d+)\.0", f.readline().rstrip("\n")).group(1))
 
 
 def header(status="active", topic="a topic", as_of=TODAY, read_when="when needed", superseded="—"):
@@ -74,9 +74,9 @@ class Base(unittest.TestCase):
         self.changelog = os.path.join(fake, "CHANGELOG.md")
         # A synthetic CHANGELOG, so the checkpoint tests have older changes to
         # point at; ShippedChangelogTests checks the real one.
-        self.write(self.changelog, changelog(*(f"## Change {n}: change {n} (2026-11-0{n + 1})"
-                                               for n in FIXTURE_CHANGES)))
-        self.latest = FIXTURE_CHANGES[0]
+        self.write(self.changelog, changelog(*(f"## v0.{n}.0 (2026-11-0{n + 1})"
+                                               for n in FIXTURE_MINORS)))
+        self.latest = FIXTURE_MINORS[0]
         self.bin = os.path.join(fake, "bin")
         self.set_config(f"project_doc_max_bytes = {self.budget}\n")
         self.env = dict(os.environ, HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
@@ -143,12 +143,15 @@ class Base(unittest.TestCase):
         return path
 
     def marker(self, root, checkpoint="latest"):
-        """The root's marker line: with the latest change by default, with
+        """The root's marker line: with the latest minor by default, with
         another number, or without a checkpoint (None, the legacy line)."""
         line = f"Context root: {root} · standard: {STANDARD}"
         if checkpoint is None:
             return line
-        return f"{line} · change {self.latest if checkpoint == 'latest' else checkpoint}"
+        if checkpoint == "latest":
+            checkpoint = self.latest
+        version = f"v0.{checkpoint}.0" if isinstance(checkpoint, int) else checkpoint
+        return f"{line} · version {version}"
 
     def make_root(self, root=None, areas=None, files=None, old=(), checkpoint="latest"):
         """A minimal clean root: AGENTS.md, CLAUDE.md, context/ with an index.
@@ -402,7 +405,7 @@ class LintTests(Base):
         out = self.assertProblems(self.lint(cwd=repo), f"{agents}: at the top of a Git repository the first "
                                                       f"line must be '{dot}'")
         self.assertNotIn(f"'Context root: {repo}", out)
-        self.write(agents, f"{dot} · change {self.latest}\n\n# repo\n")
+        self.write(agents, f"{dot} · version v0.{self.latest}.0\n\n# repo\n")
         self.assertClean(self.lint(cwd=repo))
         self.assertClean(self.lint("--audit", agents))
         self.write(agents, "# repo\n")
@@ -441,13 +444,13 @@ class LintTests(Base):
         self.git(repo, "init", "-q")
         self.make_root(repo)
         agents = os.path.join(repo, "AGENTS.md")
-        self.write(agents, f"Context root: . · standard: {STANDARD} · change {self.latest + 1}\n\n# repo\n")
-        self.assertProblems(self.lint(agents), "your Workbench may be behind: update it")
+        self.write(agents, f"Context root: . · standard: {STANDARD} · version v0.{self.latest + 1}.0\n\n# repo\n")
+        self.assertProblems(self.lint(agents), "update your Workbench and keep the existing marker")
 
     def test_dot_marker_only_at_a_repository_top(self):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
-        self.write(agents, f"Context root: . · standard: {STANDARD} · change {self.latest}\n\n# proj\n")
+        self.write(agents, f"Context root: . · standard: {STANDARD} · version v0.{self.latest}.0\n\n# proj\n")
         self.assertProblems(self.lint(agents), "'Context root: .' is only for a root at the top of a Git repository")
 
 
@@ -792,7 +795,7 @@ class FrozenCopyTests(Base):
         self.git(repo, "init", "-q")
         self.make_root(repo)
         self.write(os.path.join(repo, "AGENTS.md"),
-                   f"Context root: . · standard: {STANDARD} · change {self.latest}\n\n# repo\n")
+                   f"Context root: . · standard: {STANDARD} · version v0.{self.latest}.0\n\n# repo\n")
         self.copy(repo)
         self.list_frozen(repo, ("outputs/run/AGENTS.md", sha256(self.BIG)))
         out = self.assertProblems(self.lint("--audit", cwd=repo), "this root is a Git repository; frozen copies")
@@ -1600,7 +1603,7 @@ class InitTests(Base):
         self.assertIn("created: context/, logs/, context/README.md, AGENTS.md, CLAUDE.md", out)
         self.assertFalse(os.path.exists(os.path.join(repo, "notes")))
         self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0],
-                         f"Context root: . · standard: {STANDARD} · change {self.latest}")
+                         f"Context root: . · standard: {STANDARD} · version v0.{self.latest}.0")
         self.assertClean(self.lint(cwd=repo))
         self.assertClean(self.lint("--audit", cwd=repo))
         self.assertEqual(self.run_bin("context-root", os.path.join(repo, "context")), (0, repo + "\n", ""))
@@ -1775,9 +1778,9 @@ class ChangelogTests(Base):
 
     def test_fenced_examples_never_count(self):
         """A block ends only at a matching
-        fence. The latest change stays the real one for the lint and init."""
+        fence. The latest minor stays the real one for the lint and init."""
         latest = self.latest
-        heading = f"## Change {latest + 1}: example only (2026-10-12)"
+        heading = f"## v0.{latest + 1}.0 (2026-10-12)"
         original = self.read(self.changelog)
         for name, example in self.FENCED_EXAMPLES.items():
             with self.subTest(name):
@@ -1795,14 +1798,13 @@ class ChangelogTests(Base):
     def test_a_closed_long_fence_ends_its_block(self):
         """The control: after a matching closing fence, a heading counts. A
         newer change goes above the older ones."""
-        heading = f"## Change {self.latest + 1}: real (2026-10-12)"
+        heading = f"## v0.{self.latest + 1}.0 (2026-10-12)"
         self.write(self.changelog, f"````text\n```\n## Change x: inside\n```\n````\n\n{heading}\n\nText.\n\n"
                                    + self.read(self.changelog))
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.lint("--audit", cwd=root),
-                         (1, f"{agents}: audit: adoption recorded through change {self.latest}; changes "
-                             f"{self.latest + 1} to {self.latest + 1} since\n", ""))
+                         (1, f"{agents}: audit: project adoption v0.{self.latest}.0; upgrade to v0.{self.latest + 1}.0\n", ""))
         fresh = self.path("fresh")
         os.makedirs(fresh)
         self.run_bin("context-init", fresh)
@@ -1810,24 +1812,23 @@ class ChangelogTests(Base):
                          self.marker(fresh, self.latest + 1))
 
     def test_unusable(self):
+        release = "## v0.4.0 (2026-10-09)"
         cases = {
             "missing": None,
-            "no numbered change": changelog("## Note: only a note (2026-10-09)"),
-            "a gap": changelog("## Change 5: b (2026-10-09)", "## Change 3: a (2026-10-09)"),
-            "a repeat": changelog("## Change 4: c (2026-10-09)", "## Change 4: b (2026-10-09)",
-                                  "## Change 3: a (2026-10-09)"),
-            "oldest first": changelog("## Change 3: a (2026-10-09)", "## Change 4: b (2026-10-09)"),
-            "the baseline is gone": changelog("## Change 5: b (2026-10-09)", "## Change 4: a (2026-10-09)"),
-            "something after the baseline": changelog("## Change 3: b (2026-10-09)", "## Change 2: a (2026-10-09)"),
-            "a leading zero": changelog("## Change 05: c (2026-10-09)", "## Change 4: b (2026-10-09)",
-                                        "## Change 3: a (2026-10-09)"),
-            "a malformed heading": changelog("## Change three: c (2026-10-09)", "## Change 3: a (2026-10-09)"),
-            "an empty title": changelog("## Change 3:   (2026-10-09)"),
-            "an impossible date": changelog("## Change 3: a (2026-02-30)"),
-            "a number too long to be one": changelog(f"## Change {'9' * 5000}: b (2026-10-09)",
-                                                     "## Change 3: a (2026-10-09)"),
-            "an indented heading out of order": changelog("   ## Change 5: b (2026-10-09)",
-                                                          "## Change 3: a (2026-10-09)"),
+            "no release": changelog("## Note: only a note"),
+            "missing minor": changelog("## v0.6.0 (2026-10-09)", release),
+            "patch without minor": changelog("## v0.5.1 (2026-10-09)", release),
+            "a repeat": changelog(release, release),
+            "oldest first": changelog(release, "## v0.5.0 (2026-10-09)"),
+            "baseline missing": changelog("## v0.5.0 (2026-10-09)"),
+            "after the baseline": changelog(release, "## v0.3.0 (2026-10-09)"),
+            "a leading zero": changelog("## v0.05.0 (2026-10-09)", release),
+            "capital V": changelog("## V0.5.0 (2026-10-09)", release),
+            "no version prefix": changelog("## 0.5.0 (2026-10-09)", release),
+            "an impossible date": changelog("## v0.4.0 (2026-02-30)"),
+            "an old numbered heading": changelog("## Change 5: obsolete (2026-10-09)", release),
+            "too many digits": changelog(f"## v0.{'9' * 5000}.0 (2026-10-09)", release),
+            "an indented malformed heading": changelog("   ## v0.5.0(2026-10-09)", release),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -1845,7 +1846,7 @@ class ShippedChangelogTests(Base):
         os.makedirs(root)
         code, _, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
-        self.assertTrue(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0].endswith(f" · change {latest}"))
+        self.assertTrue(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0].endswith(f" · version v0.{latest}.0"))
         self.assertClean(self.lint("--audit", cwd=root))
 
 
@@ -1857,7 +1858,7 @@ class CheckpointTests(Base):
         agents = os.path.join(root, "AGENTS.md")
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
-        line = f"{agents}: audit: adoption unrecorded; the latest change is {self.latest}"
+        line = f"{agents}: audit: adoption unrecorded; upgrade from the baseline to v0.{self.latest}.0"
         self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
         self.assertEqual(self.lint("--audit", agents), (1, line + "\n", ""))
 
@@ -1866,38 +1867,70 @@ class CheckpointTests(Base):
         self.assertClean(self.lint("--audit", cwd=root))
 
     def test_older(self):
-        root = self.make_root(checkpoint=self.latest - 2)
+        root = self.make_root(checkpoint=self.latest - 1)
         agents = os.path.join(root, "AGENTS.md")
         self.assertClean(self.lint(cwd=root))
-        line = (f"{agents}: audit: adoption recorded through change {self.latest - 2}; "
-                f"changes {self.latest - 1} to {self.latest} since")
+        line = f"{agents}: audit: project adoption v0.{self.latest - 1}.0; upgrade to v0.{self.latest}.0"
         self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
 
-    def test_below_the_baseline(self):
-        """A checkpoint older than the oldest entry listed: the audit says
-        where the upgrade starts. The plain lint stays quiet."""
-        root = self.make_root(checkpoint=1)
+    def test_older_checkout_and_patch_share_adoption(self):
+        baseline = "## v0.4.0 (2026-10-09)"
+        root = self.make_root(checkpoint="v0.4.0")
         agents = os.path.join(root, "AGENTS.md")
-        self.assertClean(self.lint(cwd=root))
-        line = f"{agents}: audit: adoption recorded through change 1, before the baseline 3; upgrade from change 3"
-        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
-        shutil.rmtree(root)
-        root = self.make_root(checkpoint=3)
-        line = f"{agents}: audit: adoption recorded through change 3; changes 4 to {self.latest} since"
-        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
+        before = self.read(agents)
+        self.write(self.changelog, changelog("## v0.4.1 (2026-10-10)", baseline))
+        self.assertClean(self.lint("--audit", cwd=root))
+        fresh = self.path("fresh")
+        os.makedirs(fresh)
+        self.assertEqual(self.run_bin("context-init", fresh)[0], 0)
+        self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0], self.marker(fresh, "v0.4.0"))
+        self.assertEqual(self.run_bin("context-init", root)[0], 0)
+        self.assertEqual(self.read(agents), before)
+        self.write(self.changelog, changelog(baseline))
+        self.write(agents, before.replace("v0.4.0", "v0.4.1", 1))
+        self.assertClean(self.lint("--audit", cwd=root))
+
+    def test_legacy_versions(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        contents = self.marker(root, None) + " · change {}\n\n# proj\n"
+        for legacy, advice in ((1, "start with the baseline"), (3, "take the versioned upgrade steps")):
+            self.write(agents, contents.format(legacy))
+            self.assertClean(self.lint(cwd=root))
+            self.assertProblems(self.lint("--audit", cwd=root), f"legacy adoption change {legacy}", advice)
+        self.write(agents, contents.format(4))
+        self.assertProblems(self.lint(cwd=root), "change 4 has no known version mapping")
 
     def test_invalid_checkpoints(self):
-        for suffix in (" · change x", " · change -1", " · change 02", " · change", f" · change {self.latest + 1}"):
-            with self.subTest(suffix):
+        for suffix in (" · change x", " · version v0.06.0", " · version v0.6",
+                       " · change 3 · version v0.6.0", " · version v0.6.0 · extra"):
+            with self.subTest(suffix=suffix):
                 root = self.make_root()
                 agents = os.path.join(root, "AGENTS.md")
-                self.write(agents, self.marker(root, None) + suffix + "\n\n# proj\n")
-                fragment = f"{agents}: the adoption checkpoint must be ' · change N'"
-                self.assertProblems(self.lint(cwd=root), fragment, f"at most {self.latest}")
+                contents = self.marker(root, None) + suffix + "\n\n# proj\n"
+                self.write(agents, contents)
+                fragment = f"{agents}: the adoption checkpoint must be a single final"
+                self.assertProblems(self.lint(cwd=root), fragment)
                 self.assertProblems(self.lint(agents), fragment)
-                out = self.assertProblems(self.lint("--audit", cwd=root), fragment)
-                self.assertNotIn("adoption", out.replace("adoption checkpoint", ""))
+                self.assertProblems(self.lint("--audit", cwd=root), fragment)
+                code, out, err = self.run_bin("context-init", root)
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn("Review the first line before changing it", out)
+                self.assertEqual(self.read(agents), contents)
                 shutil.rmtree(root)
+
+    def test_missing_sibling_modules(self):
+        root = self.make_root()
+        for name in ("workbench_changelog", "workbench_git", "workbench_scope"):
+            path = os.path.join(self.bin, name + ".py")
+            moved = path + ".saved"
+            os.rename(path, moved)
+            try:
+                for command in ("context-init", "context-lint"):
+                    with self.subTest(command=command, missing=name):
+                        self.assertError(self.run_bin(command, root), f"missing Workbench module {name}")
+            finally:
+                os.rename(moved, path)
 
     def test_where_it_is_checked(self):
         root = self.make_root(checkpoint=None)
@@ -2018,7 +2051,7 @@ class InitCheckpointTests(Base):
         self.assertIn("to do: AGENTS.md has no adoption checkpoint, as in any migration: the migration records "
                       "it at the end, with the workbench-maintain skill's \"Upgrade a project\"", out)
         self.assertEqual(self.lint("--audit", cwd=root),
-                         (1, f"{agents}: audit: adoption unrecorded; the latest change is {self.latest}\n", ""))
+                         (1, f"{agents}: audit: adoption unrecorded; upgrade from the baseline to v0.{self.latest}.0\n", ""))
 
     def test_existing_agents(self):
         cases = {
@@ -2035,7 +2068,10 @@ class InitCheckpointTests(Base):
                 self.write(os.path.join(root, "CLAUDE.md"), "@AGENTS.md\n")
                 code, out, err = self.run_bin("context-init", root)
                 self.assertEqual((code, err), (0, ""))
-                if needs_todo:
+                if checkpoint == self.latest + 1:
+                    self.assertIn("update your Workbench and keep the existing marker", out)
+                    self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], first(root, checkpoint))
+                elif needs_todo:
                     self.assertEqual(self.todos(out), ["to do: AGENTS.md exists: make its first line"])
                     self.assertIn("\n    " + self.marker(root, None) + "\n  without an adoption checkpoint: "
                                   "the migration records it at the end", out)

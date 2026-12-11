@@ -26,42 +26,33 @@ what changes, why, and what existing users must do. The other tool (Codex
 for a proposal written with Claude Code, and the other way round), or
 another independent reviewer the maintainer chooses, reviews it until it
 agrees, and the maintainer decides.
-The finished change is reviewed the same way before release. If existing
-roots must act on it, its numbered `CHANGELOG.md` entry, with what they must
-do, is written as part of the change and reviewed with it, and never edited
-after release. A new entry goes at the top of the file.
+The finished change is reviewed the same way before release. Write the
+upgrade checklist with the change whenever existing projects need to act.
+Several changes can share the same checklist. Each needs its review. Add
+the release entry at the top of [CHANGELOG.md](CHANGELOG.md) and keep released
+upgrade instructions as written.
 
-The oldest numbered entry is the baseline: it lists everything a project
-must do to record that number. The maintainer may fold the oldest changes
-into a new baseline, as its own reviewed change. The baseline entry then
-says what it replaces, and `BASELINE` in `bin/workbench_changelog.py`
-changes with it.
+The oldest entry is the baseline. It lists everything a project needs to do
+to record that version. The maintainer may fold old entries into a new
+baseline as its own reviewed change. The entry says which versions it replaces
+and `BASELINE` in `bin/workbench_changelog.py` changes with it.
 
 ## Releases
 
-A version is an annotated Git tag on `main`, named `vMAJOR.MINOR.PATCH`.
-It names what someone ran. It makes no compatibility promise.
+A release uses an annotated Git tag named `vMAJOR.MINOR.PATCH` on the
+approved commit on `main`. There is one release tag per commit.
 
 - **Major**
-  - It stays `0` before 1.0. The rule for 1.0 and later is open until a 1.0 is planned.
+  - Stays at zero before 1.0. The rule for later major versions is open.
 - **Minor**
-  - Use the latest numbered change in `CHANGELOG.md` at the tagged
-    commit. Change 3 gives `v0.3.x`; change 4 will give `v0.4.0`.
+  - Increment the minor and start at patch zero when existing projects have
+    a required action. A checklist can cover several such actions. A project
+    records one adoption after all applicable actions pass.
 - **Patch**
-  - Count the tags since that change: unnumbered notes, optional
-    features, fixes and documentation. It restarts at 0 with each numbered
-    change.
-- One tag per released commit. A merge that brings in several numbered
-  changes gets one tag with the highest number: changes 4 and 5 together
-  give `v0.5.0`, and there is no `v0.4.0`.
-- A merge that adds a numbered change is tagged when it lands. Other merges
-  are tagged when the maintainer wants people to pick them up.
-- The first tag is `v0.3.0`, on the reviewed commit on `main` that ships
-  `install --version`, if change 3 is still the latest then. Only this tag
-  lands after its numbered change instead of with it.
-- Creating a tag and pushing it are two steps, and the maintainer approves
-  every push.
-- Tags only for now: no GitHub Releases.
+  - Increment the patch when a release asks nothing new of existing projects.
+    They keep their adoption marker.
 
-`install --version` shows a checkout's version
-([scripts.md](scripts.md#version)).
+Add one changelog entry for each new release. The maintainer approves each
+tag push in a separate step. Releases use Git tags.
+
+[Find the checkout release and project adoption](versioning.md).

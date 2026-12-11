@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-11-22 · America/Chicago · version tags
+as-of: 2026-12-10 · America/Chicago · v0.4 upgrade policy
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -48,10 +48,8 @@ superseded-by: —
   removes only what install added. Updating is `git pull`, then running
   install again, which refreshes the Codex block (Codex has no import);
   `install --check` reports a block that is out of date.
-- No version pinning, install records, separate launcher program or
-  per-project versions.
-- A version is a Git tag tied to the numbered changes. It names what
-  someone ran and promises nothing ([Releases](../CONTRIBUTING.md#releases)).
+- No separate launcher or per-project checkout pinning.
+- [Workbench versions](../versioning.md) describes release tags and project adoption.
 - Install changes no tool settings or permissions: whether a tool asks
   before running the scripts or reading the installed files is up to its
   own settings.
@@ -79,9 +77,8 @@ superseded-by: —
 
 - The repository follows its own standard.
 - How changes are made and decided: [CONTRIBUTING.md](../CONTRIBUTING.md).
-- The CHANGELOG lists the newest entry first and ends at a baseline, change
-  3, which lists everything a project must do to record it. History from
-  before the first outside user stays in Git.
+- The [changelog](../CHANGELOG.md) keeps project upgrade instructions under
+  their release. Earlier release history stays in Git.
 
 ## Open
 

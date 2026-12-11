@@ -83,9 +83,7 @@ Only when the user asks for one. First decide with the user which kind
    area in `context/README.md`. A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
 5. `context-lint <root>` must print nothing.
-6. If `AGENTS.md`'s first line doesn't end with ` · change N` (the first
-   `context-init` says so in a to-do when the folder already held
-   something, an existing repository, say), finish with the
+6. For an existing root with unrecorded or older adoption, finish with the
    `workbench-maintain` skill's *Upgrade a project*. Tell the user what
    was created, and how a new session will find it.
 

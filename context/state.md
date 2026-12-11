@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-11-22 · America/Chicago · change 3; project installation, version tags, newest-first CHANGELOG; first testers started
+as-of: 2026-12-10 · America/Chicago · v0.4 versioning and tester migration
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -16,9 +16,9 @@ superseded-by: —
 - **Milestone 2 is done:** ready for close collaborators. Install links
   every skill; the `workbench-setup`, `workbench-plan` and `workbench-help`
   skills, a getting-started guide and a tutorial came first.
-  Shaped by the first real project's findings: the `workbench-check` skill
-  with a link check in `context-lint --audit`; change 1 (standing
-  permissions and finished work, amended to allow a permission to run
+  Shaped by the first real project's findings, it added the `workbench-check` skill
+  with a link check in `context-lint --audit`; tightened rules for standing
+  permissions and finished work (amended to allow a permission to run
   indefinitely when the user explicitly confirms it), which this
   repository adopted (its `AGENTS.md` has no standing permissions, and every prohibition in force
   has its own line); and the `workbench-maintain` skill, which took over
@@ -35,9 +35,9 @@ superseded-by: —
   `context-init` counts a `.claude` folder holding only Claude Code's
   settings as a new project, and setup upgrades whenever `context-init`
   says the checkpoint is missing.
-- **Milestone 3 is done:** change 2 shipped planning across chats and task
-  handoffs. Change 3 retires the prototype plugin, clarifies readiness
-  checks and pauses, and adds a guide to
+- **Milestone 3 is done:** shipped planning across chats and task
+  handoffs. It retired the prototype plugin, clarified readiness
+  checks and pauses, and added a guide to
   [models and efforts](../models-and-efforts.md). Try the workflows in the
   [practice project](../tutorial/README.md#try-another-chat-or-a-step-while-youre-away).
 - **Checks with the installed clients** passed on November 19 and 20, 2026:
@@ -47,19 +47,11 @@ superseded-by: —
   2026): the Workbench can live inside one project folder, or in a checkout
   at a path you choose, and be set up from the terminal or with
   `workbench-setup`. A project installation uses project skills only unless
-  a user allows their own skill directories. It is an unnumbered note:
-  existing roots have nothing to do, except that anyone who tried an
-  earlier project installation reruns project install and its check
-  ([CHANGELOG](../CHANGELOG.md#note-installing-inside-a-project-2026-11-20),
-  [approved design](project-install-proposal.md)).
-- **Versions:** a release is an annotated tag `v0.N.P`, where N is the
-  latest numbered change, and `install --version` prints a checkout's
-  version and change. An unnumbered note: existing roots have nothing to
-  do ([Releases](../CONTRIBUTING.md#releases),
-  [the command](../scripts.md#version)).
-- **CHANGELOG:** newest first, ending at the baseline, change 3. One
-  reader, `bin/workbench_changelog.py`, serves `context-lint`,
-  `context-init` and `install`. Projects at change 3 have nothing to do.
+  a user allows their own skill directories. Anyone using an earlier project installation reruns project install and
+  its check. [Approved design](project-install-proposal.md)
+- **v0.4:** candidate work replaces numbered adoption with versioned upgrade
+  instructions and prepares a migration from the testers branch to main.
+  [Versions](../versioning.md) · [Migration](../tester-migration.md)
 - **Next:** the first outside testers are trying the tutorial and using
   the Workbench in their own projects, before wider sharing.
 
@@ -72,5 +64,4 @@ superseded-by: —
    getting-started guide and a short tutorial for people new to LLM tools.
 3. **Work with another chat.** Plan future roles, transfer existing work
    and prepare a bounded task to run while away. Check several named
-   projects from one place. The optional plugin prototype was retired in
-   change 3.
+   projects from one place. The optional plugin prototype was retired.

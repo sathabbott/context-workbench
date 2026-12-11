@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-11-19 · America/Chicago
+as-of: 2026-12-10 · America/Chicago
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -13,14 +13,16 @@ what didn't apply. When this file nears the size budget, its oldest entries
 move to `context/old/upkeep-log-<YYYY-MM>.md` (with a header and an index
 row).
 
-## 2026-11-19 · America/Chicago · adopted change 3
+## 2026-11-19 · America/Chicago · project upkeep
 
-- Step 1: the maintainer's installation was updated to the commit that
-  holds change 3, and its `install --check` printed nothing.
-- Step 2 didn't apply: no launcher or instruction here names the retired
-  plugin or its commands.
-- Step 3 didn't apply: `AGENTS.md` repeats none of the earlier planning,
-  readiness or pause rules.
-- Step 4 didn't apply: no transfer is pending.
-- Step 5: `bin/context-lint` printed nothing; the first line of `AGENTS.md`
-  now ends ` · change 3`.
+The maintainer updated the installation and verified `install --check`.
+The repository had no references to the retired plugin, no repeated planning
+or readiness rules and no pending transfer. Repository lint passed.
+
+## 2026-12-10 · America/Chicago · v0.4.0 upgrade steps
+
+The repository uses the candidate checkout directly. It has no separate
+project installation to refresh. Its root remains repository-relative.
+The earlier upkeep covered the legacy baseline. The versioned changelog and
+upgrade instructions now cover adoption. The first-line marker records the
+version adopted by this repository.

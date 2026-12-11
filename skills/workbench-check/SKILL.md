@@ -68,7 +68,7 @@ project clean.
        correction with the user. A permission that ends at a date or
        event needs no marker. For a named setting, see
        [Check a setting](settings-and-memory.md#check-a-setting).
-     - *Adoption*: the root hasn't recorded the latest change. The
+     - *Adoption*: the root hasn't recorded the latest project upgrade target. The
        `workbench-maintain` skill's *Upgrade a project* takes it through.
      - *Third-party checkouts over the budget* and *frozen copies that
        match*: for information; nothing to fix in this project.

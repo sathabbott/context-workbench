@@ -1,7 +1,7 @@
 ---
 status: reference
 topic: proposed standard change for personal and project-local Workbench installations
-as-of: 2026-11-20 · America/Chicago · original design approved against 91b00b2, personal skill lookup amendment approved
+as-of: 2026-12-10 · America/Chicago · version terminology updated
 read-when: when deciding how a project selects its Workbench installation and filesystem scope
 superseded-by: —
 ---
@@ -109,4 +109,4 @@ The native readable fixture demonstrates a custom personal skill directory under
 - **Codex.** Use a restricted filesystem permissions profile whose only project-data entry is the target workspace, with narrower protected paths intact. Omit additional readable roots and writable temporary roots, disable escalation, and inspect the effective profile after config layers merge. Verify actual access. [Codex permissions](https://learn.chatgpt.com/docs/permissions)
 - In both clients prove permitted read/write/execute operations inside and denied operations on harmless sibling and home fixtures via every applicable file tool and shell. An unconfined run or an unverified boundary stays open. Bring a stronger fixture to the maintainer if needed. If a mixed-profile case fails, record that case and return it for decision. Passing in an isolated profile supplies no evidence about coexistence. The original tester’s exact setup is unknown.
 
-**Existing users and release.** Recommend an unnumbered CHANGELOG note. All existing personal roots can keep their current header, checkpoint and private list. Only projects opting in change their wiring. If implementation uncovers a mandatory change for existing roots, return for a numbered adoption decision before release. After maintainer approval and a separate instruction to implement, the completed change still needs independent review, the passing trials above and the ordinary reviewed rollout to the testers branch.
+**Existing users and release.** Record the project installation option as a release note. All existing personal roots can keep their current header, checkpoint and private list. Only projects opting in change their wiring. If implementation uncovers a mandatory change for existing roots, return for a project adoption decision before release. After maintainer approval and a separate instruction to implement, the completed change still needs independent review, the passing trials above and the ordinary reviewed rollout to the testers branch.

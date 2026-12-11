@@ -27,8 +27,8 @@ Scoped checks use 32768 bytes unless --budget-bytes is supplied.
 
 Reads only the roots' AGENTS.md, context/ and logs/, Codex's config.toml,
 and its own installation's CHANGELOG.md (whenever it checks a root's
-AGENTS.md: the adoption checkpoint " · change N" ending the first line is at
-most the latest change; --audit reports a missing or older one). Of other
+AGENTS.md: the adoption checkpoint is compatible with the checkout's
+project upgrade target; --audit reports a missing or older one). Of other
 instruction files, only names and sizes, plus the bytes of eligible listed
 frozen copies, which it hashes and never parses. Never notes/. Never follows
 a symlink, except to size an instruction file in a personal check. Scoped
@@ -71,9 +71,13 @@ GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", 
 # copy of the installation (a clone, the tests' fake home) uses its own.
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
-import workbench_changelog
-import workbench_git
-from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_read_basis
+try:
+    import workbench_changelog
+    import workbench_git
+    from workbench_scope import PERSONAL_SKILLS, PROJECT_STANDARD, RECORD, Scope, ScopeError, uses_project_instructions, validate_read_basis
+except ModuleNotFoundError as e:
+    print(f"context-lint: missing Workbench module {e.name}; use a complete checkout at {INSTALL_DIR}", file=sys.stderr)
+    sys.exit(2)
 
 CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
 DEFAULT_BUDGET = 32768  # Codex's default project_doc_max_bytes (32 KiB in Codex 0.166)
@@ -97,7 +101,6 @@ THIRD_PARTY = re.compile(r"##\s+Third-party checkouts\b", re.IGNORECASE)
 FROZEN = re.compile(r"##\s+Frozen instruction copies\b", re.IGNORECASE)
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 OUTSIDE_FROZEN = ("context", "logs", "notes")  # never hold a frozen copy; notes/ is never inspected
-CHECKPOINT = re.compile(r"change (0|[1-9][0-9]*)")
 INDEFINITE = re.compile(r"Permission duration: indefinite; user-confirmed: (\d{4}-\d{2}-\d{2})(?![\w-])")
 MARKER_LABEL = re.compile(r"permission\s+duration\s*:", re.IGNORECASE)
 LIST_QUOTE = re.compile(r"[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+>")
@@ -399,14 +402,13 @@ def assign(path):
 # --- The installation's CHANGELOG ----------------------------------------------
 
 
-_changes = None
+_target = None
 
 
-def change_range():
-    """(latest, baseline) of the installation's CHANGELOG, newest first, as
-    bin/workbench_changelog.py reads it. An unusable file is an error."""
-    global _changes
-    if _changes is None:
+def adoption_target():
+    """The project upgrade target in this checkout's changelog."""
+    global _target
+    if _target is None:
         try:
             if SCOPE is not None:
                 Scope((INSTALL_DIR,)).checked(CHANGELOG)
@@ -415,18 +417,14 @@ def change_range():
             with open(CHANGELOG, encoding="utf-8") as f:
                 lines = f.read().splitlines()
         except FileNotFoundError:
-            raise LintError(f"{show(CHANGELOG)}: missing, so the latest change is unknown")
+            raise LintError(f"{show(CHANGELOG)}: missing, so the project upgrade target is unknown")
         except (OSError, UnicodeDecodeError) as e:
             raise LintError(f"{show(CHANGELOG)}: {getattr(e, 'strerror', None) or e}")
         try:
-            _changes = workbench_changelog.change_range(lines)
+            _target = workbench_changelog.adoption_target(workbench_changelog.versions(lines)[0])
         except workbench_changelog.Unusable as e:
             raise LintError(f"{show(CHANGELOG)}: unusable: {e}")
-    return _changes
-
-
-def latest_change():
-    return change_range()[0]
+    return _target
 
 
 # --- Budget source -----------------------------------------------------------
@@ -957,7 +955,7 @@ class Root:
         return self._repository
 
     def check_root_agents(self):
-        latest = latest_change()
+        target = adoption_target()
         st = lstat(self.agents)
         if st is None:
             self.report.problem(self.agents, f"missing; a context root's AGENTS.md starts with '{self.marker_example()}'")
@@ -980,7 +978,7 @@ class Root:
               and first.split(" · ")[1:2] != [f"standard: {self.standard}"]):
             note = " ('Context root: .' is only for a root at the top of a Git repository)" if named == "." else ""
             self.report.problem(self.agents, f"the first line must be '{self.marker_example()}'{note}")
-        self.check_checkpoint(first, latest)
+        self.check_checkpoint(first, target)
         check_size(self.report, self.agents, st.st_size, self.budget)
         self.check_links(self.agents)
         self.check_permissions()
@@ -988,31 +986,28 @@ class Root:
         for text in self._third_party_problems:
             self.report.problem(self.agents, text)
 
-    def check_checkpoint(self, first, latest):
-        """The adoption checkpoint: " · change N" at the end of the first line,
-        N at most the CHANGELOG's latest change. --audit reports a missing or
-        older one."""
-        parts = first.split(" · ")
-        last = parts[-1] if first.startswith("Context root: ") and len(parts) > 1 else ""
-        if last != "change" and not last.startswith("change "):
-            self.report.heuristic(self.agents, f"adoption unrecorded; the latest change is {latest}")
+    def check_checkpoint(self, first, target):
+        """Check adoption without editing the root. Audit also reports older roots."""
+        try:
+            field = workbench_changelog.checkpoint(first)
+        except workbench_changelog.InvalidCheckpoint as e:
+            self.report.problem(self.agents, str(e))
             return
-        match = CHECKPOINT.fullmatch(last)
-        if match is None or int(match.group(1)) > latest:
-            behind = ("; this repository's number is shared through Git, so your Workbench may be behind: "
-                      "update it" if match is not None and self.repository else "")
-            self.report.problem(self.agents, f"the adoption checkpoint must be ' · change N': N a whole number "
-                                             f"without leading zeros, at most {latest} (the CHANGELOG's latest "
-                                             f"change), not {last!r}{behind}")
+        problem = workbench_changelog.checkpoint_problem(field, target)
+        if problem:
+            self.report.problem(self.agents, problem)
             return
-        n = int(match.group(1))
-        baseline = change_range()[1]
-        if n < baseline:
-            self.report.heuristic(self.agents, f"adoption recorded through change {n}, before the baseline "
-                                               f"{baseline}; upgrade from change {baseline}")
-        elif n < latest:
-            self.report.heuristic(self.agents, f"adoption recorded through change {n}; changes {n + 1} to "
-                                               f"{latest} since")
+        target_name = workbench_changelog.version_text(target)
+        adopted = workbench_changelog.version_checkpoint(field)
+        if field is None:
+            self.report.heuristic(self.agents, f"adoption unrecorded; upgrade from the baseline to {target_name}")
+        elif adopted is None:
+            steps = "take the versioned upgrade steps" if field == "change 3" else "start with the baseline"
+            self.report.heuristic(self.agents, f"legacy adoption {field}; {steps} to reach {target_name}")
+        elif adopted[:2] < target[:2]:
+            start = " from the baseline" if adopted[:2] < workbench_changelog.BASELINE[:2] else ""
+            self.report.heuristic(self.agents, f"project adoption {workbench_changelog.version_text(adopted)}; "
+                                               f"upgrade{start} to {target_name}")
 
     # Third-party checkouts: listed in the root's AGENTS.md, out of the normal
     # lint's scope, reported by --audit.

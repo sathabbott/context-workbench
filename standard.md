@@ -109,7 +109,7 @@ repository. Everything tracked there must be fine for every reader to see.
   - Start it with one line naming the root:
 
     ```
-    Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · change N
+    Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · version vMAJOR.MINOR.PATCH
     ```
 
     A repository root writes `.` in the root field. A workspace writes its
@@ -117,7 +117,7 @@ repository. Everything tracked there must be fine for every reader to see.
     `standard: ~/.agents/context-workbench/standard.md` for a personal
     installation or `standard: .agents/context-workbench/standard.md` for a
     project installation. The project path is relative to the directory of
-    that `AGENTS.md`. The optional ` · change N` is the root's adoption
+    that `AGENTS.md`. The optional ` · version vMAJOR.MINOR.PATCH` is the root's adoption
     checkpoint. The rest of `AGENTS.md` holds the project's
     rules, prohibitions, privacy, standing permissions and pointers.
     Procedures and background go into context files. [Changes and adoption](#changes-and-adoption)
@@ -648,26 +648,22 @@ shows where each piece goes, with worked examples.
 
 ## Changes and adoption
 
-The [CHANGELOG](CHANGELOG.md) numbers the changes that existing roots have to
-act on, each with what they must do. The newest is first. The oldest one
-listed is the *baseline*: it lists everything a root must do to record that
-number, so a root with no number starts there. A root records the last change it has
-taken on at the end of its `AGENTS.md` first line as ` · change N`. The
-checkpoint records completed adoption work. The selected checkout
-determines which Workbench version runs. No number means adoption is
-unrecorded. `context-init` writes the latest number in a fresh root, even
-when the only existing files belong to the installation. Migrations and
-switches between personal and project wiring keep any existing checkpoint
-or leave adoption unrecorded. The `workbench-maintain` skill's *Upgrade a
-project* takes a root through the changes since its number, and
-`context-lint --audit` reports a missing or older one.
+The [changelog](CHANGELOG.md) lists releases newest first and explains what
+existing roots must do for each new minor version. A root records the
+version it has *adopted*, the version whose applicable steps it completed,
+at the end of its first `AGENTS.md` line as ` · version vMAJOR.MINOR.PATCH`.
+Patch releases leave the marker alone. The selected checkout determines which
+Workbench runs. A fresh root gets the checkout's project upgrade target from
+`context-init`. Existing files and wiring changes keep any existing checkpoint.
+A root without a checkpoint starts at the changelog baseline.
 
-
-In a repository root the number is shared with everyone through Git. If the
-lint says it is later than your CHANGELOG's latest change, your Workbench is
-behind. Update the selected source and rerun its installer before upgrading
-a shared root. For a moved plain workspace, update the absolute root marker
-and any private list entry after reconfirming placement. Keep the checkpoint.
+[Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project)
+covers the steps, including older ` · change N` markers. Audit reports
+unrecorded or older adoption. Lint reports when a project has adopted a
+later minor than the Workbench can read. The project marker stays in place
+while collaborators update the checkout they use. In a moved plain workspace,
+fix the root path and any private list entry after reconfirming placement.
+Keep the adoption marker.
 
 ## Not part of the standard
 

@@ -355,8 +355,8 @@ personal paths in private settings or chat.
      the root, plus `notes/` in a private workspace.
    - Ask the agent to confirm that the Workbench's file check (the *lint*)
      found no problems.
-   - Look for ` · change N` at the end of the first line of `AGENTS.md`.
-     It records the last numbered change the project has taken on.
+   - Look for ` · version vMAJOR.MINOR.PATCH` at the end of the first line of
+     `AGENTS.md`. It records the [version the project adopted](versioning.md).
    - The project uses your current Workbench install.
 
 ### Migrate an existing project
@@ -375,7 +375,7 @@ fresh session. Ask your agent to take stock first.
 - Your files should still be in place while you review the plan.
 - Agree on the plan with the agent before it starts moving files.
 - When the migration is complete, check that the agent recorded it in the
-  session log and added the adoption checkpoint (` · change N`) to the
+  session log and added the adoption checkpoint (` · version vMAJOR.MINOR.PATCH`) to the
   first line of `AGENTS.md`.
 
 ## 5. The daily routine

@@ -74,4 +74,4 @@ before this one ends; the `workbench-refresh` skill puts it there.
   a fresh session, and pick up in the new one.
 - `workbench-maintain`: reorganise, split or slim a project's context,
   retire finished work, end a standing permission, or upgrade the project
-  to the latest change.
+  to the current project upgrade target.

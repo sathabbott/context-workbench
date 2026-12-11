@@ -1,4 +1,4 @@
-Context root: . · standard: ~/.agents/context-workbench/standard.md · change 3
+Context root: . · standard: ~/.agents/context-workbench/standard.md · version v0.4.0
 
 # Context Workbench: instructions for agents
 
@@ -32,7 +32,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `.github/workflows/tests.yml` | Runs the tests and the lint on Linux and macOS for every pull request. |
-| `CHANGELOG.md` | Numbered changes existing roots must act on, newest first, down to the baseline. |
+| `CHANGELOG.md` | Release notes and project upgrade steps, newest first, down to the baseline. |
 | `context/`, `logs/` | This repository's own context and session logs. |
 
 ## Rules

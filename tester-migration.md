@@ -1,0 +1,64 @@
+# Move your Workbench checkout from testers to main
+
+Use these steps after the v0.4.0 announcement. Do this once per checkout. If several projects share a checkout, switch it once and run the installer and its check in each project. If each project has its own checkout, switch and check each one.
+
+## 1. Keep your work and feedback
+
+- Find the checkout you run today. The personal default is `~/.agents/context-workbench`. For an installation inside a project, the default is `.agents/context-workbench` from the project folder. Use the actual checkout if you set it somewhere else.
+- Keep your project folders and their context, logs and notes. Copy any notes or reports you saved inside the Workbench checkout to a private folder outside it. Feedback notes and reports normally live in `~/workbench-feedback/`, or in the folder you chose with `--out`. Keep the Markdown notes, report folders and ZIPs you need. The old tool can still be run from a preserved tester checkout if you need one final local report. Review any generated material before choosing whether to share it.
+- In the Workbench checkout run `git status --short` and `git branch -vv`. If you have working changes there, keep that checkout and its changes until you can save them privately. For personal wiring, keep the canonical checkout path and follow the [local-change recovery steps](README.md#recover-from-local-changes-in-the-installed-copy) from that checkout. For project wiring, a separate checkout can also work if the project can access it and you explicitly update and check its wiring. Keep the old location, branch and original installer flags for recovery.
+
+## 2. Switch the checkout
+
+Run these commands inside the Workbench checkout. A prompt about local changes or a Git error means pause and keep what you have.
+
+1. For a clone made with `--single-branch` on testers, add main to the branches you fetch.
+
+   ```bash
+   git remote set-branches --add origin main
+   ```
+
+2. Fetch main and the announced version. Review the release and main before switching.
+
+   ```bash
+   git fetch origin
+   git fetch origin tag v0.4.0
+   git log -1 --oneline origin/main
+   git show --no-patch v0.4.0
+   git merge-base --is-ancestor v0.4.0 origin/main
+   ```
+
+3. Create a local main that tracks origin/main.
+
+   ```bash
+   git switch --track origin/main
+   ```
+
+   If you already have a local main, check it with `git log --left-right --oneline main...origin/main`. If it has no local-only commits, switch to it, run `git merge --ff-only origin/main` and set its upstream with `git branch --set-upstream-to=origin/main main`. If it has local commits, rename that old main to an unused local name such as `main-before-v0.4`, then create tracking main with the command above. Check for a branch already in use in another worktree before renaming. Your old testers branch and its commits stay available locally.
+
+4. Check that main tracks origin/main and points at the same commit.
+
+   ```bash
+   git branch -vv
+   git rev-parse HEAD origin/main
+   ```
+
+   Both hashes should match. Future updates start with `git pull --ff-only` from main.
+
+## 3. Reapply and check your installation
+
+- **Personal installation**
+
+  From the checkout, run `./install` and `./install --check`.
+
+- **Project installation**
+
+  From your project's top folder run the checkout's `install --project "$(pwd -P)"` and then that command with `--check`. For the default location the executable is `./.agents/context-workbench/install`. Keep the original `--within` flags for each project. Keep the same placement and parent-rules choice. If the installer asks to update a rules block, follow the usual review for tracked files and save your own edits before using `--update-rules`.
+
+- **Verify adoption and pickup**
+
+  Run `install --version` from the Workbench checkout. Open a fresh agent session in the project. Ask the agent to find the first line of the root's `AGENTS.md` and the Workbench v0.4.0 upgrade entry. Complete its applicable instructions with the project owner. Check that the fresh session finds the saved work and that lint passes. When the work is complete, `AGENTS.md` records adoption of v0.4.0.
+
+## If you need the earlier setup
+
+Keep the previous checkout path, branch and commit until the new installation works. If you need to return to the earlier release, record why and use its own mode-specific install and check. A project already upgraded past that release should keep its newer marker. Resolve file changes with the project owner before rewiring a shared project. If you only need an old feedback command, you can keep a separate tester checkout without changing your current Workbench installation.
