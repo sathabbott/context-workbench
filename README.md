@@ -15,10 +15,9 @@ chat, and save your place at the end of a session. Scripts check that
 the files stay in shape. The agent also records what you've allowed it
 to do, in your words, with when each permission ends.
 
-\* Built and tested with Claude Code and Codex. Other agents that can
-read `AGENTS.md` and skill files should work too, but they're untested.
-`install` sets up only Claude Code and Codex, so you wire others in by
-hand (see [What it costs](#what-it-costs)).
+\* Built and tested with Claude Code and Codex. In a Kilo CLI trial,
+the saved files passed the checks for tutorial Sessions 1 and 2.
+Sessions 3–5 remain unverified. [Set up other agents by hand](getting-started.md#set-up-another-agent).
 
 In the tutorial, you save a plan to fit a made-up mass spectrum and leave
 the background model undecided. Open a fresh chat in that folder, ask
@@ -49,8 +48,9 @@ Or [compare the Workbench with your setup](#already-have-a-system).
   Codex, also run `"$SHELL" -lc 'python3 --version'`. **Both must show
   3.11 or later** for Codex. If a check fails, see
   [Python and login shells](getting-started.md#python-and-login-shells).
-- Claude Code, Codex, or both, each started at least once (that creates its
-  settings folder, which install looks for).
+- Claude Code, Codex, or both. Start each tool once to create its settings
+  folder, then ask it to run `python3 --version` in your project. Check
+  that the agent also sees Python 3.11 or later.
 
 ## Install
 
@@ -132,15 +132,24 @@ If a fresh chat can't find your saved work or the right skill, see
 
 ## Update
 
-For a project installation, pull in the chosen checkout and rerun its `install --project "$project"` and `install --project "$project" --check` in each project using it. A tracked rules-block update belongs in the project’s usual review. The commands below update a personal installation.
+In the **Workbench checkout** you want to update, run
+`git status --porcelain --untracked-files=all`. It should succeed and print
+nothing. If it fails or lists files, stop and [save your work](#recover-from-local-changes-in-the-installed-copy)
+before you pull. Check again after the pull, before running the installer.
 
-```bash
-git -C ~/.agents/context-workbench pull --ff-only &&
-  ~/.agents/context-workbench/install &&
-  ~/.agents/context-workbench/install --check
-```
+- **Project installation**
+  - Run `git pull --ff-only` once in the chosen checkout. For each project
+    using it, set `project` to the project's absolute path. From the checkout
+    run `./install --project "$project"` and `./install --project "$project" --check`.
+    Repeat the original `--within` flags on both commands.
+  - If a tracked rules block differs, use a matching checkout or [review
+    the update with the project](getting-started.md#install-messages).
+- **Personal installation**
+  - From the checkout (normally `~/.agents/context-workbench`), run
+    `git pull --ff-only`. Once you've confirmed the checkout is clean,
+    run `./install && ./install --check`.
 
-- The commands stop at the first failure. If your local branch and the
+- Stop at the first failure. If your local branch and the
   remote diverged, `--ff-only` stops the pull before a merge. If you see
   a message about local changes, [inspect and save them](#recover-from-local-changes-in-the-installed-copy).
   For other install or check problems, see [Install messages](getting-started.md#install-messages).
@@ -148,12 +157,12 @@ git -C ~/.agents/context-workbench pull --ff-only &&
   fresh session to use the updated instructions. If you used the prototype
   with `claude --plugin-dir`, start plain `claude` and use
   `/workbench-plan` or `/workbench-handoff`.
-- If `install --version` shows a commit where you expected a version,
+- If `./install --version` in the checkout shows a commit where you expected a version,
   the checkout may be older than the first version tag, or the tags didn't
   arrive with the pull (a clone made with `--no-tags`, say). For missing
-  tags, run `git -C ~/.agents/context-workbench fetch --tags`.
-- To see whether your project has an upgrade to do, check its adoption
-  marker and the [Workbench version guide](versioning.md).
+  tags, run `git fetch --tags` in that checkout.
+- To see whether your project has an upgrade to do, check its adopted
+  version and the [Workbench version guide](versioning.md).
 - Keep your rules and skills in your own settings. Leave the installation
   clone unedited. [Make it yours](make-it-yours.md)
 
@@ -173,12 +182,15 @@ It shows the checkout release and its project upgrade target.
 
 ### Recover from local changes in the installed copy
 
-If the check reports local changes, inspect them first.
+Run these commands **inside the Workbench checkout** you are updating.
+Quote paths with spaces when you change folders, for example
+`cd "$project/tools/Workbench copy"`. Check that `git rev-parse --show-toplevel`
+names the Workbench checkout before going on.
 
 ```bash
-git -C ~/.agents/context-workbench status
-git -C ~/.agents/context-workbench diff
-git -C ~/.agents/context-workbench diff --cached
+git status
+git diff
+git diff --cached
 ```
 
 `status` also lists untracked files. Open those separately to see what
@@ -192,16 +204,23 @@ from the working tree. You can see the backup with `git stash list` in
 the clone.
 
 ```bash
-git -C ~/.agents/context-workbench stash push --include-untracked -m "Save local Workbench changes"
-git -C ~/.agents/context-workbench status
+git stash push --include-untracked -m "Save local Workbench changes"
+git status
 ```
 
-Look for `nothing to commit, working tree clean`, then run
-`~/.agents/context-workbench/install --check` again.
+Look for `nothing to commit, working tree clean`, then resume the update
+or migration in that same checkout.
 
 ## Uninstall
 
-For one project, run its chosen checkout’s `install --project "$project" --uninstall`. It keeps your analysis, context files and the software checkout. Removing shared instructions from a tracked `AGENTS.md` goes through the project's review. The following commands apply to personal wiring.
+For one project, run `./install --project "$project" --uninstall` from
+the chosen checkout with the original scope flags. This removes your
+personal skill selection for that project. It keeps your analysis,
+context files, software checkout, roots list and saved roots-list choice.
+Removing shared instructions from a tracked `AGENTS.md` goes through
+the project's review.
+
+For a personal installation, run
 
 ```bash
 ~/.agents/context-workbench/install --uninstall
@@ -210,7 +229,8 @@ For one project, run its chosen checkout’s `install --project "$project" --uni
 It removes only what install added: the skill links, the import line and the
 Codex block (and the file holding either, if nothing else is left in it).
 Your projects' context files, your own settings and your list of known
-roots (`~/.agents/context-workbench-roots.txt`) stay. If you installed
+roots stay. This includes a saved choice of list location and the list
+itself (by default `~/.agents/context-workbench-roots.txt`). If you installed
 with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set, set them the same way when you
 uninstall. Delete `~/.agents/context-workbench` afterwards if you want it
 gone.
@@ -233,7 +253,7 @@ it stands, who is working on it and what the agent may do.
 | Two tools, two setups | Gives Claude Code and Codex the same files and the same rules. |
 | “Which chat is doing this?” | Names an owner for each task; in a handoff the old owner stops until the switch is recorded. |
 | A permission given once and assumed forever | Records a standing permission in your words, with when it ends. |
-| Updates that quietly break projects | Numbers the changes that need action; each says what to do. [Changelog](CHANGELOG.md) |
+| Updates that quietly break projects | Gives each minor version an upgrade checklist. Patches need no project changes. [Changelog](CHANGELOG.md) · [Versions](versioning.md) |
 
 ### What it costs
 

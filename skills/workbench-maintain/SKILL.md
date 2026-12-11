@@ -1,22 +1,21 @@
 ---
 name: workbench-maintain
-description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adoption of the latest Workbench change. Use when someone asks to tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install.
+description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adopted Workbench version. Use when someone asks to tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install.
 ---
 
 # Maintain a project's context
 
-Paths here are personal-mode. In a project, use the installed copies its
-instructions name, add `--within <project folder>` to every helper, run the
-installer only as `install --project "$project"` (and that, like global edits, is for
-the user), and don't probe the home folder; see
-[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode).
+Use the selected Workbench installation for the scripts, `standard.md`,
+`scripts.md`, `CHANGELOG.md` and `templates/`. The personal default is
+`~/.agents/context-workbench`. For [project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode),
+confirm placement and any required parent rules before invoking local code.
+Use `"$project/.agents/context-workbench"`, add `--within "$project"` to
+every context script and stay out of the home folder. Installation changes
+are for the user, with `--project "$project"`. The read-only version check
+takes `--version` alone.
 
-The standard is `~/.agents/context-workbench/standard.md`. The scripts'
-exact behaviour is in `~/.agents/context-workbench/scripts.md`. Run the
-lint by its full path:
-`~/.agents/context-workbench/bin/context-lint [--audit] <absolute path>...`.
-Changes: `~/.agents/context-workbench/CHANGELOG.md`. Templates:
-`~/.agents/context-workbench/templates/`. The always-loaded rules apply
+Run `bin/context-lint` by its full path in that installation, with
+`[--audit] <absolute path>...`. The always-loaded rules apply
 throughout: reread a file before editing it, record decisions at once,
 lint every path you touch (old paths of moved files included).
 
@@ -161,19 +160,25 @@ single permission can be retired without a separate plan.
 
 Use this when the user asks to upgrade or at the end of a migration. In a
 shared root, have the project owner tell collaborators to update their
-Workbench and keep the adopted marker if an older tool asks to remove it.
+Workbench and keep the adopted version if an older tool asks to remove it.
 
-1. Run `install --version` from the Workbench checkout the project uses.
-   Read the project upgrade target and the root's first `AGENTS.md` line.
-   If the marker has the same major and minor as the target, report that
-   adoption is current and stop. Leave the marker and upkeep log as written.
-   Stop on a newer minor, a malformed or ambiguous marker, a legacy
-   number with no known mapping, a missing target or a tag/changelog
-   conflict. A verified release has only `vMAJOR.MINOR.PATCH` after
-   `Checkout:`. With any other value, show it and
-   confirm with the user that this is the intended checkout before adopting.
+1. **Check the selected installation and the first line of `AGENTS.md`.**
+   - In project mode run `"$project/.agents/context-workbench/install" --version`.
+     In personal mode run `~/.agents/context-workbench/install --version`.
+     Pass no other options.
+   - Compare the adopted version with **Project upgrade target**. Matching
+     major and minor numbers mean the project is current, even when the
+     patch numbers differ. Report that result and stop. Leave the first
+     line and upkeep log alone.
+   - Stop on a newer major or minor, malformed or ambiguous field, unknown legacy
+     number, missing target or a tag/changelog conflict. Keep the first line.
+   - Only `vMAJOR.MINOR.PATCH` by itself after `Checkout:` identifies an
+     exact local release tag. Verify publication with the owner against
+     the trusted remote and announcement. For an unverified checkout,
+     show both lines and confirm the intended local target with the user
+     before adopting it.
 2. Apply later minor checklists oldest first. A legacy ` · change 3`
-   marker starts at the v0.4.0 upgrade steps and skips the older baseline.
+   field starts at the v0.4.0 upgrade steps and skips the older baseline.
    Legacy numbers 0 through 2, older versions below the baseline, and
    roots with unrecorded adoption start with the baseline. Read applicable
    steps, reuse any evidence that a step already passed, and do the rest
@@ -186,14 +191,14 @@ Workbench and keep the adopted marker if an older tool asks to remove it.
    scope. When it passes, record the steps completed toward the target
    and what did not apply in the existing upkeep log. Lint the log. On
    retry, reuse the log for steps already recorded and verified. Keep the
-   earlier marker if any step or check is unfinished.
+   earlier line if any step or check is unfinished. Do not record the same steps twice.
 4. Reread the first line and recheck the target. If either changed, stop and
    reassess before editing. Replace the earlier adoption suffix, or add a
    suffix if absent, with ` · version vMAJOR.MINOR.PATCH` using the target.
    Change only the first line. Lint the root again. On failure, restore the
    starting first line only if it still equals the line this upgrade wrote.
    If another edit changed it, leave the line in place and report what you
-   observed. The log records steps completed, and the marker records adoption.
+   observed. The log records completed steps. Only the first line records adoption.
 
 **Finding and recording standing permissions** (the baseline):
 

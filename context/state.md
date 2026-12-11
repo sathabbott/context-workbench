@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-10 · America/Chicago · v0.4 versioning and tester migration
+as-of: 2026-12-11 · America/Chicago · v0.4.0 upgrade and checkout checks
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -49,11 +49,12 @@ superseded-by: —
   `workbench-setup`. A project installation uses project skills only unless
   a user allows their own skill directories. Anyone using an earlier project installation reruns project install and
   its check. [Approved design](project-install-proposal.md)
-- **v0.4:** candidate work replaces numbered adoption with versioned upgrade
-  instructions and prepares a migration from the testers branch to main.
-  [Versions](../versioning.md) · [Migration](../tester-migration.md)
-- **Next:** the first outside testers are trying the tutorial and using
-  the Workbench in their own projects, before wider sharing.
+- **v0.4.0** adds nested workspaces, private roots-list choices and
+  [versioned upgrades](../versioning.md). A child root keeps its own state
+  and log and follows the enclosing workspace's restrictions.
+- **Next** · Existing testers can [switch to main](../tester-migration.md)
+  after the release announcement. Verify the published branch and tag
+  before switching. Keep the tester branch available during migration.
 
 ## Milestones
 

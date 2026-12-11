@@ -61,7 +61,7 @@ If you're new, read [Principles](#principles), [Layout](#layout) and
 A **context root** is the folder that holds a project's context. It comes in
 two kinds.
 
-**A workspace**: a plain folder that holds the project's repositories. Its
+**A workspace**: a plain folder that can hold other workspaces and Git repositories. Its
 context is untracked, so it can hold machine paths and private rules.
 
 ```
@@ -114,8 +114,8 @@ repository. Everything tracked there must be fine for every reader to see.
     `standard: ~/.agents/context-workbench/standard.md` for a personal
     installation or `standard: .agents/context-workbench/standard.md` for a
     project installation. The project path is relative to the directory of
-    that `AGENTS.md`. The optional ` · version vMAJOR.MINOR.PATCH` is the root's adoption
-    checkpoint. The rest of `AGENTS.md` holds the project's
+    that `AGENTS.md`. The optional ` · version vMAJOR.MINOR.PATCH` records the root's
+    adopted version. The rest of `AGENTS.md` holds the project's
     rules, prohibitions, privacy, standing permissions and pointers.
     Procedures and background go into context files. [Changes and adoption](#changes-and-adoption)
 - **`CLAUDE.md`**
@@ -546,7 +546,7 @@ installer, scaffold and check scripts from a terminal. [Getting started](getting
 | Installation | Source and wiring |
 |---|---|
 | Personal (default) | Run the chosen checkout's `install`. `~/.agents/context-workbench` is the checkout or a compatibility link to it. Both tools use their personal wiring. |
-| Project | Run the chosen checkout's `install --project DIR`. The project's `.agents/context-workbench` is that checkout or a link to it. The link is relative when the checkout is inside the project. A shared external source needs permission to read it and run its scripts. Both tools use project wiring. |
+| Project | Run `./install --project DIR` from the chosen checkout. The project's `.agents/context-workbench` is that checkout or a link to it. The link is relative when the checkout is inside the project. A shared external source needs permission to read it and run its scripts. Both tools use project wiring. |
 
 - **The rules**
   - Personal wiring adds a Claude Code home import and a Codex
@@ -628,9 +628,10 @@ using project wiring on this machine, uninstall the local links and
 placement record. Uninstall preserves shared, tracked instructions.
 To switch the whole project to personal wiring, review removal of the
 tracked block and restore the personal standard field. Keep the checkout,
-context and adoption record. [Project wiring](scripts.md#project-wiring)
+context and adopted version. [Project wiring](scripts.md#project-wiring)
 
 Personal setup can register a root in the private known-roots list.
+You can save a different list for each installation and account.
 Scoped setup and audit use a list only when you explicitly select a
 permitted private file. A named audit bypasses the list. Each entry in the
 list is a path to check, so it grants neither permission to inspect a
@@ -649,10 +650,10 @@ The [changelog](CHANGELOG.md) lists releases newest first and explains what
 existing roots must do for each new minor version. A root records the
 version it has *adopted*, the version whose applicable steps it completed,
 at the end of its first `AGENTS.md` line as ` · version vMAJOR.MINOR.PATCH`.
-Patch releases leave the marker alone. The selected checkout determines which
+Patch releases keep the adopted version. The selected checkout determines which
 Workbench runs. A fresh root gets the checkout's project upgrade target from
-`context-init`. Existing files and wiring changes keep any existing checkpoint.
-A root without a checkpoint starts at the changelog baseline.
+`context-init`. Wiring changes preserve the adopted version. A root with no
+recorded version or legacy number starts at the changelog baseline.
 
 [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project)
 covers the steps, including older ` · change N` markers. Audit reports
@@ -660,7 +661,7 @@ unrecorded or older adoption. Lint reports when a project has adopted a
 later minor than the Workbench can read. The project marker stays in place
 while collaborators update the checkout they use. In a moved plain workspace,
 fix the root path and any private list entry after reconfirming placement.
-Keep the adoption marker.
+Keep the adopted version.
 
 ## Not part of the standard
 

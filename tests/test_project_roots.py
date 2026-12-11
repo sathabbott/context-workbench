@@ -217,7 +217,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assert_done(self.local_command(source, "install", "--project", new_project, "--standalone"))
         output = self.assert_done(self.local_command(source, "bin/context-init", new_project))
         self.assertIn(marker.replace(str(project), str(new_project)), output)
-        self.assertIn("keeping its existing adoption checkpoint", output)
+        self.assertIn("keeping its adopted version or legacy number", output)
         self.assertEqual((new_project / "AGENTS.md").read_text().splitlines()[0], marker)
 
     def test_registration_requires_a_private_git_path(self):
@@ -393,15 +393,24 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertEqual(result[0], 2, result[1] + result[2])
         self.assertIn(f"Checking root {str(first)!r}", result[1])
         self.assertIn("incomplete (1 entries unchecked)", result[1])
-        for hidden in (str(second_list), outside, str(legacy)):
+        for hidden in (str(second_list), outside, str(legacy), str(personal_list), "/saved personal root"):
             self.assertNotIn(hidden, result[1] + result[2])
         ambiguous = self.local_command(source, "bin/context-audit", "--within", first, "--within", second)
         self.assertEqual(ambiguous[0], 2, ambiguous[1] + ambiguous[2])
         self.assertIn("ambiguous project binding", ambiguous[1])
         self.assertNotIn("Known roots from", ambiguous[1])
+        before = first_list.read_bytes(), second_list.read_bytes()
+        disabled = self.assert_done(self.local_command(
+            source, "bin/context-init", "--within", first, "--within", second, first))
+        self.assertIn("registration disabled; saved choice unavailable (ambiguous project binding", disabled)
+        self.assertEqual((first_list.read_bytes(), second_list.read_bytes()), before)
         unbound = self.local_command(source, "bin/context-audit", cwd=first)
         self.assertEqual(unbound[0], 2, unbound[1] + unbound[2])
+        self.assertIn("run from the installed project path or name its scope", unbound[1])
         self.assertNotIn("Known roots from", unbound[1])
+        for output in (ambiguous, unbound):
+            for hidden in (str(first_list), str(second_list), str(personal_list), "/saved personal root"):
+                self.assertNotIn(hidden, output[1] + output[2])
         installed_second = second / ".agents/context-workbench"
         result = self.assert_done(self.local_command(installed_second, "bin/context-audit", cwd=first))
         self.assert_audited_roots(result, second)

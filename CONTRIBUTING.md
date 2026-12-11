@@ -1,7 +1,8 @@
 # Contributing
 
 Context Workbench is pre-release: anything may change. Talk to the
-maintainer before starting something large; an issue on GitHub works.
+maintainer before starting something large. If you have repository access,
+you can open a GitHub issue.
 
 ## Making a change
 
@@ -15,8 +16,8 @@ maintainer before starting something large; an issue on GitHub works.
 4. Get an independent review: someone (or a fresh agent session) who didn't
    write the change gets the requirements, the diff and the evidence from
    the checks. Fix what it finds, or say why not.
-5. Once the review agrees, the change is merged into `main`; outside
-   contributors open a pull request, which the maintainer merges. Small,
+5. Once the review agrees, the change is merged into `main`; contributors
+   with access can open a pull request for the maintainer to merge. Small,
    clear changes get proportionate checks.
 
 ## Changing the standard
@@ -50,7 +51,7 @@ approved commit on `main`. There is one release tag per commit.
     records one adoption after all applicable actions pass.
 - **Patch**
   - Increment the patch when a release asks nothing new of existing projects.
-    They keep their adoption marker.
+    They keep their adopted version.
 
 Add one changelog entry for each new release. The maintainer approves each
 tag push in a separate step. Use Git tags only. Do not publish GitHub Releases.

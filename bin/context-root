@@ -32,8 +32,16 @@ import subprocess
 # -I removes the script directory from Python's search path.
 SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, "bin"))
-from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
-from workbench_scope import Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_basis, validate_read_basis
+try:
+    from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
+    from workbench_scope import (Scope, ScopeError, context_marker, has_context_header,
+                                 uses_project_instructions, validate_basis, validate_read_basis)
+except ModuleNotFoundError as e:
+    if e.name not in {"workbench_git", "workbench_scope"}:
+        raise
+    print(f"context-root: missing Workbench module {e.name}; use a complete checkout at {SOURCE}", file=sys.stderr)
+    sys.exit(2)
+
 SCOPE = None
 
 GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE")
@@ -83,6 +91,8 @@ def is_root(d):
     if index is None or not stat.S_ISREG(index.st_mode) or not has_context_header(readme):
         if marker:
             problem = "missing context index" if index is None else "malformed context index"
+            if marker not in (f"Context root: {d}", "Context root: ."):
+                problem += ". The AGENTS.md marker names a different folder"
             raise RootError(f"{readme}: {problem}; check this Workbench root")
         return False
     if lstat_or_none(os.path.join(d, ".git")) is None:

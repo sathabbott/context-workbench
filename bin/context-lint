@@ -27,7 +27,7 @@ Scoped checks use 32768 bytes unless --budget-bytes is supplied.
 
 Reads only the roots' AGENTS.md, context/ and logs/, Codex's config.toml,
 and its own installation's CHANGELOG.md (whenever it checks a root's
-AGENTS.md: the adoption checkpoint is compatible with the checkout's
+AGENTS.md: the adopted version is compatible with the checkout's
 project upgrade target; --audit reports a missing or older one). Of other
 instruction files, only names and sizes, plus the bytes of eligible listed
 frozen copies, which it hashes and never parses. Never notes/. Never follows
@@ -987,14 +987,16 @@ class Root:
             raise LintError(f"{show(self.agents)}: {e.strerror}")
         named = first[len("Context root: "):].split(" · ", 1)[0] if first.startswith("Context root: ") else None
         if self.repository and named == self.path:
-            self.report.problem(self.agents, f"at the top of a Git repository the first line must be "
+            self.report.problem(self.agents, f"at the top of a Git repository the first line must start with "
                                              f"'{self.marker_example()}': a tracked file never names its "
-                                             "absolute path, which is private and differs on every clone")
+                                             "absolute path, which is private and differs on every clone. "
+                                             "Keep any adopted version or legacy number.")
         elif (named != ("." if self.repository else self.path)
               or self.standard == PROJECT_STANDARD
               and first.split(" · ")[1:2] != [f"standard: {self.standard}"]):
             note = " ('Context root: .' is only for a root at the top of a Git repository)" if named == "." else ""
-            self.report.problem(self.agents, f"the first line must be '{self.marker_example()}'{note}")
+            self.report.problem(self.agents, f"the first line must start with '{self.marker_example()}'{note}. "
+                                             "Keep any adopted version or legacy number.")
         self.check_checkpoint(first, target)
         check_size(self.report, self.agents, st.st_size, self.budget)
         self.check_links(self.agents)
@@ -1006,7 +1008,7 @@ class Root:
     def check_checkpoint(self, first, target):
         """Check adoption without editing the root. Audit also reports older roots."""
         try:
-            field = workbench_changelog.checkpoint(first)
+            field = workbench_changelog.checkpoint(first, self.path)
         except workbench_changelog.InvalidCheckpoint as e:
             self.report.problem(self.agents, str(e))
             return

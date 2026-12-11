@@ -76,7 +76,7 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   each fact in one place and point to it.
 - After each finished change to a root's `context/` or `logs/`, or to any
   `AGENTS.md` or `AGENTS.override.md` under a root or in a linked worktree of
-  a repository under it, run `~/.agents/context-workbench/bin/context-lint`
+  a repository under it, run the selected installation’s `bin/context-lint`
   with the absolute paths you changed, including old paths of moved or
   deleted files (scope follows each file's root, not your working folder).
   Clean means no output and exit 0; anything else, including an error

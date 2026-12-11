@@ -131,12 +131,10 @@ def audit(folders, scope, budget, listed=False):
             status = 2
             unchecked += 1
             continue
-        # An explicitly named root with a damaged index still needs lint.
-        # The resolver has already checked for links and read errors here.
+        # Discovery already stops at a damaged marker or index. Ordinary
+        # documentation named context/README.md must not mask the real root.
         try:
-            if Path(scope.checked(folder / "context" / "README.md")).is_file():
-                root = folder
-            elif output:
+            if output:
                 root = Path(output.removesuffix("\n"))
             else:
                 print("No context root found")

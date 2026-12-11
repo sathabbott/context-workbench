@@ -71,7 +71,8 @@ Only when the user asks for one. First decide with the user which kind
 1. Run `context-init <folder>`. It never overwrites; read its "to do" lines.
    A plain workspace and its child roots can be initialized in either
    order. Keep child roots outside the workspace's `context/`, `logs/` and
-   `notes/`. For a Git checkout, use its top folder.
+   `notes/`. A repository root must be at the top of its Git checkout and
+   cannot hold another root.
 2. With the user, fill in `AGENTS.md`: what the project is, its rules and
    prohibitions, any standing permissions (in the user's words, each with
    the date given and the date or event that ends it, or "indefinitely"
@@ -112,8 +113,8 @@ Only when the user asks for one. First decide with the user which kind
    the *Old names* rows. Include any memory the user wants you to read or
    preserve, along with where it can go.
 3. **Do it in small steps, linting each:** `context-init` for the missing
-   pieces (in a folder that already holds files it writes no adoption
-   checkpoint; don't add one during the migration); move state out of
+   pieces. Leave any existing adopted version in place and wait until
+   the end to record a new one. Then move state out of
    `AGENTS.md` into `context/<area>/state.md`; give every Markdown file in
    `context/` and `logs/` a header (`as-of`: when its claims were last
    checked, not today unless you checked them); index every file; split what
@@ -133,11 +134,11 @@ Only when the user asks for one. First decide with the user which kind
    under *Third-party checkouts* with the user's agreement (standard,
    *Third-party checkouts*). Any other problem you can't fix goes to the
    user, never around the lint.
-6. Record the migration in the session log, record the root's adoption
-   checkpoint with the `workbench-maintain` skill's *Upgrade a project* (it
-   starts from the checkpoint the root kept, or at the CHANGELOG's baseline
-   when there is none; the migration is evidence), and tell
-   the user what moved.
+6. Record the migration in the session log. Use *Upgrade a project* in
+   `workbench-maintain` to complete the applicable steps and record the
+   adopted version. Start from the version or legacy number the root kept,
+   or from the changelog baseline if it had neither. Use the migration as
+   evidence. Tell the user what moved.
 7. If registration is enabled, let `context-init` register the root with
    the same list and scope used at setup. An existing entry needs no write.
    If the list was disabled, denied or unreadable, keep the migration

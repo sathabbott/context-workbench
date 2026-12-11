@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-10 · America/Chicago
+as-of: 2026-12-11 · America/Chicago
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -32,3 +32,13 @@ its then-current adoption was recorded as `change 3`.
 4. **Wiring:** No separate Workbench installation belongs to this checkout.
 5. **Adoption:** Repository lint passed with the v0.4.0 marker in the
    versioning worktree. Rerun this check on the release candidate.
+
+## 2026-12-11 · America/Chicago · v0.4.0 repository check
+
+- The first line keeps the repository-relative root and adopted version
+  `v0.4.0`. The November 19 entry above was condensed when the versioned
+  checklist replaced the earlier procedure.
+- Checked the repository with its own `bin/context-lint`. It exited 0
+  without output. The adopted version records completed upgrade steps.
+  Publication needs approval of this revision and separate approval to push
+  the annotated tag. Verify both refs before following the tester guide.

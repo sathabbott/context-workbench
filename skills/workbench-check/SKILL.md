@@ -21,8 +21,9 @@ clear. `bin/` isn't on your PATH:
 
 **Project mode.** Paths below are personal-mode. When project instructions
 name the Workbench, use the installed copies they name, add
-`--within <project folder>` to each helper, and run `install --project "$project" --check`. Don't probe the home folder, even if a registry or memory is
-missing. See
+`--within <project folder>` to each helper, and run `"$project/.agents/context-workbench/install" --project "$project" --check`.
+Include the original `--within` options on that installer check. Don't
+probe the home folder, even if a registry or memory is missing. See
 [Personal mode and project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode).
 Running the installer to repair is for the user; you only report.
 
@@ -36,7 +37,7 @@ project clean.
    prints nothing, the folder has no context root: say so, and offer the
    `workbench-setup` skill. Then skip step 2.
 2. **Run `context-lint --audit <root>`** once, on the whole root.
-3. **Run `install --check`** once. Skip it only if the user asked about
+3. **Run the installation check for your mode** once. Skip it only if the user asked about
    the project's files alone.
 4. **Report in plain words**, in this order. With many lines, count them by
    kind and name the files; don't paste them all.
@@ -72,14 +73,13 @@ project clean.
        `workbench-maintain` skill's *Upgrade a project* takes it through.
      - *Third-party checkouts over the budget* and *frozen copies that
        match*: for information; nothing to fix in this project.
-   - **The installation** (`install --check`). No output means it is
+   - **The installation check**. No output means it is
      installed correctly. Otherwise report each line with the fix it names,
-     usually running `~/.agents/context-workbench/install`. Local edits in
-     the clone are the user's to keep or discard. An
-     `AGENTS.override.md` line means Codex ignores the Workbench rules; what
-     to do with that file is the user's call. To get the latest Workbench
-     (an update, not a repair): `git -C ~/.agents/context-workbench pull`,
-     then `install`.
+     usually rerunning the installer in the same mode and scope. Local
+     edits in the clone are the user's to keep or discard. An
+     `AGENTS.override.md` line means Codex ignores the Workbench rules.
+     What to do with that file is the user's call. For a newer version,
+     follow [Update](../../README.md#update).
    - **What a clean run means**: the files are well-formed. It doesn't mean
      what they say is true.
 5. **Offer repairs.** Make them only when the user asks: targeted edits,

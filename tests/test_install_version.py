@@ -110,6 +110,15 @@ class InstallVersionTests(unittest.TestCase):
         invalid = parser["InvalidCheckpoint"]
         root = "Context root: . · standard: .agents/context-workbench/standard.md"
         self.assertIsNone(checkpoint(root))
+        self.assertIsNone(checkpoint("Context root: /project version v1.0 · standard: old"))
+        self.assertIsNone(checkpoint("Context root: /project version v1.0"))
+        self.assertIsNone(checkpoint("# Project notes"))
+        self.assertIsNone(checkpoint("# Change control · policy"))
+        self.assertEqual(checkpoint("Context root: . · change 3"), "change 3")
+        for prefix in ("Context root: .", "\ufeffContext root: .", "Contex root: /r"):
+            for separator in ("·", " ·", "· ", " "):
+                with self.subTest(prefix=prefix, separator=separator), self.assertRaises(invalid):
+                    checkpoint(f"{prefix}{separator}version v0.5.0")
         self.assertEqual(checkpoint(root + " · version v0.4.0"), "version v0.4.0")
         for suffix in ("0.4.0", "v 0.4.0", "adopted v0.4.0", "0.4.0 · version v0.4.0"):
             with self.subTest(suffix=suffix), self.assertRaises(invalid):

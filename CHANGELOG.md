@@ -15,6 +15,9 @@ examples are ignored.
 
 ## v0.4.0 (2026-12-10)
 
+Moving from `testers`? The feedback tool is retired. [Keep your reports
+and switch to main](tester-migration.md) before upgrading your projects.
+
 ### Upgrade an existing project
 
 1. **Update the Workbench.**
@@ -25,18 +28,18 @@ examples are ignored.
    and changelog before continuing.
 2. **Check project placement and tell collaborators.**
    Check the root name and standard path in the first line of `AGENTS.md`.
-   Keep the existing adoption marker until step 5. On shared projects, tell
-   collaborators to update first and keep the new marker if v0.3.0 tools ask
-   about their old checkpoint.
+   Keep the adopted version or legacy number until step 5. On shared projects, tell
+   collaborators to update first and keep the new version if v0.3.0 tools suggest
+   removing it.
 3. **Check the baseline if it applies.**
    A project at `change 3` has already completed the baseline below.
    If your project recorded `change 0` through `change 2`, or has no
    adoption recorded, verify the baseline below and complete what remains.
-4. **Refresh the installation.**
-   Rerun the installer and check in the mode and scope used by each
-   affected project. Follow the project's usual review if a managed block
-   in tracked instructions needs an update. Existing work can count as
-   evidence where it meets a step.
+4. **Verify each installation.**
+   Skip projects you already installed and checked in step 1.
+   For each remaining project sharing that checkout, run the installer
+   and check in its original mode and scope. Follow the project's usual review for
+   updates to tracked rules.
 5. **Record adoption.**
    Use [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project)
    to check the whole root, log the completed steps, and record
@@ -59,7 +62,7 @@ On a verifiable Linux NFSv4 mount, a new roots-list or personal-skill
 selection can follow the same directory across nodes. To use a selection
 saved with older tools across nodes, save it again with this installer.
 
-`install --version` uses annotated release tags whose names match the
+`./install --version` uses annotated release tags whose names match the
 changelog format. An unrelated tag leaves the earlier release visible in
 the Git description.
 

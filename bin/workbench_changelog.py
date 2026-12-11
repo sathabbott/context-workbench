@@ -1,4 +1,4 @@
-"""Read Workbench release headings and project adoption checkpoints."""
+"""Read Workbench release headings and project adopted versions."""
 
 import datetime
 import re
@@ -8,7 +8,7 @@ VERSION = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
 RELEASE_HEADING = re.compile(rf"## ({VERSION}) \((\d{{4}}-\d{{2}}-\d{{2}})\)")
 VERSION_HEADING = re.compile(r"##[ \t]*(?:[vV](?![A-Za-z])|[0-9]+\.[0-9]|(?i:version)[ \t]+[vV]?[0-9]|Change\b)")
 LEGACY = re.compile(rf"change {NUMBER}")
-ADOPTION_FIELD = re.compile(r"(?:change|version)\b|[vV][0-9]", re.IGNORECASE)
+ADOPTION_FIELD = re.compile(r"(?:·\s*|\s+)(?:change\b|version\b|v[0-9])", re.IGNORECASE)
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Folding older releases into a new baseline updates this constant after review.
@@ -89,20 +89,32 @@ def adoption_target(release):
     return (*release[:2], 0)
 
 
-def checkpoint(first):
+def checkpoint(first, root_path=None):
     """Return the adoption field exactly as written, or None when unrecorded."""
-    if not first.startswith("Context root: "):
+    # A stale or mistyped root cannot invalidate the adoption field.
+    # Split on the exact separator. A looser one should trigger review,
+    # never instructions to erase the version.
+    root, *fields = first.split(" · ")
+    # A loose separator may be inside root. Ignore heading text before
+    # the first dot, but inspect the full line when the dot is missing.
+    start = max(0, first.find("·"))
+    if (not first.lstrip().lower().startswith("context root")
+            and " · standard: " not in first and not ADOPTION_FIELD.search(first, start)):
         return None
-    fields = first.split(" · ")[1:]
-    if not fields or (len(fields) == 1 and not ADOPTION_FIELD.match(fields[0].strip())):
+    # A folder name can itself end in "version vX.Y.Z". With no
+    # standard field, compare the name to the actual folder first.
+    dot_root = re.match(r"\s*context\s+root:\s*\.\s", root, re.IGNORECASE)
+    hidden = ("·" in root or dot_root) and ADOPTION_FIELD.search(root)
+    if fields and re.match(r"\s*standard\s*:", fields[0], re.IGNORECASE):
+        hidden = hidden or ADOPTION_FIELD.search(fields.pop(0))
+    elif root != f"Context root: {root_path}":
+        hidden = hidden or re.search(rf"\s(version {VERSION}|change {NUMBER})$", root)
+    if not hidden and not fields:
         return None
-    field = fields[-1]
-    if (len(fields) > 2
-            or (len(fields) == 2 and ADOPTION_FIELD.match(fields[0].strip()))
-            or not re.fullmatch(rf"version {VERSION}|change {NUMBER}", field)):
-        raise InvalidCheckpoint("the adoption checkpoint must be a single final ' · version vMAJOR.MINOR.PATCH' "
+    if hidden or len(fields) != 1 or not re.fullmatch(rf"version {VERSION}|change {NUMBER}", fields[0]):
+        raise InvalidCheckpoint("the adopted version must be a single final ' · version vMAJOR.MINOR.PATCH' "
                                 "or legacy ' · change N' with no leading zeros")
-    return field
+    return fields[0]
 
 
 def version_checkpoint(field):
@@ -122,5 +134,5 @@ def checkpoint_problem(field, target):
     adopted = version_checkpoint(field)
     if adopted and adopted[:2] > target[:2]:
         return (f"project adoption {version_text(adopted)} is newer than this Workbench's target "
-                f"{version_text(target)}; update your Workbench and keep the existing marker")
+                f"{version_text(target)}; update your Workbench and keep the adopted version")
     return None

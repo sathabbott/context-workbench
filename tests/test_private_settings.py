@@ -188,12 +188,16 @@ class PrivateSettingsTests(unittest.TestCase):
             self.assertEqual(self.choice(), "replacement")
 
     def test_linux_can_save_strict_settings_without_ctypes(self):
+        attempts = []
+
         def without_ctypes(name, *args, **kwargs):
             if name == "ctypes":
+                attempts.append(name)
                 raise ModuleNotFoundError("_ctypes")
             return import_module(name, *args, **kwargs)
 
         with patch("sys.platform", "linux"), patch("builtins.__import__", without_ctypes):
             self.assertEqual(self.choice("saved"), "saved")
+            self.assertIn("ctypes", attempts)
             self.assertEqual(self.choice(), "saved")
         self.assertEqual(json.loads(self.record.read_bytes())["settings"], 1)

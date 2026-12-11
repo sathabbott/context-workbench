@@ -33,7 +33,7 @@ If you set `CLAUDE_CONFIG_DIR`, use `$CLAUDE_CONFIG_DIR/CLAUDE.md` and
 
 ## Two layers
 
-This section describes a personal installation. With [project installation](getting-started.md#install-inside-one-project), use the checkout selected for that project and its `install --project "$project" --check`. Keep personal preferences and private paths out of tracked project files.
+This section describes a personal installation. With [project installation](getting-started.md#install-inside-one-project), use the checkout selected for that project and run `./install --project "$project" --check` from that checkout. Keep personal preferences and private paths out of tracked project files.
 
 - **The shared layer**
   - This is the Workbench clone at
@@ -100,7 +100,7 @@ calculation helps,” ask this question.
 
 Look for the calculation, such as `4/20 = 0.20 = 20%`, without repeating
 your instruction in the question. This lets you see how the agent answers.
-`install --check` checks the Workbench wiring.
+`~/.agents/context-workbench/install --check` checks the Workbench wiring.
 
 **Who can carry your decision?** By default, one chat can pass your words
 to another. It records who relayed them and checks anything unclear. If

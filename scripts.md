@@ -11,12 +11,13 @@ Use this reference for the scripts' inputs, checks and exit codes.
 | Check named project folders (or the known roots) and the installation | [`context-audit [FOLDER...]`](#context-audit-folder) | 0 passed, 1 findings or no root, 2 check unavailable |
 | Check whether a memory directory and its original project still exist | [`context-audit --memory DIRECTORY [--original-project PROJECT]`](#context-audit---memory-directory---original-project-project) | 0 both present, 1 project absent with parent present, 2 unavailable |
 | Create the context files for a project | [`context-init [dir]`](#context-init-dir) | 0 completed, 2 error |
-| Install, check or remove the Workbench wiring | [`install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
-| See which version a checkout is | [`install --version`](#version) | 0 printed, 2 error |
+| Install, check or remove the Workbench wiring | [`./install [--check \| --uninstall]`](#install---check----uninstall) | 0 completed or healthy, 1 check findings, 2 error |
+| See which version a checkout is | [`./install --version`](#version) | 0 printed, 2 error |
 
 The scripts use Python 3.11 or later and its standard library. They make no
 network requests and write no bytecode. Git queries are read-only.
-Run scripts from the selected Workbench's `bin/`. Templates and the
+Use the context scripts in the selected Workbench’s `bin/`. Run `./install`
+from the top of the checkout. Bare `install` may run a system utility. Templates and the
 CHANGELOG come from that checkout.
 
 ## Filesystem scope
@@ -100,7 +101,7 @@ CHANGELOG come from that checkout.
     in a tracked file and wrong on every other clone; otherwise
     `Context root: <the root's absolute path>`. The standard field selects
     personal or project wiring. A project marker requires the configured
-    project source and confirmed placement. The adoption checkpoint uses
+    project source and confirmed placement. The adopted version uses
     ` · version vMAJOR.MINOR.PATCH` with whole numbers and no leading zeros.
     Lint accepts legacy ` · change N` for N from zero to three and reports
     adoption beyond the checkout's current minor as a problem. Every row of its
@@ -124,9 +125,8 @@ CHANGELOG come from that checkout.
 
   Other paths are ignored. `notes/` is never read. Everything in a listed
   third-party checkout, or in a worktree it covers, is out of these checks.
-  A repository top below the root that holds its own `context/README.md`
-  (a repository's own root inside a workspace root) is another root: a run
-  for this root never enters it, and paths inside it are checked under it.
+  A child root can be a plain workspace or a repository top. Parent lint
+  checks only the boundary. Lint the child's own files from its root.
 - **Frozen instruction copies**
   - Each row of the section names a file by its
     path relative to the root (first cell, in backticks or bare) and its
@@ -184,7 +184,7 @@ lint means the files are well-formed. Verify a claim against its source.
 - **Frozen copies**
   - Every listed frozen instruction copy whose hash matches.
 - **Adoption**
-  - A missing, legacy or older adoption checkpoint. The result gives the
+  - A missing or older adopted version, or a legacy number. The result gives the
     current target and says when to start at the baseline. These findings
     appear in audit.
 - **Permission markers**
@@ -262,13 +262,14 @@ Pass the real project folder paths, or omit folders to use the
 list. Tilde paths expand and relative paths start at the working
 directory. Paths that cross a symlink or contain `..` are unavailable.
 
-- Finds the root for each folder with `context-root`. For a named folder
-  that holds a regular `context/README.md` with an invalid header, it
-  audits that folder so the damaged index can be reported.
+- Finds the root for each folder with `context-root`. An ordinary
+  `context/README.md` without a Workbench header or root marker doesn't
+  hide the enclosing root. A marked folder with a missing or unrecognizable
+  index stops discovery for that folder. Repair it before auditing again.
 - Runs `context-lint --audit` once per distinct root. It continues with
   the remaining entries after a missing folder, denied read, malformed
   path, scope exclusion or child error.
-- Checks each project installation with `install --project DIR --check`
+- Checks each project installation with `./install --project DIR --check`
   when the root confirms the invoking checkout as its source. Projects
   sharing that checkout get separate wiring checks. If a project uses
   a different checkout, run its audit from that trusted copy. The
@@ -335,8 +336,8 @@ the `workbench-maintain` skill's *Upgrade a project*.
 Init preserves existing user files and prints what to add by hand. If
 `AGENTS.md` holds exactly the installer-created material, init completes
 the template around it. An already valid root marker needs no edit.
-When a move or scope change needs a marker update, keep any existing
-adoption checkpoint.
+When a move or scope change needs a marker update, keep the
+adopted version or legacy number.
 
 Before writing anything, it refuses (exit 2): a folder reached through a
 symlink (pass the real path); a folder inside Git's own metadata (a `.git`
@@ -361,19 +362,26 @@ registration separately and can still exit 0 when local setup succeeded.
   as unchecked. Tilde expansion is available when naming a folder on
   the command line.
 - Scoped setup and audit default to no list access. Save a choice with
-  `install --roots-file PATH` or `install --roots-file none`. In project
+  `./install --roots-file PATH` or `./install --roots-file none`. In project
   mode add `--project DIR`. Show the setting privately with
-  `install --show-roots-file` and restore the mode's default with
-  `install --reset-roots-file` in the same mode. A saved choice belongs
+  `./install --show-roots-file` and restore the mode's default with
+  `./install --reset-roots-file` in the same mode. A saved choice belongs
   to one account, and in project mode to its confirmed installation.
-  On Linux, a new save can follow the same NFSv4 directory across nodes
-  when both can verify the same server address, port, export and
-  directory identity. An older choice remains usable where it was
-  saved. To use that choice across nodes, save it with the new installer.
-  Older releases preserve the new NFS record and cannot use or clear it.
-  To clear it before returning to an older release, use
-  `install --reset-roots-file` or `install --project DIR --no-personal-skills`
-  with the new installer, for the setting you want to clear.
+- **Using a saved choice on another Linux node**
+  - A new save can follow the same NFSv4 directory at the same path.
+    Both nodes must verify the server address, port, mount source
+    (`server:/export` as written) and directory identity. An older choice
+    still works where you saved it. Save it again there to use it across
+    nodes.
+  - A node that can't verify NFS cannot replace a version-2 record.
+    To choose a different list there, reset the saved choice first.
+    Run `./install --reset-roots-file` in the checkout, adding `--project DIR`
+    for project settings. This leaves the list itself in place.
+  - v0.3.0 ignores saved roots-list choices. Older readers that know only
+    the previous format cannot use, replace or clear a new NFS record.
+    Before downgrading, use the newer installer to reset the choice if
+    needed. [Personal skill settings](#personal-skill-settings) have a
+    separate reset.
 - Run a project script through its installed `.agents/context-workbench`
   path to use that project's saved choice. With a direct checkout path,
   use a single `--within` directory for the project. If you need additional
@@ -394,7 +402,7 @@ registration separately and can still exit 0 when local setup succeeded.
 
 ## `install [--check | --uninstall]`
 
-Run `install` from the top of the trusted Workbench checkout. Use
+Run `./install` from the top of the trusted Workbench checkout. Use
 `--project DIR` to wire one project. Omit it for personal wiring.
 Both modes support `--check` (read-only) and `--uninstall`. A clean
 check exits 0 with no output. Findings exit 1 and errors exit 2.
@@ -403,7 +411,7 @@ check exits 0 with no output. Findings exit 1 and errors exit 2.
 
 `~/.agents/context-workbench` must be the selected checkout or a
 compatibility link to it. For a custom location, put the link in place
-before running `install` or `install --check`. To relocate an existing
+before running `./install` or `./install --check`. To relocate an existing
 checkout, verify it is clean, move it deliberately, add the compatibility
 link and rerun install and its check. Install diagnoses an occupied or
 incorrect slot. The checkout stays where you put it.
@@ -414,7 +422,7 @@ Install and check detect each tool by its home folder. Claude Code's is
 absolute paths for either variable when set. When both skill folders are
 the same folder, there is one link per skill.
 
-For a detected Codex installation, `install` warns and `install --check`
+For a detected Codex installation, `./install` warns and `./install --check`
 reports a finding if `<codex home>/AGENTS.override.md` exists, including an
 empty file or a dangling link. Codex chooses the first nonempty
 instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
@@ -445,14 +453,14 @@ instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
   temporary file renamed into place, only if the file still holds what was
   read. It prints each change as it makes it. If a later write fails, the
   changes it already printed have been made. The command is idempotent.
-- **`install --check`**
+- **`./install --check`**
   - It changes nothing. It reports, one line each: local
     changes in the clone (`git status`, listing the paths; Git's own
     environment variables are ignored), a missing or foreign skill link, a
     leftover link to a skill the clone no longer has, a missing import line, a
     missing or out-of-date Codex block, and a global Codex override path.
     No output and exit 0 means healthy. Findings exit 1. Errors exit 2.
-- **`install --uninstall`**
+- **`./install --uninstall`**
   - It removes only what install adds: links into the
     clone's `skills/` (current or retired), the import line (with the blank
     line install put before it), the Codex block (with its blank line). A file
@@ -483,9 +491,9 @@ location or checkout needs its own confirmation. [Project placement](standard.md
 
 | Command | What it does |
 |---|---|
-| `install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
-| `install --project DIR --check` | Checks the project wiring and placement without looking in the tool homes. Can pass before init. Use whole-root lint to check the scaffold. |
-| `install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, checkpoint, ignore protection and Claude imports stay in place. |
+| `./install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
+| `./install --project DIR --check` | Checks the project wiring and placement without looking in the tool homes. Can pass before init. Use whole-root lint to check the scaffold. |
+| `./install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, adopted version, ignore protection and Claude imports stay in place. |
 
 - Project setup preflights conflicting paths and Git visibility.
   A custom internal checkout must already be ignored. Keep the source
@@ -502,7 +510,7 @@ location or checkout needs its own confirmation. [Project placement](standard.md
 - After uninstall, rerun project setup to keep using project wiring.
   To switch a shared project to personal wiring, review removal of the
   tracked project block with its maintainers, restore the personal standard
-  field in the root marker and keep its checkpoint.
+  field in the root marker and keep its adopted version.
 
 #### Personal skill settings
 
@@ -512,15 +520,23 @@ installation, `--check` and uninstallation.
 
 | Command | What it does |
 |---|---|
-| `install --project DIR --show-personal-skills` | Read-only. Prints your saved directories as a JSON array, in order. `[]` means project skills only. An unverifiable record also reads as `[]`. |
-| `install --project DIR --personal-skill-dir ABS ...` | Replaces your saved ordered list with the absolute directories given. Repeat the option for each one. Paths are saved without being opened. |
-| `install --project DIR --no-personal-skills` | Clears your saved list. |
+| `./install --project DIR --show-personal-skills` | Read-only. Prints your saved directories as a JSON array, in order. `[]` means project skills only. An unverifiable record also reads as `[]`. |
+| `./install --project DIR --personal-skill-dir ABS ...` | Replaces your saved ordered list with the absolute directories given. Repeat the option for each one. Paths are saved without being opened. |
+| `./install --project DIR --no-personal-skills` | Clears your saved list. |
 
 - The list is one private file per OS account under
   `.agents/workbench-personal-skills/`, ignored by Git and kept apart from
   the shared placement record. Agents ask `--show-personal-skills` for it
   and never read the file. Install, check, init, lint and audit never open
   the saved directories and never add them to `--within`.
+- **Before returning to an older installer**
+  - The [same NFS checks](#the-list-of-known-roots) apply to this setting.
+    An older installer such as v0.3.0 cannot use, replace or clear a new
+    NFS personal skill record. Its project uninstall stops too.
+  - Note your choices privately. To clear them, run
+    `./install --project DIR --no-personal-skills` with the newer installer
+    before switching back. Clear them first too if you need to replace a
+    new record on a node that cannot verify its NFS identity.
 - A normal install keeps a valid list. Uninstall removes yours, so a
   reinstall starts with project skills only.
 - When a task calls for a personal skill, the Workbench scans the saved
@@ -539,7 +555,7 @@ installation, `--check` and uninstallation.
 
 ### Version
 
-`install --version` shows the checkout and its project upgrade target
+`./install --version` shows the checkout and its project upgrade target
 without making changes.
 
 ```text
@@ -566,6 +582,6 @@ It does not inspect files inside submodules. Git can refresh a shared index
 timestamp when reading a split index.
 
 `--version` takes no other options. A missing or unusable changelog and a
-clean checkout tag that conflicts with the newest release heading also
-exit 2 with a diagnostic. When only Git is unavailable or fails, the command
+conflicting exact tag both exit 2 with a diagnostic. The tag must match
+the newest release heading even with uncommitted edits. When only Git is unavailable or fails, the command
 still exits zero if it can report a validated project target.

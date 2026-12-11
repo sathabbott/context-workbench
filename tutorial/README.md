@@ -12,7 +12,7 @@ in your project folder?
     [planning the fit](#session-2-plan-the-analysis) and [picking it up](#session-3-decide-do-the-work-record).
 - **Run the analysis**
   - You need Python 3.11 or later, Claude Code or Codex,
-    and a Workbench install that passes `install --check` for the tool you plan
+    and a Workbench install that passes [the installation check](../README.md#check) for the tool you plan
     to use. [Check your setup](../getting-started.md#2-before-you-start), then
     [make the practice folder](#session-0-make-the-folder).
 - **Coming back?**
@@ -78,7 +78,7 @@ starts. If either path is outside the project, correct the session's
 environment before running the Workbench scripts. Keep `.workbench-tmp/python`
 when clearing temporary files. The tutorial environment uses that interpreter.
 If you prepare these environments first, `context-init` prints a to-do to
-record which Workbench changes this project has adopted. You can run file
+complete the upgrade steps and record the adopted version. You can run file
 lint before completing that to-do.
 
 ## Session 1: set up the project

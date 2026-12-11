@@ -11,21 +11,19 @@ Two kinds of root:
   line is "Context root: . · standard: ...", because the absolute path
   differs on every clone; no notes/, since private writing never goes into a
   repository.
-A repository root may sit inside a plain-folder root (outside its
-context/, logs/ and notes/). Otherwise roots don't nest. Before writing
-anything it refuses (exit 2): a dir reached through a symlink; a dir inside
-Git's own metadata (a .git folder, a bare repository); a dir inside a Git
-checkout but not at its top; a plain folder inside another root; a
-repository inside a repository root; a dir holding a root that isn't a
-repository top of its own (a repository root holds no root at all); a
-symlinked context/, logs/ or notes/; and an unusable CHANGELOG.md.
+A plain workspace can hold other workspaces and repository roots in
+either setup order. Keep them outside its context/, logs/ and notes/.
+A repository root cannot hold another root. Before writing, init refuses
+invalid nesting, a path through a symlink, Git metadata, a checkout
+below its top, a symlinked context/, logs/ or notes/, or an unusable
+CHANGELOG.md (exit 2).
 
 In a dir that held nothing (.DS_Store aside; a repository's own .git and Git
 metadata files count as nothing, and so does a .claude folder holding only
 Claude Code's settings files and empty folders), the first line ends with
 " · version vMAJOR.MINOR.PATCH", its checkout's project upgrade target: a new
 root has nothing to adopt. In a dir that already held something (a
-migration), it never writes this adoption checkpoint; the migration records
+migration), it never writes the adopted version; the migration records
 it at the end, with the workbench-maintain skill's "Upgrade a project".
 By default personal setup also adds dir to the private known-roots list
 (one absolute path per line). A project-scoped setup registers only if an
@@ -62,7 +60,7 @@ UPGRADE = "the migration records it at the end, with the workbench-maintain skil
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 try:
-    from workbench_scope import PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, project_block, read_git_basis, validate_basis
+    from workbench_scope import PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, has_context_header, project_block, read_git_basis, validate_basis
     from workbench_git import GitMetadata
     from workbench_roots import ROOTS_LIST, configured_roots_file
     import workbench_changelog
@@ -184,7 +182,14 @@ def lexists(path):
 def is_root(d):
     """Recognize a marked root even if its index has gone missing."""
     context = os.path.join(d, "context")
-    return bool(context_marker(d)) or os.path.islink(context) or lexists(os.path.join(context, "README.md"))
+    if context_marker(d) or os.path.islink(context):
+        return True
+    index = os.path.join(context, "README.md")
+    try:
+        mode = os.lstat(index).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return stat.S_ISLNK(mode) or (stat.S_ISREG(mode) and has_context_header(index))
 
 
 def is_repository_top(d):
@@ -533,7 +538,7 @@ def main(argv):
     with open(agents, encoding="utf-8", errors="replace") as f:
         first = f.readline().rstrip("\r\n")
     try:
-        checkpoint = workbench_changelog.checkpoint(first)
+        checkpoint = workbench_changelog.checkpoint(first, root)
     except workbench_changelog.InvalidCheckpoint as e:
         todo.append(f"AGENTS.md exists: {e}. Review the first line before changing it.")
     else:
@@ -544,14 +549,14 @@ def main(argv):
         if first != marker + recorded:
             if checkpoint:
                 todo.append(f"AGENTS.md exists: correct the root and standard on the first line to\n"
-                            f"    {marker}{recorded}\n  keeping its existing adoption checkpoint")
+                            f"    {marker}{recorded}\n  keeping its adopted version or legacy number")
             else:
                 todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
-                            f"  without an adoption checkpoint: {UPGRADE}")
+                            f"  without an adopted version: {UPGRADE}")
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if not fresh:
-            todo.append(f"AGENTS.md has no adoption checkpoint, as in any migration: {UPGRADE}")
+            todo.append(f"AGENTS.md has no adopted version, as in any migration: {UPGRADE}")
     claude = os.path.join(root, "CLAUDE.md")
     with open(claude, encoding="utf-8", errors="replace") as f:
         if "@AGENTS.md" not in f.read().split():

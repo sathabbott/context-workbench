@@ -124,6 +124,10 @@ class NestedRootTests(Base):
         index = os.path.join(child, "context", "README.md")
         self.write(index, "# Missing index header\n")
         self.assert_boundary_problem(outer, child, index)
+        os.remove(index)
+        result = self.run_bin("context-root", child)
+        self.assertError(result, "missing context index")
+        self.assertNotIn("marker names a different folder", result[2])
 
     def test_copied_child_marker_cannot_establish_root(self):
         outer = self.make_root()
@@ -131,6 +135,8 @@ class NestedRootTests(Base):
         agents = os.path.join(child, "AGENTS.md")
         self.write(agents, self.read(os.path.join(outer, "AGENTS.md")))
         self.assert_boundary_problem(outer, child, agents)
+        os.remove(os.path.join(child, "context", "README.md"))
+        self.assertError(self.run_bin("context-root", child), "marker names a different folder")
 
     def test_dot_child_marker_requires_git_metadata(self):
         outer = self.make_root()

@@ -67,9 +67,11 @@ can miss a step. Look for the expected result before moving on.
    "$SHELL" -lc 'python3 --version'
    ```
 
-   **Each check you run must show Python 3.11 or later.** The two versions
+   **Each check you run must show Python 3.11 or later.** The versions
    can differ. See [Python and login shells](#python-and-login-shells)
    if a check fails.
+   Once you have the agent open in your project, ask it to run
+   `python3 --version` too. Check for 3.11 or later in that session.
 3. **Install Claude Code, Codex, or both** using each tool's own
    instructions. Sign in and **start each tool once**. That creates its
    settings folder (`~/.claude` or `~/.codex` by default). The personal
@@ -283,7 +285,7 @@ use the checkout.
 
 Start in a terminal in the folder where you want the Workbench to live. For the tutorial, use a fresh folder on your project disk. Run `git rev-parse --show-toplevel` there. Expect “not a git repository”. If it prints a path, choose a fresh folder outside that checkout.
 
-For an existing Git project, start at the top of its checkout. If the project already has notes or agent instructions, [agree on a migration first](#migrate-an-existing-project). Run the clone and installer commands below when ready to wire the project. Run `context-init` when the migration calls for creating context files.
+For an existing Git project, start at the top of its checkout. For an existing Workbench root, keep the tracked files and skip the block that creates a root. For a project new to Workbench that already has notes or agent instructions, [agree on a migration first](#migrate-an-existing-project). Run the clone and installer commands below when ready to wire the project. Run `context-init` when the migration calls for creating context files.
 
 On another machine, [check the remote environment](#set-up-the-workbench-on-a-remote-linux-host) before installing.
 
@@ -295,13 +297,20 @@ On another machine, [check the remote environment](#set-up-the-workbench-on-a-re
    src="$project/.agents/context-workbench"
    git clone https://github.com/sathabbott/context-workbench.git "$src" &&
      "$src/install" --project "$project" --standalone &&
-     "$src/install" --project "$project" --check &&
-     "$src/bin/context-init" --within "$project" "$project" &&
+     "$src/install" --project "$project" --check
+   ```
+
+   After a successful check, **only if you're creating a root**, run
+
+   ```bash
+   "$src/bin/context-init" --within "$project" "$project" &&
      "$src/bin/context-lint" --within "$project" "$project"
    ```
 
-   The installer lists the files it wired into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh practice folder lint finishes silently with exit 0. If you prepared Python inside the folder first, lint also passes and init asks you to [record the applicable Workbench changes](skills/workbench-maintain/SKILL.md#upgrade-a-project).
-3. **Open a fresh chat in the same folder.** Tell the agent the project's purpose and privacy rules so it can fill in the placeholders in `AGENTS.md`. Ask it to lint the saved edit. The command below works in a new shell from the project root:
+   The installer lists the files it wired into this folder. `context-init` prints the files it created and any remaining to-dos. In a fresh practice folder lint finishes silently with exit 0. If you prepared Python inside the folder first, lint also passes and init asks you to [complete the upgrade steps and record the adopted version](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+3. **Open a fresh chat in the same folder.** For an existing root, ask
+   where things stand and check that it finds your saved work. For a new
+   root, tell the agent the project's purpose and privacy rules so it can fill in the placeholders in `AGENTS.md`. Ask it to lint the saved edit. The command below works in a new shell from the project root:
 
    ```bash
    .agents/context-workbench/bin/context-lint --within "$(pwd -P)" "$(pwd -P)/AGENTS.md"
@@ -345,7 +354,7 @@ If you already know your project rules, doing setup yourself can save agent toke
    "$src/bin/context-init" --within "$project" "$project"
    ```
 
-   Read the printed to-do list. Fill in your project's purpose, rules, and privacy in `AGENTS.md`. Preserve existing instructions and the `@AGENTS.md` line in `CLAUDE.md`. For a migration, inventory existing notes, agree where they belong, and [adopt the applicable changes](skills/workbench-maintain/SKILL.md#upgrade-a-project) before recording the checkpoint.
+   Read the printed to-do list. Fill in your project's purpose, rules, and privacy in `AGENTS.md`. Preserve existing instructions and the `@AGENTS.md` line in `CLAUDE.md`. For a migration, inventory existing notes, agree where they belong, and [complete the applicable upgrade steps](skills/workbench-maintain/SKILL.md#upgrade-a-project) before recording the adopted version.
 3. **Verify the result.**
 
    ```bash
@@ -357,7 +366,7 @@ If you already know your project rules, doing setup yourself can save agent toke
 
 **A personal installation at another path.** Choose this when you want personal wiring across projects. Clone at your chosen location. With `src` set to its absolute path, make `~/.agents/context-workbench` a link to it, then run `"$src/install"` and `"$src/install" --check`. For a free destination, use `mkdir -p "$HOME/.agents"` and `ln -s "$src" "$HOME/.agents/context-workbench"`. Inspect an occupied destination before making the link. To relocate an existing installation, check that its Git status is clean, move it yourself, then create the compatibility link at its old location. Existing context headers and the personal list of roots keep working.
 
-**A new clone, worktree or move.** Complete project setup in each copy and reconfirm its parent rules. Repeat that confirmation if someone sets up an enclosing workspace later. A moved plain folder also needs its absolute `Context root:` path corrected on line one. Keep its adoption checkpoint. Update a registered path in your private list from a permitted session. See [project wiring](scripts.md#project-wiring) for updates and uninstall.
+**A new clone, worktree or move.** Complete project setup in each copy and reconfirm its parent rules. Repeat that confirmation if someone sets up an enclosing workspace later. A moved plain folder also needs its absolute `Context root:` path corrected on line one. Keep its adopted version. Update a registered path in your private list from a permitted session. See [project wiring](scripts.md#project-wiring) for updates and uninstall.
 
 ### Choose a private list of known roots
 
@@ -441,11 +450,27 @@ Sessions 1 and 2. Sessions 3–5 are unverified.
 
 ### Set up a project
 
+**Joining a shared repository that already has `context/README.md`?**
+Clone it and read `AGENTS.md` at the top.
+
+- **It says “Workbench installed in this project”**
+  - [Confirm local placement and run the project install and check](#install-inside-one-project)
+    in this clone, even if you have a personal install. Keep the tracked
+    files. Skip `context-init` because the root already exists.
+- **It uses personal wiring**
+  - Check that your personal install is up to date.
+
+Open a fresh session at the top and ask what's finished, what's next and
+where decisions live. Only tracked files came with the clone. Skip the
+new-root instructions below.
+
 1. **Choose the folder that will hold the context.** This is your
    *context root*.
    - **Private workspace**
-     - Choose a plain folder outside any Git checkout
-       or other context root. If you need a new folder, run
+     - Choose a plain folder. It can be inside another private workspace. Stay
+       outside Git checkouts and the workspace's `context/`, `logs/` and
+       `notes/`. The enclosing workspace's rules, prohibitions and privacy
+       still apply. If you need a new folder, run
        `mkdir ~/my-analysis` or use your own folder name. Keep context and
        personal notes here on your machine. You can put your project
        repositories inside the workspace. If you're unsure which kind to
@@ -504,7 +529,7 @@ fresh session. Ask your agent to take stock first.
 - Your files should still be in place while you review the plan.
 - Agree on the plan with the agent before it starts moving files.
 - When the migration is complete, check that the agent recorded it in the
-  session log and added the adoption checkpoint (` · version vMAJOR.MINOR.PATCH`) to the
+  session log and recorded the adopted version (` · version vMAJOR.MINOR.PATCH`) to the
   first line of `AGENTS.md`.
 
 ## 5. The daily routine
@@ -627,6 +652,16 @@ tell each chat yourself, add this line to your global instructions.
 ## 6. When something goes wrong
 
 ### Install messages
+
+- **A project install or check failed**
+  - Read the error before continuing. Check the selected checkout and
+    the project's local placement. If a tracked rules block differs, use
+    a matching checkout or review the change with the project owner.
+    Use `--update-rules` only on the intentional install step.
+  - Once the problem is resolved, run `./install --project "$project"`
+    and `./install --project "$project" --check` from that checkout with
+    the original `--within` flags. Confirm the check exits 0 with no output.
+    The home-folder commands below are for personal installs.
 
 - **Git says the clone folder already exists**
   - From your terminal, check what is there.

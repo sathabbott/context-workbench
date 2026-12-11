@@ -6,7 +6,17 @@ Use these steps after the v0.4.0 announcement. Do this once per checkout. If sev
 
 - Find the checkout you run today. The personal default is `~/.agents/context-workbench`. For an installation inside a project, the default is `.agents/context-workbench` from the project folder. Use the actual checkout if you set it somewhere else.
 - Keep your project folders and their context, logs and notes. Copy any notes or reports you saved inside the Workbench checkout to a private folder outside it. Feedback notes and reports normally live in `~/workbench-feedback/`, or in the folder you chose with `--out`. Keep the Markdown notes, report folders and ZIPs you need. The old tool can still be run from a preserved tester checkout if you need one final local report. Review any generated material before choosing whether to share it.
-- In the Workbench checkout run `git status --short` and `git branch -vv`. If you have working changes there, keep that checkout and its changes until you can save them privately. For personal wiring, keep the canonical checkout path and follow the [local-change recovery steps](README.md#recover-from-local-changes-in-the-installed-copy) from that checkout. For project wiring, a separate checkout can also work if the project can access it and you explicitly update and check its wiring. Keep the old location, branch and original installer flags for recovery.
+- In the Workbench checkout run `git branch -vv`. Save the original path,
+  branch, commit and installer flags. For either installation mode, keep
+  the same checkout path. A project may already have a checkout or link
+  there.
+
+**Check before switching and again before installing.** Run
+`git status --porcelain --untracked-files=all` in that checkout. Continue
+only if it succeeds and prints nothing. If it lists files, [save your
+changes privately](README.md#recover-from-local-changes-in-the-installed-copy)
+and check again. Stop on a Git error. An installation check alone cannot
+tell you whether the project uses an edited copy.
 
 ## 2. Switch the checkout
 
@@ -58,7 +68,9 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
    git rev-parse HEAD origin/main
    ```
 
-   Both hashes should match. Future updates start with `git pull --ff-only` from main.
+   Expect `* main` tracking `origin/main` and two identical hashes. Stop
+   on a mismatch. Repeat the [clean checkout check](#1-keep-your-work-and-feedback)
+   before installing. Future updates start with `git pull --ff-only` from main.
 
 ## 3. Reapply and check your installation
 
@@ -69,14 +81,15 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
 
 - **Project installation**
 
-  From your project's top folder run the checkout's `install --project "$(pwd -P)"`
-  and then that command with `--check`. For the default location the executable
-  is `./.agents/context-workbench/install`. The installer reuses the saved
+  From the top of each project, run `project="$(pwd -P)"`, then
+  `"$project/.agents/context-workbench/install" --project "$project"`
+  and the same command with `--check`. Include your original `--within`
+  flags both times. This path also works for a linked checkout.
+  The installer reuses the saved
   placement and parent-rules choice when they still match. If a project moved
   or the saved choice is missing, reconfirm placement with the project's
   owner and the appropriate `--standalone` or `--parent-rules` option.
 
-  Pass the original `--within` flags on each invocation, including the check.
   Look at your original setup command or ask the owner of a shared checkout
   if you need the directories. If the installer asks to update a rules block,
   follow the usual review for tracked files and save your own edits before
@@ -84,7 +97,7 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
 
 - **Verify adoption and pickup**
 
-  Run `install --version` from the Workbench checkout. On the v0.4.0 release,
+  Run `./install --version` by itself in the Workbench checkout. On the v0.4.0 release,
   expect `Checkout: v0.4.0` and `Project upgrade target: v0.4.0`. If main
   has advanced to a later release, use the reported target. For a description
   such as `v0.4.0-2-g1a2b3c4` or an error about a checkout-tag conflict,
@@ -96,4 +109,9 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
 
 ## If you need the earlier setup
 
-Keep the previous checkout path, branch and commit until the new installation works. If you need to return to the earlier release, record why and use its own mode-specific install and check. A project already upgraded past that release should keep its newer marker. Resolve file changes with the project owner before rewiring a shared project. If you only need an old feedback command, you can keep a separate tester checkout without changing your current Workbench installation.
+Before switching back, check whether you need to
+[clear a newer personal skill selection](scripts.md#personal-skill-settings)
+or [reset the roots-list choice](scripts.md#the-list-of-known-roots).
+Use the newer installer for those steps.
+
+Keep the previous checkout path, branch and commit until the new installation works. If you need to return to the earlier release, record why and use its own mode-specific install and check. A project already upgraded past that release should keep its adopted version. Resolve file changes with the project owner before rewiring a shared project. If you only need an old feedback command, you can keep a separate tester checkout without changing your current Workbench installation.

@@ -28,7 +28,9 @@ probe the home folder for it. Examples use the personal-mode path:
 - `models-and-efforts.md`: a starting model and effort for your plan, the presets and settings by chat role.
 - `rules.md`: what agents load in every session.
 - `scripts.md`: exactly what each script does.
-- `CHANGELOG.md`: changes existing projects must act on.
+- `versioning.md` explains which version you ran and whether a project needs an upgrade.
+- `CHANGELOG.md` lists release notes and project upgrade steps.
+- `tester-migration.md` takes testers from `testers` to `main`.
 
 Read the section you need before answering, and point the user to it.
 When you point to a place in this project (a file or a section), check
