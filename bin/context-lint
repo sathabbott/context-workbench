@@ -959,8 +959,15 @@ class Root:
         """The root is the top of a Git repository: its AGENTS.md is tracked,
         so it names itself '.', never its private absolute path."""
         if self._repository is None:
-            self._repository = (exists(os.path.join(self.path, ".git")) if SCOPE is None
-                                else workbench_git.git_directory(self.path, SCOPE) is not None)
+            if SCOPE is not None:
+                self._repository = workbench_git.git_directory(self.path, SCOPE) is not None
+            else:
+                self._repository = exists(os.path.join(self.path, ".git"))
+                if (self._repository and self.standard == STANDARD
+                        and context_marker(self.path) == f"Context root: {self.path}"
+                        and not exists(os.path.join(self.path, RECORD))
+                        and workbench_git.empty_git_mount(self.path, Scope([self.path]))):
+                    self._repository = False
         return self._repository
 
     def check_root_agents(self):

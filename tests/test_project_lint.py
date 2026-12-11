@@ -118,6 +118,56 @@ with patch.object(os, "fstatvfs", return_value=SimpleNamespace(f_flag=os.ST_RDON
         agents.write_text(agents.read_text().replace("Parent rules: standalone", "Parent rules: missing.md"))
         self.assertEqual(run("bin/context-lint")[0], 2)
 
+    def test_personal_whole_root_lint_with_a_masked_outer_git_directory(self):
+        project = Path(self.make_root())
+        child = project / "child"
+        self.make_repo(child, {"README.md": "# Child checkout\n"})
+        marker = project / ".git"
+        marker.mkdir()
+        agents = project / "AGENTS.md"
+        instructions = agents.read_text()
+
+        # Simulate the read-only filesystem flag for this mount only.
+        runner = """
+import os
+import runpy
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
+
+mask = os.stat(sys.argv[1])
+fstatvfs = os.fstatvfs
+sys.argv = sys.argv[2:]
+
+def mount_flags(fd):
+    if os.path.samestat(mask, os.fstat(fd)):
+        return SimpleNamespace(f_flag=os.ST_RDONLY)
+    return fstatvfs(fd)
+
+with patch.object(os, "fstatvfs", side_effect=mount_flags):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+        def masked_lint():
+            result = subprocess.run(
+                [sys.executable, "-IB", "-c", runner, marker,
+                 Path(self.bin, "context-lint"), project],
+                cwd=child, env=self.env, capture_output=True, text=True, timeout=30,
+            )
+            return result.returncode, result.stdout, result.stderr
+
+        self.assertClean(masked_lint())
+        self.assertError(self.lint(project, cwd=child), "git worktree list")
+        record = project / RECORD
+        self.write(record, "Repository install placement record\n")
+        self.assertError(masked_lint(), "Git metadata is unavailable for this repository's placement check")
+        record.unlink()
+        agents.write_text(instructions.replace(f"Context root: {project}", "Context root: .", 1))
+        self.assertError(masked_lint(), "git worktree list")
+        marker.rmdir()
+        self.git(project, "init", "-q")
+        self.assertClean(self.lint(project, cwd=child))
+
     def test_custom_source_excluded_but_other_folders_checked(self):
         project = self.make_root()
         source = self.local(project, custom=True)
