@@ -25,16 +25,31 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
    git fetch origin tag v0.4.0
    git log -1 --oneline origin/main
    git show --no-patch v0.4.0
-   git merge-base --is-ancestor v0.4.0 origin/main
+   if git merge-base --is-ancestor v0.4.0 origin/main; then
+     echo "v0.4.0 is on origin/main"
+   else
+     echo "STOP: could not verify v0.4.0 on origin/main"
+   fi
    ```
 
-3. Create a local main that tracks origin/main.
+   If the check prints `STOP`, stay on your current branch and ask whoever
+   invited you to check the release.
 
-   ```bash
-   git switch --track origin/main
-   ```
+3. Choose the command for your local main branch.
 
-   If you already have a local main, check it with `git log --left-right --oneline main...origin/main`. If it has no local-only commits, switch to it, run `git merge --ff-only origin/main` and set its upstream with `git branch --set-upstream-to=origin/main main`. If it has local commits, rename that old main to an unused local name such as `main-before-v0.4`, then create tracking main with the command above. Check for a branch already in use in another worktree before renaming. Your old testers branch and its commits stay available locally.
+   - **No local main**
+     - Run `git switch --track origin/main`.
+   - **Local main with no commits of its own**
+     - Check `git log --oneline origin/main..main`. If it prints nothing,
+       run `git switch main`, `git merge --ff-only origin/main`, and
+       `git branch --set-upstream-to=origin/main main`.
+   - **Local main with commits of its own**
+     - Run `git worktree list`. If another worktree uses main, stop and
+       preserve that checkout and its work before renaming.
+     - Run `git branch -m main main-before-v0.4` with an unused backup
+       name, then run `git switch --track origin/main`.
+
+   Your old testers branch and its commits stay available locally.
 
 4. Check that main tracks origin/main and points at the same commit.
 
@@ -49,11 +64,23 @@ Run these commands inside the Workbench checkout. A prompt about local changes o
 
 - **Personal installation**
 
-  From the checkout, run `./install` and `./install --check`.
+  From the checkout, run `./install` and `./install --check`. Use the same
+  client profile as before if you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`.
 
 - **Project installation**
 
-  From your project's top folder run the checkout's `install --project "$(pwd -P)"` and then that command with `--check`. For the default location the executable is `./.agents/context-workbench/install`. Keep the original `--within` flags for each project. Keep the same placement and parent-rules choice. If the installer asks to update a rules block, follow the usual review for tracked files and save your own edits before using `--update-rules`.
+  From your project's top folder run the checkout's `install --project "$(pwd -P)"`
+  and then that command with `--check`. For the default location the executable
+  is `./.agents/context-workbench/install`. The installer reuses the saved
+  placement and parent-rules choice when they still match. If a project moved
+  or the saved choice is missing, reconfirm placement with the project's
+  owner and the appropriate `--standalone` or `--parent-rules` option.
+
+  Pass the original `--within` flags on each invocation, including the check.
+  Look at your original setup command or ask the owner of a shared checkout
+  if you need the directories. If the installer asks to update a rules block,
+  follow the usual review for tracked files and save your own edits before
+  using `--update-rules`.
 
 - **Verify adoption and pickup**
 

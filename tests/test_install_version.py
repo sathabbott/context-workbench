@@ -1,6 +1,7 @@
 """install --version, in disposable checkouts with their own Git metadata."""
 import hashlib
 import os
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -102,6 +103,17 @@ class InstallVersionTests(unittest.TestCase):
         self.assertIn(f"Checkout: unknown ({reason}:", out)
         self.assertIn(fragment, out)
         self.assertTrue(out.endswith("Project upgrade target: v0.6.0\n"), out)
+
+    def test_adoption_checkpoint_rejects_an_unrecognized_suffix(self):
+        parser = runpy.run_path(str(WORKBENCH / "bin" / "workbench_changelog.py"))
+        checkpoint = parser["checkpoint"]
+        invalid = parser["InvalidCheckpoint"]
+        root = "Context root: . · standard: .agents/context-workbench/standard.md"
+        self.assertIsNone(checkpoint(root))
+        self.assertEqual(checkpoint(root + " · version v0.4.0"), "version v0.4.0")
+        for suffix in ("0.4.0", "v 0.4.0", "adopted v0.4.0", "0.4.0 · version v0.4.0"):
+            with self.subTest(suffix=suffix), self.assertRaises(invalid):
+                checkpoint(f"{root} · {suffix}")
 
     def test_git_unavailable_or_failed(self):
         commands = self.folder / "commands"
@@ -358,6 +370,8 @@ class InstallVersionTests(unittest.TestCase):
             "after the baseline": changelog(release, "## v0.3.0 (2026-10-09)"),
             "a leading zero": changelog("## v0.05.0 (2026-10-09)", release),
             "capital V": changelog("## V0.5.0 (2026-10-09)", release),
+            "punctuation inside a version": changelog("## v.0.5.0 (2026-10-09)", release),
+            "version with a label": changelog("## Version 0.5.0 (2026-10-09)", release),
             "no version prefix": changelog("## 0.5.0 (2026-10-09)", release),
             "an impossible date": changelog("## v0.4.0 (2026-02-30)"),
             "an old numbered heading": changelog("## Change 5: obsolete (2026-10-09)", release),
@@ -392,6 +406,7 @@ class InstallVersionTests(unittest.TestCase):
             "a fence-like line that doesn't close": "```\n``` text\n{h}\n```\n",
             "a fence left open to the end": "```\n{h}\n",
             "a note": "## Note: something else (2026-10-12)\n",
+            "an ordinary numeric title": "## 2026 plans\n",
         }
         for name, example in examples.items():
             with self.subTest(name):

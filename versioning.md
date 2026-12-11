@@ -25,7 +25,8 @@ The first line comes from Git. An *annotated tag* is the label the maintainer
 puts on a release commit. A commit after that tag can show a description such
 as `v0.4.0-2-g1a2b3c4`. Local edits add `-dirty`. A shallow clone may show
 only a commit hash. An archive or a failed Git check reports an unknown
-checkout release and its reason.
+checkout release and its reason. A verified release looks like
+`Checkout: vMAJOR.MINOR.PATCH` with nothing after the three numbers.
 
 The second line comes from the checkout's changelog. The middle number is
 the *minor version*. A new minor has required actions for existing

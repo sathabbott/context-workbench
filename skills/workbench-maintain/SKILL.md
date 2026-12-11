@@ -165,10 +165,12 @@ Workbench and keep the adopted marker if an older tool asks to remove it.
 
 1. Run `install --version` from the Workbench checkout the project uses.
    Read the project upgrade target and the root's first `AGENTS.md` line.
-   A version at the same major and minor as the target is already adopted.
+   If the marker has the same major and minor as the target, report that
+   adoption is current and stop. Leave the marker and upkeep log as written.
    Stop on a newer minor, a malformed or ambiguous marker, a legacy
    number with no known mapping, a missing target or a tag/changelog
-   conflict. If the checkout release is unverified, show that result and
+   conflict. A verified release has only `vMAJOR.MINOR.PATCH` after
+   `Checkout:`. With any other successful checkout result, show it and
    confirm with the user that this is the intended checkout before adopting.
 2. Apply later minor checklists oldest first. A legacy ` · change 3`
    marker starts at the v0.4.0 upgrade steps and skips the older baseline.
@@ -176,7 +178,10 @@ Workbench and keep the adopted marker if an older tool asks to remove it.
    roots with unrecorded adoption start with the baseline. Read applicable
    steps, reuse any evidence that a step already passed, and do the rest
    with the owner where needed. For the baseline also follow *Finding and
-   recording standing permissions* below.
+   recording standing permissions* below. Use
+   [Check settings and memory](../workbench-check/settings-and-memory.md)
+   for setting-backed grants,
+   and bring any needed global edits to the user.
 3. Run plain `context-lint` on the whole root using the project's existing
    scope. When it passes, record the steps completed toward the target
    and what did not apply in the existing upkeep log. Lint the log. On

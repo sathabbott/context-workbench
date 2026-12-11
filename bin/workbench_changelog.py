@@ -6,7 +6,7 @@ import re
 NUMBER = r"(0|[1-9][0-9]{0,8})"
 VERSION = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
 RELEASE_HEADING = re.compile(rf"## ({VERSION}) \((\d{{4}}-\d{{2}}-\d{{2}})\)")
-VERSION_HEADING = re.compile(r"##[ \t]+(?:[vV](?=[0-9]|\s|$)|[0-9]|Change\b)")
+VERSION_HEADING = re.compile(r"##[ \t]*(?:[vV](?![A-Za-z])|[0-9]+\.[0-9]|(?i:version)[ \t]+[vV]?[0-9]|Change\b)")
 LEGACY = re.compile(rf"change {NUMBER}")
 ADOPTION_FIELD = re.compile(r"(?:change|version)\b|[vV][0-9]", re.IGNORECASE)
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
@@ -94,11 +94,12 @@ def checkpoint(first):
     if not first.startswith("Context root: "):
         return None
     fields = first.split(" · ")[1:]
-    adoption = [index for index, field in enumerate(fields) if ADOPTION_FIELD.match(field.strip())]
-    if not adoption:
+    if not fields or (len(fields) == 1 and not ADOPTION_FIELD.match(fields[0].strip())):
         return None
     field = fields[-1]
-    if adoption != [len(fields) - 1] or not re.fullmatch(rf"version {VERSION}|change {NUMBER}", field):
+    if (len(fields) > 2
+            or (len(fields) == 2 and ADOPTION_FIELD.match(fields[0].strip()))
+            or not re.fullmatch(rf"version {VERSION}|change {NUMBER}", field)):
         raise InvalidCheckpoint("the adoption checkpoint must be a single final ' · version vMAJOR.MINOR.PATCH' "
                                 "or legacy ' · change N' with no leading zeros")
     return field
