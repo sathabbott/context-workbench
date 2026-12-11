@@ -1,5 +1,6 @@
 """Verify private settings across client mount changes."""
 
+from builtins import __import__ as import_module
 from contextlib import contextmanager
 from io import StringIO
 import json
@@ -185,3 +186,14 @@ class PrivateSettingsTests(unittest.TestCase):
                 self.choice()
         with self.on_device(52):
             self.assertEqual(self.choice(), "replacement")
+
+    def test_linux_can_save_strict_settings_without_ctypes(self):
+        def without_ctypes(name, *args, **kwargs):
+            if name == "ctypes":
+                raise ModuleNotFoundError("_ctypes")
+            return import_module(name, *args, **kwargs)
+
+        with patch("sys.platform", "linux"), patch("builtins.__import__", without_ctypes):
+            self.assertEqual(self.choice("saved"), "saved")
+            self.assertEqual(self.choice(), "saved")
+        self.assertEqual(json.loads(self.record.read_bytes())["settings"], 1)

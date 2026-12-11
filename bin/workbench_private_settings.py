@@ -35,16 +35,16 @@ def require_private(fd, uid):
 
 def nfs_file_handle(fd):
     """Get the Linux handle and mount ID for the opened directory."""
-    import ctypes
+    try:
+        import ctypes
+        handle_at = ctypes.CDLL(None).name_to_handle_at
+    except (ImportError, OSError, AttributeError):
+        return None
 
     class FileHandle(ctypes.Structure):
         _fields_ = [("size", ctypes.c_uint), ("kind", ctypes.c_int),
                     ("data", ctypes.c_ubyte * 128)]
 
-    try:
-        handle_at = ctypes.CDLL(None).name_to_handle_at
-    except AttributeError:
-        return None
     handle = FileHandle()
     handle.size = len(handle.data)
     mount = ctypes.c_int()
@@ -180,7 +180,7 @@ def settings(project, git, location, key, field, validate, *, selected=None, cle
                     and os.path.samestat(os.fstat(agents), os.stat(".agents", dir_fd=root, follow_symlinks=False))
                     and os.path.samestat(os.fstat(folder), os.stat(folder_name, dir_fd=agents, follow_symlinks=False))
                 )
-            except FileNotFoundError:
+            except OSError:
                 matches = False
             if not matches:
                 raise SettingsError("the private settings location changed")
@@ -188,6 +188,8 @@ def settings(project, git, location, key, field, validate, *, selected=None, cle
                 current = os.stat(name, dir_fd=folder, follow_symlinks=False)
             except FileNotFoundError:
                 current = None
+            except OSError as error:
+                raise SettingsError("the private settings record changed") from error
             if (entry is None) != (current is None) or (
                     entry is not None and not os.path.samestat(entry, current)):
                 raise SettingsError("the private settings record changed")
