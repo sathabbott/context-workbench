@@ -1,37 +1,58 @@
 # Contributing
 
-Context Workbench is pre-release: anything may change. Talk to the
-maintainer before starting something large. If you have repository access,
-you can open a GitHub issue.
+Context Workbench is still in early development. If you’re stuck on a
+step in a guide, please tell us which step, what you expected and what
+you saw. Remove private paths, project names and account details before
+sharing an example. With repository access you can open a GitHub issue.
+
+Talk to the maintainer before starting a large change. If your idea
+changes a rule or how the Workbench behaves, [start with a proposal](#changing-the-standard).
 
 ## Making a change
 
-1. Work on a task branch, never directly on `main`.
-2. Keep tracked files shareable: no personal paths, machine names, private
-   project names or email addresses, in files or in commit metadata.
-3. Run the checks that cover your change: `tests/run-tests` for the
-   scripts and the install script, and `bin/context-lint` (from the
-   repository's top) for context files. GitHub runs both on Linux and
-   macOS for every pull request; run them on your own machine first.
-4. Get an independent review: someone (or a fresh agent session) who didn't
-   write the change gets the requirements, the diff and the evidence from
-   the checks. Fix what it finds, or say why not.
-5. Once the review agrees, the change is merged into `main`; contributors
-   with access can open a pull request for the maintainer to merge. Small,
-   clear changes get proportionate checks.
+1. **Work on a task branch.** Never commit directly to `main`.
+2. **Keep it shareable.** Check the diff and commit metadata for
+   personal paths, machine names, private project names and email addresses.
+3. **Run the checks** from the top of your checkout.
+
+   ```bash
+   tests/run-tests
+   bin/context-lint
+   ```
+
+   The first command tests the installer and scripts. The second checks
+   this repository’s context files and should finish silently with exit 0.
+   GitHub runs both on Linux and macOS for pull requests.
+4. **Get an independent review.** Give someone who didn’t write the
+   change, or a fresh agent session, the requirements, diff and evidence
+   from your checks. Address the findings or explain why you disagree.
+   Small changes get proportionate checks.
+5. **Return the reviewed change to the maintainer.** Contributors with
+   access can open a pull request for the maintainer to merge once
+   the review agrees.
 
 ## Changing the standard
 
-A change to the standard's rules or behaviour starts as a written proposal:
-what changes, why, and what existing users must do. The other tool (Codex
-for a proposal written with Claude Code, and the other way round), or
-another independent reviewer the maintainer chooses, reviews it until it
-agrees, and the maintainer decides.
-The finished change is reviewed the same way before release. Write the
-upgrade checklist with the change whenever existing projects need to act.
-Several changes can share the same checklist. Each needs its review. Add
-the release entry at the top of [CHANGELOG.md](CHANGELOG.md) and keep released
-upgrade instructions as written.
+1. **Write down the proposal.** What changes? Why? What must existing
+   users do?
+2. **Review it before implementation.** Use the other tool (Codex for a
+   Claude Code proposal and vice versa) or another independent reviewer
+   the maintainer chooses. Resolve findings until the reviewer agrees.
+   The maintainer decides.
+3. **Write any upgrade steps with the change.** Several changes can
+   share one checklist. Review each change. Have the finished work
+   reviewed the same way before release.
+
+### Writing a release entry
+
+- Add one entry per release at the top of [CHANGELOG.md](CHANGELOG.md).
+  Keep released instructions as written.
+- The scripts read level-two release headings outside code fences.
+  Use exactly `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. A heading that
+  looks like a release but breaks that pattern stops the check.
+  Free-text headings and fenced examples are ignored.
+- List versions in descending numeric order. Include a patch-zero entry
+  for every minor version since the baseline.
 
 The oldest entry is the baseline. It lists everything a project needs to do
 to record that version. The maintainer may fold old entries into a new
@@ -40,8 +61,10 @@ and `BASELINE` in `bin/workbench_changelog.py` changes with it.
 
 ## Releases
 
-A release uses an annotated Git tag named `vMAJOR.MINOR.PATCH` on the
-approved commit on `main`. There is one release tag per commit.
+Use an annotated Git tag named `vMAJOR.MINOR.PATCH` on the approved
+commit on `main`. Use one release tag per commit. The maintainer
+approves each tag push separately.
+Use Git tags only. Do not publish GitHub Releases.
 
 - **Major**
   - Stays at zero before 1.0. The rule for later major versions is open.
@@ -52,8 +75,5 @@ approved commit on `main`. There is one release tag per commit.
 - **Patch**
   - Increment the patch when a release asks nothing new of existing projects.
     They keep their adopted version.
-
-Add one changelog entry for each new release. The maintainer approves each
-tag push in a separate step. Use Git tags only. Do not publish GitHub Releases.
 
 [Find the checkout release and project adoption](versioning.md).

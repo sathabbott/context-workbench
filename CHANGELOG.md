@@ -1,17 +1,11 @@
 # Changelog
 
-Releases appear newest first. Patch releases ask nothing new of existing
-projects. Each new minor version has a checklist for existing projects.
-The oldest entry is the *baseline*, the checklist for a project with no
-recorded adoption. Follow [Workbench versions](versioning.md) to find your
-checkout and project versions. [Contributing](CONTRIBUTING.md#changing-the-standard)
-describes how these entries are reviewed.
+[Do I need to upgrade this project?](versioning.md#2-check-your-project) · [Moving from testers](tester-migration.md) · [Writing a release entry](CONTRIBUTING.md#writing-a-release-entry)
 
-The scripts read level-two release headings of the form
-`## vMAJOR.MINOR.PATCH (YYYY-MM-DD)` outside code fences. Use descending
-numeric order with an entry at patch zero for each minor since the baseline.
-Release-shaped headings must match the format. Free-text headings and fenced
-examples are ignored.
+Read releases newest first. Apply the checklists you need **oldest first**.
+A new minor version has steps for existing projects. A patch asks
+nothing new of them. The oldest entry contains the *baseline*, the
+checklist to start from if there’s no record of adoption.
 
 ## v0.4.0 (2026-12-10)
 

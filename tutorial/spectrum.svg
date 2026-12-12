@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="388" viewBox="0 0 680 388" role="img" aria-labelledby="name description">
+  <title id="name">The tutorial’s mass spectrum, before fitting</title>
+  <desc id="description">Eighty bins, each one GeV wide, hold 21,500 events. A peak rises above falling counts near 125 GeV. Four highlighted bars from 110 up to 114 GeV are the bins used in the handoff exercise.</desc>
+  <!-- Generated from tutorial/make-data.py, without a fit. From a fresh practice folder,
+       run the generator, then print the 80 steps and the four highlighted bar heights:
+       python3 -c 'from csv import DictReader; n=[r["count"] for r in DictReader(open("data/spectrum.csv"))]; print("".join("V"+v+"h1" for v in n), n[10:14])'
+       Each step advances by one bin. The transform below maps bins and counts to the axes. -->
+  <rect width="680" height="388" rx="12" fill="#fbfaf5"/>
+  <g fill="#284442" font-family="system-ui, sans-serif" font-size="19">
+    <text x="28" y="33" font-weight="650" font-size="22">Events per 1 GeV bin</text>
+    <text x="650" y="33" text-anchor="end" fill="#485e5c">21,500 events</text>
+    <path d="M68 320H628" stroke="#c6d6d1"/>
+    <text x="55" y="326" text-anchor="end">0</text>
+    <path d="M68 256H628" stroke="#c6d6d1"/>
+    <text x="55" y="262" text-anchor="end">200</text>
+    <path d="M68 192H628" stroke="#c6d6d1"/>
+    <text x="55" y="198" text-anchor="end">400</text>
+    <path d="M68 128H628" stroke="#c6d6d1"/>
+    <text x="55" y="134" text-anchor="end">600</text>
+    <path d="M68 64H628" stroke="#c6d6d1"/>
+    <text x="55" y="70" text-anchor="end">800</text>
+    <path d="M68 320v6" stroke="#425857"/>
+    <text x="68" y="347" text-anchor="middle">100</text>
+    <path d="M208 320v6" stroke="#425857"/>
+    <text x="208" y="347" text-anchor="middle">120</text>
+    <path d="M348 320v6" stroke="#425857"/>
+    <text x="348" y="347" text-anchor="middle">140</text>
+    <path d="M488 320v6" stroke="#425857"/>
+    <text x="488" y="347" text-anchor="middle">160</text>
+    <path d="M628 320v6" stroke="#425857"/>
+    <text x="628" y="347" text-anchor="middle">180</text>
+    <text x="348" y="377" text-anchor="middle" font-weight="600" font-size="20">Mass (GeV)</text>
+  </g>
+  <g transform="translate(68 320) scale(7 -0.32)">
+    <path fill="#cbe4da" fill-opacity="0.82" stroke="#106759" stroke-width="2" vector-effect="non-scaling-stroke"
+       d="M0 0
+       V711h1V691h1V670h1V626h1V658h1V598h1V575h1V550h1V528h1V524h1
+       V512h1V507h1V484h1V427h1V454h1V425h1V401h1V388h1V387h1V427h1
+       V373h1V459h1V481h1V553h1V520h1V555h1V514h1V446h1V374h1V340h1
+       V255h1V287h1V238h1V225h1V245h1V221h1V185h1V205h1V204h1V198h1
+       V197h1V167h1V142h1V162h1V164h1V140h1V144h1V149h1V144h1V142h1
+       V128h1V123h1V134h1V140h1V108h1V90h1V100h1V96h1V94h1V97h1
+       V99h1V96h1V81h1V83h1V88h1V91h1V82h1V59h1V72h1V73h1
+       V76h1V72h1V60h1V48h1V65h1V73h1V47h1V62h1V48h1V43h1V0"/>
+    <rect x="10" y="0" width="1" height="512" fill="#b85623" stroke="#fffbf5" vector-effect="non-scaling-stroke" stroke-width="1.1"/>
+    <rect x="11" y="0" width="1" height="507" fill="#b85623" stroke="#fffbf5" vector-effect="non-scaling-stroke" stroke-width="1.1"/>
+    <rect x="12" y="0" width="1" height="484" fill="#b85623" stroke="#fffbf5" vector-effect="non-scaling-stroke" stroke-width="1.1"/>
+    <rect x="13" y="0" width="1" height="427" fill="#b85623" stroke="#fffbf5" vector-effect="non-scaling-stroke" stroke-width="1.1"/>
+  </g>
+  <path d="M68 64V320H628" stroke="#465f5b" stroke-width="1.4" fill="none"/>
+  <g font-family="system-ui, sans-serif" font-size="21" font-weight="600">
+    <path d="M152 147V107L174 85H184" fill="none" stroke="#8b3d19" stroke-width="1.7"/>
+    <circle cx="152" cy="147" r="3" fill="#8b3d19"/>
+    <text x="192" y="91" fill="#8b3d19">Four bins for the handoff</text>
+    <path d="M246 132L266 117H294" fill="none" stroke="#10564c" stroke-width="1.7"/>
+    <circle cx="246" cy="132" r="3" fill="#10564c"/>
+    <text x="302" y="123" fill="#10564c">Peak</text>
+  </g>
+</svg>

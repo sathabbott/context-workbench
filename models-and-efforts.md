@@ -2,81 +2,106 @@
 
 Your coding assistant (Codex or Claude Code) asks you to choose two settings before you’ve had a chance to form an opinion about either.
 
-This page gives you a starting setting for your plan and tells you when it’s worth changing. Steps 1 to 3 get you going; the rest is there for when you need it.
+Use this page to pick a starting pair. Once you’ve checked the result
+in [step 3](#3-start-with-one-chat-and-one-check), you can stop.
 
 - *Model* is which assistant does the work.
 - *Allowance* is how much your plan lets you use before you have to wait for a reset.
 - *Effort* is how much reasoning the model spends on each request. Higher effort is slower and uses more of your allowance.
 
-Note that these are suggestions based on the providers’ own guidance, checked November 19, 2026. We haven’t measured them on student tasks. Model names change often, so if your screen doesn’t match this page, that’s normal; please ask!
+These are Workbench suggestions. We haven’t measured them on student
+tasks. The suggested settings date from November 19, 2026. We checked
+the providers’ guides to model selection and plan limits on December 11,
+2026. [Check what your tool offers](#2-set-it-in-your-tool) and please
+ask if you’re unsure what’s included.
 
 ## 1. Find your starting setting
 
-1. Find your plan in the first column. If your school, lab or employer gave you access, use the last row.
-2. Read **model / effort** as two separate choices. We call this starting pair *Standard*.
-3. Set both in your tool, in step 2 below. Codex also has a speed control with a value called Standard; that is a different setting, and you can leave it alone.
+Read **model / effort** as two choices. We call this pair *Standard*.
+That’s our name for a starting point. If you also see a speed control
+called Standard in Codex, leave that one alone.
 
-| Your plan | Tool | Standard setting | Good to know |
-|---|---|---|---|
-| ChatGPT Free or Go | Codex desktop app | **GPT-6 Luna / High**, if offered | If the picker offers a different included model, use that. Give it one small change at a time. |
-| ChatGPT Plus or Pro | Codex | **GPT-6.2 Sol / Medium** | If you see 6.1 Sol instead, use it at the same effort. Leave the speed control on Standard. |
-| Claude Free | None | None | A free Claude login alone doesn’t include Claude Code. Use a course-provided coding tool, or Codex Free if available to you. |
-| Claude Pro, Max or Ultra | Claude Code | **Sonnet 5.5 / Medium** | Claude Code starts on Opus 5.5, which uses more of your allowance. Set Sonnet yourself in step 2. |
-| A school, lab or employer provides the tool | Whichever they provide | **GPT-6.2 Sol / Medium** or **Sonnet 5.5 / Medium**, if your seat offers it | On ChatGPT Edu or Enterprise, an administrator must enable the 6.2 models. If Claude Code reaches you through a cloud service, `/model sonnet` can select an older version; check what `/model` shows. If you have an API key, check the course or lab budget before using it. |
+| Your access | Tool | Try first, if offered |
+|---|---|---|
+| ChatGPT Free or Go | Codex desktop | GPT-6 Luna / High |
+| ChatGPT Plus or Pro | Codex | GPT-6.2 Sol / Medium |
+| Claude Pro, Max or Ultra | Claude Code | Sonnet 5.5 / Medium |
+| School, lab or employer | Codex or Claude Code | GPT-6.2 Sol / Medium or Sonnet 5.5 / Medium |
 
-Check what your plan includes:
-
-- [Codex plan access](https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual)
-- [Claude Code access](https://code.claude.com/docs/en/quickstart)
+- **Just a free Claude login?**
+  - You’ll need [access to Claude Code](https://code.claude.com/docs/en/quickstart).
+    Check for a course-provided tool or [Codex on your ChatGPT plan](https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual).
+- **Only Luna available?**
+  - Give it one small change at a time.
+- **Your school or lab provides the tool**
+  - Check which models your administrator has enabled. If you have
+    an API key, check the budget with the person paying for it first.
 
 ## 2. Set it in your tool
 
 - **Codex terminal**
-  - Type `/model`. It opens the model and effort picker.
+  - Type `/model` to choose a model and effort. If you see 6.1 Sol
+    instead of 6.2 Sol, try it at the same effort.
 - **Codex desktop app**
-  - Open the model menu and choose the model from your row. Then open the reasoning control and choose the effort from that row. Reasoning is the effort setting.
+  - Use the model and reasoning controls beneath the message box.
+    *Reasoning* is the effort setting. If you see a Power slider,
+    open Advanced to choose a specific model.
 - **Claude Code**
-  - Type `/model sonnet`, then `/effort medium`.
+  - In the terminal type `/model sonnet`, then `/effort medium`.
+    Check what `/model` shows. Some cloud providers use an earlier
+    Sonnet for that command. If you started on Opus, switching to
+    Sonnet can stretch your allowance.
 
-If a setting named in this guide isn’t in your picker:
+For these suggestions, use the nearest supported effort if one is
+missing. If the model is missing, use the included model your tool
+selected. If someone requested a **specific** setting for an assignment,
+check with them before changing it.
 
-- **The model is there, but the effort is missing?**
-  - Choose the nearest effort offered for that model.
-- **The model is missing?**
-  - Use the model your tool has already selected.
-
-More on the settings:
-
-- [Codex models](https://learn.chatgpt.com/docs/models?surface=cli)
-- [Claude Code settings](https://code.claude.com/docs/en/model-config)
+[Codex models and controls](https://learn.chatgpt.com/docs/models?surface=cli) · [Claude Code model and effort settings](https://code.claude.com/docs/en/model-config)
 
 ## 3. Start with one chat and one check
 
-A *chat* is one conversation with your assistant. A *check* is something you can run or look at that tells you whether the result is right. For your first requests, **one chat and one check** is all you need.
+A *chat* is one conversation with your assistant. A *check* is something
+you can run or look at to tell whether the result is right.
 
-This guide uses one example throughout. It is only an example; for your own first request, pick one small change to work you already have. Say you’ve already fit a peak and saved the result. You ask your assistant for a panel below the fit plot showing the *residual* in each bin (the observed count minus the fitted count).
+Say you’ve already fit a peak and saved the result. You’d like a panel
+under the plot showing the *residual* in each bin, the observed count
+minus the fitted count. We’ll use this example for the rest of the page.
+For your own first request, pick a small change to work you already have.
 
-Adding a panel shouldn’t move the fit, so compare the new plot with the saved fit. Look for two things in that comparison.
+Adding a panel shouldn’t move the fit. Compare the new plot with your
+saved result.
 
 - The panel shows the residual in each bin.
 - The fitted peak and width agree with the saved fit.
 
-If both are true, the check passes and you’re done: stay on Standard. You can stop reading here.
+If both are true, stay on Standard. You’re done.
 
 ## When to spend more
 
-Skip this section until a check fails or a question needs more work than your everyday requests.
+Stay on **Standard** for everyday work. Try **Intensive** if one check
+keeps failing. Use **Deep Dive** when the question needs its own
+investigation. Save **Overkill** for a hard problem when you have
+allowance to spare.
 
-Standard is the first of four *presets*. For one chat, each preset is a model / effort pair for one situation: read across its row. The names are ours, so you won’t find them in your picker; you set the model and effort yourself, as in step 2.
+These *presets* are our names for pairs of settings. Set the model and
+effort yourself as in [step 2](#2-set-it-in-your-tool).
 
-| Preset | Use it when | Codex | Claude Code |
-|---|---|---|---|
-| **Standard** | Everyday work with one chat and one check. | GPT-6.2 Sol / Medium | Sonnet 5.5 / Medium |
-| **Intensive** | One check still fails. | GPT-6.2 Sol / High | Sonnet 5.5 / High |
-| **Deep Dive** | A question needs its own investigation. | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
-| **Overkill** | A demanding investigation, and you have allowance to spare. | GPT-6.2 Astra / High | Fable 5.2 / High |
+**Check the cost before selecting Fable.** It can use separately billed
+credits. [Check what your plan covers](#overkill-when-you-have-allowance-to-spare).
 
-**Only Luna on your plan?** Stay at GPT-6 Luna / High for every preset and take one piece at a time.
+| Preset | Codex | Claude Code |
+|---|---|---|
+| Standard | GPT-6.2 Sol / Medium | Sonnet 5.5 / Medium |
+| [Intensive](#intensive-when-one-check-still-fails) | GPT-6.2 Sol / High | Sonnet 5.5 / High |
+| [Deep Dive](#deep-dive-when-a-question-needs-its-own-investigation) | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
+| [Overkill](#overkill-when-you-have-allowance-to-spare) | GPT-6.2 Astra / High | Fable 5.2 / High |
+
+- **Only Luna on your plan?**
+  - Stay at GPT-6 Luna / High for every preset and take one piece at a time.
+- **Your picker shows GPT-6.3 Astra?**
+  - The tables use GPT-6.2 Astra. [GPT-6.3 Astra](https://learn.chatgpt.com/docs/models?surface=cli)
+    is a separate choice. Check availability and usage before picking it.
 
 ### Intensive, when one check still fails
 
@@ -95,7 +120,7 @@ Suppose two reasonable background models give different widths. Choose your Deep
 |---|---|
 | Codex with Sol | **GPT-6.2 Sol / Extra high** |
 | Codex with Luna only | **GPT-6 Luna / High**. Ask for one fit at a time, then compare the two widths. |
-| Claude Code | **Opus 5.5 / High**. Type `/model opus`, then `/effort high`; Opus starts at Medium. |
+| Claude Code | **Opus 5.5 / High**. Type `/model opus`, then `/effort high`. Check the effort in your session. |
 
 Then ask one chat to do the following.
 
@@ -109,8 +134,10 @@ Stop when you can make a decision, or when you can name the missing evidence to 
 
 GPT-6.2 Astra and Fable 5.2 are optional choices for a demanding investigation. You can finish everything in this guide without them.
 
-- Note that on Claude Pro, **Fable uses separately billed credits**. If the `/model` picker shows “Requires usage credits” on the Fable row, using it costs extra.
-- On Claude Max and Ultra, Fable is included for up to 50% of your weekly usage limits.
+- On Claude Pro and standard Team seats, **Fable uses separately billed
+  credits**. If the picker says “Requires usage credits”, using it costs extra.
+- On Max and Ultra, up to 50% of the weekly allowance can go to
+  Fable. Check the remaining allowance before you start.
 - **Fable not included, or it would cost extra?**
   - Stay on the Deep Dive setting, Opus 5.5 / High.
 - See [Fable by plan](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan) for the rest.
@@ -126,7 +153,7 @@ GPT-6.2 Astra and Fable 5.2 are optional choices for a demanding investigation. 
 
 Skip this section until one chat isn’t enough. For a small change, your first chat can plan, do the work and check it on Standard.
 
-When another chat has a separate job, give each chat one role. The roles and their tags in brackets are our labels; you type a tag into a chat’s title. [Planning work across chats](chat-planning.md) covers the briefs, the findings and how each result comes back.
+When another chat has a separate job, give each chat one role. The roles and their tags in brackets are our labels. You type a tag into a chat’s title. [Planning work across chats](chat-planning.md) covers the briefs, the findings and how each result comes back.
 
 | Role | What the chat does |
 |---|---|
@@ -136,51 +163,63 @@ When another chat has a separate job, give each chat one role. The roles and the
 | Implement `[impl]` | Make one change and run its check. |
 | Review `[review]` | Use a fresh chat to look for a missed assumption. Give it the requirement, result and evidence. |
 
-The presets apply here too, as columns.
-
-1. Find the table for your tool.
-2. Choose one column for the whole split. Start with **Standard**, unless you have allowance to spare. Intensive is for one chat with a failing check, so it has no column here.
-3. For each chat, read across its role’s row to your column, and set that model and effort. For the fit plot, use the **Implement** row for the chat changing the plot and the **Review** row for the chat checking it.
+1. **Choose one preset for the whole group.** Start with [Standard](#standard-by-role).
+   [Deep Dive](#deep-dive-by-role) and [Overkill](#overkill-by-role)
+   use more of your allowance. Intensive is for one chat with a failing check.
+2. **Check your access.** [Check the Fable limits](#overkill-when-you-have-allowance-to-spare)
+   before using a Claude Code setting that calls for Fable.
+   - **Fable unavailable or billed separately?**
+     - Use Opus 5.5 / High for planning and Opus 5.5 / Extra high for
+       review wherever the table calls for Fable.
+   - **Only Luna available?**
+     - Keep it at High for all roles and give each chat one piece you can check.
+3. **Find the role and your tool.** For the fit plot, look up `[impl]`
+   for the chat changing the plot and `[review]` for the one checking it.
+   Set the model and effort for each chat. In Claude Code, Extra high
+   is one level above High. Type `/effort xhigh`.
 
 - **The model follows how open the job is**
   - The plan gets the biggest model. The implementer gets clear instructions and a smaller one.
 - **The effort follows how much checking the job needs**
-  - In each table column below, the reviewer gets a higher effort or a bigger model than the implementer. On a Luna-only plan, both use GPT-6 Luna / High.
+  - The reviewer gets a higher effort or a bigger model than the
+    implementer. On a Luna-only plan, both use GPT-6 Luna / High.
 - **The coordinator stays on the small model**
   - Its job doesn’t get harder when the physics does.
-- **Intensive isn’t a way to staff a split**
-  - It’s what one stuck chat does: raise that chat’s effort one step, find the cause, then go back.
 
-**Claude Code**
+### Standard by role
 
-| Role | Standard | Deep Dive | Overkill |
-|---|---|---|---|
-| Plan `[plan]` | Opus 5.5 / Medium | Fable 5.2 / High | Fable 5.2 / Extra high* |
-| Lead `[lead]` | Sonnet 5.5 / High | Opus 5.5 / High | Opus 5.5 / Extra high* |
-| Implement `[impl]` | Sonnet 5.5 / Medium | Sonnet 5.5 / High | Opus 5.5 / High |
-| Review `[review]` | Sonnet 5.5 / High | Opus 5.5 / Extra high* | Fable 5.2 / High |
-| Coordinate `[coord]` | Haiku 5.5 / High | Haiku 5.5 / High | Haiku 5.5 / High |
+| Role | Codex | Claude Code |
+|---|---|---|
+| `[plan]` | GPT-6.2 Sol / Extra high | Opus 5.5 / Medium |
+| `[lead]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
+| `[impl]` | GPT-6.2 Sol / Medium | Sonnet 5.5 / Medium |
+| `[review]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
+| `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
-**Codex**
+### Deep Dive by role
 
-| Role | Standard | Deep Dive | Overkill |
-|---|---|---|---|
-| Plan `[plan]` | GPT-6.2 Sol / Extra high | GPT-6.2 Astra / High | GPT-6.2 Astra / Extra high |
-| Lead `[lead]` | GPT-6.2 Sol / High | GPT-6.2 Sol / Extra high | GPT-6.2 Astra / Medium |
-| Implement `[impl]` | GPT-6.2 Sol / Medium | GPT-6.2 Sol / High | GPT-6.2 Sol / Extra high |
-| Review `[review]` | GPT-6.2 Sol / High | GPT-6.2 Astra / Medium | GPT-6.2 Astra / High |
-| Coordinate `[coord]` | GPT-6 Luna / High | GPT-6 Luna / High | GPT-6 Luna / High |
+| Role | Codex | Claude Code |
+|---|---|---|
+| `[plan]` | GPT-6.2 Astra / High | Fable 5.2 / High |
+| `[lead]` | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
+| `[impl]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
+| `[review]` | GPT-6.2 Astra / Medium | Opus 5.5 / Extra high |
+| `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
-- **\*Extra high in Claude Code is called `xhigh`**
-  - It is the level above High. Type `/effort xhigh`.
-- **Fable not included in your plan?**
-  - Use Opus 5.5 / High where a plan cell says Fable, and Opus 5.5 / Extra high* where a review cell does.
-- **Only Luna on your plan?**
-  - Keep it at High and give it one piece you can check.
+### Overkill by role
+
+| Role | Codex | Claude Code |
+|---|---|---|
+| `[plan]` | GPT-6.2 Astra / Extra high | Fable 5.2 / Extra high |
+| `[lead]` | GPT-6.2 Astra / Medium | Opus 5.5 / Extra high |
+| `[impl]` | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
+| `[review]` | GPT-6.2 Astra / High | Fable 5.2 / High |
+| `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
+
 - **For the fit plot**
   - Give the review chat the script, the new plot and the saved fit so it can check the change independently. A fresh review chat can use the same model as the author. You decide whether to accept the plot.
 - **What about GPT-6.1 Terra?**
-  - OpenAI positions it for writing, reading charts and screenshots, and working in apps. It ranks below Sol for software engineering, so it has no role here.
+  - Terra is aimed at writing, visual work and using apps. These examples focus on coding, so we’ve used Sol.
 
 ## Optional: your own preset
 
@@ -188,11 +227,12 @@ Skip this section until you often choose the same settings for the same roles.
 
 The presets are suggestions. If you keep changing the same cells, write your own preset down once as a personal rule. Your assistant then uses it when it suggests settings for a new chat.
 
-1. Copy the column closest to how you work and change the cells you want.
-2. Put it in your personal instructions: `~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md` for Codex. [Make it yours](make-it-yours.md#where-things-go) shows where your own lines go.
+1. Copy the role table closest to how you work and change the cells you want.
+2. Put it in `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Codex. [Make it yours](make-it-yours.md#where-things-go) shows where your own lines go.
 3. Open a fresh chat and ask which model and effort it would suggest for a review chat. It should answer with yours.
 
-Here is a real one. It is the preset of the Workbench’s developer, exactly as it sits in her `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
+Here’s an example the Workbench’s developer used in November 2026.
+It assumes access to Fable. Choose settings your own plan covers.
 
 ```markdown
 ## My preset for chat roles
@@ -208,15 +248,16 @@ When you suggest or choose the model and effort for a chat with one of these rol
 | Coordinate `[coord]` | Haiku 5.5 / High | GPT-6 Luna / High |
 ```
 
-- **It mixes the columns**
+- **It mixes presets**
   - She spends more than Standard on the plan and the review, and keeps the implementer on Standard.
-- **Her Codex plan cell goes beyond the Overkill column**
+- **Her Codex planning setting goes beyond Overkill**
   - She uses Astra / Ultra where the table says Astra / Extra high. Don’t copy that cell on a student plan.
-- **Your rule wins over the tables in this guide.**
+- **Your rule wins over the tables in this guide**
+  - Use your own preferences even if they differ from the examples.
 - **If a setting isn’t available**
   - Her rule asks the assistant to say so instead of picking a substitute. That is stricter than the fallback in step 2.
 - **The rule applies when your assistant suggests or chooses settings**
-  - It doesn’t change the picker of a chat you open yourself; set that as in step 2.
+  - Set the picker yourself for chats you open, as in step 2.
 
 ## Where these suggestions come from
 

@@ -1,18 +1,17 @@
 # The Context Workbench standard
 
-AI coding agents like Claude Code and Codex forget. A long conversation gets
-compacted and loses detail; a new session starts from nothing. This standard
-keeps what a project knows in plain files instead: what was decided, where
-the work stands, what happened, and how far to trust each file. Any session,
-in either tool, can read them and pick up where the last one stopped.
+Use this page to find out what belongs where, which instructions
+apply and how a new chat can pick up a project. A conversation can
+lose detail or end. Someone opening the folder tomorrow should still
+be able to tell what you decided, what you checked and what’s next.
 
-This file is the reference: you, or an agent, read the parts you need. What
-agents load in every session is much shorter: the rules
-([rules.md](rules.md)), which point back here. The scripts that check the
-files are described in [scripts.md](scripts.md).
-
-If you're new, read [Principles](#principles), [Layout](#layout) and
-[Headers and the index](#headers-and-the-index).
+- **Setting up for the first time?**
+  - [Getting started](getting-started.md) walks you through it.
+    To see the file format, read [Principles](#principles),
+    [Layout](#layout) and [Headers and the index](#headers-and-the-index).
+- **Checking a particular rule?**
+  - The tools load [shorter instructions](rules.md) that point back
+    here. [The scripts](scripts.md) describe what each check can verify.
 
 | To find out how to… | Go to |
 |---|---|
@@ -29,40 +28,42 @@ If you're new, read [Principles](#principles), [Layout](#layout) and
 
 ## Principles
 
-1. **The conversation is temporary; files last.** Compaction shortens a
-   conversation and can drop details, whether it happens automatically or on
-   request. So settled decisions, state and lessons go into their file as
-   soon as they're settled, kept apart from guesses. After compaction or a
-   handoff, an agent rereads the relevant state file instead of trusting the
-   summary.
-2. **Read in layers, and stop as early as possible.** Always loaded: a few
-   lines of rules and pointers. Then the index, in one read. Then a file's
-   7-line header. Then only the section needed. Then the original source.
-3. **One copy of each fact.** Point to it; don't copy it. Copies drift apart.
-4. **Every file says how far to trust it**, in its header: `status`,
-   `as-of` and `superseded-by`.
-5. **State and history are separate.** A state file is rewritten to say what
-   is true now. A log is only appended to. Dated "UPDATE:" paragraphs never
-   pile up in a state file or an `AGENTS.md`.
-6. **The always-loaded layer is small, but complete on rules.** `AGENTS.md`
-   holds rules, prohibitions, privacy, standing permissions and pointers,
-   never project state: it takes up room in every session. A prohibition or
-   permission in force never lives only in a context file, which an agent
-   might not read. When the user retires finished work's rules, a short
-   prohibition takes their place
-   ([Standing permissions and finished work](#standing-permissions-and-finished-work)).
-7. **Checks are cheap, immediate and silent.** An agent runs the lint right
-   after the change it checks, while it still knows what the change meant.
-   A clean run prints nothing. The lint is a check agents run, not
-   enforcement: there are no hooks.
+1. **Write down what you’ll need tomorrow.** Compaction shortens a
+   conversation and can drop details, whether it happens automatically
+   or on request. Record settled decisions, state and lessons as soon
+   as they’re settled. Keep them apart from guesses. After compaction
+   or a handoff, reread the relevant state file. A chat summary
+   can miss a change.
+2. **Read in layers.** Start with the always-loaded rules and pointers.
+   Read the whole index in one go, then a file’s seven-line header
+   and just the section you need. Follow it to the original source
+   when you need that too.
+3. **Keep one copy of each fact.** Point to it. Copies drift apart.
+4. **Say how far to trust a file.** Its header gives the `status`,
+   `as-of` date and `superseded-by` field.
+5. **Keep state and history separate.** Rewrite the state file as things
+   change. Append entries to a log. Keep dated “UPDATE” paragraphs out
+   of state files and `AGENTS.md`.
+6. **Keep the rules together.** `AGENTS.md` holds rules, prohibitions,
+   privacy, standing permissions and pointers. Project state belongs
+   in the state file. A prohibition or permission still in force must
+   be in the instructions the agent loads. When the user retires
+   finished work’s rules, a [short prohibition](#standing-permissions-and-finished-work)
+   takes their place.
+7. **Check each change while it’s fresh.** The agent runs lint right
+   after the change. A clean check exits 0 and prints nothing. There
+   are no hooks to run it automatically.
 
 ## Layout
 
-A **context root** is the folder that holds a project's context. It comes in
-two kinds.
+A *context root* is the folder that holds a project’s context. Choose
+by who should see the files. The installation you use is a
+[separate choice](#what-the-workbench-installs).
 
-**A workspace**: a plain folder that can hold other workspaces and Git repositories. Its
-context is untracked, so it can hold machine paths and private rules.
+### Private workspace
+
+Use a plain folder for private context, local paths and private rules.
+It can hold smaller workspaces and Git repositories.
 
 ```
 my-project/               # the context root: a plain folder, not a Git checkout
@@ -79,9 +80,10 @@ my-project/               # the context root: a plain folder, not a Git checkout
   analysis/ ...           # repositories, each with its own tracked AGENTS.md
 ```
 
-**A repository**: the top folder of a Git repository, with its context
-tracked and shared with everyone who can read the repository. Use it when
-the context belongs with the code and contains nothing private.
+### Shared repository
+
+Use the top of a Git repository when the context belongs with the code.
+Keep the tracked files suitable for everyone with access.
 
 ```
 my-repo/                  # the top of a Git repository
@@ -91,65 +93,90 @@ my-repo/                  # the top of a Git repository
   logs/<topic>.md
 ```
 
-A repository root has no `notes/`: private writing never goes into a
-repository. Everything tracked there must be fine for every reader to see.
+Use the same folder names in every project. Both kinds of root have
+`context/` and `logs/`. Only a plain workspace has `notes/`. Keep private
+writing outside the repository.
 
-- The folder names are the same in every project: `context/`, `logs/`,
-  `notes/`.
+### Which folder owns the task?
+
+Say you keep private notes in `my-project/`. Your collaborators clone
+`my-project/analysis/`, a Git repository with its own context.
+
+| Where the work belongs | Use this state and log |
+|---|---|
+| The shared analysis | The ones inside `analysis/` |
+| The private workspace | The ones in `my-project/` |
+
+The workspace’s restrictions still apply inside the repository.
+A collaborator who clones the repository gets only what you tracked.
+
 - **A plain workspace can hold other roots**
   - It can hold another plain workspace or a Git repository with its own
     root. Initialize them in either order. Keep child roots outside each
     root's `context/`, `logs/` and `notes/`. A repository root cannot hold
     another root. Each file belongs to the nearest root above it. The
     enclosing workspaces' rules, prohibitions and privacy still apply.
-- **The root's `AGENTS.md`**
-  - Start it with one line naming the root:
 
-    ```
-    Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · version vMAJOR.MINOR.PATCH
-    ```
+### Which instructions go in the root?
 
-    A repository root writes `.` in the root field. A workspace writes its
-    absolute path. The standard field is
-    `standard: ~/.agents/context-workbench/standard.md` for a personal
-    installation or `standard: .agents/context-workbench/standard.md` for a
-    project installation. The project path is relative to the directory of
-    that `AGENTS.md`. The optional ` · version vMAJOR.MINOR.PATCH` records the root's
-    adopted version. The rest of `AGENTS.md` holds the project's
-    rules, prohibitions, privacy, standing permissions and pointers.
-    Procedures and background go into context files. [Changes and adoption](#changes-and-adoption)
+The first line of `AGENTS.md` names the root and the standard. Keep
+that line in `AGENTS.md`. Never move it to `CLAUDE.md`. Here’s an
+example for a plain workspace with a personal installation.
+
+```text
+Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · version v0.4.0
+```
+
+- **`Context root:`**
+  - Use the workspace’s absolute path or `.` at the top of a repository.
+- **`standard:`**
+  - Personal installation · `~/.agents/context-workbench/standard.md`
+  - Project installation · `.agents/context-workbench/standard.md`,
+    relative to the folder containing this `AGENTS.md`.
+- **Optional `version`**
+  - Write the [adopted version](#changes-and-adoption) as ` · version vMAJOR.MINOR.PATCH`.
+
+Write the shared rules once, in `AGENTS.md`.
+
+- **`AGENTS.md`**
+  - Put the rules, prohibitions, privacy limits, standing permissions
+    and pointers here. Keep procedures and background in context files.
 - **`CLAUDE.md`**
-  - It is `@AGENTS.md` (Claude Code's import line) plus anything
-    only Claude needs. The first line stays in `AGENTS.md`, never `CLAUDE.md`,
-    because Codex reads only `AGENTS.md`. Recent Claude Code can read
-    `AGENTS.md` by itself, but by default only when there is no `CLAUDE.md`
-    in the working folder or above. So keep a `CLAUDE.md` in every root: a
-    root without one, inside a workspace that has one (a repository root,
-    say), would have its `AGENTS.md` skipped; and a workspace's own
-    `CLAUDE.md` keeps its rules loading the same way in every session.
-- In a project without a context root, you can still ask for a plan in
-  chat. The context-file rules start when the project has a root. An
-  agent creates `context/` only when you ask.
+  - Keep one in each root. Use `@AGENTS.md` to import the same rules
+    Codex reads. Add anything only Claude needs below that line.
+  - By default, Claude Code’s [direct support for `AGENTS.md`](https://code.claude.com/docs/en/memory)
+    applies only when it finds no `CLAUDE.md`, `.claude/CLAUDE.md` or
+    `CLAUDE.local.md` in the working folder or above it. A workspace’s
+    `CLAUDE.md` can therefore keep the repository’s `AGENTS.md` from
+    loading. That’s why each root needs its own import.
+
+You can ask for a plan in chat before a project has a root. The
+context-file rules start when it has one. An agent creates `context/`
+only when you ask.
 
 ## How an agent finds the root
 
-The two tools load instructions differently:
+For a plain workspace, open the session at the root. Here’s what each
+tool can load from the folder you choose.
 
 - **Claude Code**
-  - It loads `CLAUDE.md` from the working folder upwards,
-    and ones in subfolders when it works there. A personal installation uses
-    an import in the Claude Code home. A project installation uses the
-    project's `CLAUDE.md` import of its own `AGENTS.md`. In a session started
-    below the root, the root's `CLAUDE.md` import of `@AGENTS.md` points
-    outside the working folder: Claude Code asks once per project before
-    loading such imports, and if you decline, they stay off.
+  - It loads `CLAUDE.md` from the working folder upwards, and from
+    subfolders as it works there. A personal installation uses an import
+    in your Claude Code home. A project installation uses the project’s
+    `CLAUDE.md` import of `AGENTS.md`.
+  - When you start below the root, that import points outside the
+    working folder. On the first interactive terminal session with
+    [external imports](https://code.claude.com/docs/en/memory), Claude Code
+    asks whether to allow them for the project. If you decline, they stay off.
 - **Codex**
-  - It loads `AGENTS.md` files from the top of the Git repository down
-    to the working folder; in a plain folder, only the working folder's. An
-    `AGENTS.override.md` replaces the `AGENTS.md` in its folder. The Workbench
-    uses a marked block in its installation's `AGENTS.md`, in Codex's home
+  - It loads project instructions from the project root (usually the
+    repository top) down to the working folder. If it finds no project
+    root, it checks just the working folder for project instructions.
+    A nonempty `AGENTS.override.md` takes precedence over
+    `AGENTS.md` in the same folder.
+  - The Workbench adds a marked block to `AGENTS.md` in your Codex home
     for a personal installation or in the project for a project installation.
-    Start a plain-folder session at the project root.
+    [How Codex chooses instruction files](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 1. **Select the source.** A project's marked rules block selects its
    project Workbench for all Workbench operations, even when personal
@@ -211,8 +238,9 @@ The two tools load instructions differently:
 
 ### The header
 
-Every Markdown file in `context/` and `logs/` starts with exactly these seven
-lines (the keys can be in any order):
+Every Markdown file in `context/` and `logs/` starts with exactly
+seven lines. The five keys can appear in any order. Pick one value
+for each key.
 
 ```
 ---
@@ -224,35 +252,41 @@ superseded-by: — | <where to look instead>
 ---
 ```
 
-- It's a flat `key: value` format, not YAML: the value is the rest of the
-  line. No key is empty, and there are no other lines.
-- **`status`**
-  - `active` is current: act on it. `reference` is reasoning and
-    evidence: where it differs from a decision, the decision wins. `history`
-    is only for questions about the past, never for current facts.
-- **`as-of`**
-  - Use the date of the latest change or recheck of the file's
-    claims. Use the user's calendar day and label the time zone, for example
-    `as-of: 2026-11-17 · America/Chicago`. A new root's index uses the local
-    UTC offset. You can add another ` · ` and the commit or version checked.
-    If the user's zone is unknown, label the zone you used. Older headers
-    remain valid. Change it when you change or recheck claims, not for formatting, and never
-    just to quiet the lint.
-- **`superseded-by`**
-  - Use `—`, paths or a short description. A value
-    without spaces is read as paths: separated by commas (no spaces), relative
-    to `context/` or starting with `~/`, a `#section` allowed. A value with a
-    space is a description. The lint checks paths inside the root's `context/`
-    and `logs/`. A finished `history` file may have no successor.
-- Other files in `context/` (data, scripts) need no header, only index
-  coverage (their own row or a folder's). Template: `templates/header.md`.
+Each line uses `key: value`. Everything after the first colon belongs
+to the value. Keep it on one line. Empty values and extra lines are
+invalid. The Workbench reads these fields as plain text, even if your
+editor highlights them as YAML.
 
-**Optional evidence notes.** When a claim's evidence isn't clear from the
-text, links or records around it, you can add a short note beside it:
-*Source* (a link, with the version or date seen), *Checked* (what was checked,
-how, and when) or *Recheck* (the event or date after which to check it again
-before relying on it). They're optional and ask nothing of anyone else: no
-new header fields, no backfilling.
+| `status` | When to use the file |
+|---|---|
+| `active` | This is current. Use it to act. |
+| `reference` | Read it for reasoning and evidence. A recorded decision wins if they differ. |
+| `history` | Use it only to answer questions about the past. |
+
+- **`as-of`**
+  - Use the date you last changed or rechecked the claims. Use the
+    user’s calendar day and label the time zone, for example
+    `as-of: 2026-11-17 · America/Chicago`. A new index uses the local
+    UTC offset. If the user’s zone is unknown, label the one you used.
+  - You can add another ` · ` and the commit or version checked.
+    Older headers remain valid. Leave the date alone for formatting
+    edits. Never refresh it just to quiet lint.
+- **`superseded-by`**
+  - Use `—`, paths or a short description. A finished history file
+    can have no successor.
+  - Separate paths with commas and no spaces. They’re relative to
+    `context/` or start with `~/`. You can include `#section`.
+    Lint checks paths inside the root’s `context/` and `logs/`.
+    A value with a space counts as a description.
+
+Other files in `context/`, such as data and scripts, need only index
+coverage. The Markdown template is `templates/header.md`.
+
+**Optional evidence notes** can help when a claim’s support is hard
+to find. Put them beside that claim. Use *Source* for a link with the
+date or version seen, *Checked* for what you checked, how and when,
+or *Recheck* for the date or event that calls for a fresh look.
+These notes add no header fields or work on existing files.
 
 ### The index
 
@@ -271,24 +305,30 @@ and one table per area (template: `templates/index.md`).
 
 ## State, logs and tasks
 
-- **A state file**
-  - Record what is true now and rewrite it as that changes.
-    Give each active task one clearly labelled current section in the state
-    file that owns it: what the task is, its scope, who is doing it, what is
-    done, what's next (or "nothing"), and what to read before continuing. The
-    index and `AGENTS.md` point there. A heading or an old plan by itself
-    doesn't say what the current task is.
-- **A log (`logs/<topic>.md`)**
-  - Append one entry per session: the date in the user's time zone with its label, what changed,
-    decisions and where they're recorded, open
-    questions (template: `templates/log.md`). Never rewrite an old entry;
-    append a correction instead.
-- When a task finishes, update its current section, and relabel old
-  headings that could look current. Keep their content as dated history.
+| If you want to know… | Look in… |
+|---|---|
+| What should I do now? | The task’s current section in its state file |
+| What happened in a particular session? | `logs/<topic>.md`, newest entry last |
+| Who can take over? | The task’s owner and any pending [transfer](#transfer-a-task) |
 
-For upkeep, use the project's existing upkeep log, or start one if needed.
-Follow the project's writer assignments. A check across several projects
-returns proposed repairs to each owner.
+- **State file**
+  - Give each active task one clearly labelled current section in
+    the file that owns it. Point there from the index and `AGENTS.md`.
+  - Say what the task covers, who owns it, what’s done, what’s
+    next (or “nothing”) and what to read before continuing. A heading
+    or old plan on its own can’t tell a reader which task is current.
+  - Update the section as work changes. When the task finishes,
+    relabel old headings that could still look current. Keep their
+    contents as dated history.
+- **Session log**
+  - Append one entry per session. Give the date in the user’s time
+    zone with its label, what changed, the decisions and where to
+    find them, and any open questions. Use `templates/log.md`.
+  - Append a correction if needed. Never rewrite an old entry.
+- **Upkeep**
+  - Use the project’s existing upkeep log or start one if needed.
+    Follow the project’s writer assignments. A check across several
+    projects returns proposed repairs to each owner.
 
 ### Transfer a task
 
@@ -364,7 +404,7 @@ chooses the ending for the user.
   grants when the user explicitly confirmed, on that date, that all of
   them run indefinitely. Keep each grant's wording and scope. Name the grants
   immediately before their shared marker, for example
-  `Covered grants: summary exports and report uploads.` If report uploads
+  `Covered grants: summary exports and report uploads.` If the permission for report uploads
   ends, log its ending and change that line to
   `Covered grants: summary exports.` Keep the surviving grant's marker.
   Grants with different terms or confirmation dates keep their own records.
@@ -557,21 +597,27 @@ installer, scaffold and check scripts from a terminal. [Getting started](getting
   - Look in `bin/` for `context-root`, `context-init`,
     `context-lint`, and `context-audit` ([scripts.md](scripts.md)).
 - **The skills**
-  - They live in `skills/`, each linked in the appropriate personal or
-    project directories. Project links live in `.claude/skills/` and
-    `.agents/skills/`. Read the skill body and use its guides, templates and
-    scripts from the source selected for that project. The skills are
-    `workbench-setup` (set up or migrate a project), `workbench-plan` (plan a
-    task for one or more chats, or prepare work to start later),
-    `workbench-handoff` (pass an existing assignment to another chat),
-    `workbench-check` (check named projects, or all known roots, and the
-    installation), `workbench-maintain` (reorganise, slim,
-    retire finished work, upgrade), `workbench-refresh` (save where things
-    stand before stopping or starting fresh, and pick up) and `workbench-help`
-    (explain the Workbench).
+  - Each skill lives under `skills/` in the selected checkout. Personal
+    or project links point there. Project links live in `.claude/skills/`
+    and `.agents/skills/`.
+  - Read the skill body and use its guides, templates and scripts from
+    the source selected for this project.
+    [Examples of what to ask](README.md#use-it)
 - **The templates**
-  - Find them in `templates/`. They aren't named `AGENTS.md` or
-    `CLAUDE.md`, so no tool loads them as instructions.
+  - Find them in `templates/`. Their filenames keep the tools from
+    loading them as `AGENTS.md` or `CLAUDE.md` instructions.
+
+| Skill | When to use it |
+|---|---|
+| `workbench-setup` | Set up a new project or migrate existing work. |
+| `workbench-plan` | Plan a task in one or more chats, or prepare a step to run later. |
+| `workbench-refresh` | Save your place or pick up with the same owner. |
+| `workbench-handoff` | Transfer an existing assignment to another chat. |
+| `workbench-help` | Ask how the Workbench works. |
+| `workbench-check` | Check named projects or all known roots and their installation. |
+| `workbench-maintain` | Reorganise or shorten files, retire finished work or upgrade a project. |
+
+### Personal skills in a project
 
 In a project installation, each person starts with **project skills only**.
 The agent reads the project's own skills and selected Workbench checkout.
@@ -613,6 +659,8 @@ guidance file when lookup is off or unavailable. Never recreate unavailable guid
 from its name, startup description or memory.
 [Project wiring](scripts.md#project-wiring)
 
+### What travels with a clone
+
 In Git, track portable project instructions. Keep the local placement
 record, user-specific skill settings, checkout or source link, and generated
 skill links ignored. The
@@ -629,6 +677,8 @@ placement record. Uninstall preserves shared, tracked instructions.
 To switch the whole project to personal wiring, review removal of the
 tracked block and restore the personal standard field. Keep the checkout,
 context and adopted version. [Project wiring](scripts.md#project-wiring)
+
+### Private lists and preferences
 
 Personal setup can register a root in the private known-roots list.
 You can save a different list for each installation and account.
