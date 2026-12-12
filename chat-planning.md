@@ -155,8 +155,10 @@ rules, the user's choices and your organisation and provider settings.
    when you open the chat. If a suggestion is unavailable, choose a
    supported setting suited to the work and say why. If that setting
    was required, pause the assignment for a decision.
-2. **Check what the session used.** Report the requested setting and
-   what you could verify. Say when the actual setting is unknown.
+2. **Check what the session used.** Whoever starts the chat should
+   check the model and effort where the tool shows them. Report what
+   was requested and what you could verify. Say when the actual
+   setting is unknown.
 
 ### If you need the model names
 

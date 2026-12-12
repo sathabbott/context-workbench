@@ -64,9 +64,11 @@ conversation in your app. Open every new chat in the **same practice folder**.
 
 ## Session 1: set up the project
 
-Open the folder in your app or run `claude` or `codex` here. Check that
-both your terminal and the agent see Python 3.11 or later. This session
-gives you the data and a rule to protect them.
+This session gives you the data and a rule to protect them. Open the
+practice folder in your app or run `claude` or `codex` here. If you
+[prepared Python inside the project](#prepare-python-inside-the-project),
+start the chat from the terminal where you set those paths. Check that
+both your terminal and the agent see Python 3.11 or later.
 
 1. **Send just the request for your installation.**
 
@@ -578,15 +580,18 @@ export PYTHONDONTWRITEBYTECODE=1
 python3 -c 'from pathlib import Path; import sys; print(Path(sys.executable).resolve(), sys.base_prefix, sep="\n")'
 ```
 
-Both paths should be inside the practice folder. For this recipe, start
-`claude` or `codex` from this terminal. **Repeat the Python check in the
-chat before setup** so you know which interpreter its shell actually
-starts. If either path is outside the project, correct the session's
-environment before running the Workbench scripts. Keep `.workbench-tmp/python`
-when clearing temporary files. The tutorial environment uses that interpreter.
-If you prepare these environments first, `context-init` prints a to-do to
-complete the upgrade steps and record the adopted version. You can run
-lint now. Finish the upgrade in [Session 1, step 1](#session-1-set-up-the-project).
+Both paths should be inside the project. Keep `.workbench-tmp/python`
+when clearing temporary files. Your environment uses that interpreter.
 
-[Continue with project installation](../getting-started.md#install-inside-one-project)
-in the practice folder you already made.
+1. **Check the agent’s Python.** Start `claude` or `codex` from this
+   terminal. Copy the last `python3 -c` command into the chat and ask
+   the agent to run it. If either path is outside the project, correct
+   the session’s environment and check again before running Workbench
+   scripts. Exit the chat with `/quit`.
+2. **[Install inside this project](../getting-started.md#install-inside-one-project).**
+   Use the same terminal and folder. For a new root, the setup steps
+   run `context-init` to create the files and `context-lint` to check
+   them. With `.venv` already here, expect a `to do:` about the adopted
+   version even if lint passes.
+3. **Doing the tutorial?** Start a fresh chat from the same terminal
+   and finish the upgrade in [Session 1, step 1](#session-1-set-up-the-project).

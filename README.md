@@ -1,9 +1,9 @@
 # Context Workbench
 
 Pick up a project in a fresh chat, even if you switch between Claude
-Code and Codex. Your coding *agent*, the tool that reads and edits
-your files, keeps a project notebook as it works. Context Workbench
-puts that notebook in plain files you can read too.
+Code and Codex. With Context Workbench, your coding *agent* (the tool
+that reads and edits your files) keeps a project notebook as it works.
+The notebook is plain text, so you can read it too.
 
 - **New to coding agents?**
   - [Read the tutorial](tutorial/README.md) without installing anything
@@ -92,12 +92,14 @@ perfectly formatted result can still be wrong.
 ## What you need
 
 - **macOS or Linux, Git and access to this repository**
-  - Use your own account if access is restricted.
+  - If access is restricted, use your own authorized GitHub account.
 - **Python 3.11 or later**
   - Run `python3 --version`. For Codex, also run `"$SHELL" -lc 'python3 --version'`.
     [Check your login shell](getting-started.md#python-and-login-shells) if they disagree.
 - **Claude Code, Codex or both**
-  - Sign in and start each tool once. Ask it to run `python3 --version`
+  - Sign in and start each tool once. If your agent needs
+    [Python inside the project](tutorial/README.md#prepare-python-inside-the-project),
+    prepare it there first. Ask the agent to run `python3 --version`
     in your project. **Every Python check must show 3.11 or later.**
 
 ## Install
@@ -234,9 +236,9 @@ if you have a personal copy with the same name.
        checkout or [review the change](getting-started.md#install-messages).
 5. **Open a fresh session.** The installer refreshes the rules Codex reads.
    [Check whether each project needs an upgrade](versioning.md).
-   If you expected a tag and saw only a commit, check for missing tags
-   with your trusted remote. Run `git fetch --tags` in that checkout to
-   fetch them. An older commit may predate the first tag.
+   If `./install --version` in the Workbench checkout shows a commit
+   where you expected a tag, [check for missing tags](versioning.md#what-else-might-checkout-say).
+   An older commit may predate the first tag.
 
 If you used the prototype with `claude --plugin-dir`, start plain `claude`
 and ask for `workbench-plan` or `workbench-handoff`.

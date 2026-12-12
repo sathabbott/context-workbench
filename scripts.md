@@ -177,10 +177,10 @@ if the index is broken or missing.
   - Lint checks the files below it. A child root gets its own check.
 
 - **Which paths in a header get checked?**
-  - In `context/` and `logs/`, lint verifies that paths in
-    `superseded-by` exist inside the root’s `context/` and `logs/`.
-    Separate multiple paths with commas and no spaces. A value
-    with a space counts as a description.
+  - Lint checks that each `superseded-by` path pointing into this
+    root’s `context/` or `logs/` exists. It skips paths outside those
+    folders. Separate multiple paths with commas and no spaces.
+    A value with a space counts as a description.
 - **What if the index is a symlink?**
   - Lint reports a problem wherever it needs the index. It never
     treats the index as empty. An unreadable index is an error.

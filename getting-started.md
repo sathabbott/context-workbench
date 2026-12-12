@@ -90,8 +90,12 @@ The folder containing `context/README.md` is your *context root*.
    installer uses those folders to detect the tools you use. The project
    installer wires both tools inside the project folder.
 
-4. **Ask the agent to run `python3 --version`** in the folder you’ll use.
-   Check that it sees 3.11 or later too.
+4. **Check Python in the agent’s session.**
+   - If the agent needs Python inside the project, start in that folder.
+     For the tutorial, [make the practice folder](tutorial/README.md#session-0-make-the-folder)
+     first. Then [prepare Python there](tutorial/README.md#prepare-python-inside-the-project).
+   - Ask the agent to run `python3 --version` in the project folder.
+     Check that it sees 3.11 or later too.
 
 ## 3. Install, step by step
 
@@ -239,8 +243,13 @@ Only tracked files came with your clone.
        clone, even if you use a personal install elsewhere. Keep the
        tracked files. **Skip `context-init`** for an existing root.
    - **The `standard:` field on the first line starts with `~/.agents/`**
-     - Check your [personal installation](README.md#check) or
-       [install it](#2-before-you-start) if you haven’t yet.
+     - [Check your personal installation](README.md#check). If you don’t
+       have one, [check the prerequisites](#2-before-you-start) and
+       [install it](#step-1-clone-the-workbench).
+     - Run `./install --version` in the Workbench checkout. If it has no
+       **Project upgrade target** or the project’s major or minor version
+       is ahead of that target, [update your installation](README.md#update)
+       before using it here. Keep the project’s version in place.
    - **The instructions or index are missing, damaged or disagree**
      - Ask the project owner which setup belongs here before running
        project code. A file called `context/README.md` alone might
@@ -461,7 +470,7 @@ stop. Ask it to save the step if you agree. Send the start sentence it
 gives you when you want that step to run.
 [Practise these choices](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
 
-### Optional decisions you pass between chats
+### Who can pass on your decisions?
 
 By default, you can tell one chat your decision and have it carry
 your words to another. If you'd prefer to tell each chat yourself,
@@ -896,11 +905,12 @@ setup conversation. The agent uses the same scripts.
 
 #### A new clone, worktree or move
 
-Complete project setup in each copy. Confirm the parent rules again
-if you move it or someone sets up an enclosing workspace later. In a
-moved plain folder, correct the absolute `Context root:` path on line
-one. Keep the adopted version. Update a registered path in your private
-list from a permitted session. [Update or remove project wiring](scripts.md#project-wiring)
+[Complete project setup](#install-inside-one-project) in each new clone
+or worktree, including the choice of parent rules. Confirm that choice
+again if you move the project or someone sets up an enclosing workspace
+later. In a moved plain folder, correct the absolute `Context root:` path
+on line one. Keep the adopted version. Update a registered path in your
+private list from a permitted session. [Update or remove project wiring](scripts.md#project-wiring)
 
 ## Optional settings
 
