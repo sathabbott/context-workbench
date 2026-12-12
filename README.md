@@ -15,7 +15,7 @@ The notebook is plain text, so you can read it too.
   - [Join the project](getting-started.md#join-an-existing-project)
     and check what came with it.
 
-[Daily use](#use-it) · [Check](#check) · [Update](#update) · [Moving from testers](tester-migration.md) · [Uninstall](#uninstall)
+[Daily use](#use-it) · [Check](#check) · [Update](#update) · [Uninstall](#uninstall)
 
 ## What did we decide yesterday?
 
@@ -213,11 +213,11 @@ if you have a personal copy with the same name.
 
 ## Update
 
-**On `testers`?** [Switch to main](tester-migration.md) first.
-
 1. **Find the Workbench checkout.** This is the copy that supplies the
    scripts, normally `~/.agents/context-workbench` or the project’s
    `.agents/context-workbench`. Work in that folder.
+    - On the `testers` branch? [Switch to `main` and update Workbench](tester-migration.md)
+      instead of continuing below.
 2. **Check for local work.** Run `git status --porcelain --untracked-files=all`.
    Continue only if it succeeds and prints nothing. Otherwise
    [inspect and save your changes](#recover-from-local-changes-in-the-installed-copy).
