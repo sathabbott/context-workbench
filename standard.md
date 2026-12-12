@@ -583,10 +583,19 @@ The Workbench runs from the checkout selected at setup. Use
 `workbench-setup` for help setting up or migrating, or run the same
 installer, scaffold and check scripts from a terminal. [Getting started](getting-started.md)
 
-| Installation | Source and wiring |
-|---|---|
-| Personal (default) | Run the chosen checkout's `install`. `~/.agents/context-workbench` is the checkout or a compatibility link to it. Both tools use their personal wiring. |
-| Project | Run `./install --project DIR` from the chosen checkout. The project's `.agents/context-workbench` is that checkout or a link to it. The link is relative when the checkout is inside the project. A shared external source needs permission to read it and run its scripts. Both tools use project wiring. |
+- **Personal installation (default)**
+  - Run `./install` in the checkout you chose. Both tools use your
+    personal setup. `~/.agents/context-workbench` is the checkout
+    or a link to it.
+- **Project installation**
+  - Run `./install --project DIR` in the checkout you chose. Both
+    tools use the project’s setup. The project’s
+    `.agents/context-workbench` is the checkout or a link to it.
+  - The link is relative when the checkout is inside the project.
+    If you share a checkout outside the project, make sure the agent
+    has permission to read its files and run its scripts.
+
+What changes in each case?
 
 - **The rules**
   - Personal wiring adds a Claude Code home import and a Codex

@@ -79,10 +79,11 @@ If both are true, stay on Standard. You’re done.
 
 ## When to spend more
 
-Stay on **Standard** for everyday work. Try **Intensive** if one check
-keeps failing. Use **Deep Dive** when the question needs its own
-investigation. Save **Overkill** for a hard problem when you have
-allowance to spare.
+If **Standard** is working for you, skip this section.
+
+Try **Intensive** if one check keeps failing. Use **Deep Dive** when
+the question needs its own investigation. Save **Overkill** for a
+hard problem when you have allowance to spare.
 
 These *presets* are our names for pairs of settings. Set the model and
 effort yourself as in [step 2](#2-set-it-in-your-tool).
