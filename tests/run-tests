@@ -238,7 +238,7 @@ class LintTests(Base):
     def test_missing_header(self):
         root = self.make_root(files={"main/state.md": "# State\n\nNo header.\n"})
         path = os.path.join(root, "context", "main", "state.md")
-        self.assertProblems(self.lint(path), f"{path}: no header")
+        self.assertProblems(self.lint(path), f"{path}: no header", f"see {STANDARD}, The header")
 
     def test_bad_header_values(self):
         bad = header(status="current", as_of="2026-10-07 (b3c4b7d)", superseded="-")
@@ -470,7 +470,8 @@ class DefaultBudgetTests(Base):
         self.assertClean(self.lint(cwd=root))
         self.assertProblems(self.lint("--audit", state), "over 75% of the budget (32768)")
         self.write(state, exact + "x")
-        self.assertProblems(self.lint(state), "32769 bytes, over the budget (32768)")
+        self.assertProblems(self.lint(state), "32769 bytes, over the budget (32768)",
+                            f"see {STANDARD}, The size budget")
         self.assertClean(self.lint("--budget-bytes", "32769", cwd=root))
         self.assertProblems(self.lint("--budget-bytes", "4096", state), "over the budget (4096)")
 

@@ -433,7 +433,7 @@ def adoption_target():
 # --- Headers and sizes -------------------------------------------------------
 
 
-def read_header(path):
+def read_header(path, standard):
     """(problems, fields) for the 7-line header of a Markdown file."""
     try:
         with open(path, "rb") as f:
@@ -442,7 +442,7 @@ def read_header(path):
         raise LintError(f"{show(path)}: {e.strerror}")
     lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in raw]
     if lines[0] != "---":
-        return [f"no header (the first line must be ---; see {STANDARD}, The header)"], {}
+        return [f"no header (the first line must be ---; see {standard}, The header)"], {}
     if lines[6] != "---":
         return ["header: line 7 must be --- (exactly seven lines: ---, five keys, ---)"], {}
     problems, fields = [], {}
@@ -494,13 +494,13 @@ def superseded_problems(root, fields):
     return problems
 
 
-def check_markdown(report, root, path, budget):
-    problems, fields = read_header(path)
+def check_markdown(report, root, path, budget, standard):
+    problems, fields = read_header(path, standard)
     if "superseded-by" in fields:
         problems += superseded_problems(root, fields)
     for text in problems:
         report.problem(path, text)
-    check_size(report, path, lstat(path).st_size, budget)
+    check_size(report, path, lstat(path).st_size, budget, standard)
     if fields.get("status") == "active" and "date" in fields:
         age = (datetime.date.today() - fields["date"]).days
         if age > AUDIT_DAYS:
@@ -508,10 +508,10 @@ def check_markdown(report, root, path, budget):
     return fields
 
 
-def check_size(report, path, size, budget, what=None):
+def check_size(report, path, size, budget, standard, what=None):
     what = what or f"{size} bytes"
     if size > budget:
-        report.problem(path, f"{what}, over the budget ({budget}); split it (see {STANDARD}, The size budget)")
+        report.problem(path, f"{what}, over the budget ({budget}); split it (see {standard}, The size budget)")
     elif size > AUDIT_FRACTION * budget:
         report.heuristic(path, f"{what}, over 75% of the budget ({budget}); a candidate to split")
 
@@ -964,7 +964,7 @@ class Root:
             self.report.problem(self.agents, f"the first line must start with '{self.marker_example()}'{note}. "
                                              "Keep any adopted version or legacy number.")
         self.check_checkpoint(first, target)
-        check_size(self.report, self.agents, st.st_size, self.budget)
+        check_size(self.report, self.agents, st.st_size, self.budget, self.standard)
         self.check_links(self.agents)
         self.check_permissions()
         self.third_party  # parses the list
@@ -1254,7 +1254,7 @@ class Root:
             if not self.index.covers(rel):
                 self.report.problem(path, "not covered by the index (context/README.md): add a row, or a folder row")
         if is_markdown(path):
-            fields = check_markdown(self.report, self.path, path, self.budget)
+            fields = check_markdown(self.report, self.path, path, self.budget, self.standard)
             if fields.get("status") != "history":
                 self.check_links(path)
 
@@ -1307,7 +1307,7 @@ class Root:
             if is_link(file):
                 self.report.problem(file, "a symlink in logs/ (never followed)")
             elif is_markdown(file):
-                check_markdown(self.report, self.path, file, self.budget)
+                check_markdown(self.report, self.path, file, self.budget, self.standard)
 
     def files_below(self, folder):
         """Every file below folder, symlinks reported and not followed."""
@@ -1515,10 +1515,10 @@ class Root:
         if len(files) == 1:
             if top is None and self.is_frozen(files[0][0]):
                 return  # a matching frozen copy: held to its hash; --audit reports it (check_frozen)
-            check_size(self.report, files[0][0], total, self.budget)
+            check_size(self.report, files[0][0], total, self.budget, self.standard)
             return
         names = " + ".join(os.path.relpath(f, top) for f, _ in files)
-        check_size(self.report, d, total, self.budget,
+        check_size(self.report, d, total, self.budget, self.standard,
                    what=f"instructions Codex loads together here add up to {total} bytes ({names})")
 
     def check_instruction_change(self, path, outside_top):
@@ -1569,7 +1569,7 @@ class Root:
         elif not is_real_file(index):
             self.report.problem(index, "child context root: the index must be a regular file")
         else:
-            problems, _ = read_header(index)
+            problems, _ = read_header(index, self.standard)
             for problem in problems:
                 self.report.problem(index, f"child context root: {problem}")
         if not exists(os.path.join(folder, ".git")):

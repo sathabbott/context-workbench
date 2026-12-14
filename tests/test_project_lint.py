@@ -66,7 +66,8 @@ class ProjectLintTests(Base):
         self.assertClean(self.run_local(source, "context-lint", "--within", project, cwd=project))
         with state.open("a") as stream:
             stream.write("x")
-        self.assertProblems(self.run_local(source, "context-lint", cwd=project), "over the budget (32768)")
+        self.assertProblems(self.run_local(source, "context-lint", cwd=project), "over the budget (32768)",
+                            f"see {PROJECT_STANDARD}, The size budget")
         self.assertClean(self.run_local(source, "context-lint", "--budget-bytes", "32769", cwd=project))
 
     def test_project_source_budget_and_missing_placement(self):
@@ -81,7 +82,7 @@ class ProjectLintTests(Base):
         oversized = os.path.join(project, "work", "AGENTS.md")
         self.write(oversized, "x" * 1060)
         self.assertProblems(self.run_local(source, "context-lint", "--budget-bytes", "1024", cwd=project),
-                            oversized)
+                            oversized, f"see {PROJECT_STANDARD}, The size budget")
         self.assertError(self.run_local(source, "context-lint", "--budget-bytes", "0", cwd=project),
                          "positive integer")
         self.write(os.path.join(project, "AGENTS.md"), f"Context root: {project} · standard: {PROJECT_STANDARD}\n")
@@ -116,7 +117,7 @@ with patch.object(os, "fstatvfs", return_value=SimpleNamespace(f_flag=os.ST_RDON
         self.assertClean(run("bin/context-lint", str(Path(project, "AGENTS.md"))))
         self.assertClean(run("bin/context-lint", str(state)))
         state.write_text("# No header\n")
-        self.assertProblems(run("bin/context-lint", str(state)), "no header")
+        self.assertProblems(run("bin/context-lint", str(state)), "no header", f"see {PROJECT_STANDARD}, The header")
         self.assertError(run("install", "--project", project, "--check"), "Git tracking and ignore checks")
         self.assertError(run("install", "--project", project, "--standalone"), "Git tracking and ignore checks")
         # A broken repository, a conflicting record, and missing parent rules stay unverified.

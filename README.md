@@ -125,6 +125,7 @@ Choose by what your agent can reach. Use one route.
 ### Personal installation
 
 1. Clone the repository to your personal Workbench folder.
+   Run this as one command, even if it wraps across several lines.
 
    ```bash
    git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
