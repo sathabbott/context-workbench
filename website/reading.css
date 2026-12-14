@@ -1,0 +1,120 @@
+/* Keep the copy button clear of long commands. */
+.md-typeset pre:has(> .md-code__nav) {
+  padding-inline-end: 2.4em;
+  background: var(--md-code-bg-color);
+  border-radius: .4rem;
+}
+.md-typeset :is(.language-sh, .language-bash) pre > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.md-code__button { color: var(--md-default-fg-color--light); }
+
+@media (max-width: 22em) {
+  .md-header__title { font-size: .75rem; }
+}
+
+/* Reading theme */
+[data-md-color-scheme="default"] {
+  --paper: #fffefa;
+  --ink: #213634;
+  --heading: #132c30;
+  --muted: #506864;
+  --accent: #086558;
+  --tint: #e5f2eb;
+  --soft: #f2f6f2;
+  --line: #dae3dc;
+}
+
+[data-md-color-scheme="slate"] {
+  --paper: #172124;
+  --ink: #d5dedc;
+  --heading: #f4f7f4;
+  --muted: #a7bab5;
+  --accent: #88d7ba;
+  --tint: #214139;
+  --soft: #222f33;
+  --line: #39494b;
+}
+
+body[data-md-color-scheme][data-md-color-primary] {
+  --md-default-bg-color: var(--paper);
+  --md-default-fg-color: var(--heading);
+  --md-default-fg-color--light: var(--muted);
+  --md-default-fg-color--lightest: var(--line);
+  --md-typeset-color: var(--ink);
+  --md-typeset-a-color: var(--accent);
+  --md-accent-fg-color: var(--accent);
+  --md-accent-fg-color--transparent: var(--tint);
+  --md-code-bg-color: var(--soft);
+  --md-code-fg-color: var(--ink);
+  --md-text-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui;
+}
+
+.md-header { background: var(--paper); color: var(--heading); }
+.md-grid { max-width: 66rem; }
+.md-nav__link { color: var(--muted); }
+.md-nav__link--active { font-weight: 650; }
+.md-header__topic { letter-spacing: -.035em; }
+
+@media (min-width: 76.25em) {
+  .md-nav__item--section > .md-nav__link,
+  .md-nav--secondary > .md-nav__title {
+    font-size: .56rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .11em;
+    font-weight: 680;
+  }
+  .md-nav--secondary .md-nav__link { font-size: .66rem; line-height: 1.45; }
+}
+
+article.md-typeset {
+  font-size: .825rem;
+  line-height: 1.64;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.md-typeset h1, .md-typeset h2 {
+  color: var(--heading);
+  font-family: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  letter-spacing: -.035em;
+  line-height: 1.16;
+}
+.md-typeset h1 {
+  font-size: clamp(2.15em, 3.7vw, 3.15em);
+  margin-bottom: .42em;
+}
+.md-typeset h1 + p { font-size: 1.08em; }
+.md-typeset h2 {
+  font-size: clamp(1.58em, 2.4vw, 2em);
+  padding-top: .8em;
+  margin: 1.65em 0 .5em;
+  border-top: 1px solid var(--line);
+}
+.md-typeset h3 { font-size: 1.2em; }
+.md-typeset strong { color: var(--heading); }
+.md-typeset a { text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.md-typeset a:hover { text-decoration-thickness: 2px; }
+[dir] .md-typeset blockquote {
+  border-inline-start: 3px solid var(--accent);
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 0 6px 6px 0;
+  padding: .85em 1.15em;
+}
+.md-typeset blockquote > :first-child { margin-top: 0; }
+.md-typeset blockquote > :last-child { margin-bottom: 0; }
+.md-typeset details { background: var(--soft); font-size: .9em; }
+.md-typeset li::marker { color: var(--accent); }
+.md-typeset li > ul { margin-block: .22em .8em; }
+.md-typeset li > p:has(+ ul) { margin-bottom: .2em; }
+.md-typeset table:not([class]) { font-size: .9em; }
+.md-typeset table:not([class]) th { background: var(--soft); }
+
+@media (max-width: 44.99em) {
+  article.md-typeset { font-size: .8rem; }
+  .md-typeset ul li, .md-typeset ol li { margin-inline-start: 1.05em; }
+  .md-typeset h2 { margin-top: 1.35em; }
+  [dir] .md-typeset blockquote { padding-inline: .85em; }
+}

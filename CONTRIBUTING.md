@@ -31,6 +31,41 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
    access can open a pull request for the maintainer to merge once
    the review agrees.
 
+## Preview the guides
+
+Edit the Markdown in the checkout. The site uses the same files you
+read on GitHub. To add a guide, put it in the sidebar in
+`website/zensical.toml`. Only those guides and the assets selected in
+`website/build.py` go into the site.
+
+The optional site build needs Python 3.11 or later. From the top of
+your checkout, put the build tools and the preview in a temporary folder.
+
+```bash
+preview="$(mktemp -d)"
+python3 -m venv "$preview/venv"
+"$preview/venv/bin/python" -m pip install -r website/requirements.txt
+"$preview/venv/bin/python" website/build.py "$preview/site"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview/site"
+```
+
+Open `http://127.0.0.1:8000/`. Check your links, lists and command
+examples on a narrow screen too. Press **Ctrl+C** in the terminal to
+stop the server. Use a fresh output folder for each build.
+
+### Publishing on GitHub Pages
+
+The **Reader guides** workflow checks changes to the guides and the
+site build. Publication needs separate approval from the maintainer.
+Making the repository public alone won’t publish the site.
+
+After approval, the maintainer selects **GitHub Actions** in
+**Settings → Pages**, sets the repository variable `WORKBENCH_PAGES`
+to `true` and runs **Reader guides** on `main`. With those settings,
+changes to the guides on public `main` deploy automatically. Pull requests
+only build the site. Removing the variable stops future deployments.
+It leaves the published site in place.
+
 ## Changing the standard
 
 1. **Write down the proposal.** What changes? Why? What must existing

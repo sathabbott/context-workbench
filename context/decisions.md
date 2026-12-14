@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-14 · America/Chicago · Python minimum and lint budget
+as-of: 2026-12-14 · America/Chicago · Python minimum, lint budget and site build
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -67,6 +67,9 @@ superseded-by: —
   dependency on older Python and could miss other sources of the limit.
   Use `--budget-bytes` for a different limit. Recheck the documented
   default [at each release](../CONTRIBUTING.md#releases).
+- The [guide site](../CONTRIBUTING.md#preview-the-guides) builds from the
+  Markdown people read in the repository. Its build tools stay separate
+  from both Workbench installations.
 
 ## Repository roots
 

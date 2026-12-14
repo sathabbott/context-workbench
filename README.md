@@ -305,7 +305,7 @@ place. The Workbench also keeps your choice of where to put the list.
 
 - [Rules and file layout](standard.md) · [Commands and exit codes](scripts.md)
 - [Personal rules and skills](make-it-yours.md) · [Models and efforts](models-and-efforts.md)
-- [Release notes and upgrade steps](CHANGELOG.md) · [How to contribute](CONTRIBUTING.md)
+- [Release notes and upgrade steps](CHANGELOG.md) · [How to contribute](CONTRIBUTING.md) · [Preview the guides](CONTRIBUTING.md#preview-the-guides)
 
 ## License
 

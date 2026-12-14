@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-14 · America/Chicago · Python and lint changes
+as-of: 2026-12-14 · America/Chicago · scripts and reader guides
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -56,6 +56,8 @@ superseded-by: —
   [Lint and audit](../scripts.md#whats-the-size-budget) use 32 KiB
   in both modes. Pass a custom limit explicitly. No project files
   need to change for the new default.
+- The [reader guides](../CONTRIBUTING.md#preview-the-guides) can be
+  previewed locally. Publishing requires a separate decision.
 - **Next** · Existing testers can [switch to main](../tester-migration.md)
   after the release announcement. Verify the published branch and tag
   before switching. Keep the tester branch available during migration.

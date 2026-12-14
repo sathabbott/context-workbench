@@ -50,3 +50,5 @@ its then-current adoption was recorded as `change 3`.
   audit matches it. Both accept `--budget-bytes` for a custom limit.
 - Updated the Python requirement and the [tooling decisions](../context/decisions.md#tooling).
   The project upgrade target remains v0.4.0.
+- Added [local preview and publication instructions](../CONTRIBUTING.md#preview-the-guides).
+  Checked the site locally. No deployment was run.

@@ -31,6 +31,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
+| `website/`, `.github/workflows/pages.yml` | [Build and preview the reader guides](CONTRIBUTING.md#preview-the-guides) from their Markdown. |
 | `.github/workflows/tests.yml` | Runs the tests and the lint on Linux and macOS for every pull request. |
 | `versioning.md` | Compare the project's adopted version with the checkout's upgrade target. |
 | `tester-migration.md` | Keep local work and switch from `testers` to `main`. |
@@ -43,7 +44,8 @@ scripts, templates and skills that support it. The project follows its own stand
 - Changes follow [CONTRIBUTING.md](CONTRIBUTING.md): a task branch and an
   independent review before merging; changes to the standard's rules or
   behaviour start as a proposal.
-- Scripts need Python 3.9.25 or later and use only the standard library.
+- Workbench scripts need Python 3.9.25 or later and use only the standard library.
+  The optional site build has its own requirements and needs Python 3.11 or later.
 - Check tool behaviour (Claude Code, Codex) against their current
   documentation before building on it.
 - Tracked files hold only shareable content: no personal paths, machine
