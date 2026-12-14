@@ -75,18 +75,22 @@ GitHub runs the full suite and lint on Linux and macOS for pull requests.
 
 ### What if I revise it?
 
-We’re trying out focused checks and reviews for revisions.
-Give the independent reviewer the previous verdict, any open findings
-and the diff since that review. Include enough context to check how
-the changes fit together.
-Run lint again and repeat the checks the revision could affect.
-For each result you reuse, name the earlier commit and explain why the
-inputs, environment and expected behavior still match. If you’re
-unsure, rerun the check.
+Repeat the [applicable checks](#which-checks-do-i-need) and have the
+revised change independently reviewed.
 
-Have the reviewer check the fixes and their effects on the rest of
-the change. Get a fresh review of the whole change if the design,
-scope, behavior or safeguards change substantially.
+**Only if the maintainer selects your change for a trial**, use these
+steps after the first independent review.
+
+1. Run lint again and repeat the checks the revision could affect.
+   Reuse a passing result only if the relevant inputs, environment
+   and expected behavior still match. Say which commit passed and
+   why the result still applies. If you’re unsure, rerun the check.
+2. Give the independent reviewer the previous verdict, open findings
+   and the diff since that review. Ask them to check the fixes and
+   how they affect the rest of the change. Get a fresh review of the
+   whole change if the design, scope, behavior or safeguards change
+   substantially.
+
 For example, correcting a typo in an installation example calls for
 trying the corrected command. Changing what the installer does calls
 for the full suite and a review of the installation instructions too.
