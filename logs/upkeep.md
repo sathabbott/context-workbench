@@ -52,3 +52,5 @@ its then-current adoption was recorded as `change 3`.
   The project upgrade target remains v0.4.0.
 - Added [local preview and publication instructions](../CONTRIBUTING.md#preview-the-guides).
   Checked the site locally. No deployment was run.
+- Prepared the [v0.4.1 patch entry](../CHANGELOG.md#v041-2026-12-14).
+  The repository keeps its adopted version v0.4.0.

@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-14 · America/Chicago · scripts and reader guides
+as-of: 2026-12-14 · America/Chicago · v0.4.1 patch
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -52,10 +52,9 @@ superseded-by: —
 - **v0.4.0** adds nested workspaces, private roots-list choices and
   [versioned upgrades](../versioning.md). A child root keeps its own state
   and log and follows the enclosing workspace's restrictions.
-- **Since v0.4.0** the scripts accept Python 3.9.25 or later.
-  [Lint and audit](../scripts.md#whats-the-size-budget) use 32 KiB
-  in both modes. Pass a custom limit explicitly. No project files
-  need to change for the new default.
+- **[v0.4.1](../CHANGELOG.md#v041-2026-12-14)** keeps the project upgrade
+  target at v0.4.0. The scripts accept Python 3.9.25 or later. Pass any
+  custom limit to [lint and audit](../scripts.md#whats-the-size-budget).
 - The [reader guides](../CONTRIBUTING.md#preview-the-guides) can be
   previewed locally. Publishing requires a separate decision.
 - **Next** · Existing testers can [switch to main](../tester-migration.md)

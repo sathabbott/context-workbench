@@ -7,6 +7,26 @@ A new minor version has steps for existing projects. A patch asks
 nothing new of them. The oldest entry contains the *baseline*, the
 checklist to start from if there’s no record of adoption.
 
+## v0.4.1 (2026-12-14)
+
+**No new project upgrade steps.** If your project has adopted v0.4.0,
+keep that version in `AGENTS.md`.
+
+- **Custom Codex limits**
+  - Lint and audit now use 32 KiB in both installations. They no longer
+    read the limit from `config.toml`. If you changed `project_doc_max_bytes`,
+    [pass your limit in bytes](scripts.md#whats-the-size-budget) to both
+    commands with `--budget-bytes N`.
+- **Python and commands**
+  - Personal and project installations now work on Python 3.9.25 or later.
+    Command help is clearer, and lint points to the selected installation’s
+    standard when a header is missing or a file exceeds the size limit.
+- **Reader guides**
+  - The revised guides cover setup, the tutorial and
+    [moving from testers](tester-migration.md). You can
+    [preview the searchable site locally](CONTRIBUTING.md#preview-the-guides)
+    from the same Markdown files.
+
 ## v0.4.0 (2026-12-10)
 
 Moving from `testers`? The feedback tool is retired. [Keep your reports
