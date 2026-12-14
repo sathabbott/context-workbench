@@ -15,7 +15,7 @@ Can a blank chat find the one decision you left open?
     You can read along without a Claude Code or Codex account.
 - **Trying it yourself?**
   - [Check your setup](../getting-started.md#2-before-you-start).
-    You’ll need Python 3.11 or later and Claude Code or Codex. One tool
+    You’ll need Python 3.9.25 or later and Claude Code or Codex. One tool
     is plenty. [Make a practice folder](#session-0-make-the-folder)
     and check the Workbench installation you’ll use there.
 - **Where did I leave off?**
@@ -68,7 +68,7 @@ This session gives you the data and a rule to protect them. Open the
 practice folder in your app or run `claude` or `codex` here. If you
 [prepared Python inside the project](#prepare-python-inside-the-project),
 start the chat from the terminal where you set those paths. Check that
-both your terminal and the agent see Python 3.11 or later.
+both your terminal and the agent see Python 3.9.25 or later.
 
 1. **Send just the request for your installation.**
 

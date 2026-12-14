@@ -471,6 +471,7 @@ class ProjectInstallTests(unittest.TestCase):
         guard = self.folder / "guard.py"
         guard.write_text("""\
 import builtins
+from functools import partial
 import io
 import os
 import runpy
@@ -504,7 +505,8 @@ def guarded(module, operation):
         if module is os and operation.__name__ == "open" and absolute is not None:
             opened_paths[result] = absolute
         return result
-    return checked
+    # Python 3.9 and 3.10 store os functions on a pathlib class. Keep this unbound.
+    return partial(checked)
 
 def close(fd):
     opened_paths.pop(fd, None)

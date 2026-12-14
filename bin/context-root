@@ -171,6 +171,9 @@ def main_worktree(d):
 
 def main(argv):
     global SCOPE
+    if argv in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return
     within, dirs = [], []
     args = iter(argv)
     for arg in args:

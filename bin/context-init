@@ -1,7 +1,7 @@
 #!/usr/bin/env -S python3 -IB
-"""context-init [dir]: scaffold a context root in dir (default: the working
-directory). Never overwrites: existing files are left as they are and listed
-with what to add by hand.
+"""context-init [dir]: create context files in dir or the working directory.
+Keep existing user files and list what still needs attention. If AGENTS.md
+contains only the project installer's block, complete the file around it.
 
 Two kinds of root:
 - a plain folder (a workspace that holds checkouts): AGENTS.md with the first
@@ -18,13 +18,12 @@ invalid nesting, a path through a symlink, Git metadata, a checkout
 below its top, a symlinked context/, logs/ or notes/, or an unusable
 CHANGELOG.md (exit 2).
 
-In a dir that held nothing (.DS_Store aside; a repository's own .git and Git
-metadata files count as nothing, and so does a .claude folder holding only
-Claude Code's settings files and empty folders), the first line ends with
-" · version vMAJOR.MINOR.PATCH", its checkout's project upgrade target: a new
-root has nothing to adopt. In a dir that already held something (a
-migration), it never writes the adopted version; the migration records
-it at the end, with the workbench-maintain skill's "Upgrade a project".
+An empty project gets the checkout's project upgrade target on the first
+line (" · version vMAJOR.MINOR.PATCH"). Verified Workbench setup files can
+already be present. A folder such as .venv counts as existing work. In that
+case finish the upgrade checklist before recording the adopted version
+with the workbench-maintain skill's "Upgrade a project".
+
 By default personal setup also adds dir to the private known-roots list
 (one absolute path per line). A project-scoped setup registers only if an
 allowed list is explicitly selected. Prints what it created and what is left
@@ -34,8 +33,8 @@ import sys
 
 sys.dont_write_bytecode = True
 
-if sys.version_info < (3, 11):
-    print("context-init: needs Python 3.11 or later", file=sys.stderr)
+if sys.version_info < (3, 9, 25):
+    print("context-init: needs Python 3.9.25 or later", file=sys.stderr)
     sys.exit(2)
 
 import argparse

@@ -43,7 +43,7 @@ scripts, templates and skills that support it. The project follows its own stand
 - Changes follow [CONTRIBUTING.md](CONTRIBUTING.md): a task branch and an
   independent review before merging; changes to the standard's rules or
   behaviour start as a proposal.
-- Scripts need Python 3.11 or later and use only the standard library.
+- Scripts need Python 3.9.25 or later and use only the standard library.
 - Check tool behaviour (Claude Code, Codex) against their current
   documentation before building on it.
 - Tracked files hold only shareable content: no personal paths, machine

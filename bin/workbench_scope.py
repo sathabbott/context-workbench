@@ -8,6 +8,7 @@ class ScopeError(ValueError):
     """The requested operation cannot be established within the selected scope."""
 
 
+DEFAULT_BUDGET = 32768  # 32 KiB for lint and audit in either installation
 PROJECT_STANDARD = ".agents/context-workbench/standard.md"
 PROJECT_BEGIN = "<!-- BEGIN context-workbench: project rules; rerun install to update -->"
 RECORD = ".agents/context-workbench-local.md"

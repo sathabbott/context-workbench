@@ -16,9 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux with the oldest Python the scripts accept and the newest;
+        # Linux with the minimum, 3.11 and the newest Python;
         # macOS, which costs about ten times as much a minute, with the newest.
         include:
+          - {os: ubuntu-24.04, python: "3.9.25"}
           - {os: ubuntu-latest, python: "3.11"}
           - {os: ubuntu-latest, python: "3.x"}
           - {os: macos-latest, python: "3.x"}

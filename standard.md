@@ -553,11 +553,9 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
     fits in one tool read; when a read comes back truncated, read the rest in
     parts.
 - **The value**
-  - Scoped lint uses 32,768 bytes (32 KiB) and skips personal
-    Codex configuration. Set `--budget-bytes N` on lint or audit if the
-    effective budget differs. Outside a scope, lint uses the top-level
-    `project_doc_max_bytes` in Codex's `config.toml` when set and otherwise
-    uses the same default.
+  - Both installation modes use [Codex’s default](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+    of 32,768 bytes (32 KiB). Workbench doesn't read your Codex settings.
+    If your limit differs, [pass `--budget-bytes N` to lint and audit](scripts.md#whats-the-size-budget).
 - **What counts**
   - Each Markdown file in `context/` and `logs/`, history
     included. And each set of instruction files Codex loads together, added

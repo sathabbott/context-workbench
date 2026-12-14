@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-11 · America/Chicago
+as-of: 2026-12-14 · America/Chicago
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -42,3 +42,11 @@ its then-current adoption was recorded as `change 3`.
   without output. The adopted version records completed upgrade steps.
   Publication needs approval of this revision and separate approval to push
   the annotated tag. Verify both refs before following the tester guide.
+
+## 2026-12-14 · America/Chicago · Python and size checks
+
+- [OpenAI’s AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+  reports 32 KiB for `project_doc_max_bytes`. The default for lint and
+  audit matches it. Both accept `--budget-bytes` for a custom limit.
+- Updated the Python requirement and the [tooling decisions](../context/decisions.md#tooling).
+  The project upgrade target remains v0.4.0.

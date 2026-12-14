@@ -56,6 +56,19 @@ class ProjectLintTests(Base):
         result = subprocess.run(command, cwd=cwd, env=self.env, text=True, capture_output=True, timeout=30)
         return result.returncode, result.stdout, result.stderr
 
+    def test_scoped_default_boundary(self):
+        project = self.make_root()
+        source = self.local(project)
+        self.set_config("project_doc_max_bytes = 65536\n")
+        state = Path(project, "context/main/state.md")
+        with state.open("a") as stream:
+            stream.write("x" * (32768 - state.stat().st_size))
+        self.assertClean(self.run_local(source, "context-lint", "--within", project, cwd=project))
+        with state.open("a") as stream:
+            stream.write("x")
+        self.assertProblems(self.run_local(source, "context-lint", cwd=project), "over the budget (32768)")
+        self.assertClean(self.run_local(source, "context-lint", "--budget-bytes", "32769", cwd=project))
+
     def test_project_source_budget_and_missing_placement(self):
         project = self.make_root()
         source = self.local(project)
@@ -288,6 +301,7 @@ with (patch.object(os, "fstatvfs", side_effect=mount_flags),
         guard = self.path("guard.py")
         self.write(guard, """\
 import builtins
+from functools import partial
 import os
 import runpy
 import sys
@@ -305,7 +319,8 @@ def check_call(fn):
             if fn is stat and absolute == os.path.join(project, "outside-link"):
                 raise AssertionError("followed an excluded symlink")
         return fn(path, *args, **kwargs)
-    return checked
+    # Python 3.9 and 3.10 store os functions on a pathlib class. Keep this unbound.
+    return partial(checked)
 
 stat = os.stat
 with patch.object(builtins, "open", check_call(open)), patch.object(os, "lstat", check_call(os.lstat)), \\

@@ -26,8 +26,9 @@ LOCATION = ".agents/test-settings"
 
 class PrivateSettingsTests(unittest.TestCase):
     def setUp(self):
-        folder = self.enterContext(tempfile.TemporaryDirectory())
-        self.root = Path(folder).resolve() / "root"
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve() / "root"
         (self.root / ".agents").mkdir(parents=True)
         self.record = self.root / LOCATION / str(os.geteuid())
 

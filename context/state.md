@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-11 · America/Chicago · v0.4.0 upgrade and checkout checks
+as-of: 2026-12-14 · America/Chicago · Python and lint changes
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -52,6 +52,10 @@ superseded-by: —
 - **v0.4.0** adds nested workspaces, private roots-list choices and
   [versioned upgrades](../versioning.md). A child root keeps its own state
   and log and follows the enclosing workspace's restrictions.
+- **Since v0.4.0** the scripts accept Python 3.9.25 or later.
+  [Lint and audit](../scripts.md#whats-the-size-budget) use 32 KiB
+  in both modes. Pass a custom limit explicitly. No project files
+  need to change for the new default.
 - **Next** · Existing testers can [switch to main](../tester-migration.md)
   after the release announcement. Verify the published branch and tag
   before switching. Keep the tester branch available during migration.

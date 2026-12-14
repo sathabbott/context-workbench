@@ -2,9 +2,9 @@
 """Tests for the Context Workbench scripts. Each test builds its fixture in a
 temporary folder, with HOME pointing to a fake home holding a copy of the
 installation (~/.agents/context-workbench: bin/, templates/ and a CHANGELOG.md
-with minor versions 6 down to 4, newest first; the install tests add install, rules.md and skills/) and
-a ~/.codex/config.toml. Nothing outside the
-temporary folder is read or written, except Git's and Python's own files.
+with minor versions 6 down to 4, newest first; the install tests add install,
+rules.md and skills/). Nothing outside the temporary folder is read or
+written, except Git's and Python's own files.
 
 Usage: tests/run-tests [-v] [TestClass[.test_name] ...]
 """
@@ -61,7 +61,7 @@ def changelog(*headings):
 
 
 class Base(unittest.TestCase):
-    budget = 32768
+    budget = None  # Use the real default unless a fixture needs a smaller limit.
 
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp(prefix="context-tests-"))
@@ -78,7 +78,7 @@ class Base(unittest.TestCase):
                                                for n in FIXTURE_MINORS)))
         self.latest = FIXTURE_MINORS[0]
         self.bin = os.path.join(fake, "bin")
-        self.set_config(f"project_doc_max_bytes = {self.budget}\n")
+        os.makedirs(os.path.join(self.home, ".codex"))
         self.env = dict(os.environ, HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
         for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"):
             self.env.pop(key, None)
@@ -106,6 +106,8 @@ class Base(unittest.TestCase):
         return r.returncode, r.stdout, r.stderr
 
     def lint(self, *args, cwd=None):
+        if self.budget is not None:
+            args = ("--budget-bytes", str(self.budget), *args)
         return self.run_bin("context-lint", *args, cwd=cwd)
 
     def assertClean(self, result):
@@ -171,6 +173,14 @@ class Base(unittest.TestCase):
 
 
 class ContextRootTests(Base):
+    def test_help_alone_succeeds_but_bad_calls_do_not(self):
+        for flag in ("-h", "--help"):
+            code, out, err = self.run_bin("context-root", flag)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn("context-root [--within DIR]", out)
+        for args in (("--unknown",), ("--help", "."), (".", "-h"), (".", ".")):
+            self.assertError(self.run_bin("context-root", *args), "usage:")
+
     def test_finds_root_from_deep_inside(self):
         root = self.make_root()
         deep = os.path.join(root, "a", "b", "c")
@@ -388,12 +398,6 @@ class LintTests(Base):
         self.assertEqual(len(lines), 11)
         self.assertEqual(lines[-1], "… 2 more")
 
-    def test_crash_is_an_error_not_a_result(self):
-        root = self.make_root()
-        self.set_config("project_doc_max_bytes = [\n")
-        self.assertError(self.lint(cwd=root), "not valid UTF-8 TOML")
-
-
     def test_dot_marker_at_a_repository_top(self):
         repo = self.path("repo")
         os.makedirs(repo)
@@ -455,45 +459,39 @@ class LintTests(Base):
         self.assertProblems(self.lint(agents), "'Context root: .' is only for a root at the top of a Git repository")
 
 
+class DefaultBudgetTests(Base):
+    def test_default_boundary_and_explicit_limit(self):
+        root = self.make_root()
+        state = os.path.join(root, "context", "main", "state.md")
+        prefix = header()
+        exact = prefix + "x" * (32768 - len(prefix.encode()))
+        self.set_config("project_doc_max_bytes = 1000\n")
+        self.write(state, exact)
+        self.assertClean(self.lint(cwd=root))
+        self.assertProblems(self.lint("--audit", state), "over 75% of the budget (32768)")
+        self.write(state, exact + "x")
+        self.assertProblems(self.lint(state), "32769 bytes, over the budget (32768)")
+        self.assertClean(self.lint("--budget-bytes", "32769", cwd=root))
+        self.assertProblems(self.lint("--budget-bytes", "4096", state), "over the budget (4096)")
+
+    def test_no_config_read_even_with_a_custom_codex_home(self):
+        root = self.make_root()
+        self.set_config("project_doc_max_bytes = [\n")
+        self.assertClean(self.lint(cwd=root))
+        self.env["CODEX_HOME"] = self.path("another-home")
+        config = os.path.join(self.env["CODEX_HOME"], "config.toml")
+        os.makedirs(config)  # Opening this path as a file would fail.
+        self.assertClean(self.lint(cwd=root))
+
+    def test_invalid_budget_is_a_command_error(self):
+        for program in ("context-lint", "context-audit"):
+            for args in ((), ("0",), ("-1",), ("1.5",), ("text",)):
+                with self.subTest(program=program, args=args):
+                    self.assertError(self.run_bin(program, "--budget-bytes", *args), "--budget-bytes")
+
+
 class BudgetTests(Base):
     budget = 1000
-
-    def test_configured_budget_or_codex_default(self):
-        small = header() + "x" * 1500  # over the configured 1000, within the default 32768
-        large = header() + "x" * 33000  # over the default too
-        root = self.make_root(files={"main/state.md": small})
-        state = os.path.join(root, "context", "main", "state.md")
-        config = os.path.join(self.home, ".codex", "config.toml")
-        self.assertProblems(self.lint(cwd=root), f"{state}: ", "over the budget (1000)")
-        for name, text in (("no budget line", 'model = "x"\n'),
-                           ("the key only inside a table", 'model = "x"\n\n[features]\nproject_doc_max_bytes = 1000\n'),
-                           ("no config file", None)):
-            with self.subTest(name):
-                if text is None:
-                    os.remove(config)
-                else:
-                    self.set_config(text)
-                self.write(state, small)
-                self.assertClean(self.lint(cwd=root))
-                self.write(state, large)
-                self.assertProblems(self.lint(cwd=root), "over the budget (32768)")
-
-    def test_invalid_budget_values_and_syntax_remain_failures(self):
-        root = self.make_root()
-        for value in ('true', '"32768"', '-1', '0'):
-            with self.subTest(value=value):
-                self.set_config(f'project_doc_max_bytes = {value}\n')
-                self.assertProblems(self.lint(cwd=root), 'not a positive integer')
-        self.set_config('project_doc_max_bytes = [\n')
-        self.assertError(self.lint(cwd=root), 'config.toml')
-
-    def test_codex_home(self):
-        root = self.make_root(files={"main/state.md": header() + "x" * 1500})
-        elsewhere = self.path("codex-home")
-        self.write(os.path.join(elsewhere, "config.toml"), "project_doc_max_bytes = 5000\n")
-        self.assertProblems(self.lint(cwd=root), "over the budget (1000)")
-        self.env["CODEX_HOME"] = elsewhere
-        self.assertClean(self.lint(cwd=root))
 
     def test_ordinary_context_folders_inside_repositories_are_still_checked(self):
         root = self.make_root()

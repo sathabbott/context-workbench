@@ -44,14 +44,14 @@ markers. It never overwrites what it didn't create, and leaves everything
 outside its line and block as it is, line endings included.
 
 Exit: 0 done (with --check: healthy); 1 --check found something; 2 an error.
-Python 3.11 or later, standard library only, no network; Git read-only.
+Python 3.9.25 or later, standard library only, no network; Git read-only.
 """
 import sys
 
 sys.dont_write_bytecode = True
 
-if sys.version_info < (3, 11):
-    print("install: needs Python 3.11 or later, but this is Python %s (%s). If python3 --version in your "
+if sys.version_info < (3, 9, 25):
+    print("install: needs Python 3.9.25 or later, but this is Python %s (%s). If python3 --version in your "
           "terminal shows a newer one, this command ran in a shell that finds an older python3: see 'When "
           "something goes wrong' in ~/.agents/context-workbench/getting-started.md"
           % (sys.version.split()[0], sys.executable), file=sys.stderr)

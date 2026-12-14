@@ -39,6 +39,7 @@ class ProjectRootTests(Base):
         """Run a script in Python with its filesystem access to one path guarded."""
         runner = """
 import builtins
+from functools import partial
 import io
 import os
 import runpy
@@ -51,7 +52,8 @@ def guard(operation):
         if not isinstance(path, int) and os.fsdecode(os.path.abspath(path)) == forbidden:
             raise SystemExit(f"{operation.__name__} accessed forbidden registry {forbidden}")
         return operation(path, *args, **kwargs)
-    return checked
+    # Python 3.9 and 3.10 store os functions on a pathlib class. Keep this unbound.
+    return partial(checked)
 
 for module, operations in ((builtins, ("open",)), (io, ("open",)),
                            (os, ("open", "stat", "lstat", "access", "readlink"))):
@@ -471,6 +473,16 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertTrue(record.is_symlink())
         self.assertFalse(chosen.exists())
 
+    def check_audit_budget(self, source, root, *scope):
+        """Audit reports and forwards the selected limit to lint in both modes."""
+        self.set_config("project_doc_max_bytes = 1\n")
+        args = ("bin/context-audit", *scope)
+        out = self.assert_done(self.local_command(source, *args, root))
+        self.assertIn("budget: 32,768 bytes", out)
+        self.assertIn("No lint findings", out)
+        result = self.local_command(source, *args, "--budget-bytes", "32", root)
+        self.assertProblems(result, "budget: 32 bytes", "over the budget (32)")
+
     def test_central_personal_audit_isolates_default_and_explicit_inventories(self):
         source = Path(self.agents)
         shutil.copytree(SOURCE / "skills", source / "skills")
@@ -499,6 +511,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             self.assert_audited_roots(result, *roots)
             self.assertEqual(result.count("No installation findings"), 1)
             self.assertIn("Known roots from ", result)
+
+        self.check_audit_budget(source, other_roots[0][0])
 
     def test_central_scoped_audit_checks_projects_sharing_one_source(self):
         source = self.project_source(Path(self.path("shared")), "Workbench")
@@ -559,6 +573,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         # A named audit never selects its list even when it is a bogus path.
         named = self.assert_done(self.local_command(source, *command, "--roots-file", outside / "none", project))
         self.assertNotIn("coverage", named)
+        self.check_audit_budget(source, project, "--within", project)
 
     def test_personal_audit_never_executes_a_different_checkout(self):
         project = Path(self.path("other project"))

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S python3 -IB
-"""context-lint: check context files against the Context Workbench standard
-(~/.agents/context-workbench/standard.md; contracts in scripts.md).
+"""context-lint: check a project against this Workbench checkout's standard.md.
+For examples, exit codes and limits, see scripts.md in the same checkout.
 
   context-lint PATH...          what a change touched: absolute paths, old
                                 paths of moved or deleted files included; a
@@ -11,24 +11,22 @@
   context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE
                                 check permission markers in just this file
   --within DIR                  limit project reads (repeatable)
-  --budget-bytes N              use this positive size budget instead of configuration
+  --budget-bytes N              set a positive size limit in bytes (default: 32768)
 
 Clean: no output, exit 0. Problems: one "path: problem" line each, at most
 ten then "… N more" (all of them with --audit), exit 1. An error: a message
 on stderr, exit 2. Errors include a path with no context root, a path that
 reaches its root through a symlink, a Git command that fails in a checkout,
-a folder or file that can't be read, and invalid TOML in Codex's config.toml.
-A check that couldn't run never looks clean.
+or a folder or file that can't be read. A check that couldn't run never
+looks clean.
 
-The size budget is the top-level project_doc_max_bytes in Codex's config.toml
-($CODEX_HOME, default ~/.codex) when that key is set, otherwise Codex's
-default (32768 bytes, Codex 0.166).
-Scoped checks use 32768 bytes unless --budget-bytes is supplied.
+Personal and project checks use 32 KiB unless you pass --budget-bytes.
+Neither reads Codex's config.toml. If you changed project_doc_max_bytes,
+pass that number of bytes to match your limit.
 
-Reads only the roots' AGENTS.md, context/ and logs/, Codex's config.toml,
-and its own installation's CHANGELOG.md (whenever it checks a root's
-AGENTS.md: the adopted version is compatible with the checkout's
-project upgrade target; --audit reports a missing or older one). Of other
+Lint uses the root's AGENTS.md, context/ and logs/, this checkout's
+CHANGELOG.md to check project adoption, and any required placement and
+Git metadata. --audit reports a missing or older adoption. Of other
 instruction files, only names and sizes, plus the bytes of eligible listed
 frozen copies, which it hashes and never parses. Never notes/. Never follows
 a symlink, except to size an instruction file in a personal check. Scoped
@@ -46,8 +44,8 @@ import sys
 
 sys.dont_write_bytecode = True
 
-if sys.version_info < (3, 11):
-    print("context-lint: needs Python 3.11 or later, but this is Python %s (%s). If python3 --version in your "
+if sys.version_info < (3, 9, 25):
+    print("context-lint: needs Python 3.9.25 or later, but this is Python %s (%s). If python3 --version in your "
           "terminal shows a newer one, this command ran in a shell that finds an older python3: see 'When "
           "something goes wrong' in ~/.agents/context-workbench/getting-started.md"
           % (sys.version.split()[0], sys.executable), file=sys.stderr)
@@ -61,7 +59,6 @@ import os
 import re
 import stat
 import subprocess
-import tomllib
 import unicodedata
 import urllib.parse
 
@@ -74,7 +71,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_read_basis
+    from workbench_scope import DEFAULT_BUDGET, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_read_basis
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
         raise
@@ -82,7 +79,6 @@ except ModuleNotFoundError as e:
     sys.exit(2)
 
 CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
-DEFAULT_BUDGET = 32768  # Codex's default project_doc_max_bytes (32 KiB in Codex 0.166)
 SCOPE = None
 
 MAX_LINES = 10
@@ -95,7 +91,6 @@ IGNORED_NAMES = {".DS_Store"}
 STANDARD = "~/.agents/context-workbench/standard.md"
 
 HOME = os.path.expanduser("~")
-CODEX_HOME = os.environ.get("CODEX_HOME") or os.path.join(HOME, ".codex")  # as Codex finds it
 SEPARATOR_ROW = re.compile(r"^\|?(\s*:?-+:?\s*\|)+\s*:?-*:?\s*$")
 AS_OF = re.compile(r"(\d{4}-\d{2}-\d{2})(?: · .+)?")
 OLD_NAMES = re.compile(r"##\s+Old names\b", re.IGNORECASE)
@@ -435,33 +430,6 @@ def adoption_target():
     return _target
 
 
-# --- Budget source -----------------------------------------------------------
-
-
-def budget_source(report):
-    """The size budget: the top-level project_doc_max_bytes in Codex's
-    config.toml ($CODEX_HOME, default ~/.codex) if it is set, otherwise
-    Codex's default."""
-    config = os.path.join(CODEX_HOME, "config.toml")
-    try:
-        with open(config, "rb") as f:
-            data = tomllib.load(f)
-    except (FileNotFoundError, NotADirectoryError):
-        return DEFAULT_BUDGET
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError):
-        # Do not echo parser context: it may contain private config text.
-        raise LintError(f"{show(config)}: not valid UTF-8 TOML, so the size budget is unknown")
-    except OSError as e:
-        raise LintError(f"{show(config)}: {e.strerror}")
-    value = data.get("project_doc_max_bytes")
-    if value is None:
-        return DEFAULT_BUDGET
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        report.problem(config, "project_doc_max_bytes is not a positive integer, so the size budget is unknown")
-        return None
-    return value
-
-
 # --- Headers and sizes -------------------------------------------------------
 
 
@@ -541,8 +509,6 @@ def check_markdown(report, root, path, budget):
 
 
 def check_size(report, path, size, budget, what=None):
-    if budget is None:
-        return
     what = what or f"{size} bytes"
     if size > budget:
         report.problem(path, f"{what}, over the budget ({budget}); split it (see {STANDARD}, The size budget)")
@@ -1196,10 +1162,7 @@ class Root:
             self.report.problem(path, text)
         for path in sorted(frozen):
             size = frozen[path]
-            if self.budget is None:
-                verdict = "the standard budget is unknown"
-            else:
-                verdict = f"{'over' if size > self.budget else 'within'} the standard budget ({self.budget})"
+            verdict = f"{'over' if size > self.budget else 'within'} the standard budget ({self.budget})"
             self.report.heuristic(path, f"a frozen instruction copy: {size} bytes, SHA256 matches; {verdict}")
 
     def is_frozen(self, path):
@@ -1544,7 +1507,7 @@ class Root:
             return
         total = sum(size for _, size in files)
         if third_party:
-            if self.budget is not None and total > self.budget:
+            if total > self.budget:
                 self.report.heuristic(files[0][0] if len(files) == 1 else d,
                                       f"in a third-party checkout: {total} bytes, over the standard budget "
                                       f"({self.budget}); actual Codex truncation depends on the effective configuration")
@@ -1752,7 +1715,7 @@ def lint_permission_file(args):
 def main(argv):
     global SCOPE
     audit = audit_permissions = False
-    budget_override = None
+    budget = DEFAULT_BUDGET
     within, paths = [], []
     args = iter(argv)
     for arg in args:
@@ -1769,7 +1732,7 @@ def main(argv):
             value = next(args, "")
             if not re.fullmatch(r"[0-9]+", value) or int(value) <= 0:
                 raise LintError("--budget-bytes needs a positive integer")
-            budget_override = int(value)
+            budget = int(value)
         elif arg in ("-h", "--help"):
             print(__doc__.strip())
             return 0
@@ -1788,9 +1751,6 @@ def main(argv):
     if audit_permissions:
         return lint_permission_file(paths)
     report = Report(audit)
-    budget = budget_override if budget_override is not None else DEFAULT_BUDGET
-    if SCOPE is None and budget_override is None:
-        budget = budget_source(report)
 
     if paths:
         assigned = [(path, *assign(path)) for path in paths]

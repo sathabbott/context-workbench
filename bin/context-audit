@@ -1,13 +1,14 @@
 #!/usr/bin/env -S python3 -IB
-"""Run the Workbench checks for the named project folders, or with none for
-every root on the list of known roots (~/.agents/context-workbench-roots.txt),
-or check one known tool-memory location against its original project folder."""
+"""Check the project folders you name. With no folders, check the roots on
+your selected private list. Personal setup normally uses
+~/.agents/context-workbench-roots.txt. Project setup starts without a list.
+Use --memory to check one tool-memory location and its original project."""
 import sys
 
 sys.dont_write_bytecode = True
 
-if sys.version_info < (3, 11):
-    print("context-audit: needs Python 3.11 or later", file=sys.stderr)
+if sys.version_info < (3, 9, 25):
+    print("context-audit: needs Python 3.9.25 or later", file=sys.stderr)
     sys.exit(2)
 
 import argparse
@@ -20,7 +21,7 @@ import subprocess
 BIN = Path(__file__).resolve().parent
 sys.path.insert(0, str(BIN))  # the scripts run in isolated Python
 try:
-    from workbench_scope import Scope, ScopeError, uses_project_instructions, validate_read_basis
+    from workbench_scope import DEFAULT_BUDGET, Scope, ScopeError, uses_project_instructions, validate_read_basis
     from workbench_roots import ROOTS_LIST, configured_roots_file
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_scope", "workbench_git", "workbench_roots", "workbench_private_settings"}:
@@ -97,9 +98,9 @@ def audit(folders, scope, budget, listed=False):
     unchecked = 0
     personal = False
     scope_args = [part for directory in scope.dirs for part in ("--within", directory)]
-    budget_args = ["--budget-bytes", str(budget)] if budget is not None else []
-    if scope.dirs:
-        print(f"Scoped lint budget: {budget or 32768:,} bytes")
+    budget_args = ["--budget-bytes", str(budget)]
+    label = "Scoped lint" if scope.dirs else "Lint"
+    print(f"{label} budget: {budget:,} bytes")
     for folder in folders:
         folder = Path(folder) if listed else Path(os.path.expanduser(folder)).absolute()
         if listed and scope.dirs:
@@ -163,8 +164,6 @@ def audit(folders, scope, budget, listed=False):
             continue
         print(f"Checking root {str(root)!r}", flush=True)
         project_scope = scope_args or (["--within", str(root)] if project else [])
-        if project and not scope.dirs:
-            print(f"Scoped lint budget: {budget or 32768:,} bytes")
         code, output = check([BIN / "context-lint", "--audit", *project_scope, *budget_args, root])
         if output:
             print(output, end="")
@@ -283,12 +282,12 @@ def main():
                         help="allow project-data access inside DIR (repeatable)")
     parser.add_argument("--roots-file", metavar="PATH|none",
                         help="select an absolute private known-roots list (only with no named folders)")
-    parser.add_argument("--budget-bytes", metavar="N", type=int,
-                        help="positive lint budget in bytes (scoped default: 32768)")
+    parser.add_argument("--budget-bytes", metavar="N", type=int, default=DEFAULT_BUDGET,
+                        help="positive lint budget in bytes for either installation (default: %(default)s)")
     parser.add_argument("--memory", metavar="MEMORY", help="check this memory directory without reading its contents")
     parser.add_argument("--original-project", metavar="PROJECT", help="verified original project folder for --memory")
     args = parser.parse_args()
-    if args.budget_bytes is not None and args.budget_bytes <= 0:
+    if args.budget_bytes <= 0:
         parser.error("--budget-bytes must be positive")
     scope = Scope.for_script(args.within, sys.argv[0])
     if args.memory is not None and not args.folders:

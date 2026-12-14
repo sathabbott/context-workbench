@@ -93,14 +93,15 @@ perfectly formatted result can still be wrong.
 
 - **macOS or Linux, Git and access to this repository**
   - If access is restricted, use your own authorized GitHub account.
-- **Python 3.11 or later**
+- **Python 3.9.25 or later**
+  - For a new setup, choose a maintained Python release.
   - Run `python3 --version`. For Codex, also run `"$SHELL" -lc 'python3 --version'`.
     [Check your login shell](getting-started.md#python-and-login-shells) if they disagree.
 - **Claude Code, Codex or both**
   - Sign in and start each tool once. If your agent needs
     [Python inside the project](tutorial/README.md#prepare-python-inside-the-project),
     prepare it there first. Ask the agent to run `python3 --version`
-    in your project. **Every Python check must show 3.11 or later.**
+    in your project. **Every Python check must show 3.9.25 or later.**
 
 ## Install
 
@@ -207,6 +208,10 @@ if you have a personal copy with the same name.
 - **Are the project files in order?**
   - Ask `workbench-check` to check one folder or several. To check all
     your projects, [choose a private list](getting-started.md#choose-a-private-list-of-known-roots).
+- **Did you change Codex’s instruction limit?**
+  - Lint and audit now use 32 KiB in both installations. They no longer
+    read your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
+    if it differs.
 - **Do I need to upgrade a project?**
   - In the Workbench checkout run `./install --version` on its own.
     [Compare the second line with the project](versioning.md#2-check-your-project).

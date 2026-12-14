@@ -42,7 +42,7 @@ even if you got some results.
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
 
-The scripts use Python 3.11 or later and its standard library. They make
+The scripts use Python 3.9.25 or later and its standard library. They make
 no network requests and write no bytecode. Git queries are read-only.
 Templates and the changelog come from the same checkout.
 
@@ -94,9 +94,8 @@ directory. Include any extra approved `--within` paths on both commands.
   A readable, empty regular file at `.git/objects/info/alternates` names
   no store. If Workbench cannot verify that the file is empty, it stops.
   The diagnostic names the configuration that prevented the check.
-- Scoped lint and audit use a 32,768-byte budget without reading personal
-  Codex configuration. Pass `--budget-bytes N` to use a different positive
-  integer. Audit forwards the scope and budget to lint.
+- Audit passes the scope and [size budget](#whats-the-size-budget)
+  to lint. The same limit applies with or without `--within`.
 - Recursive scoped instruction checks skip the project's top-level
   `.workbench-tmp/`. Keep disposable runtime files and caches there.
 
@@ -112,8 +111,8 @@ start in your working directory.
 | Message on standard error, exit 2 | Discovery failed. Check the reason before continuing. |
 
 Use the real path. On macOS, `/tmp` is a symlink. `pwd -P` prints the
-physical path. For usage help, `context-root --help` prints the syntax
-and exits 2.
+physical path. Run `context-root --help` or `context-root -h` on its own
+for help on standard output and exit 0. An invalid call exits 2.
 
 - **Which folder wins?**
   - The search starts with `dir` itself and works upward. A
@@ -184,13 +183,21 @@ if the index is broken or missing.
 - **What if the index is a symlink?**
   - Lint reports a problem wherever it needs the index. It never
     treats the index as empty. An unreadable index is an error.
-- **What’s the size budget?**
-  - Without `--within`, lint uses the top-level `project_doc_max_bytes`
-    in Codex’s `config.toml` under `$CODEX_HOME` (normally `~/.codex`).
-    If the key is absent, the limit is 32,768 bytes.
-  - A value other than a positive integer is a finding. The budget
-    is then unknown. Invalid TOML is an error.
-    [Scoped checks and explicit budgets](#filesystem-scope)
+
+### What’s the size budget?
+
+Both installations use **32,768 bytes (32 KiB)**. Lint no longer reads
+Codex’s `config.toml`. If you lowered `project_doc_max_bytes`, a file
+can pass the default check and still be too long for Codex.
+
+Pass your limit to `context-lint` or `context-audit` as a positive whole
+number of bytes. For example, for 16 KiB add `--budget-bytes 16384` to
+either command. Keep any `--within` flags and paths. The option applies
+to that call only.
+
+To use your limit every time, put the option in your usual command
+or ask your agent to include it in both commands in your own instructions
+outside the installer’s block. [What counts toward the limit](standard.md#the-size-budget)
 
 ### The root’s AGENTS.md
 
@@ -259,7 +266,6 @@ SHA256 hash in 64 lowercase hexadecimal digits.
 
 - The root’s `AGENTS.md`, `context/`, `logs/`, the selected checkout’s
   `CHANGELOG.md` and required local placement and Git metadata.
-  Personal lint can also read Codex’s `config.toml`.
 - For other instructions, normally just names and sizes. Lint hashes
   eligible frozen copies. The one exception to the symlink rule is
   sizing an instruction file as Codex reads it.
@@ -275,8 +281,8 @@ SHA256 hash in 64 lowercase hexadecimal digits.
     After ten lines you’ll see `… N more`. Use `--audit` for the full list
     and the additional checks below.
 - **Exit 2**
-  - Read the error on standard error. Common causes include invalid
-    TOML, a path with no root, unreadable files, an unusable changelog
+  - Read the error on standard error. Common causes include a path
+    with no root, unreadable files, an unusable changelog
     (a malformed release heading or missing baseline) or a failed Git
     command inside a checkout. A crash is an error too.
 

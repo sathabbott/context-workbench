@@ -61,6 +61,12 @@ and `BASELINE` in `bin/workbench_changelog.py` changes with it.
 
 ## Releases
 
+Before each release, check the default for `project_doc_max_bytes` in
+[OpenAI’s guide to AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+Compare it with `DEFAULT_BUDGET` in `bin/workbench_scope.py`. Record
+the date, source and value in the release checks in `logs/upkeep.md`.
+If it changed, review the limit, tests and guides together before tagging.
+
 Use an annotated Git tag named `vMAJOR.MINOR.PATCH` on the approved
 commit on `main`. Use one release tag per commit. The maintainer
 approves each tag push separately.

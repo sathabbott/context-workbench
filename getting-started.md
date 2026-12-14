@@ -67,7 +67,7 @@ The folder containing `context/README.md` is your *context root*.
 1. **Use macOS or Linux, with Git.** Run `git --version` and check that
    it prints a version. Make sure you can access the Workbench repository
    on GitHub with your own authorized account if access is restricted.
-2. **Check for Python 3.11 or later** as `python3`. Run this in your terminal.
+2. **Check for Python 3.9.25 or later** as `python3`. Run this in your terminal.
 
    ```bash
    python3 --version
@@ -80,7 +80,11 @@ The folder containing `context/README.md` is your *context root*.
    "$SHELL" -lc 'python3 --version'
    ```
 
-   **Each check you run must show Python 3.11 or later.** The versions
+   Use a maintained Python for a new setup.
+   [Python 3.9.25](https://www.python.org/downloads/release/python-3925/)
+   works on older systems, but Python 3.9 no longer gets security fixes.
+
+   **Each check you run must show Python 3.9.25 or later.** The versions
    can differ. See [Python and login shells](#python-and-login-shells)
    if a check fails.
 
@@ -95,7 +99,7 @@ The folder containing `context/README.md` is your *context root*.
      For the tutorial, [make the practice folder](tutorial/README.md#session-0-make-the-folder)
      first. Then [prepare Python there](tutorial/README.md#prepare-python-inside-the-project).
    - Ask the agent to run `python3 --version` in the project folder.
-     Check that it sees 3.11 or later too.
+     Check that it sees 3.9.25 or later too.
 
 ## 3. Install, step by step
 
@@ -608,7 +612,7 @@ with you.
     even if the override is empty. See how to
     [keep your personal instructions](make-it-yours.md) if you move the
     override aside.
-- **A Workbench script says `needs Python 3.11 or later`**
+- **A Workbench script says `needs Python 3.9.25 or later`**
   - If you see this when your agent runs the script, compare the Python
     versions in the agent session and your terminal. Follow
     [Python and login shells](#python-and-login-shells).
@@ -754,7 +758,7 @@ python3 --version
 
 - **Check Python in both places**
 
-  - Workbench needs Python **3.11 or later** for personal and project
+  - Workbench needs Python **3.9.25 or later** for personal and project
     installations. If the remote host starts with an older `python3`,
     choose a Python environment your site provides.
   - If your site gives you a directory containing its newer `python3`,

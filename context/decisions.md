@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-10 · America/Chicago · v0.4 upgrade policy
+as-of: 2026-12-14 · America/Chicago · Python minimum and lint budget
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -60,8 +60,13 @@ superseded-by: —
 
 ## Tooling
 
-- Scripts need Python 3.11 or later and use only the standard library. The
-  lint script is part of the kit.
+- Workbench scripts need Python 3.9.25 or later and use only the standard
+  library. This lets both installation modes run on older shared systems.
+- Lint and audit use a fixed [size budget](../standard.md#the-size-budget)
+  in both modes. Parsing a personal Codex configuration would add a
+  dependency on older Python and could miss other sources of the limit.
+  Use `--budget-bytes` for a different limit. Recheck the documented
+  default [at each release](../CONTRIBUTING.md#releases).
 
 ## Repository roots
 
