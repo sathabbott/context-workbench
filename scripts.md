@@ -195,9 +195,10 @@ number of bytes. For example, for 16 KiB add `--budget-bytes 16384` to
 either command. Keep any `--within` flags and paths. The option applies
 to that call only.
 
-To use your limit every time, put the option in your usual command
-or ask your agent to include it in both commands in your own instructions
-outside the installer’s block. [What counts toward the limit](standard.md#the-size-budget)
+To use your limit every time, add the option to your usual commands
+or put a reminder for both commands in your [personal rules](make-it-yours.md#where-things-go)
+outside the installer’s block. Keep personal limits out of shared project
+files. [What counts toward the limit](standard.md#the-size-budget)
 
 ### The root’s AGENTS.md
 

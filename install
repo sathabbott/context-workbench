@@ -52,8 +52,8 @@ sys.dont_write_bytecode = True
 
 if sys.version_info < (3, 9, 25):
     print("install: needs Python 3.9.25 or later, but this is Python %s (%s). If python3 --version in your "
-          "terminal shows a newer one, this command ran in a shell that finds an older python3: see 'When "
-          "something goes wrong' in ~/.agents/context-workbench/getting-started.md"
+          "terminal shows a newer one, this command ran in a shell that finds an older python3. See "
+          "'Python and login shells' in getting-started.md in your Workbench checkout."
           % (sys.version.split()[0], sys.executable), file=sys.stderr)
     sys.exit(2)
 

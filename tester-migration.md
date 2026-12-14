@@ -149,6 +149,11 @@ before continuing.
 
 ## 4. Check the version and pick up your work
 
+**Did you change Codex’s `project_doc_max_bytes`?** Lint and audit use
+32 KiB in both installations. [Pass your limit with `--budget-bytes N`](scripts.md#whats-the-size-budget)
+on both commands. If you lowered the limit, lint can otherwise pass a
+file that Codex will cut short.
+
 1. In the Workbench checkout, run `./install --version` by itself.
    At the v0.4.0 release, expect
 

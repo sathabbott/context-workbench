@@ -211,8 +211,8 @@ if you have a personal copy with the same name.
   - Ask `workbench-check` to check one folder or several. To check all
     your projects, [choose a private list](getting-started.md#choose-a-private-list-of-known-roots).
 - **Did you change Codex’s instruction limit?**
-  - Lint and audit now use 32 KiB in both installations. They no longer
-    read your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
+  - Lint and audit use 32 KiB in both installations. They don’t read
+    your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
     if it differs.
 - **Do I need to upgrade a project?**
   - In the Workbench checkout run `./install --version` on its own.
@@ -242,6 +242,8 @@ if you have a personal copy with the same name.
        flags on both. If a tracked rules block differs, use a matching
        checkout or [review the change](getting-started.md#install-messages).
 5. **Open a fresh session.** The installer refreshes the rules Codex reads.
+   If you changed Codex’s instruction limit, [pass that limit to lint
+   and audit](scripts.md#whats-the-size-budget) before checking your projects.
    [Check whether each project needs an upgrade](versioning.md).
    If `./install --version` in the Workbench checkout shows a commit
    where you expected a tag, [check for missing tags](versioning.md#what-else-might-checkout-say).

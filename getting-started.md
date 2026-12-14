@@ -84,9 +84,9 @@ The folder containing `context/README.md` is your *context root*.
    [Python 3.9.25](https://www.python.org/downloads/release/python-3925/)
    works on older systems, but Python 3.9 no longer gets security fixes.
 
-   **Each check you run must show Python 3.9.25 or later.** The versions
-   can differ. See [Python and login shells](#python-and-login-shells)
-   if a check fails.
+   **Each check must show Python 3.9.25 or later.** The versions can
+   differ. If your Mac shows `Python 3.9.6`, that’s older than 3.9.25.
+   See [Python and login shells](#python-and-login-shells) if a check fails.
 
 3. **Install Claude Code, Codex, or both** using each tool's own
    instructions. Sign in and **start each tool once**. That creates its
@@ -117,6 +117,8 @@ skills. Choose **one** setup based on where your agent can run them.
     one shared by several projects.
 
 ### Step 1. Clone the Workbench
+
+Run this as one command, even if it wraps across several lines.
 
 ```bash
 git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench

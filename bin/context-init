@@ -18,11 +18,11 @@ invalid nesting, a path through a symlink, Git metadata, a checkout
 below its top, a symlinked context/, logs/ or notes/, or an unusable
 CHANGELOG.md (exit 2).
 
-An empty project gets the checkout's project upgrade target on the first
-line (" · version vMAJOR.MINOR.PATCH"). Verified Workbench setup files can
-already be present. A folder such as .venv counts as existing work. In that
-case finish the upgrade checklist before recording the adopted version
-with the workbench-maintain skill's "Upgrade a project".
+In an empty project, init records the checkout's project upgrade target on
+the first line of AGENTS.md (" · version vMAJOR.MINOR.PATCH"). Verified
+Workbench setup files can already be present. For projects with existing
+work, even a .venv folder, finish the upgrade checklist before recording
+the adopted version with the workbench-maintain skill's "Upgrade a project".
 
 By default personal setup also adds dir to the private known-roots list
 (one absolute path per line). A project-scoped setup registers only if an
