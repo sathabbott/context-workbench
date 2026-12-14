@@ -59,7 +59,8 @@ class ProjectLintTests(Base):
         return result.returncode, result.stdout, result.stderr
 
     def test_child_index_cites_its_own_standard(self):
-        for mode, standard, expected in (("project", PROJECT_STANDARD, PROJECT_STANDARD),
+        child_standard = self.path("project", "child", PROJECT_STANDARD)
+        for mode, standard, expected in (("project", PROJECT_STANDARD, child_standard),
                                          ("personal", STANDARD, STANDARD),
                                          ("unknown", "other/standard.md", "standard.md")):
             with self.subTest(standard=standard):
@@ -67,7 +68,8 @@ class ProjectLintTests(Base):
                 source = self.local(parent) if standard == STANDARD else self.agents
                 child = Path(parent, "child")
                 # The parent checks the marker and index, even without a working child installation.
-                self.write(child / "AGENTS.md", f"Context root: {child} · standard: {standard}\n")
+                self.write(child / "AGENTS.md",
+                           f"Context root: {child} · standard: {standard} · version v0.{self.latest}.0\n")
                 index = child / "context/README.md"
                 self.write(index, "Missing header\n")
                 self.assertProblems(self.run_local(source, "context-lint", cwd=parent),
@@ -81,7 +83,9 @@ class ProjectLintTests(Base):
         self.write(log, "x" * 33000)
         agents.unlink()
         out = self.assertProblems(self.run_local(source, "context-lint", cwd=project),
-                                  f"{agents}: missing", "see standard.md, The header")
+                                  "see standard.md, The header")
+        self.assertIn(f"{agents}: missing. Restore AGENTS.md with 'Context root: {project}' "
+                      "and its original 'standard:' field on the first line.", out.splitlines())
         self.assertNotIn(PROJECT_STANDARD, out)  # also rules out the personal path
         agents.mkdir()
         self.assertProblems(self.run_local(source, "context-lint", cwd=project),

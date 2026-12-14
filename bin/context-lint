@@ -953,7 +953,12 @@ class Root:
         target = adoption_target()
         st = lstat(self.agents)
         if st is None:
-            self.report.problem(self.agents, f"missing; a context root's AGENTS.md starts with '{self.marker_example()}'")
+            if self.standard is None:
+                message = (f"missing. Restore AGENTS.md with '{self.marker_example()}' "
+                           "and its original 'standard:' field on the first line.")
+            else:
+                message = f"missing; a context root's AGENTS.md starts with '{self.marker_example()}'"
+            self.report.problem(self.agents, message)
             return
         if not stat.S_ISREG(st.st_mode):
             self.report.problem(self.agents, "not a regular file (a symlink is never followed)")
@@ -1583,7 +1588,10 @@ class Root:
             self.report.problem(index, "child context root: the index must be a regular file")
         else:
             # Cite only a known path. The child's own lint checks its installation.
-            problems, _ = read_header(index, STANDARD_FIELDS.get(field))
+            standard = STANDARD_FIELDS.get(field)
+            if standard == PROJECT_STANDARD:
+                standard = show(os.path.join(folder, standard))
+            problems, _ = read_header(index, standard)
             for problem in problems:
                 self.report.problem(index, f"child context root: {problem}")
         if not exists(os.path.join(folder, ".git")):
