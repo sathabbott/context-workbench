@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-14 · America/Chicago · v0.4.1 patch
+as-of: 2026-12-14 · America/Chicago · v0.4.1 and published guides
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -55,8 +55,9 @@ superseded-by: —
 - **[v0.4.1](../CHANGELOG.md#v041-2026-12-14)** keeps the project upgrade
   target at v0.4.0. The scripts accept Python 3.9.25 or later. Pass any
   custom limit to [lint and audit](../scripts.md#whats-the-size-budget).
-- The [reader guides](../CONTRIBUTING.md#preview-the-guides) can be
-  previewed locally. Publishing requires a separate decision.
+- The [reader guides](https://sathabbott.github.io/context-workbench/) are live.
+  [Preview changes locally](../CONTRIBUTING.md#preview-the-guides). Updates
+  to the guides on `main` deploy automatically.
 - **Next** · Existing testers can [switch to main](../tester-migration.md)
   after the release announcement. Verify the published branch and tag
   before switching. Keep the tester branch available during migration.

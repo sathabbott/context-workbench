@@ -54,3 +54,11 @@ its then-current adoption was recorded as `change 3`.
   Checked the site locally. No deployment was run.
 - Prepared the [v0.4.1 patch entry](../CHANGELOG.md#v041-2026-12-14).
   The repository keeps its adopted version v0.4.0.
+
+## 2026-12-14 · America/Chicago · project installation checks
+
+- Moved the [original acceptance checks](../context/project-install-checks.md)
+  out of the [installation proposal](../context/project-install-proposal.md#evidence-required-before-release).
+  The proposal keeps the original heading and links to the checks.
+- Updated the [current state](../context/state.md#now) after publication
+  of the reader guides. The project upgrade target stays at v0.4.0.
