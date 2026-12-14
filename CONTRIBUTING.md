@@ -10,26 +10,81 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
 
 ## Making a change
 
-1. **Work on a task branch.** Never commit directly to `main`.
-2. **Keep it shareable.** Check the diff and commit metadata for
+1. **Work on a task branch.** Never commit directly to `main`. Agree on
+   the problem you want to solve and what can wait. Would anyone need
+   to update an existing project? Check the [release rules](#releases)
+   even if you haven’t picked a release yet.
+2. **Keep it shareable.** Before each push, check the diff and commit metadata for
    personal paths, machine names, private project names and email addresses.
-3. **Run the checks** from the top of your checkout.
-
-   ```bash
-   tests/run-tests
-   bin/context-lint
-   ```
-
-   The first command tests the installer and scripts. The second checks
-   this repository’s context files and should finish silently with exit 0.
-   GitHub runs both on Linux and macOS for pull requests.
+3. **[Check your change](#which-checks-do-i-need).** Run the commands
+   from the top of your checkout.
 4. **Get an independent review.** Give someone who didn’t write the
-   change, or a fresh agent session, the requirements, diff and evidence
-   from your checks. Address the findings or explain why you disagree.
-   Small changes get proportionate checks.
-5. **Return the reviewed change to the maintainer.** Contributors with
-   access can open a pull request for the maintainer to merge once
-   the review agrees.
+   change, or a fresh agent session, the requirements, diff and results
+   for the commit you want reviewed. Address the findings or explain
+   why you disagree.
+5. **Return the reviewed change to the maintainer.** Explain what
+   changes for users, why and what they need to do. Include any
+   trade-offs and checks you couldn’t run. If you have access, you can
+   open a pull request. The maintainer merges once the reviewer agrees and
+   the applicable checks pass.
+
+### Which checks do I need?
+
+For every change, check this repository’s context files.
+
+```bash
+bin/context-lint
+```
+
+Expect no output and exit status 0. If lint reports a problem, fix
+anything your change introduced and flag any existing issues for the
+maintainer. Then use all the sections below that apply.
+
+- **Scripts, installer, tests or the standard**
+  - For a bug fix, first write a test that reproduces the problem.
+    Run the full suite with the changes together.
+
+    ```bash
+    tests/run-tests
+    ```
+
+  - If you change compatibility, try the affected Python versions
+    and installation modes too.
+- **Rules, skills or upgrades**
+  - Follow the [proposal and review steps](#changing-the-standard)
+    for changes in behavior. Try the affected steps in a disposable
+    project with the clients they apply to. If there’s an upgrade,
+    check that an existing project can follow it without losing work.
+- **Guides, site assets or the site build**
+  - [Preview the guides](#preview-the-guides). Check the affected
+    pages, links and examples. If you only changed wording or an
+    image, you can skip the full local script suite.
+- **Repository context**
+  - If you move text, check that it’s intact and that links to it
+    still work. For context changes alone, lint and these checks suffice.
+- **Release notes**
+  - The scripts read `CHANGELOG.md`. [Preview the notes](#preview-the-guides).
+    Check the [entry format](#writing-a-release-entry)
+    and both lines of [`./install --version`](versioning.md#1-check-your-workbench).
+    Before tagging, the checkout can still show the previous tag plus
+    commits. The project upgrade target should already be correct.
+
+GitHub runs the full suite and lint on Linux and macOS for pull requests.
+
+### What if I revise it?
+
+We’re trying out focused checks and reviews for revisions.
+Show the independent reviewer what changed since the last review.
+Run lint again and repeat the checks the revision could affect.
+For each result you reuse, name the earlier commit and explain why the
+inputs, environment and expected behavior still match. If you’re
+unsure, rerun the check.
+
+Have the reviewer check the fixes and how they interact with the rest
+of the change. Revisit the whole change if the scope or behavior shifts.
+For example, correcting a typo in an installation example calls for
+trying the corrected command. Changing what the installer does calls
+for the full suite and a review of the installation instructions too.
 
 ## Preview the guides
 
@@ -55,15 +110,20 @@ the terminal to stop the server. Use a fresh output folder for each build.
 
 ### Publishing on GitHub Pages
 
-The **Reader guides** workflow checks changes to the guides and the
-site build. Publication needs separate approval from the maintainer.
-Making the repository public alone won’t publish the site.
+**Merging a guide change can publish it immediately.** The
+[Reader guides workflow](https://github.com/sathabbott/context-workbench/blob/main/.github/workflows/pages.yml)
+only builds the site on matching pull requests. On a matching push
+to public `main` with publication enabled,
+it deploys after its own build passes, independently of the script tests.
+Check the preview before merging. Afterward, confirm the deployment
+used the intended commit and check the changed pages or assets on the
+[live site](https://sathabbott.github.io/context-workbench/).
 
-After approval, the maintainer selects **GitHub Actions** in
+For initial publication, get the maintainer’s approval. The maintainer
+selects **GitHub Actions** in
 **Settings → Pages**, sets the repository variable `WORKBENCH_PAGES`
-to `true` and runs **Reader guides** on `main`. With those settings,
-changes to the guides on public `main` deploy automatically. Pull requests
-only build the site. Removing the variable stops future deployments.
+to `true` and runs **Reader guides** on `main`.
+Removing the variable stops future deployments.
 It leaves the published site in place.
 
 ## Changing the standard
@@ -106,6 +166,11 @@ Use an annotated Git tag named `vMAJOR.MINOR.PATCH` on the approved
 commit on `main`. Use one release tag per commit. The maintainer
 approves each tag push separately.
 Use Git tags only. Do not publish GitHub Releases.
+
+**Keep published tags fixed.** People who fetched the original tag
+can keep it even after updating their checkout. A guide correction,
+site update or internal cleanup can go on `main` between releases.
+If users need a corrected release, give it a new version.
 
 - **Major**
   - Stays at zero before 1.0. The rule for later major versions is open.
