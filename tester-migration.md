@@ -92,8 +92,9 @@ about local changes.** Keep the original branch and your work.
 ### Choose one way to switch
 
 Read `git branch -vv` again. Look for a local branch named `main`.
-If another worktree uses it, stop and preserve that worktree and its
-work before trying to switch or rename anything.
+Run `git worktree list`. If you see `[main]` next to another folder,
+**stop**. Preserve that worktree and its work before switching or
+renaming anything.
 
 - **No local `main`**
   - Run `git switch --track origin/main`.
@@ -104,7 +105,6 @@ work before trying to switch or rename anything.
     - Run `git switch main`, then `git merge --ff-only origin/main`,
       then `git branch --set-upstream-to=origin/main main`.
   - **One or more commits listed**
-    - Run `git worktree list`. Stop if another worktree uses `main`.
     - Preserve those commits on a backup branch. With an unused name,
       run `git branch -m main main-before-v0.4`, then
       `git switch --track origin/main`.

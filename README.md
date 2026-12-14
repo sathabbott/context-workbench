@@ -77,7 +77,9 @@ perfectly formatted result can still be wrong.
 - Use the same folder names in each project. Every Markdown file in
   `context/` and `logs/` needs a seven-line header. Keep files with
   other headers outside those folders.
-- A personal installation adds about 100 lines of rules to each session.
+- A personal installation adds about 110 lines of rules to each session.
+  A project installation includes those rules and about 20 more lines
+  for working inside that project.
 - The Workbench is still in early development (0.x). A new minor version
   asks you to [upgrade your projects](versioning.md). A patch doesn’t.
 

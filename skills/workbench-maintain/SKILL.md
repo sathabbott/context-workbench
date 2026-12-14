@@ -126,9 +126,9 @@ work*). Back up first, as for slimming.
    "Retired rules (YYYY-MM-DD)". The record is its state or topic file; if
    it has none, create one in its area with a header and an index row.
 3. In `AGENTS.md`, under `## Finished work`, add the short prohibition:
-   "<The work> is finished: do nothing for it without a new request from
+   "`<The work>` is finished: do nothing for it without a new request from
    the user, and read its record before acting on one. Its retired rules
-   are in <record>."
+   are in `<record>`."
 4. Check against the backup that nothing else changed, and record the
    user's decision in the upkeep log. The work's state file says where it
    ended. The record grants nothing: old permissions don't come back.

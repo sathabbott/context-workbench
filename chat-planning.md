@@ -152,9 +152,9 @@ wins over the guide's tables. Follow the project's access and privacy
 rules, the user's choices and your organisation and provider settings.
 
 1. **Check what your tool offers.** Choose the agreed model and effort
-   when you open the chat. If a suggestion is unavailable, choose a
-   supported setting suited to the work and say why. If that setting
-   was required, pause the assignment for a decision.
+   when you open the chat. If a required setting is unavailable,
+   pause the assignment for a decision. If a suggested setting is
+   unavailable, choose one suited to the work and say why.
 2. **Check what the session used.** Whoever starts the chat should
    check the model and effort where the tool shows them. Report what
    was requested and what you could verify. Say when the actual

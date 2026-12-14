@@ -13,8 +13,8 @@ and where they are recorded, open questions. When this file nears the size
 budget, its oldest entries move to `context/old/{{TOPIC}}-log-<YYYY-MM>.md`
 (with a header and an index row).
 
-## {{DATE}} · {{ZONE}} · <what this session did>
+## {{DATE}} · {{ZONE}} · `<what this session did>`
 
 - <what changed, with paths, PRs and commits>
 - <decisions, and where they are recorded>
-- <open questions>
+- `<open questions>`

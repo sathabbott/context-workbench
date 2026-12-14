@@ -56,8 +56,10 @@ going on.
 Run code blocks marked with shell commands in **your terminal**. Send
 the quoted requests in **your chat**. At a permission prompt, check
 the exact file or command and the folder it affects. Approve only the
-step you meant to run. If a result looks wrong, stop and tell the agent
-what you found.
+step you meant to run. Look for the Workbench scripts in
+`~/.agents/context-workbench/bin/` for a personal installation or
+`.agents/context-workbench/bin/` inside the project. If a result looks
+wrong, stop and tell the agent what you found.
 
 “End the session” means type `/quit` in a terminal chat or leave the
 conversation in your app. Open every new chat in the **same practice folder**.
@@ -120,6 +122,7 @@ both your terminal and the agent see Python 3.9.25 or later.
    ```
 
    Here are all 80 bins. Can you see the peak? You’ll fit it later.
+   [Open the spectrum at full size](spectrum.svg).
 
    ![Counts fall as mass increases, with a peak near 125 GeV. Four highlighted bins span 110 to 114 GeV.](spectrum.svg)
 

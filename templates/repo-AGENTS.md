@@ -25,4 +25,4 @@ line the standard gives). Leave this section out if there are none.>
 ## Privacy
 
 Everything tracked here is visible to everyone who can read the repository.
-Private writing stays outside it. <What else must never be committed.>
+Private writing stays outside it. `<What else must never be committed.>`

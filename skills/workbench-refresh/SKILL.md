@@ -67,7 +67,7 @@ anything you can't confirm.
 7. **Tell the user** in two or three sentences where things stand, and give
    them the words for the next session: start it in the project folder (or
    the worktree, or the checkout on the branch, that holds the updated
-   state file) and say "Pick up where we left off on <the task>". Mention
+   state file) and say "Pick up where we left off on `<the task>`". Mention
    anything they should know first, such as uncommitted changes.
 
 ## Pick up (in the new session)

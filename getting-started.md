@@ -720,6 +720,8 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
    [start Session 1](tutorial/README.md#session-1-set-up-the-project).
    Otherwise, tell the agent your project’s purpose, rules and what’s
    private. Ask it to fill in `AGENTS.md` and lint the saved edit.
+   If step 5 said the project has no adopted version, ask the agent
+   to finish the upgrade steps before recording the version.
    You can also check that edit yourself from the project root in a new shell.
 
    ```bash
