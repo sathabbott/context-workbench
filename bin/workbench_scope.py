@@ -73,18 +73,26 @@ def uses_project_instructions(folder):
         raise ScopeError(f"{agents}: {error.strerror}") from error
 
 
-def context_marker(folder):
-    """Read just a regular AGENTS.md's context marker, without following a link."""
+def context_marker_fields(folder):
+    """Return the root marker and the next field from a regular AGENTS.md's first line."""
     agents = Path(folder) / "AGENTS.md"
     entry = _lstat(agents)
     if entry is None or not stat.S_ISREG(entry.st_mode):
-        return ""
+        return "", ""
     try:
         with agents.open(encoding="utf-8", errors="replace", newline="\n") as stream:
             first = stream.readline().rstrip("\r\n")
-            return first.split(" · ", 1)[0] if first.startswith("Context root: ") else ""
+            if not first.startswith("Context root: "):
+                return "", ""
+            marker, _, rest = first.partition(" · ")
+            return marker, rest.partition(" · ")[0]
     except OSError as error:
         raise ScopeError(f"{agents}: {error.strerror}") from error
+
+
+def context_marker(folder):
+    """Read just the root marker, without following a link."""
+    return context_marker_fields(folder)[0]
 
 
 def has_context_header(index):

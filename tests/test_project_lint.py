@@ -12,7 +12,9 @@ from unittest.mock import patch
 sys.dont_write_bytecode = True
 
 HERE = Path(__file__).resolve().parent
-Base = runpy.run_path(str(HERE / "run-tests"))["Base"]
+RUN_TESTS = runpy.run_path(str(HERE / "run-tests"))
+Base = RUN_TESTS["Base"]
+STANDARD = RUN_TESTS["STANDARD"]
 sys.path.insert(0, str(HERE.parent / "bin"))
 from workbench_git import check_alternates
 from workbench_scope import basis_text, PROJECT_BEGIN, PROJECT_STANDARD, RECORD, Scope, ScopeError
@@ -55,6 +57,63 @@ class ProjectLintTests(Base):
         command = [os.path.join(source, "bin", name), *args]
         result = subprocess.run(command, cwd=cwd, env=self.env, text=True, capture_output=True, timeout=30)
         return result.returncode, result.stdout, result.stderr
+
+    def test_child_index_cites_its_own_standard(self):
+        for mode, standard, expected in (("project", PROJECT_STANDARD, PROJECT_STANDARD),
+                                         ("personal", STANDARD, STANDARD),
+                                         ("unknown", "other/standard.md", "standard.md")):
+            with self.subTest(standard=standard):
+                parent = self.make_root(self.path(mode))
+                source = self.local(parent) if standard == STANDARD else self.agents
+                child = Path(parent, "child")
+                # The parent checks the marker and index, even without a working child installation.
+                self.write(child / "AGENTS.md", f"Context root: {child} · standard: {standard}\n")
+                index = child / "context/README.md"
+                self.write(index, "Missing header\n")
+                self.assertProblems(self.run_local(source, "context-lint", cwd=parent),
+                                    f"{index}: child context root: no header", f"see {expected}, The header")
+
+    def test_scoped_diagnostics_without_regular_root_instructions(self):
+        project = self.make_root()
+        source = self.local(project)
+        agents = Path(project, "AGENTS.md")
+        log = Path(project, "logs/work.md")
+        self.write(log, "x" * 33000)
+        agents.unlink()
+        out = self.assertProblems(self.run_local(source, "context-lint", cwd=project),
+                                  f"{agents}: missing", "see standard.md, The header")
+        self.assertNotIn(PROJECT_STANDARD, out)  # also rules out the personal path
+        agents.mkdir()
+        self.assertProblems(self.run_local(source, "context-lint", cwd=project),
+                            f"{agents}: not a regular file", "see standard.md, The size budget")
+        agents.rmdir()
+        agents.symlink_to(log)
+        self.assertError(self.run_local(source, "context-lint", cwd=project), "symlink")
+        self.assertProblems(self.run_local(source, "context-lint", str(log), cwd=project),
+                            "see standard.md, The header")
+
+    def test_log_and_instruction_diagnostics_cite_the_selected_standard(self):
+        for mode in ("personal", "project", "custom"):
+            with self.subTest(mode=mode):
+                root = self.make_root(self.path(mode))
+                source = self.agents if mode == "personal" else self.local(root, custom=mode == "custom")
+                standard = STANDARD if mode == "personal" else PROJECT_STANDARD
+                agents = Path(root, "AGENTS.md")
+                self.write(agents, self.read(agents) + "x" * 1000)
+                # Only the root check should report AGENTS.md, not the instruction chain as well.
+                self.write(Path(root, "AGENTS.override.md"), "Short override\n")
+                log = Path(root, "logs/work.md")
+                self.write(log, "x" * 1000)
+                app = self.make_repo(self.path(mode, "app"), {"AGENTS.md": "a" * 600, "src/AGENTS.md": "b" * 600})
+                result = self.run_local(source, "context-lint", "--budget-bytes", "900", cwd=root)
+                out = self.assertProblems(result)
+                for prefix, section in ((f"{log}: no header", "The header"),
+                                        (f"{log}: 1000 bytes", "The size budget"),
+                                        (f"{agents}: ", "The size budget"),
+                                        (f"{app}/src: instructions Codex loads together", "The size budget")):
+                    lines = [line for line in out.splitlines() if line.startswith(prefix)]
+                    self.assertEqual(len(lines), 1, out)
+                    self.assertIn(f"see {standard}, {section}", lines[0])
 
     def test_scoped_default_boundary(self):
         project = self.make_root()

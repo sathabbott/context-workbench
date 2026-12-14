@@ -71,7 +71,9 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import DEFAULT_BUDGET, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, context_marker, has_context_header, uses_project_instructions, validate_read_basis
+    from workbench_scope import (DEFAULT_BUDGET, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD,
+                                 Scope, ScopeError, context_marker, context_marker_fields,
+                                 has_context_header, uses_project_instructions, validate_read_basis)
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
         raise
@@ -89,6 +91,7 @@ STATUSES = ("active", "reference", "history")
 INSTRUCTION_FILES = ("AGENTS.override.md", "AGENTS.md")  # Codex's precedence
 IGNORED_NAMES = {".DS_Store"}
 STANDARD = "~/.agents/context-workbench/standard.md"
+STANDARD_FIELDS = {f"standard: {path}": path for path in (STANDARD, PROJECT_STANDARD)}
 
 HOME = os.path.expanduser("~")
 SEPARATOR_ROW = re.compile(r"^\|?(\s*:?-+:?\s*\|)+\s*:?-*:?\s*$")
@@ -343,8 +346,11 @@ def main_worktree(d):
 
 def holds_index(d):
     """Recognize a Workbench boundary even when a marked index is damaged or missing."""
-    if context_marker(d):
-        return True
+    return bool(context_marker(d)) or has_index_or_link(d)
+
+
+def has_index_or_link(d):
+    """Check an unmarked folder for an index or a link that stops discovery."""
     context = os.path.join(d, "context")
     st = lstat(context)
     if st is None:
@@ -442,7 +448,7 @@ def read_header(path, standard):
         raise LintError(f"{show(path)}: {e.strerror}")
     lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in raw]
     if lines[0] != "---":
-        return [f"no header (the first line must be ---; see {standard}, The header)"], {}
+        return [f"no header (the first line must be ---; see {standard or 'standard.md'}, The header)"], {}
     if lines[6] != "---":
         return ["header: line 7 must be --- (exactly seven lines: ---, five keys, ---)"], {}
     problems, fields = [], {}
@@ -511,7 +517,8 @@ def check_markdown(report, root, path, budget, standard):
 def check_size(report, path, size, budget, standard, what=None):
     what = what or f"{size} bytes"
     if size > budget:
-        report.problem(path, f"{what}, over the budget ({budget}); split it (see {standard}, The size budget)")
+        report.problem(path, f"{what}, over the budget ({budget}); split it "
+                             f"(see {standard or 'standard.md'}, The size budget)")
     elif size > AUDIT_FRACTION * budget:
         report.heuristic(path, f"{what}, over 75% of the budget ({budget}); a candidate to split")
 
@@ -894,6 +901,9 @@ class Root:
     def select_standard(self):
         """Validate the project copy before checking its files or CHANGELOG."""
         if not is_real_file(self.agents):
+            # A scope limits reads. On its own it doesn't identify the installation.
+            if SCOPE is not None:
+                self.standard = None
             return
         project_marker = uses_project_instructions(self.path)
         record = os.path.join(self.path, RECORD)
@@ -918,6 +928,8 @@ class Root:
     def marker_example(self):
         """The first line this root's AGENTS.md should start with."""
         named = "." if self.repository else self.path
+        if self.standard is None:
+            return f"Context root: {named}"
         return f"Context root: {named} · standard: {self.standard}"
 
     @property
@@ -1560,7 +1572,8 @@ class Root:
 
     def check_child_boundary(self, folder):
         """Report damage at a child root without scanning its files."""
-        if not holds_index(folder):
+        marker, field = context_marker_fields(folder)
+        if not marker and not has_index_or_link(folder):
             return False
         context = os.path.join(folder, "context")
         index = os.path.join(context, "README.md")
@@ -1569,11 +1582,11 @@ class Root:
         elif not is_real_file(index):
             self.report.problem(index, "child context root: the index must be a regular file")
         else:
-            problems, _ = read_header(index, self.standard)
+            # Cite only a known path. The child's own lint checks its installation.
+            problems, _ = read_header(index, STANDARD_FIELDS.get(field))
             for problem in problems:
                 self.report.problem(index, f"child context root: {problem}")
         if not exists(os.path.join(folder, ".git")):
-            marker = context_marker(folder)
             if marker == "Context root: .":
                 self.report.problem(os.path.join(folder, "AGENTS.md"),
                                     "child context root: repository root marker requires Git metadata")
