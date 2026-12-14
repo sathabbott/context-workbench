@@ -1,7 +1,7 @@
 # Contributing
 
-Context Workbench is still in early development. If you’re stuck on a
-step in a guide, please tell us which step, what you expected and what
+Use this guide to report a problem, check a change and get it reviewed.
+If you’re stuck on a step, tell us which step, what you expected and what
 you saw. Remove private paths, project names and account details before
 sharing an example. With repository access you can open a GitHub issue.
 
@@ -40,25 +40,27 @@ Expect no output and exit status 0. If lint reports a problem, fix
 anything your change introduced and flag any existing issues for the
 maintainer. Then use all the sections below that apply.
 
-- **Scripts, installer, tests or the standard**
-  - For a bug fix, first write a test that reproduces the problem.
-    Run the full suite with the changes together.
+- **Scripts, installer, tests, compatibility or the standard**
+  - For a bug fix, check that you can reproduce the problem and that
+    the fix resolves it. Run the full suite with the changes together.
 
     ```bash
     tests/run-tests
     ```
 
-  - If you change compatibility, try the affected Python versions
-    and installation modes too.
+  - If you change compatibility, try the affected Python versions,
+    installation modes and environments too.
 - **Rules, skills or upgrades**
   - Follow the [proposal and review steps](#changing-the-standard)
     for changes in behavior. Try the affected steps in a disposable
     project with the clients they apply to. If there’s an upgrade,
-    check that an existing project can follow it without losing work.
+    check the migration on a copy of an existing project. Confirm a
+    fresh session can pick it up and that the project kept its work.
 - **Guides, site assets or the site build**
   - [Preview the guides](#preview-the-guides). Check the affected
-    pages, links and examples. If you only changed wording or an
-    image, you can skip the full local script suite.
+    pages, links and examples. Check layout changes on a narrow screen
+    too. If only guide text or images changed, you can skip the full
+    local suite.
 - **Repository context**
   - If you move text, check that it’s intact and that links to it
     still work. For context changes alone, lint and these checks suffice.
@@ -74,14 +76,17 @@ GitHub runs the full suite and lint on Linux and macOS for pull requests.
 ### What if I revise it?
 
 We’re trying out focused checks and reviews for revisions.
-Show the independent reviewer what changed since the last review.
+Give the independent reviewer the previous verdict, any open findings
+and the diff since that review. Include enough context to check how
+the changes fit together.
 Run lint again and repeat the checks the revision could affect.
 For each result you reuse, name the earlier commit and explain why the
 inputs, environment and expected behavior still match. If you’re
 unsure, rerun the check.
 
-Have the reviewer check the fixes and how they interact with the rest
-of the change. Revisit the whole change if the scope or behavior shifts.
+Have the reviewer check the fixes and their effects on the rest of
+the change. Get a fresh review of the whole change if the design,
+scope, behavior or safeguards change substantially.
 For example, correcting a typo in an installation example calls for
 trying the corrected command. Changing what the installer does calls
 for the full suite and a review of the installation instructions too.
@@ -110,9 +115,10 @@ the terminal to stop the server. Use a fresh output folder for each build.
 
 ### Publishing on GitHub Pages
 
-**Merging a guide change can publish it immediately.** The
+**Merging a guide change can publish it immediately.** On a matching
+pull request, the
 [Reader guides workflow](https://github.com/sathabbott/context-workbench/blob/main/.github/workflows/pages.yml)
-only builds the site on matching pull requests. On a matching push
+builds the site without publishing it. On a matching push
 to public `main` with publication enabled,
 it deploys after its own build passes, independently of the script tests.
 Check the preview before merging. Afterward, confirm the deployment
