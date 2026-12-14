@@ -94,8 +94,10 @@ directory. Include any extra approved `--within` paths on both commands.
   A readable, empty regular file at `.git/objects/info/alternates` names
   no store. If Workbench cannot verify that the file is empty, it stops.
   The diagnostic names the configuration that prevented the check.
-- Audit passes the scope and [size budget](#whats-the-size-budget)
-  to lint. The same limit applies with or without `--within`.
+- Audit prints one [size budget](#whats-the-size-budget) for all the
+  roots it checks. A scoped audit prints `Scoped lint budget` and passes
+  its scope to lint. An unscoped audit prints `Lint budget` but still
+  passes `--within` to lint for each root with a project installation.
 - Recursive scoped instruction checks skip the project's top-level
   `.workbench-tmp/`. Keep disposable runtime files and caches there.
 

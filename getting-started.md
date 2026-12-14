@@ -147,6 +147,9 @@ This step affects every project where you use the tools it finds.
     stay in place. If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, the
     installer uses those settings folders.
 
+Run the install script. Enter the path on one line with no spaces,
+even if it wraps on your screen.
+
 ```bash
 ~/.agents/context-workbench/install
 ```
@@ -183,6 +186,8 @@ other.
 </details>
 
 ### Step 3. Check the installation
+
+Add a space and `--check` to the command from step 2.
 
 ```bash
 ~/.agents/context-workbench/install --check

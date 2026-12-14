@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-14 · America/Chicago · Python minimum, lint budget and site build
+as-of: 2026-12-14 · America/Chicago · Python minimum, TOML support, lint budget and site build
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -63,8 +63,10 @@ superseded-by: —
 - Workbench scripts need Python 3.9.25 or later and use only the standard
   library. This lets both installation modes run on older shared systems.
 - Lint and audit use a fixed [size budget](../standard.md#the-size-budget)
-  in both modes. Parsing a personal Codex configuration would add a
-  dependency on older Python and could miss other sources of the limit.
+  in both modes. Reading Codex’s `config.toml` could miss other sources
+  of the limit. Python 3.9 and 3.10 would also need a separate TOML parser.
+  The standard library added [`tomllib`](https://docs.python.org/3/library/tomllib.html)
+  in Python 3.11.
   Use `--budget-bytes` for a different limit. Recheck the documented
   default [at each release](../CONTRIBUTING.md#releases).
 - The [guide site](../CONTRIBUTING.md#preview-the-guides) builds from the
