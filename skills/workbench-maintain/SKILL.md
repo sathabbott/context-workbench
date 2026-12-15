@@ -40,11 +40,13 @@ lint every path you touch (old paths of moved files included).
 
 ## Comprehensive cleanup
 
-When cleaning up a project's context as a whole, use `workbench-check`
-on its files before editing. Include
-[Review what the files say](../workbench-check/SKILL.md#review-what-the-files-say).
-Reuse checks already done for this cleanup. A focused tidy or move
-doesn't require this wider review.
+When cleaning up a project's context as a whole, use `workbench-check`.
+Include [Review what the files say](../workbench-check/SKILL.md#review-what-the-files-say).
+Finish that review before the first edit. Even if only a few edits
+are approved, check all active files in scope against the sources they
+cite, including code and settings. Report any gaps. Reuse checks
+already done for this cleanup. A focused tidy or move doesn't require
+this wider review.
 
 Findings grant no permission to act. Follow [Every time](#every-time)
 and [End a standing permission](#end-a-standing-permission) where applicable.
