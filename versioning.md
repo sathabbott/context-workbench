@@ -20,8 +20,9 @@ the checkout first.
 
 ## 1. Check your Workbench
 
-Your agent checks locally on first use in a session. To check for
-yourself, run this command on its own in the Workbench checkout you use
+Your agent checks locally on first use in a session. For a project
+installation, confirm placement before running this command. To check
+for yourself, run it on its own in the Workbench checkout you use
 for the project.
 
 ```bash
@@ -53,8 +54,9 @@ after setup. Agree on recording it and whether to allow automatic patch
 edits. If the target changed or the output is missing, [check the
 upgrade steps](#3-upgrade-when-there-are-steps-to-do).
 
-Your agent waits for the version check before opening project data,
-even to read a CSV header. A denied or failed check keeps those reads
+Your agent never requests project data, even a CSV header, before
+or alongside a required placement or version check. If that check is
+missing, pending, denied, failed or inconclusive, those reads stay
 on hold. The agent can still help resolve the problem.
 
 Suppose your project says `· verified v0.5.2`. Compare the major and
@@ -87,12 +89,14 @@ minor first. If they match, compare patches.
 - **What if the installation is unavailable?**
   - A denied read, a broken link or missing required rules still stop
     the work that needs them. Never switch to a different installation.
-  - If a project with its own installation moved, [confirm placement
-    again](getting-started.md#a-new-clone-worktree-or-move) to resume
-    Workbench. Meanwhile, independent work can continue once you confirm
-    and read the current parent rules or confirm none apply. If that’s
-    unclear, the agent pauses and asks. Project data waits until both
-    placement and compatibility are confirmed.
+  - If Workbench is present and the saved project path is confirmed
+    stale, [confirm placement again](getting-started.md#a-new-clone-worktree-or-move)
+    to resume Workbench. While it’s paused, the agent first confirms and
+    reads the current parent rules or confirms none apply here. The old
+    record alone cannot establish this. If unsure, the agent pauses and
+    asks. Once confirmed, independent work such as a permitted CSV row
+    count needs no Workbench command or version result. Holds, privacy
+    rules and known incompatibilities still apply.
 
 ## 3. Upgrade when there are steps to do
 

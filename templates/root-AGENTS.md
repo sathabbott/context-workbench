@@ -6,10 +6,10 @@ Context root: {{ROOT}} · standard: {{STANDARD}}
 
 ## Workbench version
 
-**Wait for compatibility before requesting task data**, even a CSV
-header. Never request data in parallel with these checks or in the
-same batch. If a compatibility check is pending, denied, failed or
-unclear, report it and stop before reading data. Do not offer to skip it.
+**Wait for required placement and version checks.** Never request
+task data, even a CSV header, before them, in parallel with them or
+in the same batch. If a required check is missing, pending, denied, failed
+or unclear, stop reads and report it. Do not offer to skip it.
 
 After required holds and ownership checks, look for the installation
 named by `standard:` without running it. If confirmed absent, recommend
@@ -18,12 +18,16 @@ and continue ordinary work under available rules. A broken link
 or denial cannot establish absence. Never switch installations or
 bypass placement, required rules or a denial.
 
-For a project installation, first match `pwd -P` and the checkout to
-the private placement record. If confirmed missing or stale, pause
-Workbench and data reads. Do independent work only after reading the
-current parent rules or confirming none apply. If unsure, pause and ask.
+In project mode, match `pwd -P` and the checkout to the private record.
+If Workbench is present but the saved project path is confirmed stale,
+pause Workbench until fixed. Confirm and read current parent rules or
+confirm none apply here. The old record alone cannot prove this.
+If unsure, pause and ask. Once confirmed, independent work like a
+permitted CSV row count needs no Workbench command or version result.
+Respect holds, privacy and known incompatibilities.
 
-Run `install --version` alone using the trusted checkout’s absolute path.
+For personal installs or confirmed project placement, run the trusted
+checkout’s `install --version` alone by absolute path.
 Wait for success. Compare **Project upgrade target** with the major and
 minor on line one before work. `verified` records the last release checked.
 Check once per root per session and again if either input changes.

@@ -2097,9 +2097,15 @@ class InitCheckpointTests(Base):
             self.assertIn("in parallel", guidance[-1])
             self.assertIn("denied", guidance[-1])
             self.assertIn("workbench-maintain", guidance[-1])
+            text = " ".join(guidance[-1].split())
+            # A moved project can still permit a read while Workbench waits.
+            self.assertRegex(text,
+                             r"saved project path is confirmed stale.*pause Workbench until fixed"
+                             r".*Confirm and read current parent rules or confirm none apply"
+                             r".*permitted CSV row count needs no Workbench command or version result")
             # A final version query alone would miss a broken installation
             # or a broken file elsewhere in the root after a deferral.
-            self.assertRegex(" ".join(guidance[-1].split()),
+            self.assertRegex(text,
                              r"deferral.*install --version.*--check.*context-lint.*install --version")
             self.assertClean(self.lint(root))
         self.assertEqual(*guidance)

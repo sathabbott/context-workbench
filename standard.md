@@ -214,12 +214,14 @@ tool can load from the folder you choose.
 4. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
-5. **Compare versions.** Follow [Project upgrades and verification](#project-upgrades-and-verification)
+5. **Compare versions.** With Workbench in place, follow
+   [Project upgrades and verification](#project-upgrades-and-verification)
    once per task root per session, after mandatory holds and ownership
    checks. Wait for each required result before the next step. Never
-   request task data, even a CSV header, alongside a check or before
-   compatibility is established. A pending, failed, denied or inconclusive
-   check blocks those reads. Report it and do not offer to skip it.
+   request task data, even a CSV header, before or alongside a required
+   placement or version check. If a required check is missing, pending,
+   failed, denied or inconclusive, stop those reads and report it.
+   Do not offer to skip it.
    Recheck if the checkout or marker changes and for deferred edits.
 
 `context/` and `logs/` always mean the root's.
@@ -236,12 +238,17 @@ tool can load from the folder you choose.
 - Confirm placement separately for every fresh clone, linked worktree or
   move, including when the repository's `.` marker is still correct. A
   missing or mismatched record leaves parent-dependent operations
-  unavailable until placement is confirmed again. Pause Workbench and
-  project data reads. Only continue independent work after confirming and
-  reading the current parent rules or confirming none apply. If unsure,
-  pause and ask the owner. The record describes where the rules came
-  from. Permissions still come from the user's instructions and the
-  runtime.
+  unavailable until placement is confirmed again. Keep Workbench paused.
+  Missing proof or an unresolved check cannot establish a stale path.
+- **Confirmed stale project path.** If Workbench is present but the saved
+  project path is confirmed stale, pause Workbench until placement is
+  fixed. First confirm and read the parent rules for the current location
+  or confirm none apply there. The old record alone cannot establish this.
+  If unsure, pause and ask the owner. Once confirmed, independent work
+  such as counting rows in a permitted project CSV can proceed without a
+  Workbench command or version result. Holds, privacy restrictions, required
+  instructions and known incompatibilities still apply. Permissions still
+  come from the user's instructions and the runtime.
 - Derive the working boundary from the current instructions' directory.
   `context-root`, `context-init`, `context-lint` and `context-audit` take
   repeatable `--within DIR` and limit project-data access to those

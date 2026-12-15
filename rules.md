@@ -31,15 +31,15 @@ The file rules below apply only inside a context root: a folder holding
 `context/README.md` (the standard: `~/.agents/context-workbench/standard.md`).
 Never create one unasked. Below, `context/` and `logs/` mean the root's.
 
-- **Wait for placement and version checks before requesting task data.**
-  Never request data in parallel with them or in the same batch.
-  If a required check is pending, denied, failed or unclear, report
-  it and stop before reading data. Do not offer to skip it.
-- **Find the root.** If the selected installation is confirmed absent,
-  recommend and offer installation. Continue ordinary work under available
-  rules without Workbench. A broken link does not count as absence.
-  Never substitute another checkout or bypass a denial,
-  unconfirmed placement or missing required instructions. Otherwise run
+- **Wait for required placement and version checks.** Never request
+  task data before or in parallel with them, even in one batch. If a required
+  check is missing, pending, denied, failed or unclear, stop reads and
+  report it. Do not offer to skip it.
+- **Find the root.** For a confirmed stale path, follow the project's
+  placement rule. If the installation is confirmed absent, recommend
+  and offer setup and continue ordinary work under available rules.
+  A broken link cannot prove absence. Never switch checkouts or bypass
+  placement, rules or a denial. Otherwise run
   the selected installation's `bin/context-root <folder>` once per root
   with the folder the task concerns. The personal copy is at
   `~/.agents/context-workbench`. A child folder with its own context
@@ -62,11 +62,12 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
 - Before working in a repository whose instructions you don't have
   (neither tool reliably loads them), read its `AGENTS.override.md` if
   present, else its `AGENTS.md`.
-- **Check versions once per task root per session**, after required
-  placement, pause and ownership checks and before ordinary work.
-  Run the selected, trusted installation's `install --version` alone. Wait for
-  success and compare with the full first line. Recheck on change,
-  after deferral and before editing the field. No routine network lookup.
+- **Check versions once per task root per session** for personal
+  installs or confirmed project placement. After holds and ownership
+  checks, before ordinary work, run the selected, trusted installation's
+  `install --version` alone. Wait for success. Compare the full first
+  line. Recheck on change, after deferral and before editing the field.
+  No routine network lookup.
   - `verified vX.Y.Z` records the project's last verified release.
     Compare major and minor numerically with **Project upgrade target**.
     On any unknown major, conflict or malformed field, stop. Keep the
