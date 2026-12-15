@@ -753,8 +753,8 @@ instructions so it works even without installed skills.
     proposed moves together. Check the proposed diff against the
     originals before asking. One approval covers only that plan.
     Keep active rules, prohibitions, privacy and standing permissions
-    verbatim in the instructions. Without approval or a safe fit, leave
-    the originals unchanged and [report where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+    verbatim in the instructions. Without approval or a safe fit, pause
+    the upgrade, leave the originals unchanged and [report where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
     Verify moves against the backup and approved diff. Check links,
     lint and sizes before resuming.
 - **Recording**

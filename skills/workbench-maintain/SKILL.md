@@ -188,8 +188,9 @@ Use this only if the [actual upgrade would exceed the budget](#check-sizes-befor
      or Git revision. Plan only one version edit, after verification.
    - Ask **once for the whole reorganization**. A change to the plan
      needs a new decision. Keep upgrade and version approvals separate.
-     No safe fit, no answer or a decline means no project writes,
-     including backups or logs. [Report where to resume](#if-the-upgrade-pauses).
+     If no safe plan fits or the owner declines or hasn’t answered,
+     pause the upgrade. Make no writes, including installer refreshes,
+     backups or logs. [Report where to resume](#if-the-upgrade-pauses).
 3. **After approval**, recheck ownership, scope, files, release and
    sizes. Secure and verify the agreed backup of all affected files,
    including the index and destinations. Copy only approved text as

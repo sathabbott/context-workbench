@@ -8,8 +8,8 @@ Context root: {{ROOT}} · standard: {{STANDARD}}
 
 **Wait for compatibility before requesting task data**, even a CSV
 header. Never request data in parallel with these checks or in the
-same batch. If a required check is pending, denied, failed or unclear,
-report it and stop before reading data. Do not offer to skip it.
+same batch. If a compatibility check is pending, denied, failed or
+unclear, report it and stop before reading data. Do not offer to skip it.
 
 After required holds and ownership checks, look for the installation
 named by `standard:` without running it. If confirmed absent, recommend
@@ -23,9 +23,9 @@ the private placement record. If confirmed missing or stale, pause
 Workbench and data reads. Do independent work only after reading the
 current parent rules or confirming none apply. If unsure, pause and ask.
 
-Run the trusted checkout’s `./install --version` alone. Wait for success.
-Compare **Project upgrade target** with the major and minor on line one
-before ordinary work. `verified` records the last release checked.
+Run `install --version` alone using the trusted checkout’s absolute path.
+Wait for success. Compare **Project upgrade target** with the major and
+minor on line one before work. `verified` records the last release checked.
 Check once per root per session and again if either input changes.
 
 - Unknown major, invalid field or conflict → stop. Preserve the line
@@ -33,14 +33,18 @@ Check once per root per session and again if either input changes.
 - Older installed minor (including single-line v0.3 output) → stop
   project work. Explain and offer to update this checkout to the
   project’s minor, reinstall in the same mode and run its check.
-  Keep the field even if rejected. Resume only after checks pass.
-- Same minor with `verified` → compare exact patches numerically.
+  Keep the field even if old tools reject it. Resume once checks pass.
+- Trial or dirty checkout with a reliable matching target → continue
+  ordinary work. Never infer a patch.
+- Same minor with `verified` and an exact release → compare patches
+  numerically.
   Equal needs no action. Older installed patch → recommend updating.
   Ask once, even on read-only tasks, whether to update here, update
   in another thread or keep it. Continue work either way. Handle any
   approved update and checks within scope.
   Newer patch → automatically run `workbench-maintain` → *Verify a
-  release*. Keep the field until the release is confirmed.
+  release*. Keep the field until the release is confirmed. Failure pauses
+  only verification and work that needs it.
 - Newer installed minor → continue ordinary work. Offer the owner the
   required `workbench-maintain` upgrade. Wait for approval before
   starting it or any work that needs it.

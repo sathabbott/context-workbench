@@ -26,7 +26,7 @@ use different patches in the same minor.
      fits, continue. Otherwise review one plan to move background
      or procedures. Active rules, prohibitions, privacy restrictions
      and permissions stay in place. If you decline or no safe plan
-     fits, keep the originals and [check where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+     fits, pause the upgrade. Keep the originals and [check where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
      After approved moves, check the copies, links, diff and sizes
      again before continuing.
 2. **Update the tools.**
