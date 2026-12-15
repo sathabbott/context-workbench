@@ -57,13 +57,15 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   (neither tool reliably loads them), read its `AGENTS.override.md` if
   present, else its `AGENTS.md`.
 - **Check versions once per task root per session**, after required
-  placement, pause and ownership checks. Run the selected installation's
+  placement, pause and ownership checks and before ordinary work.
+  Run the selected, trusted installation's
   `install --version` alone. Reuse it until the checkout or first line
   changes, except for the recheck before editing that field. No routine
   network lookup.
   - `verified vX.Y.Z` records the project's last verified release.
     Compare major and minor numerically with **Project upgrade target**.
-    Resolve any unknown major, conflict or malformed field first.
+    On any unknown major, conflict or malformed field, stop. Keep the
+    line and resolve it with the owner.
     On an older installed minor (including single-line v0.3 output),
     stop project work. Give update instructions and offer to do it.
     For a newer installed minor, continue ordinary work such as reading

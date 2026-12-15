@@ -231,19 +231,19 @@ Use this on first use of a newer patch in the same minor, at the end
 of fresh setup, or after completing an upgrade. No patch checklist or
 patch log. Verification covers wiring and structure only.
 
-1. **Identify both versions.** Read the full first line. Use the selected
-   checkout's `install --version` alone. Reuse a current result.
-   Trust the source confirmed at selection or update. If unsure, confirm
-   it with the owner before recording. A local tag alone cannot prove
-   publication. Require success, a bare `Checkout: vX.Y.Z` and matching
-   `Project upgrade target: vX.Y.0`. The installer checks the exact
-   annotated tag against the changelog. For a trial, dirty or unknown
-   checkout report both lines and keep the marker. Use only a reliable
-   target for minor compatibility. Avoid repeating completed minor
-   steps just because an untagged build cannot verify a release. Stop on a conflict, an unknown major,
-   a missing target, or a damaged, repeated or unknown field. Older
-   tools, including the v0.3 format above, need a tool update when the
-   project is ahead. Never run a migration with those tools.
+1. **Identify both versions.** Use only the selected, trusted
+   installation. If its source or placement is in doubt, stop before
+   running code. Read the full first line. Run `install --version` alone
+   or reuse a current result. Require success, a bare `Checkout: vX.Y.Z`
+   and matching `Project upgrade target: vX.Y.0`. The installer checks
+   the exact annotated tag against the changelog.
+   - For a trial, dirty or unknown checkout report both lines and
+     keep the field. Use a reliable target only for minor compatibility.
+     Never repeat completed steps solely because a trial can’t verify
+     a release.
+   - Stop on a conflict, unknown major, missing target, damaged,
+     repeated or unknown field. Keep the line. When the project is
+     ahead, offer a tool update, including for the v0.3 format above.
 2. **Check eligibility.** For `verified` in the same minor, compare
    patches numerically. Stop this check on equality. If the local patch
    is older, [offer an update](#update-the-installation) and keep the
@@ -260,17 +260,26 @@ patch log. Verification covers wiring and structure only.
 4. **Check authority.** On read-only work report the result and defer.
    Otherwise advance automatically only when project instructions
    authorize the field edit and the assignment permits it. Respect the
-   writer, holds and file limits. For tracked files use normal review
-   on an authorized branch. If out of scope, give the owner the proposed
-   line and defer. Never commit or publish just because verification
-   passed. Recheck deferred work from step 1.
-5. **Immediately before writing, run `install --version` again.**
+   writer, holds and file limits. Writability alone grants nothing.
+   For tracked files use normal review on an authorized branch. If out
+   of scope give the owner the proposed line and defer. Never commit
+   or publish just because verification passed. Recheck deferred work
+   from step 1.
+5. **Confirm the release before recording.** Use the installation
+   owner’s confirmation of this release in this checkout, or evidence
+   from its selection or update that the tag and commit matched the
+   trusted remote and release announcement. Reuse that evidence across
+   sessions when available. The path, a local tag or another project’s
+   field alone cannot establish publication. Without evidence ask the
+   owner once to confirm this release. Leave the field and continue
+   ordinary work while waiting. No routine network lookup.
+6. **Immediately before writing, run `install --version` again.**
    Reread the file and confirm ownership. This second run is required
    even in the same session. If anything changed since step 1, stop and
-   reassess. Replace or append only the final ` · verified vX.Y.Z` on
-   line one using **Checkout**, including the patch. Preserve all other
-   text.
-6. **Read back the line and lint the changed file.** After a minor
+   reassess. Use the full **Checkout** release. Replace the final field
+   (`verified`, `version` or `change`) with ` · verified vX.Y.Z`. Append
+   it only if there was no field. Preserve all other text.
+7. **Read back the line and lint the changed file.** After a minor
    upgrade lint the whole root again. If a check fails, restore only
    your own edit, and only if unchanged. Lint any restoration. Report
    conflicts. Never overwrite concurrent edits or report an unconfirmed

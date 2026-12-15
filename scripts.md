@@ -449,7 +449,7 @@ Set `TZ` for the command if the user chooses another time zone.
     `AGENTS.md` holds exactly the material the installer created,
     init completes the template around it.
   - Leave a valid root marker alone. If a move or scope change needs
-    a marker correction, keep the version field or legacy number.
+    a marker correction, keep the [version field](versioning.md#2-check-your-project).
 - **When does setup record the version?**
   - Init leaves a new root unverified. A successful `Fresh setup:` for
     that root means the agent can finish with [Verify a release](skills/workbench-maintain/SKILL.md#verify-a-release)

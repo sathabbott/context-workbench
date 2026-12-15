@@ -131,7 +131,7 @@ def checkpoint_problem(field, target):
         return None
     legacy = LEGACY.fullmatch(field)
     if legacy and int(legacy.group(1)) > 3:
-        return f"legacy adoption {field} has no known version mapping; keep it and check which Workbench wrote it"
+        return f"legacy {field} has no known version mapping; keep it and check which Workbench wrote it"
     recorded = version_checkpoint(field)
     if recorded and recorded[:2] > target[:2]:
         return (f"project {field} is newer than this Workbench's target "

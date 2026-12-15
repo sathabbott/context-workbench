@@ -154,8 +154,9 @@ It leaves the published site in place.
 
 - Add one entry per release at the top of [CHANGELOG.md](CHANGELOG.md).
   Keep released instructions as written. Collect proposed steps under
-  one free-text `## Unreleased` heading. Replace it with a dated release
-  heading when preparing the release so the upgrade target changes then.
+  one free-text `## Unreleased` heading. When preparing the release,
+  remove draft-only notes and replace the heading with a dated release
+  heading. That’s when the upgrade target can change.
 - The scripts read level-two release headings outside code fences.
   Use exactly `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. A heading that
   looks like a release but breaks that pattern stops the check.

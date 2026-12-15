@@ -13,8 +13,9 @@ installation named by `standard:`. If absent, recommend and offer
 Continue ordinary work without Workbench under available rules. Never
 switch installations or bypass placement, required rules or a denial.
 
-Confirm placement before running project tools. Check `install --version`
-locally once per session. Recheck on change and before a marker edit.
+Before ordinary work, confirm placement and use only trusted tools.
+Check `install --version` locally once per session. Recheck on change
+and before editing the version field.
 
 - Older installed minor (including single-line v0.3 output) → stop
   project work. Give update instructions (update the selected checkout
@@ -25,17 +26,21 @@ locally once per session. Recheck on change and before a marker edit.
   read-only task. Offer to update here, update in another thread or
   keep it. Continue ordinary work either way. Handle an accepted
   update and its checks in the authorized scope.
-  Newer patch → use `workbench-maintain` to verify automatically and
-  advance only on success within editing and review permissions.
-  Reread the line and rerun `install --version` just before editing.
+  Newer patch → run `workbench-maintain` → *Verify a release*
+  automatically. Keep the field until the release is confirmed.
 - Newer installed minor → continue ordinary work such as reading data.
   Offer the owner the required `workbench-maintain` project upgrade.
   Only the upgrade and work that needs it wait for approval.
 - Missing or legacy field → use *Upgrade a project* unless finishing
   a proven fresh setup.
 
-Never downgrade. Trial builds keep the prior record. Stop on an unknown
-major, invalid field or conflicting evidence.
+When the task permits edits to this file, this rule authorizes updating
+only the final version field after verification passes. For tracked
+files, use normal review on an authorized branch. Otherwise defer and
+give the owner the proposed line. Just before editing, reread the file
+and rerun `install --version`. Never downgrade or record a trial.
+On an unknown major, invalid field or conflict, stop and preserve the
+line for the owner.
 
 ## Finding context
 

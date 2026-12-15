@@ -1006,7 +1006,7 @@ class Root:
                                                f"from the baseline to {target_name}")
         elif recorded is None:
             steps = "take the versioned upgrade steps" if field == "change 3" else "start with the baseline"
-            self.report.heuristic(self.agents, f"legacy adoption {field}; {steps} to reach {target_name}")
+            self.report.heuristic(self.agents, f"legacy {field}; {steps} to reach {target_name}")
         elif recorded[:2] < target[:2]:
             start = " from the baseline" if recorded[:2] < workbench_changelog.BASELINE[:2] else ""
             self.report.heuristic(self.agents, f"project {field}; upgrade{start} to {target_name}")

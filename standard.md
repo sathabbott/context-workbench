@@ -24,7 +24,7 @@ be able to tell what you decided, what you checked and what’s next.
 | Record a standing grant or retire rules | [Standing permissions and finished work](#standing-permissions-and-finished-work) |
 | Keep a source, checkout or snapshot of instructions | [Other people's material](#other-peoples-material) and [Frozen instruction copies](#frozen-instruction-copies) |
 | Check or split files near Codex's size limit | [The size budget](#the-size-budget) |
-| Find what an update installed and what a project needs to do | [What the Workbench installs](#what-the-workbench-installs) and [Changes and adoption](#changes-and-adoption) |
+| Find what an update installed and what a project needs to do | [What the Workbench installs](#what-the-workbench-installs) and [Project upgrades and verification](#project-upgrades-and-verification) |
 
 ## Principles
 
@@ -134,7 +134,7 @@ Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.
   - Project installation · `.agents/context-workbench/standard.md`,
     relative to the folder containing this `AGENTS.md`.
 - **`verified`**
-  - Record the [latest verified release](#changes-and-adoption) last,
+  - Record the [latest verified release](#project-upgrades-and-verification) last,
     as ` · verified vMAJOR.MINOR.PATCH`. Omit it until the checks pass.
     Keep any earlier field until the upgrade is complete.
 
@@ -210,7 +210,7 @@ tool can load from the folder you choose.
 4. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
-5. **Compare versions.** Follow [Changes and adoption](#changes-and-adoption)
+5. **Compare versions.** Follow [Project upgrades and verification](#project-upgrades-and-verification)
    once per task root per session, after mandatory holds and ownership
    checks. Reuse the result unless the checkout or marker changes.
 
@@ -628,7 +628,7 @@ What changes in each case?
 | `workbench-handoff` | Transfer an existing assignment to another chat. |
 | `workbench-help` | Ask how the Workbench works. |
 | `workbench-check` | Check named projects or all known roots and their installation. |
-| `workbench-maintain` | Reorganise or shorten files, retire finished work or upgrade a project. |
+| `workbench-maintain` | Reorganise or shorten files, retire finished work, upgrade a project or verify a release. |
 
 ### Personal skills in a project
 
@@ -707,12 +707,15 @@ configurable default, such as your time zone or how chats receive decisions. Kee
 line and block) and your own skill folders. [Make it yours](make-it-yours.md)
 shows where each piece goes, with worked examples.
 
-## Changes and adoption
+<a id="changes-and-adoption"></a>
 
-The final `verified` field records the latest Workbench release the
-project has been verified against. It says which release passed the
-installation and structural checks at that point. It makes no claim
-about the accuracy of the files or any collaborator’s installation.
+## Project upgrades and verification
+
+The [version field](versioning.md#2-check-your-project) marked `verified`
+records the latest Workbench release the project has been verified
+against. The installation and project structure passed checks at that
+point. It makes no claim about the accuracy of the files or any
+collaborator’s installation.
 Keep the template’s *Workbench version* section in the project’s own
 instructions so it works even without installed skills.
 

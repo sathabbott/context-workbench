@@ -1925,7 +1925,7 @@ class CheckpointTests(Base):
         for legacy, advice in ((1, "start with the baseline"), (3, "take the versioned upgrade steps")):
             self.write(agents, contents.format(legacy))
             self.assertClean(self.lint(cwd=root))
-            self.assertProblems(self.lint("--audit", cwd=root), f"legacy adoption change {legacy}", advice)
+            self.assertProblems(self.lint("--audit", cwd=root), f"legacy change {legacy}", advice)
         self.write(agents, contents.format(4))
         self.assertProblems(self.lint(cwd=root), "change 4 has no known version mapping")
 

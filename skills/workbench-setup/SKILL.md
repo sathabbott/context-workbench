@@ -89,7 +89,10 @@ Only when the user asks for one. First decide with the user which kind
    area in `context/README.md`. A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
 5. `context-lint <root>` must print nothing.
-6. If this successful `context-init` printed `Fresh setup:` for this
+6. Show the owner the *Workbench version* section for approval. It
+   allows a verified field update only when the task permits editing
+   `AGENTS.md` and the project’s review rules are met. If this
+   successful `context-init` printed `Fresh setup:` for this
    root and created its `AGENTS.md`, finish with [Verify a release](../workbench-maintain/SKILL.md#verify-a-release).
    Otherwise use [Upgrade a project](../workbench-maintain/SKILL.md#upgrade-a-project).
    A missing field by itself never proves a fresh start. Tell the user

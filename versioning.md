@@ -42,11 +42,14 @@ result](#what-else-might-checkout-say) before recording anything.
 
 ## 2. Check your project
 
-Open `AGENTS.md` beside the project’s `context/` folder. Say the first
-line ends in ` · verified v0.5.2`. Check the major and minor first.
-If they match, compare patches.
+Open `AGENTS.md` beside the project’s `context/` folder. The *version
+field* is the last part of line one, starting with `· verified`.
+An older `· version` or `· change` records earlier upgrade steps only.
 
-| Local | What happens in this project |
+Suppose your project says `· verified v0.5.2`. Compare the major and
+minor first. If they match, compare patches.
+
+| You run | Project verified at v0.5.2 |
 |---|---|
 | None | The agent recommends installation. Continue ordinary work under the available project rules. |
 | v0.4.2 | Stop project work. The agent explains and offers the required tool update. Keep the marker even if older tools reject it. |
@@ -61,12 +64,12 @@ If they match, compare patches.
     the agent [updates the selected installation](README.md#update)
     and checks it with its owner’s approval.
 - **What changes after a successful check?**
-  - In this example, the agent checks the trusted v0.5.3 release,
-    runs the installation check and lints the entire project. Only
-    then can the field advance to ` · verified v0.5.3`. A read-only
-    task reports the result and leaves the change for later. Shared
-    instructions follow the project’s usual review. A failed check
-    leaves the old field in place.
+  - The agent checks the installation and lints the entire project.
+    If it needs confirmation that v0.5.3 is the release you installed,
+    it asks before recording it. You can keep working.
+  - With permission to edit `AGENTS.md`, the agent can then advance the
+    field to `· verified v0.5.3`. Shared files follow the usual review.
+    A read-only task or failed check leaves the field in place.
 - **What if the installation is unavailable?**
   - A denied read, a broken link or missing required rules still stop
     the work that needs them. Never switch to a different installation.

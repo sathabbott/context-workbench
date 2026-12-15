@@ -331,6 +331,10 @@ your terminal, go straight to step 3.
 3. **Fill in `AGENTS.md` with your agent.** Tell it what the project is,
    what rules it should follow, and what is private and where it must stay.
    Both tools read these rules when you start a session.
+   - Review *Workbench version* with the agent. It permits updating
+     the [version field](versioning.md#2-check-your-project) after
+     checks pass when the task allows edits to `AGENTS.md`. Your
+     project’s review rules still apply.
 4. **Check the result.**
    - Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
      the root, plus `notes/` in a private workspace.
@@ -721,8 +725,10 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
    Read the `to do:` lines from setup. Lint should finish silently with
    exit 0. You can still have something left to do.
    - **You see “Fresh setup”**
-     - Keep the successful setup output for this project. Show the
-       agent that result in step 6 so it can finish verification.
+     - In step 6, paste the `context root:` and `to do: Fresh setup:`
+       lines from this project’s successful setup into the chat.
+     - Lost the output? Ask the agent to check the [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
+       Reuse steps it can confirm you’ve completed.
    - **You see “Existing work”**
      - Even a `.venv` folder you made for this project counts as
        earlier work. Keep your Python environment. In the fresh chat
@@ -734,9 +740,9 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
    [start Session 1](tutorial/README.md#session-1-set-up-the-project).
    Otherwise, tell the agent your project’s purpose, rules and what’s
    private. Ask it to fill in `AGENTS.md` and lint the saved edit.
-   For a new root, ask it to [verify the release](versioning.md).
-   Without evidence of fresh setup, complete the applicable upgrade
-   steps before recording it.
+   Review the *Workbench version* section before approving updates
+   to the [version field](versioning.md#2-check-your-project). For a
+   new root, ask the agent to verify the release.
    You can also check that edit yourself from the project root in a new shell.
 
    ```bash
@@ -893,8 +899,10 @@ setup conversation. The agent uses the same scripts.
 
    Read the printed to-do list. Fill in the purpose, rules and privacy
    limits in `AGENTS.md`. Preserve existing instructions and the
-   `@AGENTS.md` line in `CLAUDE.md`. Keep any successful `Fresh setup:`
-   output. Otherwise complete the applicable [upgrade steps](versioning.md).
+   `@AGENTS.md` line in `CLAUDE.md`. Keep the `context root:` and
+   `to do: Fresh setup:` lines from this project’s successful setup.
+   If you don’t have both, ask the agent to check the [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do)
+   and reuse any it can confirm.
 4. **Verify the result.**
 
    ```bash
@@ -904,7 +912,8 @@ setup conversation. The agent uses the same scripts.
 
    Both checks should finish silently with exit 0. Ask a fresh chat
    which project rules it loaded and which file provides the setup skill.
-   Show it the setup result and ask it to [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
+   Paste the two lines if you have them. Review *Workbench version*
+   with the agent and ask it to [verify the release](versioning.md#2-check-your-project).
    Expect your checkout’s `skills/workbench-setup/SKILL.md`.
 
 #### A personal installation at another path
@@ -931,7 +940,7 @@ setup conversation. The agent uses the same scripts.
 or worktree, including the choice of parent rules. Confirm that choice
 again if you move the project or someone sets up an enclosing workspace
 later. In a moved plain folder, correct the absolute `Context root:` path
-on line one. Keep the version field. Update a registered path in your
+on line one. Keep the [version field](versioning.md#2-check-your-project). Update a registered path in your
 private list from a permitted session. [Update or remove project wiring](scripts.md#project-wiring)
 
 ## Optional settings

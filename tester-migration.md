@@ -182,7 +182,8 @@ file that Codex will cut short.
     Use the newer installer for those steps.
 - **If you need the older version**
   - Record why and use its own installer and check in the original mode.
-    Keep the project’s version field even if it’s newer. Resolve
-    file changes with the owner before reconnecting a shared project.
+    Keep the project’s [version field](versioning.md#2-check-your-project)
+    even if it’s newer. Resolve file changes with the owner before
+    reconnecting a shared project.
 - **If you only need a feedback command**
   - Keep a separate tester checkout. Leave your current installation in place.
