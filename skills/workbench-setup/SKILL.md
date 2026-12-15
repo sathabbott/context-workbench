@@ -83,10 +83,10 @@ Only when the user asks for one. First decide with the user which kind
    appropriate project or global instructions, with the grant's date and
    source. Bring any needed global edit to the user.
    - Review *Workbench version* with the owner before recording the
-     first release. It allows later verified patch edits only when the
-     task and project review rules permit them. If the owner declines
-     automatic edits, replace just that permission with the owner's
-     approved wording, for example “Show the owner the proposed first
+     first release. Ask whether to allow automatic patch edits within
+     the task and project review rules if the owner hasn’t decided.
+     If the owner wants proposals instead, replace just that permission
+     with approved wording, for example “Show the owner the proposed first
      line. Do not edit the version field until the owner approves that
      exact line. General permission for routine edits does not count.”
      Leave the field unrecorded until the choice is in place.

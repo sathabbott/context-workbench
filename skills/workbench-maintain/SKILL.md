@@ -177,14 +177,19 @@ Use this only if the [actual upgrade would exceed the budget](#check-sizes-befor
    embedded in a procedure. Keep each prohibition on its own line.
    Keep headings that others link to. Never move global instructions
    into a project or put private material in shared files.
-2. **Prove the whole plan fits** as below, including the pointers.
-   Show the owner the limit, limiting path, current and projected
-   bytes at every step before and after the moves, each passage and
-   destination, exact replacement pointers and the backup location
-   or Git revision. Ask **once for the whole reorganization**. No safe
-   fit, no answer or a decline means no writes, including backups and
-   log entries. Pause the affected upgrade. A changed plan needs a
-   new decision. Keep separate approvals for the upgrade itself.
+2. **Check the proposal against the originals.** Render the moves
+   in memory. Compare the full diff, including repeated lines, links,
+   blank lines and final newlines. Verify any counts you quote. Prove
+   every step fits [as below](#check-sizes-before-an-upgrade).
+   - Show the owner the proposed diff for each file, with exact source
+     ranges, destinations, pointers, adjusted links, headers and index
+     rows. Give the limit, limiting path, current and projected bytes
+     at each step with and without the moves, and the backup location
+     or Git revision. Plan only one version edit, after verification.
+   - Ask **once for the whole reorganization**. A change to the plan
+     needs a new decision. Keep upgrade and version approvals separate.
+     No safe fit, no answer or a decline means no project writes,
+     including backups or logs. [Report where to resume](#if-the-upgrade-pauses).
 3. **After approval**, recheck ownership, scope, files, release and
    sizes. Secure and verify the agreed backup of all affected files,
    including the index and destinations. Copy only approved text as
@@ -193,12 +198,14 @@ Use this only if the [actual upgrade would exceed the budget](#check-sizes-befor
    copy with its source and check the links. Update headers, index
    coverage and links. Only then reread the original and replace the
    approved passages with their pointers if still unchanged.
-4. **Check against the backup** as in steps 5–6. Account for every
-   passage and every change. Lint changed paths, compare the link
-   audit with the baseline and repeat the full size check. On drift,
-   failed checks or missing content stop, report what changed, what
-   remains intact and where the backup is. Do not proceed with the
-   upgrade. On success resume only the authorized steps.
+4. **Check against the backup** as in steps 5–6. Match the saved
+   diff to the proposal, including every protected line, link and
+   file ending. Check for new trailing spaces or extra blank lines
+   at the end of each file.
+   Lint changed paths, compare the link audit with the baseline and
+   repeat the full size check. On drift, failure or missing content,
+   stop and [report the pause](#if-the-upgrade-pauses). On success
+   resume only the authorized steps.
 
 ## Retire a finished piece of work
 
@@ -269,7 +276,12 @@ checkout or scope change. A size check grants no approval.
    checklist edits, refresh, guidance and final field. Check each
    other affected file and instruction chain too. Include any links
    to changing files. Stop on an unresolved link or size. Reuse the preview
-   only where the exact text matches. Review any existing guidance.
+   only where the exact text matches. If adding or revising version
+   guidance, resolve any open choices with the owner before proposing
+   moves. Ask about the first entry and whether to record future patches
+   automatically within scope or [propose each edit](../workbench-setup/SKILL.md#set-up-a-new-context-root).
+   Keep stricter rules. With approval, replace draft guidance in place.
+   Measure the actual replacement.
    Count complete UTF-8 text, including line endings, blank lines,
    headers, pointers and link edits. Count a replacement just once.
    Even if the default append overflows, measure the actual wording
@@ -307,15 +319,37 @@ checks yourself. If they choose another thread, use it where supported,
 with the same limits. If unavailable, offer to do it here. Before fetching,
 confirm the trusted source and agreed release. Follow the update steps
 in the same mode and scope. Check for local edits, pins, trials and
-other affected users first. Stop on conflicts. For a patch, stay within
-the agreed minor. Inspect the fetched target before a fast-forward.
+other affected users first. Stop on conflicts. Before switching, give the
+owner the current branch or detached state, commit, mode and scope in
+the chat. For a patch, stay within the agreed minor. Inspect the fetched
+target before a fast-forward.
 Never pull past the agreed release, replace a trial, reset local work
 or update another installation. Get review for tracked rules changes.
 Once the release is selected, [check sizes](#check-sizes-before-an-upgrade)
 in every affected project before the first refresh. Read that release’s
 procedure even if this session started with older tools.
-Run the installer, its check and `install --version`. Verify the result
-in a fresh session before relying on refreshed instructions.
+For an approved tracked rules change, add `--update-rules` only to
+the project install step. Run the installer, its check and
+`install --version`. Verify the result in a fresh session before
+relying on refreshed instructions.
+
+### If the upgrade pauses
+
+Report the starting and current checkout, what changed, what stayed
+intact, any backup and the next decision. A switched checkout may
+already disagree with the installed rules even if root lint passes.
+Leave the version field alone. To resume, recheck authority, placement,
+release and files, then [preview sizes again](#check-sizes-before-an-upgrade).
+
+Never switch back automatically. If the owner wants the previous
+checkout, check local work, shared uses, settings, pins and compatibility
+with every affected project first. Show the exact safe return plan and
+get separate approval. For a clean checkout, for example, set
+`saved_commit` to the confirmed starting commit and use
+`git switch --detach "$saved_commit"` to leave branches in place.
+Reconfirm placement. Run `install --version` and the installation check
+in the original mode and scope. Stop and report any uncertainty or
+mismatch. Never reset work or lower the project’s field.
 
 ## Verify a release
 
@@ -323,10 +357,18 @@ Use this on first use of a newer patch in the same minor, at the end
 of fresh setup, or after completing an upgrade. No patch checklist or
 patch log. Verification covers wiring and structure only.
 
+**After any deferral, restart at step 1**, even in the same chat.
+This includes read-only work, waiting for edit approval and waiting
+for release confirmation. Rerun `install --version`, the installation
+check and whole-root lint. Earlier results for these checks expire.
+Check that the release evidence and approval still apply. Step 6 is
+a separate final check.
+
 1. **Identify both versions.** Use only the selected, trusted
    installation. If its source or placement is in doubt, stop before
-   running code. Read the full first line. Run `install --version` alone
-   or reuse a current result. Require success, a bare `Checkout: vX.Y.Z`
+   running code. Read the full first line. Run `install --version` alone.
+   Only on the initial pass may you reuse a current result.
+   Require success, a bare `Checkout: vX.Y.Z`
    and matching `Project upgrade target: vX.Y.0`. The installer checks
    the exact annotated tag against the changelog.
    - For a trial, dirty or unknown checkout report both lines and
@@ -361,12 +403,12 @@ patch log. Verification covers wiring and structure only.
    upgrade. For later patches, advance automatically only when the
    project instructions authorize it. In both cases respect the task,
    writer, holds and file limits. Writability alone grants nothing.
-   When the project calls for a proposal, show the line and stop before
-   editing. General permission for routine edits cannot approve that line.
-   For tracked files use normal review on an authorized branch. If out
-   of scope or awaiting approval, propose the line and defer. Never commit
-   or publish just because verification passed. Recheck deferred work
-   from step 1.
+   For tracked files use normal review on an authorized branch. If
+   out of scope or missing required approval, show the line and defer.
+   A project that requires a proposal needs approval of that exact edit.
+   General permission for routine edits cannot approve it. On resuming,
+   restart at step 1. Keep approval for the same edit while its terms
+   still apply. Never commit or publish just because verification passed.
 5. **Confirm the release before recording.** Use the installation
    owner’s confirmation of this release in this checkout, or evidence
    from its selection or update that the tag and commit matched the
@@ -374,7 +416,8 @@ patch log. Verification covers wiring and structure only.
    sessions when available. The path, a local tag or another project’s
    field alone cannot establish publication. Without evidence ask the
    owner once to confirm this release. Leave the field and continue
-   ordinary work while waiting. No routine network lookup.
+   ordinary work while waiting. After that wait, restart at step 1.
+   No routine network lookup.
 6. **Immediately before writing, run `install --version` again.**
    Reread the file and confirm ownership. This second run is required
    even in the same session. If anything changed since step 1, stop and
@@ -403,7 +446,8 @@ request or to finish authorized setup or migration.
    before any upgrade edits even when the installation is current.
 2. Use the **released** [checklists](../../CHANGELOG.md), oldest first.
    Skip the draft under Unreleased, intermediate installs and marker
-   edits. Keep the agreed release and reuse completed checks.
+   edits. Keep the agreed release and reuse confirmed upgrade steps.
+   Verification after a deferral still starts at step 1 of *Verify a release*.
    A `verified` or old `version` field identifies completed minor steps.
    Only `verified` establishes verification. For a current legacy version,
    check the required guidance and completed steps before verification.

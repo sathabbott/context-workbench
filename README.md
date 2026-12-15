@@ -77,10 +77,10 @@ perfectly formatted result can still be wrong.
 - Use the same folder names in each project. Every Markdown file in
   `context/` and `logs/` needs a seven-line header. Keep files with
   other headers outside those folders.
-- A personal installation adds about 140 lines of rules to each session.
+- A personal installation adds about 150 lines of rules to each session.
   A project installation includes those rules and about 20 more lines
   for working inside that project. Each project’s `AGENTS.md` also
-  includes about 45 lines on [checking versions](versioning.md#2-check-your-project).
+  includes about 55 lines on [checking versions](versioning.md#2-check-your-project).
 - The Workbench is still in early development (0.x). A new minor version
   asks you to [upgrade your projects](versioning.md). Patches in the
   same minor are compatible. After successful checks an agent can
@@ -238,9 +238,10 @@ if you have a personal copy with the same name.
 2. **Check for local work.** Run `git status --porcelain --untracked-files=all`.
    Continue only if it succeeds and prints nothing. Otherwise
    [inspect and save your changes](#recover-from-local-changes-in-the-installed-copy).
-3. **Update once per checkout.** Check the branch and trusted remote
-   first. Leave trials and pins in place. Stop at any failure. Repeat
-   step 2 before installing.
+3. **Update once per checkout.** Before switching, check the trusted
+   remote and note the branch or detached state, commit, installation
+   mode and scope in the chat. Leave trials and pins in place. Stop
+   at any failure. Repeat step 2 before installing.
    - **Updating to the latest `main`**
      - Run `git pull --ff-only` on `main` only when you want all changes,
        including any new minor.
@@ -261,6 +262,8 @@ if you have a personal copy with the same name.
      backup and sizes together. One approval covers the reorganization.
      Your active rules and permissions stay in place. If you decline
      or there’s no safe fit, pause the upgrade and keep the originals.
+     The checkout may already have changed. Ask your agent to
+     [report what’s installed and where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
 5. **Run the installer and its check.**
    - Use the same settings folders as before. If you changed the
      [size limit](scripts.md#whats-the-size-budget), include
@@ -271,8 +274,9 @@ if you have a personal copy with the same name.
      - For each project using this checkout, set `project` to that project’s
        absolute path. Run `./install --project "$project"` and
        `./install --project "$project" --check` with the original `--within`
-       flags on both. If a tracked rules block differs, use a matching
-       checkout or [review the change](getting-started.md#install-messages).
+       flags on both. If tracked rules will change, [review the change](getting-started.md#install-messages)
+       first. Add `--update-rules` only to the approved install command.
+       Otherwise use a matching checkout.
 6. **Open a fresh session.** The installer refreshes the rules Codex reads.
    If you changed Codex’s instruction limit, [pass that limit to lint
    and audit](scripts.md#whats-the-size-budget) before checking your projects.

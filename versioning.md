@@ -53,6 +53,10 @@ after setup. Agree on recording it and whether to allow automatic patch
 edits. If the target changed or the output is missing, [check the
 upgrade steps](#3-upgrade-when-there-are-steps-to-do).
 
+Your agent waits for the version check before opening project data,
+even to read a CSV header. A denied or failed check keeps those reads
+on hold. The agent can still help resolve the problem.
+
 Suppose your project says `· verified v0.5.2`. Compare the major and
 minor first. If they match, compare patches.
 
@@ -77,6 +81,9 @@ minor first. If they match, compare patches.
   - With permission to edit `AGENTS.md`, the agent can then advance the
     field to `· verified v0.5.3`. Shared files follow the usual review.
     A read-only task or failed check leaves the field in place.
+    If you approve the edit later, the agent checks the version,
+    installation and whole project again, even in the same chat.
+    It rechecks the version just before writing.
 - **What if the installation is unavailable?**
   - A denied read, a broken link or missing required rules still stop
     the work that needs them. Never switch to a different installation.
@@ -84,7 +91,8 @@ minor first. If they match, compare patches.
     again](getting-started.md#a-new-clone-worktree-or-move) to resume
     Workbench. Meanwhile, independent work can continue once you confirm
     and read the current parent rules or confirm none apply. If that’s
-    unclear, the agent pauses and asks.
+    unclear, the agent pauses and asks. Project data waits until both
+    placement and compatibility are confirmed.
 
 ## 3. Upgrade when there are steps to do
 
@@ -111,7 +119,10 @@ evidence is missing or out of date. Reuse steps you can confirm.
      pointers, backup and sizes together. One approval covers those
      moves. Your rules and permissions stay in the instructions. If
      you decline or nothing fits safely, the agent leaves the files
-     alone and pauses the upgrade.
+     alone and pauses the upgrade. If the checkout already changed,
+     the installed rules may still match the previous release.
+     [Check where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses)
+     before continuing.
 2. **Update and check the installation.**
    - Keep the original mode and scope. Have collaborators update
      before sharing a new version field.

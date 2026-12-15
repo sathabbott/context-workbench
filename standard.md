@@ -188,8 +188,9 @@ tool can load from the folder you choose.
    Check for the installation without executing it. Confirm [project
    placement](#project-placement-and-filesystem-scope) before running
    even the version check in project mode.
-   If the installation is absent, recommend and offer setup. Continue
-   ordinary work under available instructions without Workbench. Never
+   If you confirm the installation is absent, recommend and offer setup.
+   Continue ordinary work under available instructions without Workbench.
+   A broken link or denied check cannot establish absence. Never
    switch installations or bypass required rules, placement or a denial.
 2. **Find the task's root.** Run the selected source's `bin/context-root` on
    the folder holding the files, once per root. A child root owns its own
@@ -215,7 +216,11 @@ tool can load from the folder you choose.
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
 5. **Compare versions.** Follow [Project upgrades and verification](#project-upgrades-and-verification)
    once per task root per session, after mandatory holds and ownership
-   checks. Reuse the result unless the checkout or marker changes.
+   checks. Wait for each required result before the next step. Never
+   request task data, even a CSV header, alongside a check or before
+   compatibility is established. A pending, failed, denied or inconclusive
+   check blocks those reads. Report it and do not offer to skip it.
+   Recheck if the checkout or marker changes and for deferred edits.
 
 `context/` and `logs/` always mean the root's.
 
@@ -231,8 +236,8 @@ tool can load from the folder you choose.
 - Confirm placement separately for every fresh clone, linked worktree or
   move, including when the repository's `.` marker is still correct. A
   missing or mismatched record leaves parent-dependent operations
-  unavailable until placement is confirmed again. With stale placement,
-  pause Workbench. Only continue independent work after confirming and
+  unavailable until placement is confirmed again. Pause Workbench and
+  project data reads. Only continue independent work after confirming and
   reading the current parent rules or confirming none apply. If unsure,
   pause and ask the owner. The record describes where the rules came
   from. Permissions still come from the user's instructions and the
@@ -745,16 +750,20 @@ instructions so it works even without installed skills.
   - `workbench-maintain` [checks sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
     before the first project edit, including the installer refresh.
     Every step must fit. If space is short, the owner reviews all
-    proposed moves together. One approval covers only that plan.
+    proposed moves together. Check the proposed diff against the
+    originals before asking. One approval covers only that plan.
     Keep active rules, prohibitions, privacy and standing permissions
     verbatim in the instructions. Without approval or a safe fit, leave
-    the originals unchanged and pause. Verify any moves against the
-    backup and check links, lint and sizes before resuming.
+    the originals unchanged and [report where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+    Verify moves against the backup and approved diff. Check links,
+    lint and sizes before resuming.
 - **Recording**
   - Require a clean, exact, trusted release, a passing installation
     check and plain lint of the entire root. Advance only on success
     within the assignment and the project’s editing and review rules.
-    Defer edits during read-only work. A trial cannot verify a release.
+    Defer edits during read-only work. After any deferral, repeat the
+    version, installation and whole-root checks before the final version
+    check and edit. A trial cannot verify a release.
     Never lower the version field. Wiring changes and moves preserve it.
 - **Setup and older projects**
   - `context-init` leaves verification to the agent. Finish a proven

@@ -6,51 +6,59 @@ Context root: {{ROOT}} · standard: {{STANDARD}}
 
 ## Workbench version
 
-`verified` on line one is the latest Workbench release this project
-passed checks with. After required holds and ownership checks, look for
-the installation named by `standard:` without running it. If absent,
-recommend and offer
-[setup](https://github.com/sathabbott/context-workbench#install).
-Continue ordinary work without Workbench under available rules. Never
-switch installations or bypass placement, required rules or a denial.
+**Wait for compatibility before requesting task data**, even a CSV
+header. Never request data in parallel with these checks or in the
+same batch. If a required check is pending, denied, failed or unclear,
+report it and stop before reading data. Do not offer to skip it.
 
-For a project installation first match `pwd -P` and the checkout to the
-private placement record, even for a version check. If stale, pause
-Workbench. Independent work can continue only after confirming and
-reading the current parent rules or confirming none apply. If unsure,
-pause and ask the owner.
+After required holds and ownership checks, look for the installation
+named by `standard:` without running it. If confirmed absent, recommend
+and offer [setup](https://github.com/sathabbott/context-workbench#install)
+and continue ordinary work under available rules. A broken link
+or denial cannot establish absence. Never switch installations or
+bypass placement, required rules or a denial.
 
-With trusted tools in place, run `install --version` locally before
-ordinary work, once per session. Recheck on change and before editing
-the version field.
+For a project installation, first match `pwd -P` and the checkout to
+the private placement record. If confirmed missing or stale, pause
+Workbench and data reads. Do independent work only after reading the
+current parent rules or confirming none apply. If unsure, pause and ask.
 
+Run the trusted checkout’s `./install --version` alone. Wait for success.
+Compare **Project upgrade target** with the major and minor on line one
+before ordinary work. `verified` records the last release checked.
+Check once per root per session and again if either input changes.
+
+- Unknown major, invalid field or conflict → stop. Preserve the line
+  for the owner.
 - Older installed minor (including single-line v0.3 output) → stop
-  project work. Give update instructions (update the selected checkout
-  to the project’s minor, reinstall in the same mode, run its check)
-  and offer to do it. Keep the version field even if old tools reject it.
-  Resume project work only after the update passes its checks.
-- Same minor → compare exact patches numerically. Equal needs no action.
-  Older installed patch → recommend updating and ask once, even on a
-  read-only task. Offer to update here, update in another thread or
-  keep it. Continue ordinary work either way. Handle an accepted
-  update and its checks in the authorized scope.
-  Newer patch → run `workbench-maintain` → *Verify a release*
-  automatically. Keep the field until the release is confirmed.
-- Newer installed minor → continue ordinary work such as reading data.
-  Offer the owner the required `workbench-maintain` project upgrade.
-  Only the upgrade and work that needs it wait for approval.
-- Missing or legacy field → use *Upgrade a project* unless finishing
-  a proven fresh setup at the current project upgrade target.
+  project work. Explain and offer to update this checkout to the
+  project’s minor, reinstall in the same mode and run its check.
+  Keep the field even if rejected. Resume only after checks pass.
+- Same minor with `verified` → compare exact patches numerically.
+  Equal needs no action. Older installed patch → recommend updating.
+  Ask once, even on read-only tasks, whether to update here, update
+  in another thread or keep it. Continue work either way. Handle any
+  approved update and checks within scope.
+  Newer patch → automatically run `workbench-maintain` → *Verify a
+  release*. Keep the field until the release is confirmed.
+- Newer installed minor → continue ordinary work. Offer the owner the
+  required `workbench-maintain` upgrade. Wait for approval before
+  starting it or any work that needs it.
+- Missing or recognized legacy field → with compatible or newer tools,
+  continue independent work. Use *Upgrade a project* except at proven
+  fresh setup for this target.
 
 With permission to edit this file for the task, this rule authorizes
 updating an existing `verified` field after successful patch checks.
 The owner must approve the first `verified` entry during setup or
 upgrade. For tracked files, use normal review on an authorized branch.
 If permission is missing, give the owner the proposed line and defer.
-Just before editing, reread the file and rerun `install --version`.
-Never downgrade or record a trial.
-On an unknown major, invalid field or conflict, stop and preserve the
-line for the owner.
+
+**After any deferral**, even waiting for approval here, restart *Verify
+a release*. Rerun `install --version`, the installer’s `--check` and plain
+`context-lint` on the whole root. On failure keep the field. Just before
+editing, reread the file and run `install --version` again. Never lower
+the field or record a trial.
 
 ## Finding context
 

@@ -26,8 +26,9 @@ use different patches in the same minor.
      fits, continue. Otherwise review one plan to move background
      or procedures. Active rules, prohibitions, privacy restrictions
      and permissions stay in place. If you decline or no safe plan
-     fits, keep the originals and pause. After approved moves, check
-     the copies, links and sizes again before continuing.
+     fits, keep the originals and [check where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+     After approved moves, check the copies, links, diff and sizes
+     again before continuing.
 2. **Update the tools.**
    - Have collaborators [update](README.md#update) before sharing the
      new marker. Older tools can reject it or suggest removing it. Keep
@@ -37,9 +38,10 @@ use different patches in the same minor.
    - In the selected checkout use `templates/root-AGENTS.md` for a
      workspace or `templates/repo-AGENTS.md` for a repository. With the
      owner, copy just the *Workbench version* section into the root’s
-     `AGENTS.md`, outside any managed block. Review it with the owner.
-     Agree on recording the first release and on automatic patch edits
-     within the task’s scope. If the owner declines automatic edits, use
+     `AGENTS.md`, outside any managed block. If you tried a draft,
+     review and replace that section in place with the owner.
+     Agree on recording the first release. Ask whether to allow future
+     patch edits within the task’s scope. If the owner declines, use
      [the wording for proposed edits](skills/workbench-setup/SKILL.md#set-up-a-new-context-root).
      Keep stricter local rules. Recheck the sizes if the wording changes.
 4. **Verify and record once.**
@@ -49,6 +51,8 @@ use different patches in the same minor.
      verify the installation and whole root. Only then replace the final
      field with ` · verified vX.Y.Z` using the full release checked.
      Leave the previous line in place if any step is incomplete.
+     If recording waits, [repeat verification](skills/workbench-maintain/SKILL.md#verify-a-release)
+     before editing.
 
 ## v0.4.2 (2026-12-14)
 

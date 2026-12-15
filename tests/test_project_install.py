@@ -135,6 +135,10 @@ class ProjectInstallTests(unittest.TestCase):
         self.assertEqual(err, "")
         self.assertIn(f"Limiting directory: {child / 'grandchild'}", out)
         self.assertIn(f"Refresh: {refresh} bytes, {refresh + 151} together, 1 over the budget", out)
+        # A paused upgrade can leave the checkout ahead of the tracked
+        # rules. The preview and the wiring check must leave them intact.
+        self.assertIn("tracked Workbench block", self.install("--check", code=1)[0])
+        self.assertEqual(agents.read_bytes(), before)
         self.assertIn("tracked Workbench block", self.install(code=2)[1])
         self.assertIn("over the budget", self.install("--update-rules", *too_small, code=2)[1])
         self.assertEqual(agents.read_bytes(), before)

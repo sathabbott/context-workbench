@@ -13,8 +13,9 @@ question. If the user asks which columns a CSV contains, you may read its
 first line to answer. “Pause all work on the fit” pauses inspection too.
 If the pause could mean either, as in “hold the fit for now,” ask whether
 you may inspect the file before reading it to answer the question.
-Ownership checks and pending transfers still take precedence. A named
-recipient asked to verify the saved work follows the handoff procedure.
+Ownership, pending transfers and required compatibility checks take
+precedence even for one CSV header. A named recipient asked to verify
+the saved work follows the handoff procedure.
 
 During a Workbench procedure, if your tool denies access or a Workbench
 script refuses an operation to protect a path, file or existing work, stop
@@ -30,9 +31,14 @@ The file rules below apply only inside a context root: a folder holding
 `context/README.md` (the standard: `~/.agents/context-workbench/standard.md`).
 Never create one unasked. Below, `context/` and `logs/` mean the root's.
 
-- **Find the root.** If the selected installation is absent, recommend
-  and offer installation. Continue ordinary work under available rules
-  without Workbench. Never substitute another checkout or bypass a denial,
+- **Wait for placement and version checks before requesting task data.**
+  Never request data in parallel with them or in the same batch.
+  If a required check is pending, denied, failed or unclear, report
+  it and stop before reading data. Do not offer to skip it.
+- **Find the root.** If the selected installation is confirmed absent,
+  recommend and offer installation. Continue ordinary work under available
+  rules without Workbench. A broken link does not count as absence.
+  Never substitute another checkout or bypass a denial,
   unconfirmed placement or missing required instructions. Otherwise run
   the selected installation's `bin/context-root <folder>` once per root
   with the folder the task concerns. The personal copy is at
@@ -58,10 +64,9 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   present, else its `AGENTS.md`.
 - **Check versions once per task root per session**, after required
   placement, pause and ownership checks and before ordinary work.
-  Run the selected, trusted installation's
-  `install --version` alone. Reuse it until the checkout or first line
-  changes, except for the recheck before editing that field. No routine
-  network lookup.
+  Run the selected, trusted installation's `install --version` alone. Wait for
+  success and compare with the full first line. Recheck on change,
+  after deferral and before editing the field. No routine network lookup.
   - `verified vX.Y.Z` records the project's last verified release.
     Compare major and minor numerically with **Project upgrade target**.
     On any unknown major, conflict or malformed field, stop. Keep the
@@ -72,18 +77,19 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
     For a newer installed minor, continue ordinary work such as reading
     data. Offer the owner the required `workbench-maintain` → *Upgrade
     a project*. Defer the upgrade and dependent steps until approved.
-    Route missing and legacy fields (`version` or `change`) through that
-    procedure, except at proven fresh setup for the current target.
+    For missing or recognized legacy fields (`version` or `change`),
+    continue independent work unless the tools are older. Use that
+    procedure except at proven fresh setup for the current target.
     A trial matching a legacy minor neither records verification nor
     requires a repeat upgrade.
-  - Same minor and exact `Checkout` release? Matching patches need
+  - Same minor with `verified` and an exact `Checkout`? Matching patches need
     nothing. For an older installed patch, recommend updating. Ask once,
     even for read-only work, whether to update here, in another thread
     or keep it. Continue work regardless.
     If accepted, handle the update and checks with `workbench-maintain`.
     For a newer patch, automatically use `workbench-maintain` → *Verify a
-    release*. Respect read-only work. Never downgrade. Never infer a
-    patch from a trial, dirty or unknown checkout.
+    release*. Respect read-only work. Never lower the recorded field.
+    Never infer a patch from a trial, dirty or unknown checkout.
 - Find context through `context/README.md`. Read a Markdown file's 7-line
   header before its body, then only the sections you need; if a read comes
   back truncated, read the rest in parts.

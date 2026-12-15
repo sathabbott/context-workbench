@@ -2090,8 +2090,17 @@ class InitCheckpointTests(Base):
             self.assertNotIn(" · verified ", instructions.splitlines()[0])
             self.assertEqual(instructions.count("## Workbench version\n"), 1)
             guidance.append(instructions.split("## Workbench version\n")[1].split("\n## ")[0])
+            # The collaborator may still have older rules. Check what travels
+            # with the project, outside the installer-managed block.
             self.assertIn("install --version", guidance[-1])
+            self.assertIn("task data", guidance[-1])
+            self.assertIn("in parallel", guidance[-1])
+            self.assertIn("denied", guidance[-1])
             self.assertIn("workbench-maintain", guidance[-1])
+            # A final version query alone would miss a broken installation
+            # or a broken file elsewhere in the root after a deferral.
+            self.assertRegex(" ".join(guidance[-1].split()),
+                             r"deferral.*install --version.*--check.*context-lint.*install --version")
             self.assertClean(self.lint(root))
         self.assertEqual(*guidance)
 
