@@ -80,7 +80,7 @@ perfectly formatted result can still be wrong.
 - A personal installation adds about 140 lines of rules to each session.
   A project installation includes those rules and about 20 more lines
   for working inside that project. Each project’s `AGENTS.md` also
-  includes about 40 lines on [checking versions](versioning.md#2-check-your-project).
+  includes about 45 lines on [checking versions](versioning.md#2-check-your-project).
 - The Workbench is still in early development (0.x). A new minor version
   asks you to [upgrade your projects](versioning.md). Patches in the
   same minor are compatible. After successful checks an agent can

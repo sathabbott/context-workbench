@@ -451,10 +451,11 @@ Set `TZ` for the command if the user chooses another time zone.
   - Leave a valid root marker alone. If a move or scope change needs
     a marker correction, keep the [version field](versioning.md#2-check-your-project).
 - **When does setup record the version?**
-  - Init leaves a new root unverified. A successful `Fresh setup:` for
-    that root means the agent can finish with [Verify a release](skills/workbench-maintain/SKILL.md#verify-a-release)
-    once the project details are complete. Keep that output if you
-    pause. For `Existing work:` or no evidence of fresh creation, use
+  - Init leaves a new root unverified. Keep the `Fresh setup:` line
+    and project path if you pause. When the target on that line matches
+    the current project upgrade target, finish that root with [Verify a
+    release](skills/workbench-maintain/SKILL.md#verify-a-release).
+    For `Existing work:`, missing evidence or a changed target, use
     [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
   - A Python environment such as `.venv/` counts as existing work.
     The items below can be present in an otherwise empty project.

@@ -2083,6 +2083,23 @@ class InitCheckpointTests(Base):
         self.assertEqual(again[0], 0)
         self.assertNotIn("Fresh setup:", again[1])
 
+    def test_interrupted_setup_after_a_minor_release(self):
+        root = self.path("project")
+        os.makedirs(root)
+        code, out, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        fresh, = [line for line in self.todos(out) if "Fresh setup:" in line]
+        self.assertIn(f"upgrade target v0.{self.latest}.0", fresh)
+        agents = os.path.join(root, "AGENTS.md")
+        before = self.read(agents)
+        target = f"v0.{self.latest + 1}.0"
+        self.write(self.changelog, f"## {target} (2026-12-15)\n\nText.\n\n" + self.read(self.changelog))
+        code, again, err = self.run_bin("context-init", root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("Fresh setup:", again)
+        self.assertEqual(self.read(agents), before)
+        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded", target)
+
     def assert_migration(self, root):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))

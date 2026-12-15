@@ -28,9 +28,11 @@ use different patches in the same minor.
      workspace or `templates/repo-AGENTS.md` for a repository. With the
      owner, copy just the *Workbench version* section into the root’s
      `AGENTS.md`, outside any managed block. Review it with the owner.
-     It authorizes just the verified field update when the task permits
-     editing this file. Keep local rules and stricter limits. Check the
-     [size budget](standard.md#the-size-budget) before adding it.
+     Agree on recording the first release and on automatic patch edits
+     within the task’s scope. If the owner declines automatic edits, use
+     [the wording for proposed edits](skills/workbench-setup/SKILL.md#set-up-a-new-context-root).
+     Keep stricter local rules. Check the [size budget](standard.md#the-size-budget)
+     before adding the section.
 3. **Verify and record once.**
    - Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
      Recheck earlier steps, including any trial runs. Skip intermediate

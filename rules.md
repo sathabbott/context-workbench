@@ -73,8 +73,9 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
     data. Offer the owner the required `workbench-maintain` → *Upgrade
     a project*. Defer the upgrade and dependent steps until approved.
     Route missing and legacy fields (`version` or `change`) through that
-    procedure, except at proven fresh setup. A trial matching a legacy
-    minor neither records verification nor requires a repeat upgrade.
+    procedure, except at proven fresh setup for the current target.
+    A trial matching a legacy minor neither records verification nor
+    requires a repeat upgrade.
   - Same minor and exact `Checkout` release? Matching patches need
     nothing. For an older installed patch, recommend updating. Ask once,
     even for read-only work, whether to update here, in another thread

@@ -82,6 +82,13 @@ Only when the user asks for one. First decide with the user which kind
    by a tool setting, record the owning entry and its scope in the
    appropriate project or global instructions, with the grant's date and
    source. Bring any needed global edit to the user.
+   - Review *Workbench version* with the owner before recording the
+     first release. It allows later verified patch edits only when the
+     task and project review rules permit them. If the owner declines
+     automatic edits, replace just that permission with the owner's
+     approved wording, for example “Propose the version field to the
+     owner. Never edit it automatically.” Until the choice is in place,
+     leave the field unrecorded and propose the line.
 3. If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
    notes, moving everything both tools need into `AGENTS.md`.
 4. If there is content for it, create the first area:
@@ -89,11 +96,9 @@ Only when the user asks for one. First decide with the user which kind
    area in `context/README.md`. A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
 5. `context-lint <root>` must print nothing.
-6. Show the owner the *Workbench version* section for approval. It
-   allows a verified field update only when the task permits editing
-   `AGENTS.md` and the project’s review rules are met. If this
-   successful `context-init` printed `Fresh setup:` for this
-   root and created its `AGENTS.md`, finish with [Verify a release](../workbench-maintain/SKILL.md#verify-a-release).
+6. If successful `context-init` created this root's `AGENTS.md` and
+   its `Fresh setup:` target matches the current **Project upgrade
+   target**, finish with [Verify a release](../workbench-maintain/SKILL.md#verify-a-release).
    Otherwise use [Upgrade a project](../workbench-maintain/SKILL.md#upgrade-a-project).
    A missing field by itself never proves a fresh start. Tell the user
    what was created, the check result and how a session will find it.

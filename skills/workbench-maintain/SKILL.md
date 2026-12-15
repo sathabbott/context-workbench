@@ -249,7 +249,10 @@ patch log. Verification covers wiring and structure only.
    is older, [offer an update](#update-the-installation) and keep the
    line. For any other starting line use [Upgrade a project](#upgrade-a-project)
    unless finishing a proven [fresh setup](../workbench-setup/SKILL.md#set-up-a-new-context-root)
-   or an already completed upgrade. Never lower a recorded version.
+   or an already completed upgrade. Only accept the successful
+   `Fresh setup:` output for this root if its upgrade target matches
+   the current **Project upgrade target**. Otherwise check the released
+   steps, reusing only confirmed work. Never lower a recorded version.
 3. **Check the installation and project.** Run the selected installer's
    check, then plain `bin/context-lint` on the whole task root. Keep the
    existing scope and budget. In personal mode use `install --check`.
@@ -261,11 +264,12 @@ patch log. Verification covers wiring and structure only.
    evidence keep the line, name the problem and offer repair. Continue
    only independent permitted work.
 4. **Check authority.** On read-only work report the result and defer.
-   Otherwise advance automatically only when project instructions
-   authorize the field edit and the assignment permits it. Respect the
+   The owner must approve the first `verified` entry during setup or
+   upgrade. For later patches, advance automatically only when the
+   project instructions authorize it. In both cases respect the task,
    writer, holds and file limits. Writability alone grants nothing.
    For tracked files use normal review on an authorized branch. If out
-   of scope give the owner the proposed line and defer. Never commit
+   of scope or awaiting approval, propose the line and defer. Never commit
    or publish just because verification passed. Recheck deferred work
    from step 1.
 5. **Confirm the release before recording.** Use the installation

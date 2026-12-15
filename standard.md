@@ -231,9 +231,12 @@ tool can load from the folder you choose.
 - Confirm placement separately for every fresh clone, linked worktree or
   move, including when the repository's `.` marker is still correct. A
   missing or mismatched record leaves parent-dependent operations
-  unavailable until placement is confirmed again. The record describes
-  where the rules came from. Permissions still come from the user's
-  instructions and the runtime.
+  unavailable until placement is confirmed again. With stale placement,
+  pause Workbench. Only continue independent work after confirming and
+  reading the current parent rules or confirming none apply. If unsure,
+  pause and ask the owner. The record describes where the rules came
+  from. Permissions still come from the user's instructions and the
+  runtime.
 - Derive the working boundary from the current instructions' directory.
   `context-root`, `context-init`, `context-lint` and `context-audit` take
   repeatable `--within DIR` and limit project-data access to those
@@ -740,11 +743,14 @@ instructions so it works even without installed skills.
     check and plain lint of the entire root. Advance only on success
     within the assignment and the project’s editing and review rules.
     Defer edits during read-only work. A trial cannot verify a release.
-    Never lower the marker. Wiring changes and moves preserve it.
+    Never lower the version field. Wiring changes and moves preserve it.
 - **Setup and older projects**
   - `context-init` leaves verification to the agent. Finish a proven
     [fresh setup](skills/workbench-setup/SKILL.md#set-up-a-new-context-root)
-    with verification. Otherwise follow the applicable released
+    with verification if the setup target matches the current project
+    upgrade target. Get the owner’s approval for the first record and
+    agree whether future patches can be recorded automatically.
+    For existing projects or stale setup output, follow the released
     [checklists](CHANGELOG.md) before verifying. Legacy `version` and
     `change` fields record prior steps only. With no record start at
     the baseline. Audit reports older, missing and legacy records.

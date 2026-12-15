@@ -46,13 +46,20 @@ Open `AGENTS.md` beside the project’s `context/` folder. The *version
 field* is the last part of line one, starting with `· verified`.
 An older `· version` or `· change` records earlier upgrade steps only.
 
+**No field on a new project yet?** Give your agent the `context root:`
+and `to do: Fresh setup:` lines from this project’s successful setup.
+If the upgrade target still matches, the agent verifies the release
+after setup. Agree on recording it and whether to allow automatic patch
+edits. If the target changed or the output is missing, [check the
+upgrade steps](#3-upgrade-when-there-are-steps-to-do).
+
 Suppose your project says `· verified v0.5.2`. Compare the major and
 minor first. If they match, compare patches.
 
 | You run | Project verified at v0.5.2 |
 |---|---|
 | None | The agent recommends installation. Continue ordinary work under the available project rules. |
-| v0.4.2 | Stop project work. The agent explains and offers the required tool update. Keep the marker even if older tools reject it. |
+| v0.4.2 | Stop project work. The agent explains and offers the required tool update. Keep the version field even if older tools reject it. |
 | v0.5.0 | Keep working. The agent recommends an optional update. Choose this chat, a separate chat or keep your version. |
 | v0.5.2 | Keep working. No further check is needed. |
 | v0.5.3 | The agent verifies this patch automatically. No upgrade checklist. |
@@ -73,18 +80,21 @@ minor first. If they match, compare patches.
 - **What if the installation is unavailable?**
   - A denied read, a broken link or missing required rules still stop
     the work that needs them. Never switch to a different installation.
+    If the project moved, pause Workbench. Independent work can continue
+    once you confirm and read any current parent rules or confirm none
+    apply. If that’s unclear, the agent pauses and asks.
 
 ## 3. Upgrade when there are steps to do
 
-Use this for a newer minor or an older style of project record. For a
-newly created project, finish [setup](getting-started.md) first.
+Use this for a newer minor, an older project record or a setup whose
+evidence is missing or out of date. Reuse steps you can confirm.
 
 | Last field on line one | Where to start |
 |---|---|
 | `· verified v0.5.2` with a newer minor installed | Start with the next minor after v0.5. |
 | `· version v0.4.0` or another old `version` | Use the completed minor as the starting point. Recheck the steps before recording verification. |
 | `· change 3` | Follow v0.4.0 and later minor checklists. Skip the baseline. |
-| `· change 0` through `· change 2`, a version below v0.4, or no field without fresh setup evidence | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects), then each applicable minor. |
+| `· change 0` through `· change 2`, a version below v0.4, or no field without current setup evidence | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects), then each applicable minor. |
 | Unknown major or change number, conflicting or damaged fields | Stop. Keep the line and resolve it with the owner. |
 
 1. **Have collaborators update first.**
@@ -119,7 +129,7 @@ completed steps and [size limit](standard.md#the-size-budget).
 | `unknown` and a reason | Git couldn’t identify the checkout, for example in an archive. The target can still be available. |
 
 A trial, dirty checkout or unknown version can’t establish a release.
-A reliable target still tells you which minor applies. Keep the marker.
+A reliable target still tells you which minor applies. Keep the version field.
 If the target is absent or conflicts with the tag, resolve that first.
 
 **Expected a different tag?** Check the release announcement and your

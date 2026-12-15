@@ -331,10 +331,11 @@ your terminal, go straight to step 3.
 3. **Fill in `AGENTS.md` with your agent.** Tell it what the project is,
    what rules it should follow, and what is private and where it must stay.
    Both tools read these rules when you start a session.
-   - Review *Workbench version* with the agent. It permits updating
-     the [version field](versioning.md#2-check-your-project) after
-     checks pass when the task allows edits to `AGENTS.md`. Your
-     project’s review rules still apply.
+   - Review *Workbench version* with the agent. Agree on recording the
+     first [version field](versioning.md#2-check-your-project) and
+     whether the agent may advance it automatically after patch checks.
+     You can ask for proposed edits only. The task’s file limits and
+     your project’s review rules still apply.
 4. **Check the result.**
    - Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
      the root, plus `notes/` in a private workspace.
@@ -727,7 +728,8 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
    - **You see “Fresh setup”**
      - In step 6, paste the `context root:` and `to do: Fresh setup:`
        lines from this project’s successful setup into the chat.
-     - Lost the output? Ask the agent to check the [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
+     - Lost the output or changed the upgrade target? Ask the agent to
+       check the [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
        Reuse steps it can confirm you’ve completed.
    - **You see “Existing work”**
      - Even a `.venv` folder you made for this project counts as

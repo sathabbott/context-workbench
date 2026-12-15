@@ -15,14 +15,19 @@ Continue ordinary work without Workbench under available rules. Never
 switch installations or bypass placement, required rules or a denial.
 
 For a project installation first match `pwd -P` and the checkout to the
-private placement record, even for a version check. Use only trusted
-tools. Run `install --version` locally before ordinary work, once per
-session. Recheck on change and before editing the version field.
+private placement record, even for a version check. If stale, pause
+Workbench. Independent work can continue only after confirming and
+reading the current parent rules or confirming none apply. If unsure,
+pause and ask the owner.
+
+With trusted tools in place, run `install --version` locally before
+ordinary work, once per session. Recheck on change and before editing
+the version field.
 
 - Older installed minor (including single-line v0.3 output) → stop
   project work. Give update instructions (update the selected checkout
   to the project’s minor, reinstall in the same mode, run its check)
-  and offer to do it. Keep the marker even if old tools reject it.
+  and offer to do it. Keep the version field even if old tools reject it.
   Resume project work only after the update passes its checks.
 - Same minor → compare exact patches numerically. Equal needs no action.
   Older installed patch → recommend updating and ask once, even on a
@@ -35,13 +40,15 @@ session. Recheck on change and before editing the version field.
   Offer the owner the required `workbench-maintain` project upgrade.
   Only the upgrade and work that needs it wait for approval.
 - Missing or legacy field → use *Upgrade a project* unless finishing
-  a proven fresh setup.
+  a proven fresh setup at the current project upgrade target.
 
-When the task permits edits to this file, this rule authorizes updating
-only the final version field after verification passes. For tracked
-files, use normal review on an authorized branch. Otherwise defer and
-give the owner the proposed line. Just before editing, reread the file
-and rerun `install --version`. Never downgrade or record a trial.
+With permission to edit this file for the task, this rule authorizes
+updating an existing `verified` field after successful patch checks.
+The owner must approve the first `verified` entry during setup or
+upgrade. For tracked files, use normal review on an authorized branch.
+If permission is missing, give the owner the proposed line and defer.
+Just before editing, reread the file and rerun `install --version`.
+Never downgrade or record a trial.
 On an unknown major, invalid field or conflict, stop and preserve the
 line for the owner.
 
