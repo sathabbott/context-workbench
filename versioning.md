@@ -80,9 +80,11 @@ minor first. If they match, compare patches.
 - **What if the installation is unavailable?**
   - A denied read, a broken link or missing required rules still stop
     the work that needs them. Never switch to a different installation.
-    If the project moved, pause Workbench. Independent work can continue
-    once you confirm and read any current parent rules or confirm none
-    apply. If that’s unclear, the agent pauses and asks.
+  - If a project with its own installation moved, [confirm placement
+    again](getting-started.md#a-new-clone-worktree-or-move) to resume
+    Workbench. Meanwhile, independent work can continue once you confirm
+    and read the current parent rules or confirm none apply. If that’s
+    unclear, the agent pauses and asks.
 
 ## 3. Upgrade when there are steps to do
 
