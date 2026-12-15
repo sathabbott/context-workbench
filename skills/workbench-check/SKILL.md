@@ -144,7 +144,7 @@ Read what a new session would read: the index, then the current state
 file it points to. Say whether, in those two reads, you can tell where the
 work stands and what comes next. If you can't, say what is missing (no
 current section, an old plan that looks current, a next step nobody
-recorded).
+recorded). For the fuller check alone, **stop after these two reads**.
 
 ## Review what the files say
 
@@ -155,8 +155,9 @@ recorded).
    can't find without reconstructing a conversation.
 2. **Check the claims.** Review the applicable project instructions and
    every active context file in scope, including files indexed by folder.
-   Include recent files even when lint and audit pass. Check dates in
-   their stated time zone. Check each current claim against its source.
+   Include recent files even when lint and audit pass. Only flag a date
+   error you can verify in the recorded time zone. Two zones can be a
+   day apart. Check each current claim against its source.
    Compare an assignment with the task's current section, a default with
    the code that sets it or a decision with its recorded approval.
    Respect holds and privacy limits. Use only evidence you may read.
