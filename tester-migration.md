@@ -7,12 +7,13 @@ Your projects, notes and reports stay with you.
 
 ## 1. Ask your agent to switch
 
-Wait for the release announcement. Give your agent the *tag* (the
-release name) and the full *commit ID* (the exact revision) from the
-announcement. **The latest commit on `main` may be newer.**
+Wait for the release announcement. Give your agent a link to this
+page along with the *tag* (release name) and full *commit ID* (exact
+revision) from the announcement. Your tester copy might predate
+this guide. **The latest commit on `main` may be newer.**
 
 > Move my Workbench from testers to the announced release on main.
-> Follow the tester migration guide. Keep my local work and reports.
+> Follow the migration guide I linked. Keep my local work and reports.
 > Check that the instructions will fit before changing any project.
 > Reinstall and check the release the same way I installed Workbench.
 > Show me what needs my approval before you upgrade my projects.
@@ -138,8 +139,8 @@ release even if more work has landed on `main` since then.
 
 ## 4. Check sizes before reinstalling
 
-In the selected checkout, run `./install --version` on its own. Look for the exact announced
-tag on the **Checkout** line. Check the **Project upgrade target**
+In the selected checkout, run `./install --version` on its own.
+Look for the exact announced tag on the **Checkout** line. Check the **Project upgrade target**
 against the [released steps](CHANGELOG.md). A patch and its upgrade
 target can differ. [Resolve any discrepancy](versioning.md#what-else-might-checkout-say)
 before continuing.
@@ -148,7 +149,8 @@ before continuing.
   - Have the agent use the selected release’s
     [upgrade procedure](skills/workbench-maintain/SKILL.md#upgrade-a-project).
     Check each affected set of instructions at every step, including
-    the new rules, version guidance and final line. Use your
+    the new rules, version guidance and the version field at the
+    end of the first line of the project’s `AGENTS.md`. Use your
     [actual size limit](scripts.md#whats-the-size-budget) on the
     preview and refresh, then on lint and audit. Follow the release’s
     instructions for passing a custom limit.
@@ -176,10 +178,16 @@ before continuing.
    `workbench-maintain` to [check what’s left](versioning.md#3-upgrade-when-there-are-steps-to-do).
    Apply outstanding checklists **oldest first** using the release
    you just installed. Skip intermediate installs and version edits.
-2. Have collaborators update before sharing the new field. Review the
-   guidance and the first verified entry with the owner. Record the
-   full release last, after the installation and whole project pass.
-   Keep the previous field if anything fails.
+2. Have collaborators update before sharing a new field. Follow the
+   selected release’s checklist. Record the result last, after the
+   installation and whole project pass. Keep the previous field if
+   anything fails.
+   - **On v0.4.x**
+     - The project records the upgrade target (`· version v0.4.0`).
+       Leave an existing v0.4 record alone.
+   - **From v0.5 onward**
+     - Review the guidance and first verified entry with the owner.
+       Record the full release checked (`· verified vX.Y.Z`).
 3. Ask where you left off. Compare the answer with your saved state,
    check that lint passed and make sure you can find your reports.
 
