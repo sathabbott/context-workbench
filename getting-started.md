@@ -249,6 +249,11 @@ Look for the `Context root:` line and the index at `context/README.md`.
 Only tracked files came with your clone.
 
 1. **Check how this project uses the Workbench.**
+   - **The selected installation is absent**
+     - The agent can help you install it. You can keep doing ordinary
+       work that needs no Workbench under the available project rules.
+       An access error or missing required instructions still stop the
+       work that depends on them.
    - **You see “Workbench installed in this project”**
      - [Confirm the local setup](#install-inside-one-project) in this
        clone, even if you use a personal install elsewhere. Keep the
@@ -257,10 +262,11 @@ Only tracked files came with your clone.
      - [Check your personal installation](README.md#check). If you don’t
        have one, [check the prerequisites](#2-before-you-start) and
        [install it](#step-1-clone-the-workbench).
-     - Run `./install --version` in the Workbench checkout. If it has no
-       **Project upgrade target** or the project’s major or minor version
-       is ahead of that target, [update your installation](README.md#update)
-       before using it here. Keep the project’s version in place.
+   - **You have the selected installation**
+     - Run `./install --version` in its checkout and [compare both lines](versioning.md#2-check-your-project).
+       If the installed minor is older, stop work and let the agent
+       [update your installation](README.md#update). Keep the project’s
+       record even if older tools reject it.
    - **The instructions or index are missing, damaged or disagree**
      - Ask the project owner which setup belongs here before running
        project code. A file called `context/README.md` alone might
@@ -329,12 +335,11 @@ your terminal, go straight to step 3.
    - Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
      the root, plus `notes/` in a private workspace.
    - Ask the agent to lint the project. Expect no output and exit 0.
-   - In an empty project, look for the [adopted version](versioning.md)
-     at the end of the first line of `AGENTS.md`. It should match
-     **Project upgrade target** from `./install --version` in the Workbench
-     checkout. For example, a target of `v0.4.0` gives ` · version v0.4.0`.
-     If the folder already held work, finish the applicable upgrade steps
-     before recording it.
+   - Look for the [verified release](versioning.md) at the end of the
+     first line of `AGENTS.md` after the checks pass. For example, a
+     clean `Checkout: v0.5.2` gives ` · verified v0.5.2`. An untagged
+     trial leaves the release unrecorded. If the folder already held
+     work, complete the applicable upgrade steps first.
 
 ### Migrate an existing project
 
@@ -352,10 +357,9 @@ fresh session. Ask your agent to take stock first.
 - Your files should still be in place while you review the plan.
 - Agree on the plan with the agent before it starts moving files.
 - When the migration is complete, check the session log for the move
-  and the first line of `AGENTS.md` for the [adopted version](versioning.md).
-  Compare it with **Project upgrade target** from `./install --version`
-  in the Workbench checkout. The major and minor numbers should agree.
-  A project that adopted `v0.4.0` keeps that entry after a patch update.
+  and the first line of `AGENTS.md` for the [verified release](versioning.md).
+  The checkout you used for verification supplies the full patch number.
+  Someone else can keep working on an earlier patch in the same minor.
 
 ## 5. The daily routine
 
@@ -716,7 +720,10 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
 
    Read the `to do:` lines from setup. Lint should finish silently with
    exit 0. You can still have something left to do.
-   - **You see “AGENTS.md has no adopted version”**
+   - **You see “Fresh setup”**
+     - Keep the successful setup output for this project. Show the
+       agent that result in step 6 so it can finish verification.
+   - **You see “Existing work”**
      - Even a `.venv` folder you made for this project counts as
        earlier work. Keep your Python environment. In the fresh chat
        in step 6, fill in the project details and then finish the
@@ -727,8 +734,9 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
    [start Session 1](tutorial/README.md#session-1-set-up-the-project).
    Otherwise, tell the agent your project’s purpose, rules and what’s
    private. Ask it to fill in `AGENTS.md` and lint the saved edit.
-   If step 5 said the project has no adopted version, ask the agent
-   to finish the upgrade steps before recording the version.
+   For a new root, ask it to [verify the release](versioning.md).
+   Without evidence of fresh setup, complete the applicable upgrade
+   steps before recording it.
    You can also check that edit yourself from the project root in a new shell.
 
    ```bash
@@ -885,8 +893,8 @@ setup conversation. The agent uses the same scripts.
 
    Read the printed to-do list. Fill in the purpose, rules and privacy
    limits in `AGENTS.md`. Preserve existing instructions and the
-   `@AGENTS.md` line in `CLAUDE.md`. Complete the applicable
-   [upgrade steps](versioning.md) before recording adoption.
+   `@AGENTS.md` line in `CLAUDE.md`. Keep any successful `Fresh setup:`
+   output. Otherwise complete the applicable [upgrade steps](versioning.md).
 4. **Verify the result.**
 
    ```bash
@@ -896,6 +904,7 @@ setup conversation. The agent uses the same scripts.
 
    Both checks should finish silently with exit 0. Ask a fresh chat
    which project rules it loaded and which file provides the setup skill.
+   Show it the setup result and ask it to [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
    Expect your checkout’s `skills/workbench-setup/SKILL.md`.
 
 #### A personal installation at another path
@@ -922,7 +931,7 @@ setup conversation. The agent uses the same scripts.
 or worktree, including the choice of parent rules. Confirm that choice
 again if you move the project or someone sets up an enclosing workspace
 later. In a moved plain folder, correct the absolute `Context root:` path
-on line one. Keep the adopted version. Update a registered path in your
+on line one. Keep the version field. Update a registered path in your
 private list from a permitted session. [Update or remove project wiring](scripts.md#project-wiring)
 
 ## Optional settings

@@ -1,4 +1,4 @@
-"""Read Workbench release headings and project adopted versions."""
+"""Read Workbench releases and project verification or upgrade records."""
 
 import datetime
 import re
@@ -8,7 +8,8 @@ VERSION = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
 RELEASE_HEADING = re.compile(rf"## ({VERSION}) \((\d{{4}}-\d{{2}}-\d{{2}})\)")
 VERSION_HEADING = re.compile(r"##[ \t]*(?:[vV](?![A-Za-z])|[0-9]+\.[0-9]|(?i:version)[ \t]+[vV]?[0-9]|Change\b)")
 LEGACY = re.compile(rf"change {NUMBER}")
-ADOPTION_FIELD = re.compile(r"(?:·\s*|\s+)(?:change\b|version\b|v[0-9])", re.IGNORECASE)
+CHECKPOINT = rf"(?:verified|version) {VERSION}|change {NUMBER}"
+ADOPTION_FIELD = re.compile(r"(?:·\s*|\s+)(?:change\b|version\b|verified\b|v[0-9])", re.IGNORECASE)
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Folding older releases into a new baseline updates this constant after review.
@@ -20,7 +21,7 @@ class Unusable(ValueError):
 
 
 class InvalidCheckpoint(ValueError):
-    """The project's adoption field is malformed or ambiguous."""
+    """The project's version field is malformed or ambiguous."""
 
 
 def opens_fence(line):
@@ -41,7 +42,7 @@ def closes_fence(line, run):
 
 
 def version_text(version):
-    """Format a numeric release or adoption version."""
+    """Format a numeric Workbench version."""
     return "v" + ".".join(str(part) for part in version)
 
 
@@ -90,8 +91,8 @@ def adoption_target(release):
 
 
 def checkpoint(first, root_path=None):
-    """Return the adoption field exactly as written, or None when unrecorded."""
-    # A stale or mistyped root cannot invalidate the adoption field.
+    """Return the version field exactly as written, or None when unrecorded."""
+    # A stale or mistyped root cannot invalidate the version field.
     # Split on the exact separator. A looser one should trigger review,
     # never instructions to erase the version.
     root, *fields = first.split(" · ")
@@ -108,19 +109,19 @@ def checkpoint(first, root_path=None):
     if fields and re.match(r"\s*standard\s*:", fields[0], re.IGNORECASE):
         hidden = hidden or ADOPTION_FIELD.search(fields.pop(0))
     elif root != f"Context root: {root_path}":
-        hidden = hidden or re.search(rf"\s(version {VERSION}|change {NUMBER})$", root)
+        hidden = hidden or re.search(rf"\s(?:{CHECKPOINT})$", root)
     if not hidden and not fields:
         return None
-    if hidden or len(fields) != 1 or not re.fullmatch(rf"version {VERSION}|change {NUMBER}", fields[0]):
-        raise InvalidCheckpoint("the adopted version must be a single final ' · version vMAJOR.MINOR.PATCH' "
-                                "or legacy ' · change N' with no leading zeros")
+    if hidden or len(fields) != 1 or not re.fullmatch(CHECKPOINT, fields[0]):
+        raise InvalidCheckpoint("use a single final ' · verified vMAJOR.MINOR.PATCH' with no leading zeros. "
+                                "Preserve legacy ' · version vMAJOR.MINOR.PATCH' or ' · change N' until upgrade")
     return fields[0]
 
 
 def version_checkpoint(field):
-    """Return the numeric version in a validated checkpoint, or None for legacy."""
-    if field and field.startswith("version "):
-        return tuple(int(part) for part in field.removeprefix("version v").split("."))
+    """Both forms identify the minor. Only 'verified' attests to the exact release."""
+    if field and field.startswith(("verified ", "version ")):
+        return tuple(int(part) for part in field.split(" v")[1].split("."))
     return None
 
 
@@ -131,8 +132,8 @@ def checkpoint_problem(field, target):
     legacy = LEGACY.fullmatch(field)
     if legacy and int(legacy.group(1)) > 3:
         return f"legacy adoption {field} has no known version mapping; keep it and check which Workbench wrote it"
-    adopted = version_checkpoint(field)
-    if adopted and adopted[:2] > target[:2]:
-        return (f"project adoption {version_text(adopted)} is newer than this Workbench's target "
-                f"{version_text(target)}; update your Workbench and keep the adopted version")
+    recorded = version_checkpoint(field)
+    if recorded and recorded[:2] > target[:2]:
+        return (f"project {field} is newer than this Workbench's target "
+                f"{version_text(target)}; update your Workbench and keep the project marker")
     return None

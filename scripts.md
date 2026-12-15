@@ -213,9 +213,11 @@ files. [What counts toward the limit](standard.md#the-size-budget)
     never follows a symlink for the root’s instructions.
   - The standard field selects personal or project wiring. Project
     wiring requires the configured source and confirmed placement.
-  - The adoption field is ` · version vMAJOR.MINOR.PATCH`. Use whole
-    numbers without leading zeros. Lint accepts the legacy ` · change N`
-    for 0 through 3. Adoption beyond this checkout’s minor is a finding.
+  - The final field is ` · verified vMAJOR.MINOR.PATCH` after
+    [verification](versioning.md). Use whole numbers without leading
+    zeros. Lint accepts an old ` · version vMAJOR.MINOR.PATCH` or
+    ` · change N` for 0 through 3. A newer major or minor, malformed
+    field or extra field is a finding. Patches in the same minor pass.
 - **Third-party checkouts**
   - Each row names one existing folder with a `.git` entry. Use a path
     relative to the root. Leave out `..` and the root itself.
@@ -303,10 +305,10 @@ lint means the files are well-formed. Verify a claim against its source.
     repositories nested in them and the worktrees they cover.
 - **Frozen copies**
   - Every listed frozen instruction copy whose hash matches.
-- **Adoption**
-  - A missing or older adopted version, or a legacy number. The result gives the
-    current target and says when to start at the baseline. These findings
-    appear in audit.
+- **Verification**
+  - Audit reports a missing field, an older minor or a legacy record.
+    It can’t determine whether a fresh setup was interrupted. It never
+    advances a version or compares patch levels.
 - **Permission markers**
   - In the root's `AGENTS.md`, it checks one line at
     a time outside fenced code, comments, quotes and code spans.
@@ -447,11 +449,13 @@ Set `TZ` for the command if the user chooses another time zone.
     `AGENTS.md` holds exactly the material the installer created,
     init completes the template around it.
   - Leave a valid root marker alone. If a move or scope change needs
-    a marker correction, keep the adopted version or legacy number.
+    a marker correction, keep the version field or legacy number.
 - **When does setup record the version?**
-  - An empty project gets the checkout’s upgrade target at the end of
-    line one, for example ` · version v0.4.0`. A project with existing
-    work records adoption after [the upgrade](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+  - Init leaves a new root unverified. A successful `Fresh setup:` for
+    that root means the agent can finish with [Verify a release](skills/workbench-maintain/SKILL.md#verify-a-release)
+    once the project details are complete. Keep that output if you
+    pause. For `Existing work:` or no evidence of fresh creation, use
+    [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
   - A Python environment such as `.venv/` counts as existing work.
     The items below can be present in an otherwise empty project.
     - `.DS_Store` and, at a repository top, `.git`, `.gitignore`,
@@ -657,7 +661,7 @@ install. A new location or checkout needs its own confirmation.
 |---|---|
 | `./install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
 | `./install --project DIR --check` | Checks the project wiring and placement without looking in the tool homes. Can pass before init. Use whole-root lint to check the scaffold. |
-| `./install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, adopted version, ignore protection and Claude imports stay in place. |
+| `./install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, version field, ignore protection and Claude imports stay in place. |
 
 - Project setup preflights conflicting paths and Git visibility.
   A custom internal checkout must already be ignored. Keep the source
@@ -674,7 +678,7 @@ install. A new location or checkout needs its own confirmation.
 - After uninstall, rerun project setup to keep using project wiring.
   To switch a shared project to personal wiring, review removal of the
   tracked project block with its maintainers, restore the personal standard
-  field in the root marker and keep its adopted version.
+  field in the root marker and keep its version field.
 
 #### Personal skill settings
 

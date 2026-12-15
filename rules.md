@@ -30,7 +30,10 @@ The file rules below apply only inside a context root: a folder holding
 `context/README.md` (the standard: `~/.agents/context-workbench/standard.md`).
 Never create one unasked. Below, `context/` and `logs/` mean the root's.
 
-- **Find the root.** Before working with project files, run
+- **Find the root.** If the selected installation is absent, recommend
+  and offer installation. Continue ordinary work under available rules
+  without Workbench. Never substitute another checkout or bypass a denial,
+  unconfirmed placement or missing required instructions. Otherwise run
   the selected installation's `bin/context-root <folder>` once per root
   with the folder the task concerns. The personal copy is at
   `~/.agents/context-workbench`. A child folder with its own context
@@ -53,6 +56,30 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
 - Before working in a repository whose instructions you don't have
   (neither tool reliably loads them), read its `AGENTS.override.md` if
   present, else its `AGENTS.md`.
+- **Check versions once per task root per session**, after required
+  placement, pause and ownership checks. Run the selected installation's
+  `install --version` alone. Reuse it until the checkout or first line
+  changes, except for the recheck before editing that field. No routine
+  network lookup.
+  - `verified vX.Y.Z` records the project's last verified release.
+    Compare major and minor numerically with **Project upgrade target**.
+    Resolve any unknown major, conflict or malformed field first.
+    On an older installed minor (including single-line v0.3 output),
+    stop project work. Give update instructions and offer to do it.
+    For a newer installed minor, continue ordinary work such as reading
+    data. Offer the owner the required `workbench-maintain` → *Upgrade
+    a project*. Defer the upgrade and dependent steps until approved.
+    Route missing and legacy fields (`version` or `change`) through that
+    procedure, except at proven fresh setup. A trial matching a legacy
+    minor neither records verification nor requires a repeat upgrade.
+  - Same minor and exact `Checkout` release? Matching patches need
+    nothing. For an older installed patch, recommend updating. Ask once,
+    even for read-only work, whether to update here, in another thread
+    or keep it. Continue work regardless.
+    If accepted, handle the update and checks with `workbench-maintain`.
+    For a newer patch, automatically use `workbench-maintain` → *Verify a
+    release*. Respect read-only work. Never downgrade. Never infer a
+    patch from a trial, dirty or unknown checkout.
 - Find context through `context/README.md`. Read a Markdown file's 7-line
   header before its body, then only the sections you need; if a read comes
   back truncated, read the rest in parts.

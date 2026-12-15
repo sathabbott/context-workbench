@@ -89,7 +89,7 @@ both your terminal and the agent see Python 3.9.25 or later.
    `notes/`. Look for confirmation that the file check (*lint*) passed.
    A state file and a log entry for this chat can come later.
 
-   **Did setup say “AGENTS.md has no adopted version”?** If you made
+   **Did setup say “Existing work”?** If you made
    `.venv` first, even this brand-new project counts as an existing one.
    Keep the environment. Before making the spectrum, ask in this chat.
 
@@ -594,7 +594,7 @@ when clearing temporary files. Your environment uses that interpreter.
 2. **[Install inside this project](../getting-started.md#install-inside-one-project).**
    Use the same terminal and folder. For a new root, the setup steps
    run `context-init` to create the files and `context-lint` to check
-   them. With `.venv` already here, expect a `to do:` about the adopted
-   version even if lint passes.
+   them. With `.venv` already here, expect `to do: Existing work:` even
+   if lint passes.
 3. **Doing the tutorial?** Start a fresh chat from the same terminal
    and finish the upgrade in [Session 1, step 1](#session-1-set-up-the-project).

@@ -30,14 +30,6 @@ STANDARD = "~/.agents/context-workbench/standard.md"
 FIXTURE_MINORS = (6, 5, 4)  # the synthetic CHANGELOG, newest first, down to the baseline
 
 
-def shipped_latest():
-    """The shipped CHANGELOG's latest minor, read independently of the
-    scripts: this repository is its own root and records the latest version
-    on the first line of its AGENTS.md."""
-    with open(os.path.join(AGENTS, "AGENTS.md"), encoding="utf-8") as f:
-        return int(re.fullmatch(r".* · version v0\.(\d+)\.0", f.readline().rstrip("\n")).group(1))
-
-
 def header(status="active", topic="a topic", as_of=TODAY, read_when="when needed", superseded="—"):
     return (f"---\nstatus: {status}\ntopic: {topic}\nas-of: {as_of}\n"
             f"read-when: {read_when}\nsuperseded-by: {superseded}\n---\n")
@@ -153,11 +145,11 @@ class Base(unittest.TestCase):
         if checkpoint == "latest":
             checkpoint = self.latest
         version = f"v0.{checkpoint}.0" if isinstance(checkpoint, int) else checkpoint
-        return f"{line} · version {version}"
+        return f"{line} · verified {version}"
 
     def make_root(self, root=None, areas=None, files=None, old=(), checkpoint="latest"):
         """A minimal clean root: AGENTS.md, CLAUDE.md, context/ with an index.
-        Its marker carries the latest adopted version unless checkpoint
+        Its marker carries the latest verified release unless checkpoint
         says otherwise (None: unrecorded)."""
         root = root or self.path("proj")
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root, checkpoint) + "\n\n# proj\n")
@@ -409,8 +401,8 @@ class LintTests(Base):
         out = self.assertProblems(self.lint(cwd=repo), f"{agents}: at the top of a Git repository the first "
                                                       f"line must start with '{dot}'")
         self.assertNotIn(f"'Context root: {repo}", out)
-        self.assertIn("Keep any adopted version or legacy number", out)
-        self.write(agents, f"{dot} · version v0.{self.latest}.0\n\n# repo\n")
+        self.assertIn("Keep any version field or legacy number", out)
+        self.write(agents, f"{dot} · verified v0.{self.latest}.0\n\n# repo\n")
         self.assertClean(self.lint(cwd=repo))
         self.assertClean(self.lint("--audit", agents))
         self.write(agents, "# repo\n")
@@ -450,7 +442,7 @@ class LintTests(Base):
         self.make_root(repo)
         agents = os.path.join(repo, "AGENTS.md")
         self.write(agents, f"Context root: . · standard: {STANDARD} · version v0.{self.latest + 1}.0\n\n# repo\n")
-        self.assertProblems(self.lint(agents), "update your Workbench and keep the adopted version")
+        self.assertProblems(self.lint(agents), "update your Workbench and keep the project marker")
 
     def test_dot_marker_only_at_a_repository_top(self):
         root = self.make_root()
@@ -1556,7 +1548,7 @@ class InitTests(Base):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
         self.assertIn("created: context/, logs/, notes/, context/README.md, AGENTS.md, CLAUDE.md", out)
-        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root))
+        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root, None))
         self.assertEqual(self.read(os.path.join(root, "CLAUDE.md")).splitlines()[0], "@AGENTS.md")
         self.assertClean(self.lint(cwd=root))
         self.assertEqual(self.run_bin("context-root", root), (0, root + "\n", ""))
@@ -1615,9 +1607,10 @@ class InitTests(Base):
         self.assertIn("created: context/, logs/, context/README.md, AGENTS.md, CLAUDE.md", out)
         self.assertFalse(os.path.exists(os.path.join(repo, "notes")))
         self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0],
-                         f"Context root: . · standard: {STANDARD} · version v0.{self.latest}.0")
+                         self.marker(".", None))
+        self.assertIn("Fresh setup:", out)
         self.assertClean(self.lint(cwd=repo))
-        self.assertClean(self.lint("--audit", cwd=repo))
+        self.assertProblems(self.lint("--audit", cwd=repo), "verification unrecorded")
         self.assertEqual(self.run_bin("context-root", os.path.join(repo, "context")), (0, repo + "\n", ""))
 
     def test_repository_with_files_is_a_migration(self):
@@ -1626,7 +1619,7 @@ class InitTests(Base):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0],
                          f"Context root: . · standard: {STANDARD}")
-        self.assertIn("to do: AGENTS.md has no adopted version", out)
+        self.assertIn("to do: Existing work:", out)
 
     def test_refuses_inside_a_checkout_below_its_top(self):
         repo = self.make_repo(self.path("repo"), {"sub/README": "x\n"})
@@ -1807,8 +1800,9 @@ class ChangelogTests(Base):
                 self.assertClean(self.lint("--audit", os.path.join(root, "AGENTS.md")))
                 fresh = self.path("fresh")
                 os.makedirs(fresh)
-                self.assertEqual(self.run_bin("context-init", fresh)[0], 0)
-                self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0], self.marker(fresh))
+                code, out, err = self.run_bin("context-init", fresh)
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn(f"upgrade target v0.{latest}.0", out)
                 shutil.rmtree(root)
                 shutil.rmtree(fresh)
 
@@ -1821,12 +1815,12 @@ class ChangelogTests(Base):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.lint("--audit", cwd=root),
-                         (1, f"{agents}: audit: project adoption v0.{self.latest}.0; upgrade to v0.{self.latest + 1}.0\n", ""))
+                         (1, f"{agents}: audit: project verified v0.{self.latest}.0; upgrade to v0.{self.latest + 1}.0\n", ""))
         fresh = self.path("fresh")
         os.makedirs(fresh)
-        self.run_bin("context-init", fresh)
-        self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0],
-                         self.marker(fresh, self.latest + 1))
+        code, out, err = self.run_bin("context-init", fresh)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(f"upgrade target v0.{self.latest + 1}.0", out)
 
     def test_unusable(self):
         release = "## v0.4.0 (2026-10-09)"
@@ -1858,24 +1852,26 @@ class ChangelogTests(Base):
 class ShippedChangelogTests(Base):
     def test_the_shipped_changelog_is_usable(self):
         shutil.copy(os.path.join(AGENTS, "CHANGELOG.md"), self.changelog)
-        latest = shipped_latest()
         root = self.path("project")
         os.makedirs(root)
-        code, _, err = self.run_bin("context-init", root)
+        code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
-        self.assertTrue(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0].endswith(f" · version v0.{latest}.0"))
-        self.assertClean(self.lint("--audit", cwd=root))
+        # The repository can still have an earlier project marker.
+        minor = re.search(r"^## (v0\.\d+)\.0 \(", self.read(self.changelog), re.MULTILINE).group(1)
+        self.assertIn(f"upgrade target {minor}.0", out)
+        self.assertClean(self.lint(cwd=root))
+        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
 
 
 class CheckpointTests(Base):
-    """The adopted version ending the root's marker line."""
+    """The version field ending the root's marker line."""
 
     def test_unrecorded(self):
         root = self.make_root(checkpoint=None)
         agents = os.path.join(root, "AGENTS.md")
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
-        line = f"{agents}: audit: adoption unrecorded; upgrade from the baseline to v0.{self.latest}.0"
+        line = f"{agents}: audit: verification unrecorded; finish fresh setup or upgrade from the baseline to v0.{self.latest}.0"
         self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
         self.assertEqual(self.lint("--audit", agents), (1, line + "\n", ""))
 
@@ -1887,10 +1883,25 @@ class CheckpointTests(Base):
         root = self.make_root(checkpoint=self.latest - 1)
         agents = os.path.join(root, "AGENTS.md")
         self.assertClean(self.lint(cwd=root))
-        line = f"{agents}: audit: project adoption v0.{self.latest - 1}.0; upgrade to v0.{self.latest}.0"
+        line = f"{agents}: audit: project verified v0.{self.latest - 1}.0; upgrade to v0.{self.latest}.0"
         self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
 
-    def test_older_checkout_and_patch_share_adoption(self):
+    def test_legacy_version_is_never_verification(self):
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        for version in ("v0.4.2", "v0.6.0", "v0.6.2", "v0.7.0"):
+            with self.subTest(version=version):
+                contents = self.marker(root, None) + f" · version {version}\n"
+                self.write(agents, contents)
+                if version == "v0.7.0":
+                    self.assertProblems(self.lint(cwd=root), "update your Workbench")
+                else:
+                    self.assertClean(self.lint(cwd=root))
+                    self.assertProblems(self.lint("--audit", cwd=root), "version " + version)
+                self.assertEqual(self.run_bin("context-init", root)[0], 0)
+                self.assertEqual(self.read(agents), contents)
+
+    def test_patch_differences_need_no_migration_or_script_edits(self):
         baseline = "## v0.4.0 (2026-10-09)"
         root = self.make_root(checkpoint="v0.4.0")
         agents = os.path.join(root, "AGENTS.md")
@@ -1900,7 +1911,7 @@ class CheckpointTests(Base):
         fresh = self.path("fresh")
         os.makedirs(fresh)
         self.assertEqual(self.run_bin("context-init", fresh)[0], 0)
-        self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0], self.marker(fresh, "v0.4.0"))
+        self.assertEqual(self.read(os.path.join(fresh, "AGENTS.md")).splitlines()[0], self.marker(fresh, None))
         self.assertEqual(self.run_bin("context-init", root)[0], 0)
         self.assertEqual(self.read(agents), before)
         self.write(self.changelog, changelog(baseline))
@@ -1921,21 +1932,25 @@ class CheckpointTests(Base):
     def test_invalid_checkpoints(self):
         for suffix in (" version v0.7.0", " ·version v0.7.0", "· version v0.7.0", " ·change 4", " ·  change 3",
                        " ·version v0.7.0 · version v0.6.0", " · change x", " · version v0.06.0", " · version v0.6",
-                       " · change 3 · version v0.6.0", " · version v0.6.0 · extra"):
+                       " · change 3 · version v0.6.0", " · version v0.6.0 · extra",
+                       " · verified v0.6.0 · version v0.6.0", " · version v0.6.0 · verified v0.6.0",
+                       " · verified v0.6.0 · verified v0.6.1", " · verified v0.6.0 · change 3",
+                       " · verified v0.6.01", " · verified v0.6", " · verified v0.6.1-dirty",
+                       " ·verified v0.6.0", " verified v0.6.0", " · verified v0.6.1-2-gabcd"):
             with self.subTest(suffix=suffix):
                 root = self.make_root()
                 agents = os.path.join(root, "AGENTS.md")
                 contents = self.marker(root, None) + suffix + "\n\n# proj\n"
                 self.write(agents, contents)
-                fragment = f"{agents}: the adopted version must be a single final"
+                fragment = f"{agents}: use a single final"
                 self.assertProblems(self.lint(cwd=root), fragment)
                 self.assertProblems(self.lint(agents), fragment)
                 audit = self.assertProblems(self.lint("--audit", cwd=root), fragment)
-                self.assertNotIn("adoption unrecorded", audit)
+                self.assertNotIn("verification unrecorded", audit)
                 code, out, err = self.run_bin("context-init", root)
                 self.assertEqual((code, err), (0, ""))
                 self.assertIn("Review the first line before changing it", out)
-                self.assertNotIn("without an adopted version", out)
+                self.assertNotIn("without a version field", out)
                 self.assertEqual(self.read(agents), contents)
                 shutil.rmtree(root)
 
@@ -1944,46 +1959,46 @@ class CheckpointTests(Base):
         agents = os.path.join(root, "AGENTS.md")
         path = f"Context root: {root}"
         self.write(agents, path + "\n")
-        self.assertProblems(self.lint("--audit", agents), "adoption unrecorded")
+        self.assertProblems(self.lint("--audit", agents), "verification unrecorded")
         self.write(agents, path + " · standard: old · version v0.7.0\n")
-        self.assertProblems(self.lint(agents), "project adoption v0.7.0 is newer")
+        self.assertProblems(self.lint(agents), "project version v0.7.0 is newer")
         for suffix in (" version v0.7.0", " change 4", " version v0.7.0 · version v0.6.0"):
             first = path + suffix + "\n"
             self.write(agents, first)
-            audit = self.assertProblems(self.lint("--audit", agents), "the adopted version must be a single final")
-            self.assertNotIn("adoption unrecorded", audit)
+            audit = self.assertProblems(self.lint("--audit", agents), "use a single final")
+            self.assertNotIn("verification unrecorded", audit)
             code, out, err = self.run_bin("context-init", root)
             self.assertEqual((code, err), (0, ""))
             self.assertIn("Review the first line before changing it", out)
-            self.assertNotIn("without an adopted version", out)
+            self.assertNotIn("without a version field", out)
             self.assertEqual(self.read(agents), first)
 
     def test_mistyped_standard_does_not_mask_adoption(self):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         self.write(agents, f"Context root: {root} · standard:{STANDARD}\n")
-        self.assertProblems(self.lint("--audit", agents), "adoption unrecorded")
+        self.assertProblems(self.lint("--audit", agents), "verification unrecorded")
         for label in ("Standard: ", " standard: ", "standard:"):
             self.write(agents, f"Context root: {root} · {label}{STANDARD} · version v0.7.0\n")
-            self.assertProblems(self.lint(agents), "project adoption v0.7.0 is newer")
+            self.assertProblems(self.lint(agents), "project version v0.7.0 is newer")
         self.write(agents, "Context root: . version v0.7.0\n")
-        self.assertProblems(self.lint(agents), "the adopted version must be a single final")
+        self.assertProblems(self.lint(agents), "use a single final")
 
     def test_moved_or_mistyped_root_keeps_adoption(self):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         for prefix in ("Context root: /old", " Context root: /old", "Context root:/old",
                        "Contex root: /old", "Context  root: /old", "\ufeffContext root: /old"):
-            for field in ("version v0.6.9", "version v0.7.0", "change 3", "change 4"):
+            for field in ("verified v0.6.9", "verified v0.7.0", "version v0.6.9", "version v0.7.0", "change 3", "change 4"):
                 with self.subTest(prefix=prefix, field=field):
                     original = f"{prefix} · standard: {STANDARD} · {field}\n"
                     self.write(agents, original)
-                    out = self.assertProblems(self.lint("--audit", agents), "must start with", "Keep any adopted version or legacy number")
-                    self.assertNotIn("adoption unrecorded", out)
+                    out = self.assertProblems(self.lint("--audit", agents), "must start with", "Keep any version field or legacy number")
+                    self.assertNotIn("verification unrecorded", out)
                     code, out, err = self.run_bin("context-init", root)
                     self.assertEqual((code, err), (0, ""))
                     self.assertIn(self.marker(root, None) + " · " + field, out)
-                    self.assertNotIn("without an adopted version", out)
+                    self.assertNotIn("without a version field", out)
                     self.assertEqual(self.read(agents), original)
 
     def test_missing_sibling_modules(self):
@@ -2021,32 +2036,58 @@ class CheckpointTests(Base):
         root = self.make_root(checkpoint=None)
         agents = os.path.join(root, "AGENTS.md")
         self.assertClean(self.lint("--audit", os.path.join(root, "context", "main", "state.md")))
-        self.assertProblems(self.lint("--audit", agents), "adoption unrecorded")
-        self.assertProblems(self.lint("--audit", cwd=root), "adoption unrecorded")
-        self.assertProblems(self.lint("--audit", root), "adoption unrecorded")
+        self.assertProblems(self.lint("--audit", agents), "verification unrecorded")
+        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
+        self.assertProblems(self.lint("--audit", root), "verification unrecorded")
 
 
 class InitCheckpointTests(Base):
-    """context-init writes the latest checkpoint only in a folder
-    that held nothing."""
+    """Only genuinely fresh roots can finish setup without a migration."""
 
     def todos(self, out):
         return [line for line in out.splitlines() if line.startswith("to do:")]
+
+    def test_fresh_and_existing_roots_can_find_the_right_procedure(self):
+        """Instructions must survive a clone with no Workbench installed."""
+        maintain = self.read(os.path.join(AGENTS, "skills", "workbench-maintain", "SKILL.md"))
+        guidance = []
+        for name, section in (("workspace", "Verify a release"), ("repository", "Upgrade a project")):
+            root = self.path(name)
+            if name == "workspace":
+                os.makedirs(root)
+            else:
+                self.make_repo(root, {"README.md": "Existing work\n"})
+            code, out, err = self.run_bin("context-init", root)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn(f'"{section}" in workbench-maintain', out)
+            self.assertIn(f"## {section}\n", maintain)
+            instructions = self.read(os.path.join(root, "AGENTS.md"))
+            self.assertNotIn(" · verified ", instructions.splitlines()[0])
+            self.assertEqual(instructions.count("## Workbench version\n"), 1)
+            guidance.append(instructions.split("## Workbench version\n")[1].split("\n## ")[0])
+            self.assertIn("install --version", guidance[-1])
+            self.assertIn("workbench-maintain", guidance[-1])
+            self.assertClean(self.lint(root))
+        self.assertEqual(*guidance)
 
     def test_empty_folder(self):
         root = self.path("project")
         self.write(os.path.join(root, ".DS_Store"), "\0")
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root))
-        self.assertNotIn("adopted version", out)
-        self.assertClean(self.lint("--audit", cwd=root))
+        self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root, None))
+        self.assertIn("to do: Fresh setup:", out)
+        self.assertClean(self.lint(cwd=root))
+        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
+        again = self.run_bin("context-init", root)
+        self.assertEqual(again[0], 0)
+        self.assertNotIn("Fresh setup:", again[1])
 
     def assert_migration(self, root):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root, None))
-        self.assertIn("to do: AGENTS.md has no adopted version", out)
+        self.assertIn("to do: Existing work:", out)
 
     def test_claude_settings_only(self):
         # Claude Code can write .claude/settings.local.json (a permission the
@@ -2070,16 +2111,16 @@ class InitCheckpointTests(Base):
                         self.write(os.path.join(root, rel), "{}\n")
                 code, out, err = self.run_bin("context-init", root)
                 self.assertEqual((code, err), (0, ""))
-                self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root))
-                self.assertNotIn("adopted version", out)
-                self.assertClean(self.lint("--audit", cwd=root))
+                self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], self.marker(root, None))
+                self.assertIn("to do: Fresh setup:", out)
+                self.assertClean(self.lint(cwd=root))
 
     def test_repository_with_claude_settings(self):
         repo = self.make_repo(self.path("repo"), {".claude/settings.json": "{}\n"})
         code, out, err = self.run_bin("context-init", repo)
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0], self.marker("."))
-        self.assertNotIn("adopted version", out)
+        self.assertEqual(self.read(os.path.join(repo, "AGENTS.md")).splitlines()[0], self.marker(".", None))
+        self.assertIn("to do: Fresh setup:", out)
 
     def test_claude_folder_with_context(self):
         cases = {
@@ -2148,10 +2189,10 @@ class InitCheckpointTests(Base):
         self.assertEqual((code, err), (0, ""))
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.read(agents).splitlines()[0], self.marker(root, None))
-        self.assertIn("to do: AGENTS.md has no adopted version, as in any migration: the migration records "
-                      "it at the end, with the workbench-maintain skill's \"Upgrade a project\"", out)
+        self.assertIn('to do: Existing work: use "Upgrade a project"', out)
+        self.assertNotIn("Fresh setup:", out)
         self.assertEqual(self.lint("--audit", cwd=root),
-                         (1, f"{agents}: audit: adoption unrecorded; upgrade from the baseline to v0.{self.latest}.0\n", ""))
+                         (1, f"{agents}: audit: verification unrecorded; finish fresh setup or upgrade from the baseline to v0.{self.latest}.0\n", ""))
 
     def test_existing_agents(self):
         cases = {
@@ -2169,12 +2210,12 @@ class InitCheckpointTests(Base):
                 code, out, err = self.run_bin("context-init", root)
                 self.assertEqual((code, err), (0, ""))
                 if checkpoint == self.latest + 1:
-                    self.assertIn("update your Workbench and keep the adopted version", out)
+                    self.assertIn("update your Workbench and keep the project marker", out)
                     self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], first(root, checkpoint))
                 elif needs_todo:
                     self.assertEqual(self.todos(out), ["to do: AGENTS.md exists: make its first line"])
-                    self.assertIn("\n    " + self.marker(root, None) + "\n  without an adopted version: "
-                                  "the migration records it at the end", out)
+                    self.assertIn("\n    " + self.marker(root, None) + "\n  without a version field: "
+                                  'use "Upgrade a project"', out)
                 else:
                     self.assertEqual(self.todos(out), [])
                 shutil.rmtree(root)

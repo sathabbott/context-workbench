@@ -33,7 +33,7 @@ name the Workbench, use the installed copies they name, add
 Include the original `--within` options on that installer check. Don't
 probe the home folder, even if a registry or memory is missing. See
 [Personal mode and project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode).
-Running the installer to repair is for the user; you only report.
+This check only reports. For an accepted update, follow [Update the installation](../workbench-maintain/SKILL.md#update-the-installation) separately.
 
 What each line of their output means exactly is in
 `~/.agents/context-workbench/scripts.md`. A message starting
@@ -77,8 +77,10 @@ project clean.
        correction with the user. A permission that ends at a date or
        event needs no marker. For a named setting, see
        [Check a setting](settings-and-memory.md#check-a-setting).
-     - *Adoption*: the root hasn't recorded the latest project upgrade target. The
-       `workbench-maintain` skill's *Upgrade a project* takes it through.
+     - *Verification*: distinguish fresh setup awaiting verification
+       from missing, legacy or older records. Report the applicable
+       [next step](../../versioning.md#2-check-your-project). Keep
+       checks read-only even when the local patch is newer.
      - *Third-party checkouts over the budget* and *frozen copies that
        match*: for information; nothing to fix in this project.
    - **The installation check**. No output means it is

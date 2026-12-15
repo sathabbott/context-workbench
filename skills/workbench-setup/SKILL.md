@@ -89,9 +89,11 @@ Only when the user asks for one. First decide with the user which kind
    area in `context/README.md`. A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
 5. `context-lint <root>` must print nothing.
-6. For an existing root with unrecorded or older adoption, finish with the
-   `workbench-maintain` skill's *Upgrade a project*. Tell the user what
-   was created, and how a new session will find it.
+6. If this successful `context-init` printed `Fresh setup:` for this
+   root and created its `AGENTS.md`, finish with [Verify a release](../workbench-maintain/SKILL.md#verify-a-release).
+   Otherwise use [Upgrade a project](../workbench-maintain/SKILL.md#upgrade-a-project).
+   A missing field by itself never proves a fresh start. Tell the user
+   what was created, the check result and how a session will find it.
 
 ## Migrate an existing project
 
@@ -113,7 +115,7 @@ Only when the user asks for one. First decide with the user which kind
    the *Old names* rows. Include any memory the user wants you to read or
    preserve, along with where it can go.
 3. **Do it in small steps, linting each:** `context-init` for the missing
-   pieces. Leave any existing adopted version in place and wait until
+   pieces. Leave any existing version field in place and wait until
    the end to record a new one. Then move state out of
    `AGENTS.md` into `context/<area>/state.md`; give every Markdown file in
    `context/` and `logs/` a header (`as-of`: when its claims were last
@@ -136,7 +138,7 @@ Only when the user asks for one. First decide with the user which kind
    user, never around the lint.
 6. Record the migration in the session log. Use *Upgrade a project* in
    `workbench-maintain` to complete the applicable steps and record the
-   adopted version. Start from the version or legacy number the root kept,
+   verified release. Start from the version or legacy number the root kept,
    or from the changelog baseline if it had neither. Use the migration as
    evidence. Tell the user what moved.
 7. If registration is enabled, let `context-init` register the root with

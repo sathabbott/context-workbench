@@ -77,11 +77,13 @@ perfectly formatted result can still be wrong.
 - Use the same folder names in each project. Every Markdown file in
   `context/` and `logs/` needs a seven-line header. Keep files with
   other headers outside those folders.
-- A personal installation adds about 110 lines of rules to each session.
+- A personal installation adds about 130 lines of rules to each session.
   A project installation includes those rules and about 20 more lines
   for working inside that project.
 - The Workbench is still in early development (0.x). A new minor version
-  asks you to [upgrade your projects](versioning.md). A patch doesn’t.
+  asks you to [upgrade your projects](versioning.md). Patches in the
+  same minor are compatible. After successful checks an agent can
+  update the verified patch on the first line of `AGENTS.md`.
 
 ### Build on it
 
@@ -223,7 +225,7 @@ if you have a personal copy with the same name.
     if it differs.
 - **Do I need to upgrade a project?**
   - In the Workbench checkout run `./install --version` on its own.
-    [Compare the second line with the project](versioning.md#2-check-your-project).
+    [Compare both lines with the project’s verified release](versioning.md#2-check-your-project).
 
 ## Update
 
@@ -235,9 +237,20 @@ if you have a personal copy with the same name.
 2. **Check for local work.** Run `git status --porcelain --untracked-files=all`.
    Continue only if it succeeds and prints nothing. Otherwise
    [inspect and save your changes](#recover-from-local-changes-in-the-installed-copy).
-3. **Pull once per checkout.** Run `git pull --ff-only`. If the branches
-   have diverged, Git stops before merging. Stop at any failure. Repeat
+3. **Update once per checkout.** Check the branch and trusted remote
+   first. Leave trials and pins in place. Stop at any failure. Repeat
    step 2 before installing.
+   - **Updating to the latest `main`**
+     - Run `git pull --ff-only` on `main` only when you want all changes,
+       including any new minor.
+   - **Accepting a patch offer or updating to a specific release**
+     - The agent confirms the installation, affected projects and agreed
+       release with the owner. For example, for v0.5.2 on a trusted
+       `origin`, fetch with `git fetch origin tag v0.5.2`. Check the
+       annotated tag and commit against the announcement. Confirm the
+       agreed version and, for a patch offer, the same major and minor.
+       Use `git merge --ff-only refs/tags/v0.5.2`. Verify the exact
+       commit before installing. Stop on a mismatch.
 4. **Run the installer and its check.** Use the same settings folders as
    before. Stop at the first error.
    - **Personal installation**

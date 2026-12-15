@@ -165,12 +165,12 @@ file that Codex will cut short.
    On `main`, you may already see a later commit such as
    `v0.4.0-2-g1a2b3c4`. Use **Project upgrade target** to decide which
    steps apply. [Resolve a tag conflict](versioning.md#3-upgrade-when-there-are-steps-to-do)
-   before adopting.
+   before recording a release.
 2. Open a fresh chat in each project. Ask it to [compare the first line
    of the root’s `AGENTS.md` with that target](versioning.md#2-check-your-project).
-   If the major and minor match, keep the existing version. Otherwise,
-   follow the guide with the owner. Record adoption only after the
-   applicable [upgrade steps](CHANGELOG.md#upgrade-an-existing-project) pass.
+   Use the [released steps](CHANGELOG.md) for any missing upgrades.
+   Keep the old field until all checks pass. From v0.5 on, the agent
+   can verify a newer patch without another upgrade.
 3. Ask where you left off. Compare the answer with your saved state file,
    check that lint passed and make sure you can still find your reports.
 
@@ -182,7 +182,7 @@ file that Codex will cut short.
     Use the newer installer for those steps.
 - **If you need the older version**
   - Record why and use its own installer and check in the original mode.
-    Keep the project’s adopted version even if it’s newer. Resolve
+    Keep the project’s version field even if it’s newer. Resolve
     file changes with the owner before reconnecting a shared project.
 - **If you only need a feedback command**
   - Keep a separate tester checkout. Leave your current installation in place.

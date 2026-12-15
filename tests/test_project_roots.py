@@ -27,11 +27,18 @@ class ProjectRootTests(Base):
         self.assertEqual((code, err), (0, ""), out + err)
         return out
 
+    def record_verification(self, root):
+        """Simulate the agent's last edit for a completed setup."""
+        path = root / "AGENTS.md"
+        first, rest = path.read_text().split("\n", 1)
+        path.write_text(f"{first} · verified v0.{self.latest}.0\n{rest}")
+
     def project_source(self, project, rel="tools/Workbench with spaces"):
         source = project / rel
         for name in ("bin", "templates", "skills"):
             shutil.copytree(SOURCE / name, source / name)
-        for name in ("install", "rules.md", "project-rules.md", "CHANGELOG.md"):
+        shutil.copy2(self.changelog, source / "CHANGELOG.md")
+        for name in ("install", "rules.md", "project-rules.md"):
             shutil.copy2(SOURCE / name, source / name)
         return source
 
@@ -104,6 +111,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project)
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        self.record_verification(project)
         inventory = Path(self.path("inventory"))
         registry = inventory / "roots.txt"
         self.write(registry, "/different project\n")
@@ -128,8 +136,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
                 self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
                 first = tuple((project / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md"))
-                latest = RUN_TESTS["shipped_latest"]()
-                checkpoint = f"standard: .agents/context-workbench/standard.md · version v0.{latest}.0".encode()
+                checkpoint = b"standard: .agents/context-workbench/standard.md"
                 self.assertTrue(first[0].splitlines()[0].endswith(checkpoint))
                 self.assert_done(self.local_command(source, "install", "--project", project, "--check"))
                 self.assert_done(self.local_command(project / ".agents/context-workbench", "bin/context-init",
@@ -210,6 +217,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project, rel)
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         self.assert_done(self.local_command(source, "bin/context-init", project))
+        self.record_verification(project)
         marker = (project / "AGENTS.md").read_text().splitlines()[0]
         project.rename(new_project)
         source = new_project / rel
@@ -219,7 +227,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assert_done(self.local_command(source, "install", "--project", new_project, "--standalone"))
         output = self.assert_done(self.local_command(source, "bin/context-init", new_project))
         self.assertIn(marker.replace(str(project), str(new_project)), output)
-        self.assertIn("keeping its adopted version or legacy number", output)
+        self.assertIn("keeping its version field or legacy number", output)
         self.assertEqual((new_project / "AGENTS.md").read_text().splitlines()[0], marker)
 
     def test_registration_requires_a_private_git_path(self):
@@ -375,6 +383,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             project.mkdir()
             self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
             self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+            self.record_verification(project)
             self.assertEqual(self.assert_done(self.local_command(
                 source, "install", "--project", project, "--show-roots-file")).strip(), "none")
         legacy = Path(self.home, ".agents", "context-workbench-roots.txt")
@@ -505,6 +514,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             for root in (a, b, a):
                 self.assert_done(self.local_command(source, "bin/context-init", *args, root, cwd=source))
             self.assertEqual(inventory.read_text().splitlines(), [str(a), str(b)])
+            for root in (a, b):
+                self.record_verification(root)
             other_roots.append((a, b))
         for (inventory, args), roots in zip(inventories, other_roots):
             result = self.assert_done(self.local_command(source, "bin/context-audit", *args, cwd=source))
@@ -528,6 +539,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             self.assert_done(self.local_command(source, "bin/context-init", "--within", root,
                                                 "--within", inventory_dir, "--roots-file", selected, root, cwd=source))
         self.assertEqual(inventory.read_text().splitlines(), [str(a), str(b)])
+        for root in (a, b, c):
+            self.record_verification(root)
         audit = ("bin/context-audit", "--within", a, "--within", b, "--within", c, "--within", inventory_dir)
         result = self.assert_done(self.local_command(source, *audit, "--roots-file", inventory, cwd=source))
         self.assert_audited_roots(result, a, b)
@@ -543,6 +556,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project, ".agents/context-workbench")
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         self.assert_done(self.local_command(source, "bin/context-init", project))
+        self.record_verification(project)
         outside = Path(self.path("outside"))
         outside.mkdir()
         (project / "alias").symlink_to(outside, target_is_directory=True)

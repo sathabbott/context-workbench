@@ -33,7 +33,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `tests/run-tests` | The test suite. |
 | `website/`, `.github/workflows/pages.yml` | [Build and preview the reader guides](CONTRIBUTING.md#preview-the-guides) from their Markdown. |
 | `.github/workflows/tests.yml` | Runs the tests and the lint on Linux and macOS for every pull request. |
-| `versioning.md` | Compare the project's adopted version with the checkout's upgrade target. |
+| `versioning.md` | Compare the verified release, installed checkout and project upgrade target. |
 | `tester-migration.md` | Keep local work and switch from `testers` to `main`. |
 | `CHANGELOG.md` | Release notes and project upgrade steps, newest first, down to the baseline. |
 | `context/`, `logs/` | This repository's own context and session logs. |

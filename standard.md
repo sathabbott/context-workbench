@@ -24,7 +24,7 @@ be able to tell what you decided, what you checked and what’s next.
 | Record a standing grant or retire rules | [Standing permissions and finished work](#standing-permissions-and-finished-work) |
 | Keep a source, checkout or snapshot of instructions | [Other people's material](#other-peoples-material) and [Frozen instruction copies](#frozen-instruction-copies) |
 | Check or split files near Codex's size limit | [The size budget](#the-size-budget) |
-| Find what an update installed or what a project needs to adopt | [What the Workbench installs](#what-the-workbench-installs) and [Changes and adoption](#changes-and-adoption) |
+| Find what an update installed and what a project needs to do | [What the Workbench installs](#what-the-workbench-installs) and [Changes and adoption](#changes-and-adoption) |
 
 ## Principles
 
@@ -124,7 +124,7 @@ that line in `AGENTS.md`. Never move it to `CLAUDE.md`. Here’s an
 example for a plain workspace with a personal installation.
 
 ```text
-Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · version v0.4.0
+Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · verified v0.5.2
 ```
 
 - **`Context root:`**
@@ -133,8 +133,10 @@ Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.
   - Personal installation · `~/.agents/context-workbench/standard.md`
   - Project installation · `.agents/context-workbench/standard.md`,
     relative to the folder containing this `AGENTS.md`.
-- **Optional `version`**
-  - Write the [adopted version](#changes-and-adoption) as ` · version vMAJOR.MINOR.PATCH`.
+- **`verified`**
+  - Record the [latest verified release](#changes-and-adoption) last,
+    as ` · verified vMAJOR.MINOR.PATCH`. Omit it until the checks pass.
+    Keep any earlier field until the upgrade is complete.
 
 Write the shared rules once, in `AGENTS.md`.
 
@@ -183,8 +185,9 @@ tool can load from the folder you choose.
    instructions name the personal installation. From a Git subdirectory,
    resolve `.agents/context-workbench` relative to the directory of the
    project's instructions. Personal and parent restrictions still apply.
-   If the selected source or installation is unavailable, complete project
-   setup before using it.
+   If the installation is absent, recommend and offer setup. Continue
+   ordinary work under available instructions without Workbench. Never
+   switch installations or bypass required rules, placement or a denial.
 2. **Find the task's root.** Run the selected source's `bin/context-root` on
    the folder holding the files, once per root. A child root owns its own
    state and logs even when the enclosing root's instructions are loaded.
@@ -207,6 +210,9 @@ tool can load from the folder you choose.
 4. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
+5. **Compare versions.** Follow [Changes and adoption](#changes-and-adoption)
+   once per task root per session, after mandatory holds and ownership
+   checks. Reuse the result unless the checkout or marker changes.
 
 `context/` and `logs/` always mean the root's.
 
@@ -683,7 +689,7 @@ using project wiring on this machine, uninstall the local links and
 placement record. Uninstall preserves shared, tracked instructions.
 To switch the whole project to personal wiring, review removal of the
 tracked block and restore the personal standard field. Keep the checkout,
-context and adopted version. [Project wiring](scripts.md#project-wiring)
+context and version field. [Project wiring](scripts.md#project-wiring)
 
 ### Private lists and preferences
 
@@ -703,22 +709,40 @@ shows where each piece goes, with worked examples.
 
 ## Changes and adoption
 
-The [changelog](CHANGELOG.md) lists releases newest first and explains what
-existing roots must do for each new minor version. A root records the
-version it has *adopted*, the version whose applicable steps it completed,
-at the end of its first `AGENTS.md` line as ` · version vMAJOR.MINOR.PATCH`.
-Patch releases keep the adopted version. The selected checkout determines which
-Workbench runs. A fresh root gets the checkout's project upgrade target from
-`context-init`. Wiring changes preserve the adopted version. A root with no
-recorded version or legacy number starts at the changelog baseline.
+The final `verified` field records the latest Workbench release the
+project has been verified against. It says which release passed the
+installation and structural checks at that point. It makes no claim
+about the accuracy of the files or any collaborator’s installation.
+Keep the template’s *Workbench version* section in the project’s own
+instructions so it works even without installed skills.
 
-[Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project)
-covers the steps, including older ` · change N` markers. Audit reports
-unrecorded or older adoption. Lint reports when a project has adopted a
-later minor than the Workbench can read. The project marker stays in place
-while collaborators update the checkout they use. In a moved plain workspace,
-fix the root path and any private list entry after reconfirming placement.
-Keep the adopted version.
+- **Compatibility**
+  - Compare the major and minor numbers with the selected installation’s
+    [project upgrade target](versioning.md). Stop project work on an
+    older installed minor and offer to update it. For a newer minor,
+    offer the owner [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+    Continue work independent of the upgrade. No change of major is defined.
+- **Same minor**
+  - Compare the exact checkout and recorded patches numerically. An
+    older patch is compatible. Recommend an optional update here or in
+    another thread and let the user keep it. Continue work either way.
+    Matching versions need no action. On a newer patch automatically
+    [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
+    No migration or separate log entry is needed for a patch.
+- **Recording**
+  - Require a clean, exact, trusted release, a passing installation
+    check and plain lint of the entire root. Advance only on success
+    within the assignment and the project’s editing and review rules.
+    Defer edits during read-only work. A trial cannot verify a release.
+    Never lower the marker. Wiring changes and moves preserve it.
+- **Setup and older projects**
+  - `context-init` leaves verification to the agent. Finish a proven
+    [fresh setup](skills/workbench-setup/SKILL.md#set-up-a-new-context-root)
+    with verification. Otherwise follow the applicable released
+    [checklists](CHANGELOG.md) before verifying. Legacy `version` and
+    `change` fields record prior steps only. With no record start at
+    the baseline. Audit reports older, missing and legacy records.
+    Preserve and resolve malformed or conflicting fields with the owner.
 
 ## Not part of the standard
 

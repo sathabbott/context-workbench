@@ -1,81 +1,108 @@
 # Workbench versions
 
-Do you need to change anything in your project? Compare **Project upgrade
-target** with the version on the first line of the project’s `AGENTS.md`.
+Can you keep working with the Workbench you have? Compare your
+installation with the first line of the project’s `AGENTS.md`. Here’s
+what the three versions mean.
 
-- *Checkout* identifies the Workbench software you’re running.
-- *Project upgrade target* is the version whose upgrade steps apply.
-- *Adopted version* is the version whose steps the project has completed.
+- **Checkout**
+  - The Workbench software you’re running.
+- **Project upgrade target**
+  - The latest minor upgrade in that checkout’s [changelog](CHANGELOG.md).
+- **Verified release**
+  - The latest Workbench version the project has been verified against.
+    Its installation and project files passed structural checks then.
+    Those checks can’t tell whether the project’s conclusions are right.
 
+The `verified` field starts with v0.5. The versions below are examples.
+Keep earlier records until you [upgrade the project](#3-upgrade-when-there-are-steps-to-do).
 If you’re [moving from `testers` to `main`](tester-migration.md), switch
 the checkout first.
 
 ## 1. Check your Workbench
 
-In the Workbench checkout you use for this project, run this command on
-its own, even for a project installation.
+Your agent checks locally on first use in a session. To check for
+yourself, run this command on its own in the Workbench checkout you use
+for the project.
 
 ```bash
 ./install --version
 ```
 
-At the clean, tagged v0.4.0 release you’ll see both lines agree.
+Suppose you installed v0.5.3. In this example the *major* is 0, the
+*minor* is 5 and the *patch* is 3. A patch adds no upgrade steps, so
+the target stays at v0.5.0.
 
 ```text
-Checkout: v0.4.0
-Project upgrade target: v0.4.0
+Checkout: v0.5.3
+Project upgrade target: v0.5.0
 ```
 
-**What if they differ?** Suppose you pulled two commits after v0.4.0
-and neither changed the upgrade steps. `Checkout` might say
-`v0.4.0-2-g1a2b3c4`. The [changelog](CHANGELOG.md) still gives you
-`v0.4.0` as the **Project upgrade target**. Use that second line below.
-[Other checkout results](#what-else-might-checkout-say)
+If the first line doesn’t give an exact release, [check the checkout
+result](#what-else-might-checkout-say) before recording anything.
 
 ## 2. Check your project
 
-Open `AGENTS.md` in the folder containing the project’s
-`context/README.md`. Look at the **last field on the first line**.
-In `v0.4.0`, the major version is 0, the minor is 4 and the patch is 0.
+Open `AGENTS.md` beside the project’s `context/` folder. Say the first
+line ends in ` · verified v0.5.2`. Check the major and minor first.
+If they match, compare patches.
 
-| Last field | What to do for target v0.4.0 |
+| Local | What happens in this project |
 |---|---|
-| `· version v0.4.0` or another v0.4 patch | Stop here. Leave the first line and the upkeep log alone. |
-| `· change 3` | Follow the v0.4.0 checklist. Skip the baseline. |
-| `· change 0` through `· change 2`, a version below v0.4, or nothing recorded | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects) and the v0.4.0 checklist. Reuse the steps you’ve verified. |
-| A newer major or minor, an unknown legacy number or a damaged or repeated field | Stop. Preserve the line and check with the owner. If the project is ahead, update your checkout first. |
+| None | The agent recommends installation. Continue ordinary work under the available project rules. |
+| v0.4.2 | Stop project work. The agent explains and offers the required tool update. Keep the marker even if older tools reject it. |
+| v0.5.0 | Keep working. The agent recommends an optional update. Choose this chat, a separate chat or keep your version. |
+| v0.5.2 | Keep working. No further check is needed. |
+| v0.5.3 | The agent verifies this patch automatically. No upgrade checklist. |
+| v0.6.0 | The agent offers the owner the [required project upgrade](#3-upgrade-when-there-are-steps-to-do). Independent work can continue. |
 
-A patch asks nothing new of projects. For example, installing v0.4.1
-would leave a project that adopted v0.4.0 at v0.4.0. The numbered
-`change` fields come from v0.3.x and earlier.
+- **What if I decline the patch?**
+  - Your version is compatible. You can also keep working while you
+    decide. The project’s record never moves backward. If you accept,
+    the agent [updates the selected installation](README.md#update)
+    and checks it with its owner’s approval.
+- **What changes after a successful check?**
+  - In this example, the agent checks the trusted v0.5.3 release,
+    runs the installation check and lints the entire project. Only
+    then can the field advance to ` · verified v0.5.3`. A read-only
+    task reports the result and leaves the change for later. Shared
+    instructions follow the project’s usual review. A failed check
+    leaves the old field in place.
+- **What if the installation is unavailable?**
+  - A denied read, a broken link or missing required rules still stop
+    the work that needs them. Never switch to a different installation.
 
 ## 3. Upgrade when there are steps to do
 
-1. **If you share the project, tell collaborators to update first.**
-   The v0.3.0 tools can find the project and lint it. Their audit
-   reports the new version as unrecorded, and their setup tool can
-   suggest removing it. Keep the version and update the tools.
-2. **Check the checkout you intend to use.** [Update it](README.md#update)
-   if needed and check both version lines again. Verify an exact tag
-   against your trusted remote and the release announcement. If the
-   checkout is unverified, confirm the local target with the owner
-   before adopting it. A tag and changelog conflict must be resolved first.
-3. **Open a fresh chat in the project.** Ask
+Use this for a newer minor or an older style of project record. For a
+newly created project, finish [setup](getting-started.md) first.
+
+| Last field on line one | Where to start |
+|---|---|
+| `· verified v0.5.2` with a newer minor installed | Start with the next minor after v0.5. |
+| `· version v0.4.0` or another old `version` | Use the completed minor as the starting point. Recheck the steps before recording verification. |
+| `· change 3` | Follow v0.4.0 and later minor checklists. Skip the baseline. |
+| `· change 0` through `· change 2`, a version below v0.4, or no field without fresh setup evidence | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects), then each applicable minor. |
+| Unknown major or change number, conflicting or damaged fields | Stop. Keep the line and resolve it with the owner. |
+
+1. **Have collaborators update first.**
+   - [Update the installation](README.md#update) in its original mode.
+     Verify the release against your trusted remote and the maintainer’s
+     announcement. Resolve any tag and changelog conflict before use.
+2. **Open a fresh chat in the project.** Ask
 
    > Use workbench-maintain to upgrade this project. Show me which
    > checklist steps apply, what you verified and where you recorded it.
 
-   Follow the [upgrade checklist](CHANGELOG.md#upgrade-an-existing-project).
-   Look for the completed checks in the upkeep log and the adopted
-   version on the first line of `AGENTS.md`. Unfinished steps leave the
-   earlier line in place. [How the agent checks and records the change](skills/workbench-maintain/SKILL.md#upgrade-a-project)
+3. **Check the result.**
+   - Follow the [released checklists](CHANGELOG.md) oldest first.
+     Look for completed steps in the upkeep log and the full verified
+     release in `AGENTS.md`. Unfinished steps leave the previous line
+     in place. [How the agent verifies a release](skills/workbench-maintain/SKILL.md#verify-a-release)
 
-**Did the last check fail because `AGENTS.md` is too long?** Replacing
-` · change 3` with ` · version v0.4.0` takes six more bytes. A file that
-just fit can go over the [size limit](standard.md#the-size-budget).
-Check which first line is there now. Keep the upkeep entry. With the
-owner, shorten the file without losing rules or permissions. Ask the
-agent to retry the upgrade and verify the steps already recorded.
+**Did the last check fail because `AGENTS.md` is too long?** Check the
+first line now. Keep the upkeep entry. With the owner, shorten the file
+without losing rules or permissions. Ask the agent to recheck the
+completed steps and [size limit](standard.md#the-size-budget).
 
 ## What else might Checkout say?
 
@@ -88,10 +115,14 @@ agent to retry the upgrade and verify the steps already recorded.
 | An older tag plus commits | Git found the older tag. You may be between releases or missing a tag. |
 | `unknown` and a reason | Git couldn’t identify the checkout, for example in an archive. The target can still be available. |
 
+A trial, dirty checkout or unknown version can’t establish a release.
+A reliable target still tells you which minor applies. Keep the marker.
+If the target is absent or conflicts with the tag, resolve that first.
+
 **Expected a different tag?** Check the release announcement and your
 remote first. In the Workbench checkout, fetch the tags from the trusted
 remote with `git fetch --tags` and rerun `./install --version`. If the
-result still surprises you, check with the owner before recording adoption.
+result still surprises you, check with the owner before recording verification.
 
 Workbench ignores lightweight tags and tags outside the changelog’s
 three-number format. [What the version check reads](scripts.md#version)

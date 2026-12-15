@@ -153,7 +153,9 @@ It leaves the published site in place.
 ### Writing a release entry
 
 - Add one entry per release at the top of [CHANGELOG.md](CHANGELOG.md).
-  Keep released instructions as written.
+  Keep released instructions as written. Collect proposed steps under
+  one free-text `## Unreleased` heading. Replace it with a dated release
+  heading when preparing the release so the upgrade target changes then.
 - The scripts read level-two release headings outside code fences.
   Use exactly `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. A heading that
   looks like a release but breaks that pattern stops the check.
@@ -189,9 +191,9 @@ If users need a corrected release, give it a new version.
 - **Minor**
   - Increment the minor and start at patch zero when existing projects have
     a required action. A checklist can cover several such actions. A project
-    records one adoption after all applicable actions pass.
+    records one verified release after the applicable steps and checks pass.
 - **Patch**
-  - Increment the patch when a release asks nothing new of existing projects.
-    They keep their adopted version.
+  - Increment the patch when no project upgrade or collaborator update
+    is required. Successful verification can advance the recorded patch.
 
-[Find the checkout release and project adoption](versioning.md).
+[Compare the checkout and the project’s verified release](versioning.md).

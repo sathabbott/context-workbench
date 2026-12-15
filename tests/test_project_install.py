@@ -574,7 +574,12 @@ finally:
 
         output = command(source / "bin/context-init", *scope, self.project, scripts=["context-init"], guard_records=True)
         self.assertNotIn(str(selected), output)
-        self.assertIn(" · version ", (self.project / "AGENTS.md").read_text().splitlines()[0])
+        agents = self.project / "AGENTS.md"
+        self.assertIn("Fresh setup:", output)
+        first, rest = agents.read_text().split("\n", 1)
+        self.assertTrue(first.endswith(".agents/context-workbench/standard.md"))
+        release = output.split("upgrade target ")[1].split(")")[0]
+        agents.write_text(f"{first} · verified {release}\n{rest}")
         lint = source / "bin/context-lint"
         self.assertEqual(command(lint, "--audit", *scope, scripts=["context-lint"], guard_records=True), "")
         self.assertEqual(command(lint, "--audit", *scope, self.project / PERSONAL_RECORDS, self.personal_record(),

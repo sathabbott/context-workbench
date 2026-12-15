@@ -18,11 +18,10 @@ invalid nesting, a path through a symlink, Git metadata, a checkout
 below its top, a symlinked context/, logs/ or notes/, or an unusable
 CHANGELOG.md (exit 2).
 
-In an empty project, init records the checkout's project upgrade target on
-the first line of AGENTS.md (" · version vMAJOR.MINOR.PATCH"). Verified
-Workbench setup files can already be present. For projects with existing
-work, even a .venv folder, finish the upgrade checklist before recording
-the adopted version with the workbench-maintain skill's "Upgrade a project".
+Init never claims a release has been verified. In an empty project it
+prints a fresh setup reminder. Verified setup files can already be present.
+For projects with existing work, even a .venv folder, complete the applicable
+upgrade steps with workbench-maintain before recording a verified release.
 
 By default personal setup also adds dir to the private known-roots list
 (one absolute path per line). A project-scoped setup registers only if an
@@ -55,7 +54,7 @@ IGNORED_NAMES = {".DS_Store"}
 CLAUDE_SETTINGS = {"settings.json", "settings.local.json"}  # what Claude Code writes in a project's .claude/
 GIT_NAMES = {".git", ".gitignore", ".gitattributes", ".gitmodules"}  # nothing to migrate in a new repository
 RESERVED = {"context", "logs", "notes"}  # a root's own folders: never hold another root (compared ignoring case)
-UPGRADE = "the migration records it at the end, with the workbench-maintain skill's \"Upgrade a project\""
+UPGRADE = 'use "Upgrade a project" in workbench-maintain before recording a verified release'
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 try:
@@ -504,8 +503,7 @@ def main(argv):
     marker = f"Context root: {named} · standard: {standard}"
     now = datetime.datetime.now().astimezone()
     values = {"ROOT": named, "NAME": os.path.basename(root) or root,
-              "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": standard,
-              "CHECKPOINT": f" · version {workbench_changelog.version_text(target)}" if fresh else ""}
+              "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": standard}
     created, todo = [], []
 
     for folder in folders:
@@ -548,14 +546,17 @@ def main(argv):
         if first != marker + recorded:
             if checkpoint:
                 todo.append(f"AGENTS.md exists: correct the root and standard on the first line to\n"
-                            f"    {marker}{recorded}\n  keeping its adopted version or legacy number")
+                            f"    {marker}{recorded}\n  keeping its version field or legacy number")
             else:
                 todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
-                            f"  without an adopted version: {UPGRADE}")
+                            f"  without a version field: {UPGRADE}")
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
-        if not fresh:
-            todo.append(f"AGENTS.md has no adopted version, as in any migration: {UPGRADE}")
+        if fresh:
+            todo.append('Fresh setup: finish with "Verify a release" in workbench-maintain '
+                        f'(upgrade target {workbench_changelog.version_text(target)})')
+        else:
+            todo.append(f"Existing work: {UPGRADE}")
     claude = os.path.join(root, "CLAUDE.md")
     with open(claude, encoding="utf-8", errors="replace") as f:
         if "@AGENTS.md" not in f.read().split():

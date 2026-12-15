@@ -1,6 +1,6 @@
 ---
 name: workbench-maintain
-description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adopted Workbench version. Use when someone asks to clean up, tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install.
+description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project or verify a Workbench release. Use when someone asks to clean up, tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the selected installation needs its owner’s approval.
 ---
 
 # Maintain a project's context
@@ -10,9 +10,11 @@ Use the selected Workbench installation for the scripts, `standard.md`,
 `~/.agents/context-workbench`. For [project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode),
 confirm placement and any required parent rules before invoking local code.
 Use `"$project/.agents/context-workbench"`, add `--within "$project"` to
-every context script and stay out of the home folder. Installation changes
-are for the user, with `--project "$project"`. The read-only version check
-takes `--version` alone.
+every context script and stay out of the home folder. Use `--project "$project"` and
+the original `--within` options on installer commands. The read-only
+version check takes `--version` alone. Run each check separately using
+absolute paths, without pipelines, chained commands or appended output,
+so you can see each result and exit status. Stop on a denial.
 
 Run `bin/context-lint` by its full path in that installation, with
 `[--audit] <absolute path>...`. The always-loaded rules apply
@@ -21,7 +23,9 @@ lint every path you touch (old paths of moved files included).
 
 ## Every time
 
-- **Nothing in `AGENTS.md` is lost or reworded without the user's
+- The [verification step](#verify-a-release) can advance just the version
+  field under the approved project instructions. For all other edits,
+  **nothing in `AGENTS.md` is lost or reworded without the user's
   approval.** Rules, prohibitions, privacy and standing permissions in force
   stay there, and every prohibition in force keeps its own line. Their
   wording stays as it is, whoever wrote it. A suggestion to reword one,
@@ -199,49 +203,108 @@ single permission can be retired without a separate plan.
   The end of the user's grant takes effect when it ends, even if the
   setting still allows the action.
 
+## Update the installation
+
+Explain which installation, release and shared uses an update would
+affect. For an older compatible patch recommend updating. Once per
+session ask “May I update this Workbench patch here, in a separate
+thread, or should we keep it?” Continue work while waiting or after
+a decline. For incompatible older tools, stop project work. Offer to
+perform the required update and show the [steps](../../README.md#update). Preserve the marker even if old tools
+call it malformed. A v0.3 checkout can print just `v0.3.x · change N`.
+
+On acceptance by that installation's owner, handle the update and
+checks yourself. If they choose another thread, use it where supported,
+with the same limits. If unavailable, offer to do it here. Before fetching,
+confirm the trusted source and agreed release. Follow the update steps
+in the same mode and scope. Check for local edits, pins, trials and
+other affected users first. Stop on conflicts. For a patch, stay within
+the agreed minor. Inspect the fetched target before a fast-forward.
+Never pull past the agreed release, replace a trial, reset local work
+or update another installation. Get review for tracked rules changes.
+Run the installer, its check and `install --version`. Verify the result
+in a fresh session before relying on refreshed instructions.
+
+## Verify a release
+
+Use this on first use of a newer patch in the same minor, at the end
+of fresh setup, or after completing an upgrade. No patch checklist or
+patch log. Verification covers wiring and structure only.
+
+1. **Identify both versions.** Read the full first line. Use the selected
+   checkout's `install --version` alone. Reuse a current result.
+   Trust the source confirmed at selection or update. If unsure, confirm
+   it with the owner before recording. A local tag alone cannot prove
+   publication. Require success, a bare `Checkout: vX.Y.Z` and matching
+   `Project upgrade target: vX.Y.0`. The installer checks the exact
+   annotated tag against the changelog. For a trial, dirty or unknown
+   checkout report both lines and keep the marker. Use only a reliable
+   target for minor compatibility. Avoid repeating completed minor
+   steps just because an untagged build cannot verify a release. Stop on a conflict, an unknown major,
+   a missing target, or a damaged, repeated or unknown field. Older
+   tools, including the v0.3 format above, need a tool update when the
+   project is ahead. Never run a migration with those tools.
+2. **Check eligibility.** For `verified` in the same minor, compare
+   patches numerically. Stop this check on equality. If the local patch
+   is older, [offer an update](#update-the-installation) and keep the
+   line. For any other starting line use [Upgrade a project](#upgrade-a-project)
+   unless finishing a proven [fresh setup](../workbench-setup/SKILL.md#set-up-a-new-context-root)
+   or an already completed upgrade. Never lower a recorded version.
+3. **Check the installation and project.** Run `install --check` in the
+   selected mode, then plain `bin/context-lint` on the whole task root
+   with its existing scope and budget. Require **silent success from
+   both**. Check each command’s exit status or the tool’s explicit
+   success result. Silence alone proves nothing. On failure or missing
+   evidence keep the line, name the problem and offer repair. Continue
+   only independent permitted work.
+4. **Check authority.** On read-only work report the result and defer.
+   Otherwise advance automatically only when project instructions
+   authorize the field edit and the assignment permits it. Respect the
+   writer, holds and file limits. For tracked files use normal review
+   on an authorized branch. If out of scope, give the owner the proposed
+   line and defer. Never commit or publish just because verification
+   passed. Recheck deferred work from step 1.
+5. **Immediately before writing, run `install --version` again.**
+   Reread the file and confirm ownership. This second run is required
+   even in the same session. If anything changed since step 1, stop and
+   reassess. Replace or append only the final ` · verified vX.Y.Z` on
+   line one using **Checkout**, including the patch. Preserve all other
+   text.
+6. **Read back the line and lint the changed file.** After a minor
+   upgrade lint the whole root again. If a check fails, restore only
+   your own edit, and only if unchanged. Lint any restoration. Report
+   conflicts. Never overwrite concurrent edits or report an unconfirmed
+   result as saved.
+
 ## Upgrade a project
 
-Use this when the user asks to upgrade or at the end of a migration. In a
-shared root, have the project owner tell collaborators to update their
-Workbench and keep the adopted version if an older tool asks to remove it.
+A newer installed minor requires a project upgrade. Offer this procedure
+to the project owner, also for a missing or legacy field outside fresh
+setup. Do independent ordinary work now. Start the upgrade only on
+request or to finish authorized setup or migration.
 
-1. **Check the selected installation and the first line of `AGENTS.md`.**
-   - In project mode run `"$project/.agents/context-workbench/install" --version`.
-     In personal mode run `~/.agents/context-workbench/install --version`.
-     Pass no other options.
-   - Compare the adopted version with **Project upgrade target**. Matching
-     major and minor numbers mean the project is current, even when the
-     patch numbers differ. Report that result and stop. Leave the first
-     line and upkeep log alone.
-   - Stop on a newer major or minor, malformed or ambiguous field, unknown legacy
-     number, missing target or a tag/changelog conflict. Keep the first line.
-   - Only `vMAJOR.MINOR.PATCH` by itself after `Checkout:` identifies an
-     exact local release tag. Verify publication with the owner against
-     the trusted remote and announcement. For an unverified checkout,
-     show both lines and confirm the intended local target with the user
-     before adopting it.
-2. Apply later minor checklists oldest first. A legacy ` · change 3`
-   field starts at the v0.4.0 upgrade steps and skips the older baseline.
-   Legacy numbers 0 through 2, older versions below the baseline, and
-   roots with unrecorded adoption start with the baseline. Read applicable
-   steps, reuse any evidence that a step already passed, and do the rest
-   with the owner where needed. For the baseline also follow *Finding and
-   recording standing permissions* below. Use
-   [Check settings and memory](../workbench-check/settings-and-memory.md)
-   for setting-backed grants,
-   and bring any needed global edits to the user.
-3. Run plain `context-lint` on the whole root using the project's existing
-   scope. When it passes, record the steps completed toward the target
-   and what did not apply in the existing upkeep log. Lint the log. On
-   retry, reuse the log for steps already recorded and verified. Keep the
-   earlier line if any step or check is unfinished. Do not record the same steps twice.
-4. Reread the first line and recheck the target. If either changed, stop and
-   reassess before editing. Replace the earlier adoption suffix, or add a
-   suffix if absent, with ` · version vMAJOR.MINOR.PATCH` using the target.
-   Change only the first line. Lint the root again. On failure, restore the
-   starting first line only if it still equals the line this upgrade wrote.
-   If another edit changed it, leave the line in place and report what you
-   observed. The log records completed steps. Only the first line records adoption.
+1. Check the selected installation and first line as in [Verify a
+   release](#verify-a-release). If a verified marker matches the minor,
+   follow the patch path there. If the project is ahead, stop project
+   work and [offer the tool update](#update-the-installation). Have
+   collaborators update their tools first. Preserve the marker.
+2. Use the **released** [checklists](../../CHANGELOG.md), oldest first.
+   Skip the draft under Unreleased and intermediate marker edits.
+   A `verified` or old `version` field identifies completed minor steps.
+   Only `verified` establishes verification. For a current legacy version,
+   check the required guidance and completed steps before verification.
+   `change 3` starts at v0.4.0. For `change 0` through `change 2`, a version
+   below v0.4 or no field, start at the baseline. Recheck earlier evidence
+   against the released text. Repeat changed or unproven steps. Follow
+   *Finding and recording standing permissions* below for the baseline
+   and [Check settings and memory](../workbench-check/settings-and-memory.md)
+   for setting-backed grants. Bring required global edits to the user.
+3. Lint the whole root. Record completed steps and exceptions once in
+   the existing upkeep log and lint it. Reuse verified entries on retry.
+   Leave the original line on any unfinished step. Recheck the starting
+   field and release before [Verify a release](#verify-a-release). If
+   either changed, reassess before continuing. Keep the evidence if
+   recording must wait.
 
 **Finding and recording standing permissions** (the baseline):
 

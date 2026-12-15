@@ -3,9 +3,39 @@
 [Do I need to upgrade this project?](versioning.md#2-check-your-project) · [Moving from testers](tester-migration.md) · [Writing a release entry](CONTRIBUTING.md#writing-a-release-entry)
 
 Read releases newest first. Apply the checklists you need **oldest first**.
-A new minor version has steps for existing projects. A patch asks
-nothing new of them. The oldest entry contains the *baseline*, the
-checklist to start from if there’s no record of adoption.
+A minor release requires a project upgrade. A patch can advance the
+[verified release](versioning.md) without an upgrade. The oldest entry
+includes the *baseline* for projects with no record of completed steps.
+
+## Unreleased · v0.5.0
+
+**Wait for the release before upgrading real projects.** The project
+upgrade target stays at v0.4.0 while this checklist is a draft.
+
+The first line of `AGENTS.md` will show the latest Workbench release
+the project passed checks with, including the patch. Collaborators can
+use different patches in the same minor.
+
+### Upgrade to v0.5
+
+1. **Update the tools first.**
+   - Have collaborators [update](README.md#update) before sharing the
+     new marker. Older tools can reject it or suggest removing it. Keep
+     the line. Refresh the installation in its original mode and scope.
+     Review any [tracked rules changes](scripts.md#project-wiring).
+2. **Add the project instructions.**
+   - In the selected checkout use `templates/root-AGENTS.md` for a
+     workspace or `templates/repo-AGENTS.md` for a repository. With the
+     owner, copy just the *Workbench version* section into the root’s
+     `AGENTS.md`, outside any managed block. Keep local
+     rules and stricter limits. Check the [size budget](standard.md#the-size-budget).
+3. **Verify and record once.**
+   - Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+     Recheck earlier steps, including any trial runs. Skip intermediate
+     marker edits in older checklists. Log the completed upgrade and
+     verify the installation and whole root. Only then replace the final
+     field with ` · verified vX.Y.Z` using the full release checked.
+     Leave the previous line in place if any step is incomplete.
 
 ## v0.4.2 (2026-12-14)
 

@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-14 · America/Chicago · v0.4.2 patch and published guides
+as-of: 2026-12-15 · America/Chicago · v0.5 verification candidate
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -58,6 +58,10 @@ superseded-by: —
 - **[v0.4.2](../CHANGELOG.md#v042-2026-12-14)** adds content review to
   comprehensive cleanup and a check of the saved copy before replacing
   a section in state. The project upgrade target stays at v0.4.0.
+- **v0.5 candidate** · The [draft upgrade](../CHANGELOG.md#upgrade-to-v05)
+  introduces a verified release on the first line of `AGENTS.md`.
+  Until release, keep this repository's v0.4.0 record. Test migration
+  and patch changes on disposable copies.
 - The [reader guides](https://sathabbott.github.io/context-workbench/) are live.
   [Preview changes locally](../CONTRIBUTING.md#preview-the-guides). Updates
   to the guides on `main` deploy automatically.

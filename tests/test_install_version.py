@@ -120,6 +120,12 @@ class InstallVersionTests(unittest.TestCase):
                 with self.subTest(prefix=prefix, separator=separator), self.assertRaises(invalid):
                     checkpoint(f"{prefix}{separator}version v0.5.0")
         self.assertEqual(checkpoint(root + " · version v0.4.0"), "version v0.4.0")
+        for suffix in ("verified v0.5.12", "version v0.5.12"):
+            self.assertEqual(checkpoint(root + " · " + suffix), suffix)
+            self.assertEqual(parser["version_checkpoint"](suffix), (0, 5, 12))
+            self.assertIsNone(parser["checkpoint_problem"](suffix, (0, 5, 0)))
+            self.assertIsNotNone(parser["checkpoint_problem"](suffix, (0, 4, 0)))
+        self.assertIsNone(checkpoint("Context root: /project verified v1.2.3", "/project verified v1.2.3"))
         for suffix in ("0.4.0", "v 0.4.0", "adopted v0.4.0", "0.4.0 · version v0.4.0"):
             with self.subTest(suffix=suffix), self.assertRaises(invalid):
                 checkpoint(f"{root} · {suffix}")
@@ -436,6 +442,13 @@ class InstallVersionTests(unittest.TestCase):
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
         self.assertTrue(out.endswith("Project upgrade target: v0.7.0\n"), out)
+
+    def test_unreleased_checklist_does_not_advance_the_target(self):
+        changes = "## Unreleased · v0.7.0\n\nCheck the project.\n\n" + CHANGES
+        (self.checkout / "CHANGELOG.md").write_text(changes, encoding="utf-8")
+        self.commit(self.checkout, "stage the next checklist")
+        self.tag("v0.6.0")
+        self.assert_version("v0.6.0")
 
     def test_a_copy_without_the_changelog_reader_is_an_error(self):
         os.remove(self.checkout / "bin" / "workbench_changelog.py")

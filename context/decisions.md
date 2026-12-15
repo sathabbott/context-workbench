@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-14 · America/Chicago · Python minimum, TOML support, lint budget and site build
+as-of: 2026-12-15 · America/Chicago · release verification for the v0.5 candidate
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -49,7 +49,10 @@ superseded-by: —
   install again, which refreshes the Codex block (Codex has no import);
   `install --check` reports a block that is out of date.
 - No separate launcher or per-project checkout pinning.
-- [Workbench versions](../versioning.md) describes release tags and project adoption.
+- [Workbench versions](../versioning.md) distinguishes the selected checkout,
+  the minor upgrade target and the project's latest verified release.
+  Record a full release only after its checks pass. Earlier version fields
+  show completed upgrades and remain in place until migration.
 - Install changes no tool settings or permissions: whether a tool asks
   before running the scripts or reading the installed files is up to its
   own settings.

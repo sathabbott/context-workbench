@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-14 · America/Chicago · v0.4.2 release checks
+as-of: 2026-12-15 · America/Chicago · v0.5 verification candidate
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -70,3 +70,10 @@ its then-current adoption was recorded as `change 3`.
   It matches `DEFAULT_BUDGET` in [workbench_scope.py](../bin/workbench_scope.py).
 - The [v0.4.2 patch](../CHANGELOG.md#v042-2026-12-14) requires no project
   changes. This repository keeps its v0.4.0 marker.
+
+## 2026-12-15 · America/Chicago · v0.5 verification candidate
+
+- Updated the version guide and [decision](../context/decisions.md)
+  to distinguish verification from an upgrade. Preserved the first line
+  of this repository’s `AGENTS.md`. The draft checklist leaves the
+  released upgrade target at v0.4.0.
