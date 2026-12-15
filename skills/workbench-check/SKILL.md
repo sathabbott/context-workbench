@@ -5,13 +5,17 @@ description: Check one or more projects' Context Workbench files without editing
 
 # Check project context
 
+By default, check structure and report. “Check this project's context
+files” stops there, however many files it covers.
+
 - If you're checking **one project**, use the steps below.
 - If you're checking **several projects from one place**, use
   [Check several projects](#check-several-projects).
-- Only for a **comprehensive cleanup** (the project's context as a
-  whole) or a request to **review the content**, also
-  [review what the files say](#review-what-the-files-say) for each
-  root in scope before reporting.
+- Do the [fuller check](#a-fuller-check-when-asked) only when asked
+  or as part of a content review.
+- Only for a **comprehensive cleanup** or a request to **review the
+  content**, also [review what the files say](#review-what-the-files-say)
+  for each root in scope before reporting.
 
 ## Check one project
 

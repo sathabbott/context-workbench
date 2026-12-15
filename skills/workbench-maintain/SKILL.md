@@ -52,9 +52,11 @@ Changing or retiring a rule needs the user's approval. Correcting a stale
 copy to match the task's current section keeps the same owner. A change
 of owner requires a [task transfer](../../standard.md#transfer-a-task).
 
-Preserve history. Append any log corrections. After authorized edits,
-check that the index and state still show the current decision, owner,
-next step and holds, and that the reason is easy to find.
+For any finished sections you move out of state, follow
+[Tidy a state file](#tidy-a-state-file). Append any log corrections.
+After authorized edits, check that the index and state still show the
+current decision, owner, next step and holds, and that the reason is
+easy to find.
 
 ## Move, rename, split
 
@@ -74,13 +76,28 @@ When finished sections (relabelled `## Done: …` by the `workbench-plan`
 skill) crowd a state file, or the user asks to tidy it after a task is
 done:
 
-1. If the finished task's section isn't relabelled yet, relabel it (for
-   example `## Done: fit the signal peak (2026-11-12)`).
-2. Make sure the rest of the state file still says what is true now: the
-   result, and any decision later work depends on, in a sentence or two
-   with a link to the reason for the decision and any supporting detail.
-3. Move the finished sections verbatim to `context/<area>/old/` (a file
-   with `status: history` and index coverage), leaving a pointer.
+1. Find links to the section and identify decisions and holds still
+   in force. Ask if a hold is unclear. Label the finished section before
+   copying if needed (for example `## Done: fit the signal peak (2026-11-12)`).
+2. **Copy first.** Look for the section in the destination under
+   `context/<area>/old/` (`status: history`). If absent, copy it verbatim,
+   adjusting only relative link targets. Write the copy **on its own**.
+   Never batch it with dependent edits in one response, patch or set of
+   parallel calls.
+3. **Verify before replacing.** Read the saved copy back, compare it
+   with the original and check its links. Reuse a matching copy. Stop
+   on any mismatch. Ensure index coverage (a folder row counts) before
+   linting the finished move. Reread the source and stop if it changed.
+4. Only then replace the section with the result, current decisions
+   and links to the history and rationale. Keep any holds still in force
+   word for word in state. Preserve incoming links. For links from past
+   logs, keep the old anchors on the pointer.
+5. Check the result and audit the root for broken links. Record the
+   completed move in the upkeep log **separately, last**. Lint every
+   changed path.
+
+If a step fails, stop dependent work and report what changed. A failed
+or unverified copy leaves the original intact.
 
 ## Roll over a long log
 
