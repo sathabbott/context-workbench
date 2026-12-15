@@ -92,9 +92,11 @@ done:
    and links to the history and rationale. Keep any holds still in force
    word for word in state. Preserve incoming links. For links from past
    logs, keep the old anchors on the pointer.
-5. Check the result and audit the root for broken links. Record the
-   completed move in the upkeep log **separately, last**. Lint every
-   changed path.
+5. **Wait for the state and index edits to succeed.** Read back the
+   result and audit the root for broken links.
+6. **Log last.** Record the completed move in the upkeep log. Never
+   send this entry in the same response or patch as the state or
+   index edits. Lint every changed path.
 
 If a step fails, stop dependent work and report what changed. A failed
 or unverified copy leaves the original intact.
