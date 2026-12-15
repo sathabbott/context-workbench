@@ -1,6 +1,6 @@
 ---
 name: workbench-check
-description: Check Context Workbench files in one or several projects and explain what needs attention. Use for a context audit or health check, broken links, stale or oversized files, or to check the Workbench installation. A check is read-only.
+description: Check Context Workbench files in one or several projects and explain what needs attention. Use for a context audit or health check, a review of what the files say, broken links, stale or oversized files, or to check the Workbench installation. A check is read-only.
 ---
 
 # Check project context
@@ -8,6 +8,9 @@ description: Check Context Workbench files in one or several projects and explai
 - If you're checking **one project**, use the steps below.
 - If you're checking **several projects from one place**, use
   [Check several projects](#check-several-projects).
+- Only for a **comprehensive cleanup** or a request to **review the
+  content**, also [review what the files say](#review-what-the-files-say)
+  for each root in scope before reporting.
 
 ## Check one project
 
@@ -142,3 +145,32 @@ file it points to. Say whether, in those two reads, you can tell where the
 work stands and what comes next. If you can't, say what is missing (no
 current section, an old plan that looks current, a next step nobody
 recorded).
+
+## Review what the files say
+
+1. **Try the [fuller check](#a-fuller-check-when-asked) first.** From the
+   index and state alone, can you find the current decision, owner, next
+   step or hold, and a pointer to the reason? Report gaps even if you find
+   the answer later. Follow the pointer. Can you tell why the decision
+   was made without reconstructing the conversation?
+2. **Check the claims.** Review the applicable project instructions and
+   every active context file in scope, including files indexed by folder.
+   Include recent files even when lint and audit pass. Check
+   each current claim against its source. For example, compare an
+   assignment with the task's current section, a default with the code
+   that sets it and a decision with its recorded approval. Follow only
+   relevant evidence you may read. Respect holds and privacy limits.
+3. **Ask what still helps.** Flag obsolete, conflicting or vague directions,
+   repeated instructions that can drift and old decisions that still look
+   current. Distinguish these from useful pointers and dated explanations.
+   For each recurring duty, ask what still depends on it, especially if
+   the work that prompted it has ended. Flag unclear duties for a decision.
+4. **Report structure and content separately.** Keep the usual results
+   for structure. For content, say what you covered, what you couldn't
+   verify and why. Distinguish missing evidence from a contradiction.
+   Give each finding's location, evidence, effect and proposed fix or
+   question. If a decision and the implementation disagree, show both
+   and leave the choice to the owner.
+
+Leave files, assignments and holds unchanged. A stale copy of an assignment
+doesn't transfer ownership. Ask before changing or retiring any rule.

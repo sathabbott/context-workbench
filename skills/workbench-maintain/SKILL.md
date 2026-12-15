@@ -1,6 +1,6 @@
 ---
 name: workbench-maintain
-description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adopted Workbench version. Use when someone asks to tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install.
+description: Move, rename or split a project's Context Workbench files, move finished work out of a state file, roll over a long log, slim an AGENTS.md that has grown, retire a finished piece of work's rules, end a standing permission, or upgrade the project and record its adopted Workbench version. Use when someone asks to clean up, tidy, reorganise, split, slim or upgrade a project's context files. Checking without changing anything is workbench-check, setting up or migrating is workbench-setup, and updating the Workbench itself is git pull and install.
 ---
 
 # Maintain a project's context
@@ -38,6 +38,22 @@ lint every path you touch (old paths of moved files included).
 - When you're done, tell the user (and any session working alongside you)
   what moved and where.
 
+## Comprehensive cleanup
+
+Before editing, use `workbench-check` on the project's files, including
+[Review what the files say](../workbench-check/SKILL.md#review-what-the-files-say).
+Reuse checks already done for this cleanup. A focused tidy or move
+doesn't require this wider review.
+
+Findings grant no permission to act. Follow [Every time](#every-time)
+and [End a standing permission](#end-a-standing-permission) where applicable.
+Changing or retiring a rule needs the user's approval. Changing the owner
+requires a [task transfer](../../standard.md#transfer-a-task).
+
+Keep history intact when moving text. Append corrections to logs without
+rewriting old entries. After authorized changes, check that the index and
+state still lead to the current decision and its reason.
+
 ## Move, rename, split
 
 1. Move or split with targeted edits. A split file becomes several files by
@@ -60,7 +76,7 @@ done:
    example `## Done: fit the signal peak (2026-11-12)`).
 2. Make sure the rest of the state file still says what is true now: the
    result, and any decision later work depends on, in a sentence or two
-   with a link to where the detail will be.
+   with a link to the reason for the decision and any supporting detail.
 3. Move the finished sections verbatim to `context/<area>/old/` (a file
    with `status: history` and index coverage), leaving a pointer.
 

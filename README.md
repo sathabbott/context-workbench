@@ -213,6 +213,10 @@ if you have a personal copy with the same name.
 - **Are the project files in order?**
   - Ask `workbench-check` to check one folder or several. To check all
     your projects, [choose a private list](getting-started.md#choose-a-private-list-of-known-roots).
+- **Is the guidance still right?**
+  - Even a file edited today can name the wrong owner. Try “Use
+    `workbench-check` to review the content of this project’s context
+    files. Show me what needs attention. Leave the files unchanged.”
 - **Did you change Codex’s instruction limit?**
   - Lint and audit use 32 KiB in both installations. They don’t read
     your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
