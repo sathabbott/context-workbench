@@ -8,9 +8,10 @@ description: Check one or more projects' Context Workbench files without editing
 - If you're checking **one project**, use the steps below.
 - If you're checking **several projects from one place**, use
   [Check several projects](#check-several-projects).
-- Only for a **comprehensive cleanup** or a request to **review the
-  content**, also [review what the files say](#review-what-the-files-say)
-  for each root in scope before reporting.
+- Only for a **comprehensive cleanup** (the project's context as a
+  whole) or a request to **review the content**, also
+  [review what the files say](#review-what-the-files-say) for each
+  root in scope before reporting.
 
 ## Check one project
 
@@ -150,14 +151,14 @@ recorded). For the fuller check alone, **stop after these two reads**.
 
 1. **Try the [fuller check](#a-fuller-check-when-asked) first.** Say what
    the index and state alone tell a new reader about the current decision,
-   owner, next step and any hold. Summarize the reason for the decision,
-   following a pointer if needed. Flag gaps, including a reason you
-   can't find without reconstructing a conversation.
+   owner, next step and any hold. Then follow the decision link if needed.
+   Give the reason in one sentence and point to its source. Flag gaps,
+   including a reason you can't find without reconstructing a conversation.
 2. **Check the claims.** Review the applicable project instructions and
    every active context file in scope, including files indexed by folder.
-   Include recent files even when lint and audit pass. Only flag a date
-   error you can verify in the recorded time zone. Two zones can be a
-   day apart. Check each current claim against its source.
+   Include recent files even when lint and audit pass. Only report a
+   future date if you can verify it in the recorded time zone.
+   Check each current claim against its source.
    Compare an assignment with the task's current section, a default with
    the code that sets it or a decision with its recorded approval.
    Respect holds and privacy limits. Use only evidence you may read.

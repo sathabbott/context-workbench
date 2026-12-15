@@ -40,19 +40,21 @@ lint every path you touch (old paths of moved files included).
 
 ## Comprehensive cleanup
 
-Before editing, use `workbench-check` on the project's files, including
+When cleaning up a project's context as a whole, use `workbench-check`
+on its files before editing. Include
 [Review what the files say](../workbench-check/SKILL.md#review-what-the-files-say).
 Reuse checks already done for this cleanup. A focused tidy or move
 doesn't require this wider review.
 
 Findings grant no permission to act. Follow [Every time](#every-time)
 and [End a standing permission](#end-a-standing-permission) where applicable.
-Changing or retiring a rule needs the user's approval. Changing the owner
-requires a [task transfer](../../standard.md#transfer-a-task).
+Changing or retiring a rule needs the user's approval. Correcting a stale
+copy to match the task's current section keeps the same owner. A change
+of owner requires a [task transfer](../../standard.md#transfer-a-task).
 
-Keep history intact when moving text. Append corrections to logs without
-rewriting old entries. After authorized changes, check that the index and
-state still lead to the current decision and its reason.
+Preserve history. Append any log corrections. After authorized edits,
+check that the index and state still show the current decision, owner,
+next step and holds, and that the reason is easy to find.
 
 ## Move, rename, split
 
