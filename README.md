@@ -145,8 +145,8 @@ Choose by what your agent can reach. Use one route.
    You can leave an unused tool skipped. See [Install messages](getting-started.md#install-messages)
    for help with errors.
 
-3. Check the installation. Add a space and `--check` to the command
-   from step 2.
+3. Check the installation. The only space in this command goes
+   after `install`.
 
    ```bash
    ~/.agents/context-workbench/install --check

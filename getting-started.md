@@ -187,7 +187,7 @@ other.
 
 ### Step 3. Check the installation
 
-Add a space and `--check` to the command from step 2.
+The only space in this command goes after `install`.
 
 ```bash
 ~/.agents/context-workbench/install --check
