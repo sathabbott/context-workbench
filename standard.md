@@ -567,7 +567,9 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
 - **The value**
   - Both installation modes use [Codex’s default](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
     of 32,768 bytes (32 KiB). Workbench doesn't read your Codex settings.
-    If your limit differs, [pass `--budget-bytes N` to lint and audit](scripts.md#whats-the-size-budget).
+    If your limit differs, [use your own budget](scripts.md#whats-the-size-budget)
+    for the upgrade preview, installation, lint and audit. Pass
+    `--budget-bytes N` on each call.
 - **What counts**
   - Each Markdown file in `context/` and `logs/`, history
     included. And each set of instruction files Codex loads together, added
@@ -738,6 +740,15 @@ instructions so it works even without installed skills.
     Matching versions need no action. On a newer patch automatically
     [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
     No migration or separate log entry is needed for a patch.
+- **Before an upgrade**
+  - `workbench-maintain` [checks sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
+    before the first project edit, including the installer refresh.
+    Every step must fit. If space is short, the owner reviews all
+    proposed moves together. One approval covers only that plan.
+    Keep active rules, prohibitions, privacy and standing permissions
+    verbatim in the instructions. Without approval or a safe fit, leave
+    the originals unchanged and pause. Verify any moves against the
+    backup and check links, lint and sizes before resuming.
 - **Recording**
   - Require a clean, exact, trusted release, a passing installation
     check and plain lint of the entire root. Advance only on success

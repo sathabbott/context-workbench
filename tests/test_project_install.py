@@ -92,6 +92,94 @@ class ProjectInstallTests(unittest.TestCase):
         self.assert_check(project=other)
         self.assertEqual(sorted(path.name for path in self.home.iterdir()), [".gitconfig"])
 
+    def test_refresh_over_budget_stops_before_wiring(self):
+        self.install("--standalone")
+        agents = self.project / "AGENTS.md"
+        original = agents.read_bytes()
+        agents.write_bytes(original + b"x" * (32768 - len(original)))
+        before = agents.read_bytes()
+        link = self.project / LINKS[0]
+        link.unlink()  # A pending step before the rules write must not be applied.
+        with (self.source / "rules.md").open("a") as stream:
+            stream.write("x\n")
+        self.assertIn("over the budget", self.install(code=2)[1])
+        self.assertEqual(agents.read_bytes(), before)
+        self.assertFalse(link.is_symlink())
+        self.install("--budget-bytes", "32770")
+        self.assertEqual(agents.stat().st_size, 32770)
+        self.assert_links()
+        self.assert_check()
+
+    def test_tracked_preview_and_refresh_use_the_tightest_chain(self):
+        self.git("init", "-q")
+        agents = self.project / "AGENTS.md"
+        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md · version v0.4.0\n")
+        self.install("--standalone")
+        self.git("add", "AGENTS.md")
+        before = agents.read_bytes()
+        with (self.source / "project-rules.md").open("a") as stream:
+            stream.write("λ\n")
+        refresh = len(before) + 3
+        child = self.project / "child"
+        for directory, name, size in (
+            ("child", "AGENTS.md", 50000), ("child", "AGENTS.override.md", 50),
+            ("child/grandchild", "AGENTS.md", 101), ("sibling", "AGENTS.md", 150),
+            ("nested/.git", "unused", 0), ("nested", "AGENTS.md", 50000),
+            (".workbench-tmp", "AGENTS.md", 50000), (PERSONAL_RECORDS, "AGENTS.md", 50000),
+        ):
+            folder = self.project / directory
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(b"x" * size)
+        too_small = ("--budget-bytes", str(refresh + 150))
+        out, err = self.install("--check-upgrade", *too_small, code=1)
+        self.assertEqual(err, "")
+        self.assertIn(f"Limiting directory: {child / 'grandchild'}", out)
+        self.assertIn(f"Refresh: {refresh} bytes, {refresh + 151} together, 1 over the budget", out)
+        self.assertIn("tracked Workbench block", self.install(code=2)[1])
+        self.assertIn("over the budget", self.install("--update-rules", *too_small, code=2)[1])
+        self.assertEqual(agents.read_bytes(), before)
+        self.install("--update-rules", "--budget-bytes", str(refresh + 151))
+        self.assertEqual(agents.stat().st_size, refresh)
+        self.assert_check()
+
+    def test_preview_of_plain_rules_counts_actual_line_endings(self):
+        agents = self.project / "AGENTS.md"
+        first = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md"
+        agents.write_bytes((first + "\r\n\r\nA lone carriage return\rhere.\r\n").encode())
+        self.install("--standalone")
+        before = agents.read_bytes()
+        self.assertEqual(before.count(b"\r\n"), before.count(b"\n"))
+        with (self.source / "rules.md").open("a") as stream:
+            stream.write("x\n")
+        for pointer in (b"See context/details.md\n", b"See context/details.md\r\n"):
+            agents.write_bytes(before + pointer)
+            original = agents.read_bytes()
+            out, _ = self.install("--check-upgrade")
+            self.assertEqual(agents.read_bytes(), original)
+            self.install()
+            refreshed = agents.read_bytes()
+            self.assertIn(f"Refresh: {len(refreshed)} bytes", out)
+            if pointer.endswith(b"\r\n"):
+                self.assertEqual(len(refreshed), len(original) + 3)
+            else:
+                self.assertLess(len(refreshed), len(original))
+            preview = self.install("--check-upgrade", "--budget-bytes", str(len(refreshed)), code=1)[0]
+            self.assertIn("Guidance:", preview)
+            self.assertIn("over the budget", preview)
+            self.assertEqual(agents.read_bytes(), refreshed)
+
+    def test_preview_preserves_scope_and_placement_checks(self):
+        self.install("--standalone")
+        self.assertIn("second root", self.install("--check-upgrade", str(self.home), code=2)[1])
+        self.assertIn("--update-rules", self.install("--check-upgrade", "--update-rules", code=2)[1])
+        self.assertIn("placement", self.install("--check-upgrade", "--standalone", code=2)[1])
+        agents = self.project / "AGENTS.md"
+        agents.write_text(agents.read_text().replace(str(self.project), str(self.home)))
+        self.assertIn("location or parent rules unconfirmed", self.install("--check-upgrade", code=2)[1])
+        agents.unlink()
+        agents.symlink_to(self.home / ".gitconfig")
+        self.assertIn("symlink", self.install("--check-upgrade", code=2)[1])
+
     def test_missing_and_moved_plain_confirmation(self):
         local = self.project / "Tools" / "Shared Workbench"
         self.copy_source(local)

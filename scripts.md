@@ -15,6 +15,7 @@ in that checkout’s `bin/` directory.
 | [Check a tool’s memory folder](#context-audit---memory-directory---original-project-project) | `context-audit --memory` |
 | [Create the context files](#context-init-dir) | `context-init` |
 | [Install, check or remove Workbench](#install---check----uninstall) | `./install` |
+| [Check instruction sizes before upgrading](#preview-an-upgrade) | `./install --check-upgrade` |
 | [Find the checkout release and upgrade target](#version) | `./install --version` |
 
 ## How to read the result
@@ -37,7 +38,8 @@ even if you got some results.
   - 0 means setup finished. Read any `to do:` lines.
 - **`./install`**
   - 0 means it finished. A clean `--check` is silent. A 1 means
-    `--check` found something to fix.
+    `--check` found something to fix or `--check-upgrade` found an
+    instruction set that would exceed the limit.
   - With `--version`, read both lines even on success. A 0 means
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
@@ -193,13 +195,14 @@ Both installations use **32,768 bytes (32 KiB)**. Lint no longer reads
 Codex’s `config.toml`. If you lowered `project_doc_max_bytes`, a file
 can pass the default check and still be too long for Codex.
 
-Pass your limit to `context-lint` or `context-audit` as a positive whole
-number of bytes. For example, for 16 KiB add `--budget-bytes 16384` to
-either command. Keep any `--within` flags and paths. The option applies
-to that call only.
+Pass your limit as a positive whole number of bytes. For 16 KiB add
+`--budget-bytes 16384` to the [upgrade preview](#preview-an-upgrade),
+the install step, `context-lint` and `context-audit`. Keep any
+`--within` flags and paths. The option applies to that call only.
+Leave it off `install --check` and `install --version`.
 
 To use your limit every time, add the option to your usual commands
-or put a reminder for both commands in your [personal rules](make-it-yours.md#where-things-go)
+or put a reminder in your [personal rules](make-it-yours.md#where-things-go)
 outside the installer’s block. Keep personal limits out of shared project
 files. [What counts toward the limit](standard.md#the-size-budget)
 
@@ -549,6 +552,58 @@ Run `./install` from the top of the trusted Workbench checkout. Use
 Both modes support `--check` (read-only) and `--uninstall`. A clean
 check exits 0 with no output. Findings exit 1 and errors exit 2.
 
+### Preview an upgrade
+
+Before changing project files, use the selected release’s installer
+to check whether the [instructions will fit](standard.md#the-size-budget).
+Check each affected root before refreshing a shared installation.
+Use the original settings and [size limit](#whats-the-size-budget).
+
+- **Personal installation**
+  - Set `root` to the project’s absolute path. Run
+    `./install --check-upgrade "$root"`. The refresh leaves that
+    project’s instructions alone. The preview reports a change to
+    the personal Codex file separately. If that file alone would
+    exceed the limit, pause and ask its owner. Moving project
+    instructions can’t help.
+- **Project installation**
+  - [Confirm placement](getting-started.md#install-inside-one-project)
+    before running project code. Set `project` to the project’s
+    absolute path. Use the original `--within` flags with this command.
+
+    ```bash
+    ./install --project "$project" --check-upgrade
+    ```
+
+  - This previews tracked rules too.
+    Use `--update-rules` only on the approved install step.
+
+The preview writes nothing. It reports the limit and the directory
+that leaves the least room in the root’s `AGENTS.md`. For example,
+if a subdirectory adds 3,000 bytes, the root can use at most
+32,768 − 3,000 = 29,768 bytes at the default limit. Compare the
+current size, installer result, *Workbench version* guidance and
+final field. The preview uses the checkout’s template and latest
+changelog release. It assumes a matching section stays or a new
+one is appended. It cannot verify an upgrade or approve an edit.
+
+- **0 · The preview fits**
+  - Have `workbench-maintain` [check the actual text](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
+    before continuing. Include earlier upgrade steps, local wording
+    and any replacements.
+- **1 · The preview goes over**
+  - Check the actual text here too. A replacement can be smaller
+    than an addition. If you need more space, review
+    [one plan for the moves](skills/workbench-maintain/SKILL.md#make-room-during-an-upgrade).
+    Without agreement or a safe fit, keep the originals and pause.
+- **2 · The check couldn’t finish**
+  - Stop before writing and resolve the error.
+
+The install step also checks its own proposed rules write before
+changing any wiring. A later reduction can’t make an oversized
+refresh safe. After the update run the usual `--check` and project
+checks with `workbench-maintain`.
+
 ### Personal wiring
 
 `~/.agents/context-workbench` must be the selected checkout or a
@@ -672,8 +727,9 @@ install. A new location or checkout needs its own confirmation.
 - If an `AGENTS.override.md` blocks setup, merge the required
   instructions into `AGENTS.md` and have the owner move the override
   aside. Then rerun the installer.
-- To update a shared checkout, pull in that checkout, then rerun install
-  and check for each project that uses it. If a tracked Workbench block
+- To [update a shared checkout](README.md#update), preview each affected
+  project before the first refresh. Rerun install and check for each
+  project that uses it. If a tracked Workbench block
   differs, select a matching checkout or use `--update-rules` during an
   intentional update for project review.
 - After uninstall, rerun project setup to keep using project wiring.

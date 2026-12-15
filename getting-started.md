@@ -506,6 +506,13 @@ add this line to your global instructions.
 
 ### Install messages
 
+- **The instructions would go over the budget**
+  - The installer checks the proposed rules before changing any wiring.
+    Check your [size limit](scripts.md#whats-the-size-budget). For an
+    upgrade ask `workbench-maintain` to [preview all the steps](scripts.md#preview-an-upgrade)
+    and show you any moves needed to make room. Keep your rules and
+    permissions in place.
+
 - **A project install or check failed**
   - Read the error before continuing. Check the selected checkout and
     the project's local placement. If a tracked rules block differs, use

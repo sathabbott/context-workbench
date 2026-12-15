@@ -122,6 +122,8 @@ went.
 ## Slim an AGENTS.md
 
 For an `AGENTS.md` that has grown past what every session should load.
+**During an upgrade** use [Make room during an upgrade](#make-room-during-an-upgrade)
+below instead of starting with a backup. Get one decision before any writes.
 
 1. **Back up first, and take a baseline.** In a repository with everything
    committed, Git is the backup. Otherwise copy `AGENTS.md` and every file
@@ -160,6 +162,43 @@ For an `AGENTS.md` that has grown past what every session should load.
    result).
 6. **Record** in the upkeep log what moved where and the size of
    `AGENTS.md` before and after.
+
+### Make room during an upgrade
+
+Use this only if the [actual upgrade would exceed the budget](#check-sizes-before-an-upgrade).
+
+1. **Plan without writing.** Read the complete originals. Take the
+   link baseline and classify the text as in steps 1–2 above. Check
+   incoming links, anchors, destinations, index coverage and sizes.
+   Move only background or procedural detail into the same root’s
+   `context/`. Preserve the first line, wiring, placement, exception
+   lists and all active rules, prohibitions, privacy restrictions and
+   standing permissions verbatim in the instructions, including any
+   embedded in a procedure. Keep each prohibition on its own line.
+   Keep headings that others link to. Never move global instructions
+   into a project or put private material in shared files.
+2. **Prove the whole plan fits** as below, including the pointers.
+   Show the owner the limit, limiting path, current and projected
+   bytes at every step before and after the moves, each passage and
+   destination, exact replacement pointers and the backup location
+   or Git revision. Ask **once for the whole reorganization**. No safe
+   fit, no answer or a decline means no writes, including backups and
+   log entries. Pause the affected upgrade. A changed plan needs a
+   new decision. Keep separate approvals for the upgrade itself.
+3. **After approval**, recheck ownership, scope, files, release and
+   sizes. Secure and verify the agreed backup of all affected files,
+   including the index and destinations. Copy only approved text as
+   in step 4 above, verbatim except for relative link targets. Wait
+   for each write to succeed. Separately read back and compare each
+   copy with its source and check the links. Update headers, index
+   coverage and links. Only then reread the original and replace the
+   approved passages with their pointers if still unchanged.
+4. **Check against the backup** as in steps 5–6. Account for every
+   passage and every change. Lint changed paths, compare the link
+   audit with the baseline and repeat the full size check. On drift,
+   failed checks or missing content stop, report what changed, what
+   remains intact and where the backup is. Do not proceed with the
+   upgrade. On success resume only the authorized steps.
 
 ## Retire a finished piece of work
 
@@ -203,6 +242,55 @@ single permission can be retired without a separate plan.
   The end of the user's grant takes effect when it ends, even if the
   setting still allows the action.
 
+## Check sizes before an upgrade
+
+Do this automatically **before any project edits, including running
+the installer to refresh the rules**. Repeat if the files, plan,
+checkout or scope change. A size check grants no approval.
+
+1. **Preview the selected release.** Confirm placement, the trusted
+   checkout and version first. Use its maintenance instructions. For
+   each affected root, run the selected installer by absolute path
+   with [these options](../../scripts.md#preview-an-upgrade).
+   - Personal · `install --check-upgrade "$root"`. Keep the original
+     tool homes. If the global refresh alone exceeds the limit, pause
+     for its owner. Project moves cannot free space in that file.
+   - Project · `install --project "$project" --check-upgrade` with the
+     original `--within` flags, even for tracked rules. Omit
+     `--update-rules` on the preview.
+   - Use the owner’s [budget](../../standard.md#the-size-budget).
+     If different from 32768, pass `--budget-bytes N` on the preview,
+     the install step that writes, lint and audit. Leave it off
+     `install --check` and `install --version`. On the preview, exit 1
+     identifies a size finding. Exit 2, denial or missing evidence
+     means stop before any change.
+2. **Check the actual plan in memory.** Compare bytes at each step
+   with the reported maximum for the root file. Include earlier
+   checklist edits, refresh, guidance and final field. Check each
+   other affected file and instruction chain too. Reuse the preview
+   only where the exact text matches. Review any existing guidance.
+   Count complete UTF-8 text, including line endings, blank lines,
+   headers, pointers and link edits. Count a replacement just once.
+   Even if the default append overflows, measure the actual wording
+   or approved replacement. A smaller final file cannot excuse an
+   earlier overflow.
+   - For proposed moves, size the reorganization itself and render
+     the refresh from the proposed text with the selected installer’s
+     `project_instructions(path, old, record)`. Pass the `AGENTS.md`
+     path, proposed text and validated placement text (`None` in a
+     repository). Personal refresh leaves the root unchanged.
+     Preserve line endings when reading. Only use a byte difference
+     if all rendering inputs remain equivalent. Compare `newline_of`
+     from that installer on both texts, managed and placement blocks,
+     separators at each boundary, final newline, first line, release,
+     scope and descendant selections. Removing the last LF paragraph
+     in a mixed file can switch the entire block to CRLF. If you
+     cannot establish exact sizes, stop before proposing or writing.
+3. **If everything fits**, continue the authorized upgrade without
+   asking about reorganization. Otherwise [make room](#make-room-during-an-upgrade)
+   or pause. Never waive the installer’s own guard. Recheck inputs
+   before each dependent edit. Stop and report any drift or failure.
+
 ## Update the installation
 
 Explain which installation, release and shared uses an update would
@@ -222,6 +310,9 @@ other affected users first. Stop on conflicts. For a patch, stay within
 the agreed minor. Inspect the fetched target before a fast-forward.
 Never pull past the agreed release, replace a trial, reset local work
 or update another installation. Get review for tracked rules changes.
+Once the release is selected, [check sizes](#check-sizes-before-an-upgrade)
+in every affected project before the first refresh. Read that release’s
+procedure even if this session started with older tools.
 Run the installer, its check and `install --version`. Verify the result
 in a fresh session before relying on refreshed instructions.
 
@@ -255,7 +346,8 @@ patch log. Verification covers wiring and structure only.
    steps, reusing only confirmed work. Never lower a recorded version.
 3. **Check the installation and project.** Run the selected installer's
    check, then plain `bin/context-lint` on the whole task root. Keep the
-   existing scope and budget. In personal mode use `install --check`.
+   existing scope. Pass the budget only to lint during verification.
+   In personal mode use `install --check`.
    In project mode use `install --project "$project" --check` with any
    original `--within` options and `bin/context-lint --within "$project"`
    followed by the absolute root path. Require **silent success from
@@ -305,9 +397,12 @@ request or to finish authorized setup or migration.
    release](#verify-a-release). If a verified marker matches the minor,
    follow the patch path there. If the project is ahead, stop project
    work and [offer the tool update](#update-the-installation). Have
-   collaborators update their tools first. Preserve the marker.
+   collaborators update their tools before sharing the new field.
+   Preserve the marker. [Check sizes](#check-sizes-before-an-upgrade)
+   before any upgrade edits even when the installation is current.
 2. Use the **released** [checklists](../../CHANGELOG.md), oldest first.
-   Skip the draft under Unreleased and intermediate marker edits.
+   Skip the draft under Unreleased, intermediate installs and marker
+   edits. Keep the agreed release and reuse completed checks.
    A `verified` or old `version` field identifies completed minor steps.
    Only `verified` establishes verification. For a current legacy version,
    check the required guidance and completed steps before verification.

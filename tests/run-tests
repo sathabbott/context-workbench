@@ -2268,6 +2268,64 @@ class InstallTests(Base):
     def rules(self):
         return self.read(os.path.join(self.agents, "rules.md"))
 
+    def test_preview_counts_guidance_once_and_replaces_legacy_field(self):
+        self.assertEqual(self.install()[0], 0)
+        root = self.path("my project")
+        path = os.path.join(root, "AGENTS.md")
+        first = f"Context root: {root} · standard: {STANDARD}"
+        original = first + " · change 3\r\n# Café"
+        template = self.read(os.path.join(self.agents, "templates", "root-AGENTS.md"))
+        section = template[template.index("## Workbench version"):template.index("## Finding context")]
+        guided = original + "\r\n\r\n" + section.rstrip().replace("\n", "\r\n") + "\r\n"
+        release = f"v0.{self.latest}.0"
+        final = guided.replace(" · change 3", " · verified " + release)
+        limit = len(final.encode())
+        for text in (original, guided):
+            self.write(path, text)
+            preview = ("--check-upgrade", root, "--budget-bytes")
+            code, out, err = self.install(*preview, str(limit))
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertIn(f"Refresh: {len(text.encode())} bytes", out)
+            self.assertIn(f"Guidance: {len(guided.encode())} bytes", out)
+            self.assertIn(f"Final field ({release}, size only): {limit} bytes", out)
+            self.assertProblems(self.install(*preview, str(limit - 1)), "1 over the budget")
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(), text.encode())
+        # A plain folder and its subfolders have independent budgets.
+        self.write(os.path.join(root, "child", "AGENTS.md"), "x" * 40000)
+        self.assertEqual(self.install(*preview, str(limit))[0], 0)
+
+    def test_personal_refresh_stops_before_changing_either_client(self):
+        root = self.path("project")
+        self.write(os.path.join(root, "AGENTS.md"), f"Context root: {root} · standard: {STANDARD}\n")
+        self.write(self.codex_md, "x" * 32768)
+        self.assertProblems(self.install("--check-upgrade", root), "separately", "over the budget")
+        self.assertError(self.install(), "over the budget")
+        self.assertEqual(self.read(self.codex_md), "x" * 32768)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.lexists(self.claude_md))
+        self.assertEqual(self.install("--budget-bytes", "65536")[0], 0)
+        self.assertClean(self.install("--check"))
+
+    def test_upgrade_preview_never_falls_through_to_install(self):
+        root = self.path("project")
+        path = os.path.join(root, "AGENTS.md")
+        first = f"Context root: {root} · standard: {STANDARD}"
+        self.write(path, first + " · version v0.4.0 · change 3\n")
+        self.assertError(self.install("--check-upgrade", root), "single final")
+        self.assertError(self.install("--check-upgrade"), "needs ROOT")
+        for invalid in ("0", "-1", "1_024", "+123"):
+            self.assertError(self.install("--budget-bytes", invalid), "positive integer")
+        self.write(path, first + " · verified v0.6.1\n")
+        self.assertError(self.install("--check-upgrade", root), "keep verified")
+        self.write(path, first + "\n")
+        self.write(os.path.join(root, "AGENTS.override.md"), "hides the root\n")
+        self.assertError(self.install("--check-upgrade", root), "hides")
+        self.write(path, first.replace(STANDARD, ".agents/context-workbench/standard.md") + "\n")
+        self.assertError(self.install("--check-upgrade", root), "project installation")
+        self.assertFalse(os.path.exists(self.codex_md))
+        self.assertFalse(os.path.exists(self.claude_md))
+
     def test_from_scratch_and_again(self):
         code, out, err = self.install()
         self.assertEqual((code, err), (0, ""), out)

@@ -8,7 +8,8 @@ class ScopeError(ValueError):
     """The requested operation cannot be established within the selected scope."""
 
 
-DEFAULT_BUDGET = 32768  # 32 KiB for lint and audit in either installation
+DEFAULT_BUDGET = 32768  # 32 KiB for lint, audit and upgrades in either installation
+INSTRUCTION_FILES = ("AGENTS.override.md", "AGENTS.md")  # Codex's precedence
 PROJECT_STANDARD = ".agents/context-workbench/standard.md"
 PROJECT_BEGIN = "<!-- BEGIN context-workbench: project rules; rerun install to update -->"
 RECORD = ".agents/context-workbench-local.md"
@@ -197,6 +198,73 @@ class Scope:
             if project is not None:
                 return cls([project])
         return cls()
+
+
+def walk_tree(top, scope, fail):
+    """Yield the same mutable lists as os.walk without sizing link targets."""
+    if scope is None:
+        yield from os.walk(top, onerror=fail)
+        return
+    scope.checked(top)
+    try:
+        with os.scandir(top) as entries:
+            dirs, files = [], []
+            for entry in entries:
+                names = dirs if entry.is_dir(follow_symlinks=False) else files
+                names.append(entry.name)
+    except OSError as e:
+        fail(e)
+    yield top, dirs, files
+    for name in dirs:
+        yield from walk_tree(os.path.join(top, name), scope, fail)
+
+
+def select_instruction(d, scope):
+    """(path, size) of the instruction file Codex selects in d, or None. Sized
+    through a symlink, as Codex reads it."""
+    for name in INSTRUCTION_FILES:
+        path = os.path.join(d, name)
+        try:
+            st = os.stat(path if scope is None else scope.checked(path))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError as e:
+            raise ScopeError(f"{path}: {e.strerror}") from e
+        if stat.S_ISREG(st.st_mode):
+            return path, st.st_size
+    return None
+
+
+def instruction_chain(d, top, scope):
+    """The instruction files Codex loads together in working directory d, with
+    their sizes."""
+    if top is None:
+        selected = select_instruction(d, scope)
+        return [selected] if selected else []
+    dirs = [d]
+    while dirs[-1] != top and _within(dirs[-1], top):
+        dirs.append(os.path.dirname(dirs[-1]))
+    return [s for s in (select_instruction(x, scope) for x in reversed(dirs)) if s]
+
+
+def has_instructions(names):
+    return any(n in names for n in INSTRUCTION_FILES)
+
+
+def instruction_descendants(folder, root, scope, in_installation):
+    """Yield directories in this repository whose chains include folder."""
+    def fail(error):
+        raise ScopeError(f"{error.filename or folder}: {error.strerror}") from error
+
+    for path, dirs, files in walk_tree(folder, scope, fail):
+        if path != folder and ".git" in dirs + files:
+            dirs[:] = []
+            continue
+        if path == root:
+            dirs[:] = [d for d in dirs if d != "notes" and not (scope and d == ".workbench-tmp")]
+        dirs[:] = sorted(d for d in dirs if d != ".git" and not in_installation(os.path.join(path, d)))
+        if path != folder and has_instructions(files):
+            yield path
 
 
 def plain_basis_range(text):

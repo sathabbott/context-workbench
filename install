@@ -18,6 +18,11 @@ to clear it. Project skills only is the default.
                        the Codex block; prints each change as it makes it
   install --check      report what is missing or out of date; no output
                        and exit 0 when everything is in place
+  install --check-upgrade ROOT
+  install --project DIR --check-upgrade
+                       preview instruction sizes without writing. Use
+                       --budget-bytes N on the preview and install if
+                       your budget differs from 32768 bytes.
   install --uninstall  remove only what install adds; the clone stays
   install --version    show this checkout's release and project upgrade
                        target; writes nothing and takes no other option
@@ -43,7 +48,7 @@ write, a symlinked CLAUDE.md or AGENTS.md that would need a write, malformed
 markers. It never overwrites what it didn't create, and leaves everything
 outside its line and block as it is, line endings included.
 
-Exit: 0 done (with --check: healthy); 1 --check found something; 2 an error.
+Exit: 0 done (with --check: healthy); 1 a check found a problem; 2 an error.
 Python 3.9.25 or later, standard library only, no network; Git read-only.
 """
 import sys
@@ -385,7 +390,15 @@ def check_location():
 # --- Plans: every change worked out before any is made -------------------------
 
 
-def plan_install(found):
+def personal_block(path, text):
+    where = find_block(path, text)
+    block = block_text(newline_of(text))
+    if where is None:
+        return append_section(text, block), False
+    return text[:where[0]] + block + text[where[1]:], True
+
+
+def plan_install(found, budget):
     """[(description, action)]; raises before anything changes."""
     steps = []
     for link, source in links(found):
@@ -421,18 +434,12 @@ def plan_install(found):
         path = codex_md()
         original = read(path)
         text = original or ""
-        nl = newline_of(text)
-        block = block_text(nl)
-        where = find_block(path, text)
-        if where is None:
-            sep = (nl if text and not text.endswith(("\n", "\r")) else "") + (nl if text else "")
-            new = text + sep + block
-        else:
-            new = text[:where[0]] + block + text[where[1]:]
+        new, updating = personal_block(path, text)
         if new != text:
-            symlinked(path, f"{'update' if where else 'add'} the context-workbench block")
+            symlinked(path, f"{'update' if updating else 'add'} the context-workbench block")
+            check_refresh(path, new, budget)
             writable(path)
-            steps.append((f"{'updated' if where else 'added'} the rules block in {show(path)}",
+            steps.append((f"{'updated' if updating else 'added'} the rules block in {show(path)}",
                           lambda path=path, original=original, new=new: write_if_unchanged(path, original, new)))
     return steps
 
@@ -498,11 +505,13 @@ def warn_override(found):
 # --- Commands ------------------------------------------------------------------
 
 
-def install():
+def install(args):
     check_environment()
     check_location()
     found = tools()
-    steps = plan_install(found)
+    if args.check_upgrade is not None:
+        return personal_preview(args.check_upgrade, found, args.budget_bytes)
+    steps = plan_install(found, args.budget_bytes)
     apply(steps)
     for tool, home in (("Claude Code", CLAUDE_HOME), ("Codex", CODEX_HOME)):
         if tool.split()[0].lower() not in found:
@@ -511,6 +520,7 @@ def install():
     warn_override(found)
     if not steps:
         print("nothing to do: already installed")
+    return 0
 
 
 def uninstall():
@@ -697,6 +707,143 @@ def version():
     return 0
 
 
+# --- Sizes before any wiring changes -----------------------------------------
+
+
+def byte_count(text):
+    return len(text.encode("utf-8"))
+
+
+def instruction_room(root, repository, scope, budget):
+    """Every affected chain changes by the same root replacement."""
+    import workbench_scope as source
+
+    limit, folder = budget, root
+    if repository:
+        excluded = set()
+        if scope is not None:
+            excluded = {os.path.join(root, name) for name in (ProjectInstall.SOURCE, *source.PRIVATE_PROJECT_SETTINGS)}
+            excluded.add(HERE)
+        agents = os.path.join(root, "AGENTS.md")
+        for path in source.instruction_descendants(root, root, scope, excluded.__contains__):
+            chain = source.instruction_chain(path, root, scope)
+            available = budget - sum(size for name, size in chain if name != agents)
+            if available < limit:
+                limit, folder = available, path
+    return limit, folder
+
+
+def check_refresh(path, new, limit, folder=None):
+    size = byte_count(new)
+    if size > limit:
+        where = f" for the instructions at {show(folder)}" if folder else ""
+        raise InstallError(f"{show(path)} would reach {size} bytes, over the budget{where} "
+                           f"({limit} available for this file). Check sizes before refreshing. Nothing changed.")
+
+
+def upgrade_sizes(root, old, refreshed, repository, budget, limit, folder):
+    """Size the usual upgrade. Custom wording needs the agent's exact projection."""
+    import workbench_changelog as changes
+    import workbench_scope as source
+
+    release = changelog_release()
+    first = old.partition("\n")[0].rstrip("\r")
+    if first.partition(" · ")[0] != f"Context root: {'.' if repository else root}":
+        raise InstallError(f"{show(root)}: check the context root and first line before upgrading")
+    try:
+        field = changes.checkpoint(first, root)
+    except changes.InvalidCheckpoint as error:
+        raise InstallError(str(error)) from error
+    problem = changes.checkpoint_problem(field, changes.adoption_target(release))
+    if problem:
+        raise InstallError(problem)
+    if field and field.startswith("verified ") and changes.version_checkpoint(field) > release:
+        raise InstallError(f"keep {field} and update the installation first")
+
+    name = "repo-AGENTS.md" if repository else "root-AGENTS.md"
+    path = source.Scope([HERE]).checked(os.path.join(HERE, "templates", name))
+    heading = "## Workbench version"
+    template = (read(path) or "").splitlines()
+    if template.count(heading) != 1:
+        raise InstallError(f"{path}: expected one Workbench version section")
+    lines = template[template.index(heading):]
+    end = next((i for i, line in enumerate(lines[1:], 1) if line.startswith("## ")), len(lines))
+    nl = newline_of(refreshed)
+    guidance = nl.join(lines[:end]).rstrip() + nl
+    guided = refreshed
+    if guidance.rstrip() not in refreshed:
+        guided = append_section(refreshed, guidance)
+        print("Assuming the template section is appended. Measure any replacement separately.")
+    else:
+        print("Assuming the existing template section stays. Check its content and placement.")
+    version = changes.version_text(release)
+    previous = " · " + field if field else ""
+    verified = first.removesuffix(previous) + " · verified " + version + guided[len(first):]
+    print(f"{show(root)}: budget {budget} bytes, up to {limit} for AGENTS.md")
+    print(f"Limiting directory: {show(folder)}")
+    over = False
+    for label, text in (("Current", old), ("Refresh", refreshed), ("Guidance", guided),
+                        (f"Final field ({version}, size only)", verified)):
+        size = byte_count(text)
+        excess = size - limit
+        print(f"{label}: {size} bytes, {size + budget - limit} together"
+              + (f", {excess} over the budget" if excess > 0 else ""))
+        if label != "Current" and excess > 0:
+            over = True
+    return int(over)
+
+
+def personal_preview(folder, found, budget):
+    import workbench_scope as source
+    import workbench_git
+
+    boundary = source.Scope([os.path.join(os.getcwd(), folder)])
+    root = boundary.dirs[0]
+    path = boundary.checked(os.path.join(root, "AGENTS.md"))
+    if source.uses_project_instructions(root) or os.path.lexists(boundary.checked(os.path.join(root, source.RECORD))):
+        raise InstallError(f"{show(root)}: confirm placement and use its project installation")
+    if os.path.lexists(os.path.join(root, "AGENTS.override.md")):
+        raise InstallError(f"{show(root)}: AGENTS.override.md hides AGENTS.md")
+    old = read(path) or ""
+    repository = os.path.lexists(os.path.join(root, ".git")) and not workbench_git.empty_git_mount(root, boundary)
+    limit, directory = instruction_room(root, repository, None, budget)
+    result = upgrade_sizes(root, old, old, repository, budget, limit, directory)
+    if "codex" in found:
+        path = codex_md()
+        original = read(path) or ""
+        new, _ = personal_block(path, original)
+        if new != original:
+            symlinked(path, "refresh the context-workbench block")
+            size = byte_count(new)
+            print(f"{show(path)} separately: {byte_count(original)} bytes now, {size} after refresh"
+                  + (", over the budget" if size > budget else ""))
+            if size > budget:
+                return 1
+    return result
+
+
+def project_instructions(path, old, record):
+    """Render a project refresh, including the placement record in plain folders."""
+    import workbench_scope as source
+
+    nl = newline_of(old)
+    where = find_block(path, old)
+    plain = source.plain_basis_range(old)
+    block = source.project_block(HERE, nl) + nl
+    if where is not None:
+        new = old[:where[0]] + block + old[where[1]:]
+    elif plain is not None:
+        new = old[:plain[0]] + block + nl + old[plain[0]:]
+    else:
+        new = append_section(old, block)
+    if record is not None:
+        plain = source.plain_basis_range(new)
+        placement = nl.join(record.splitlines())
+        new = (new[:plain[0]] + placement + new[plain[1]:] if plain
+               else append_section(new, placement + nl))
+    return new
+
+
 class ProjectInstall:
     """Plan the wiring for a single project from this trusted checkout."""
 
@@ -707,6 +854,7 @@ class ProjectInstall:
 
     def __init__(self, args, workbench_scope, git_metadata):
         self.args = args
+        self.read_only = args.check or args.check_upgrade is not None
         self.workbench_scope = workbench_scope
         self.scope = workbench_scope.Scope([os.path.join(os.getcwd(), args.project), *args.within])
         self.root = self.scope.dirs[0]
@@ -751,18 +899,18 @@ class ProjectInstall:
     def write(self, path, old, new, description):
         if new == old:
             return
-        if not self.args.check:
+        if not self.read_only:
             writable(path)
         self.steps.append((description, lambda: write_if_unchanged(self.scope.checked(path), old, new)))
 
     def add_link(self, path, target):
-        if not self.args.check:
+        if not self.read_only:
             writable(path)
         self.steps.append((f"linked {path}", lambda: (
             os.makedirs(self.scope.checked(os.path.dirname(path)), exist_ok=True), os.symlink(target, path))))
 
     def remove_link(self, path, target):
-        if not self.args.check:
+        if not self.read_only:
             writable(path)
 
         def remove():
@@ -918,27 +1066,19 @@ class ProjectInstall:
         for link in owned:
             if link not in links:
                 self.remove_link(link, self.skill_target(link))
-        nl = newline_of(old)
         for name in ("rules.md", "project-rules.md"):
             self.source_scope.checked(os.path.join(HERE, name))
-        block = source.project_block(HERE, nl) + nl
-        if where is None:
-            if plain is not None:
-                new = old[:plain[0]] + block + nl + old[plain[0]:]
-            else:
-                new = append_section(old, block)
-        else:
-            if tracked_block and block != old[where[0]:where[1]] and not self.args.update_rules:
-                return (f"{agents}: the tracked Workbench block differs from this checkout. "
-                        "Use the matching checkout or rerun with --update-rules for a change "
-                        "the project will review.")
-            new = old[:where[0]] + block + old[where[1]:]
         record = source.basis_text(self.root, basis, source=HERE)
-        if not self.git.gitdir:
-            updated_plain = source.plain_basis_range(new)
-            plain_text = nl.join(record.splitlines())
-            new = (new[:updated_plain[0]] + plain_text + new[updated_plain[1]:] if updated_plain
-                   else append_section(new, plain_text + nl))
+        new = project_instructions(agents, old, None if self.git.gitdir else record)
+        if tracked_block and new != old and not self.args.update_rules and self.args.check_upgrade is None:
+            return (f"{agents}: the tracked Workbench block differs from this checkout. "
+                    "Use the matching checkout or rerun with --update-rules for a change "
+                    "the project will review.")
+        if self.args.check_upgrade is not None or (not self.read_only and new != old):
+            limit, folder = instruction_room(self.root, bool(self.git.gitdir), self.scope, self.args.budget_bytes)
+            if self.args.check_upgrade is not None:
+                return upgrade_sizes(self.root, old, new, bool(self.git.gitdir), self.args.budget_bytes, limit, folder)
+            check_refresh(agents, new, limit, folder)
         self.write(agents, old_agents, new, f"wrote the Workbench rules in {agents}")
         claude = self.path("CLAUDE.md")
         old_claude = read(claude)
@@ -979,6 +1119,8 @@ class ProjectInstall:
                 print("personal skill directories saved" if selected else "project skills only")
             return 0
         finding = self.plan()
+        if self.args.check_upgrade is not None:
+            return finding
         if finding:
             if not self.args.check:
                 raise InstallError(finding)
@@ -1069,6 +1211,9 @@ def main(argv):
     action.add_argument("--version", action="store_true",
                         help="show the checkout release and project upgrade target; takes no other option")
     action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
+    action.add_argument("--check-upgrade", metavar="ROOT", nargs="?", const="",
+                        help="preview instruction sizes for a personal root or the selected --project")
+    parser.add_argument("--budget-bytes", metavar="N", help="instruction limit for install or preview (default 32768)")
     action.add_argument("--uninstall", action="store_true", help="remove Workbench wiring and keep the checkout")
     action.add_argument("--show-personal-skills", action="store_true",
                         help="privately show this project's effective skill directories as a JSON array")
@@ -1091,14 +1236,27 @@ def main(argv):
     parser.add_argument("--update-rules", action="store_true", help="update a mismatched tracked block for project review")
     args = parser.parse_args(argv)
     settings_action = args.show_personal_skills or args.personal_skill_dir or args.no_personal_skills
+    sys.path.insert(0, os.path.join(HERE, "bin"))
+    import workbench_scope
+    if args.budget_bytes is not None:
+        if args.check or args.uninstall or settings_action or roots_options(args):
+            parser.error("--budget-bytes applies only to installation and --check-upgrade")
+        if not re.fullmatch(r"[0-9]+", args.budget_bytes) or int(args.budget_bytes) <= 0:
+            parser.error("--budget-bytes needs a positive integer")
+        args.budget_bytes = int(args.budget_bytes)
+    else:
+        args.budget_bytes = workbench_scope.DEFAULT_BUDGET
+    if args.check_upgrade is not None:
+        if args.project is None and not args.check_upgrade:
+            parser.error("--check-upgrade needs ROOT or --project DIR")
+        if args.project is not None and (args.check_upgrade or args.update_rules):
+            parser.error("use --project DIR --check-upgrade without a second root or --update-rules")
     if args.project is not None:
-        if (args.check or args.uninstall or settings_action or roots_options(args)) and (
+        if (args.check or args.check_upgrade is not None or args.uninstall or settings_action or roots_options(args)) and (
                 args.standalone or args.parent_rules is not None or args.update_rules):
             parser.error("placement and --update-rules can only be specified when installing project wiring")
         if not args.project or any(not path for path in args.within):
             parser.error("--project and --within require nonempty paths")
-        sys.path.insert(0, os.path.join(HERE, "bin"))
-        import workbench_scope
         from workbench_git import GitMetadata
         try:
             return ProjectInstall(args, workbench_scope, GitMetadata).run()
@@ -1112,11 +1270,12 @@ def main(argv):
         parser.error("project wiring options require --project DIR")
     personal_paths()
     if roots_options(args):
-        sys.path.insert(0, os.path.join(HERE, "bin"))
         return roots_settings_action(args)
     if not (args.check or args.uninstall):
-        install()
-        return 0
+        try:
+            return install(args)
+        except (workbench_scope.ScopeError, OSError) as e:
+            raise InstallError(str(e)) from e
     if args.check:
         return check()
     uninstall()

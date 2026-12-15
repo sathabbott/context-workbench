@@ -18,12 +18,22 @@ use different patches in the same minor.
 
 ### Upgrade to v0.5
 
-1. **Update the tools first.**
+1. **Check sizes before any project edits.**
+   - Select the agreed release. Have `workbench-maintain`
+     [check every step](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade),
+     including the first installer refresh, using the project’s
+     [size limit](scripts.md#whats-the-size-budget). If everything
+     fits, continue. Otherwise review one plan to move background
+     or procedures. Active rules, prohibitions, privacy restrictions
+     and permissions stay in place. If you decline or no safe plan
+     fits, keep the originals and pause. After approved moves, check
+     the copies, links and sizes again before continuing.
+2. **Update the tools.**
    - Have collaborators [update](README.md#update) before sharing the
      new marker. Older tools can reject it or suggest removing it. Keep
-     the line. Refresh the installation in its original mode and scope.
+     the line. Refresh and check the installation in its original mode and scope.
      Review any [tracked rules changes](scripts.md#project-wiring).
-2. **Add the project instructions.**
+3. **Add the project instructions.**
    - In the selected checkout use `templates/root-AGENTS.md` for a
      workspace or `templates/repo-AGENTS.md` for a repository. With the
      owner, copy just the *Workbench version* section into the root’s
@@ -31,9 +41,8 @@ use different patches in the same minor.
      Agree on recording the first release and on automatic patch edits
      within the task’s scope. If the owner declines automatic edits, use
      [the wording for proposed edits](skills/workbench-setup/SKILL.md#set-up-a-new-context-root).
-     Keep stricter local rules. Check the [size budget](standard.md#the-size-budget)
-     before adding the section.
-3. **Verify and record once.**
+     Keep stricter local rules. Recheck the sizes if the wording changes.
+4. **Verify and record once.**
    - Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
      Recheck earlier steps, including any trial runs. Skip intermediate
      marker edits in older checklists. Log the completed upgrade and

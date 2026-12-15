@@ -71,9 +71,10 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import (DEFAULT_BUDGET, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD,
+    from workbench_scope import (DEFAULT_BUDGET, INSTRUCTION_FILES, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD,
                                  Scope, ScopeError, context_marker, context_marker_fields,
-                                 has_context_header, uses_project_instructions, validate_read_basis)
+                                 has_context_header, has_instructions, instruction_chain, instruction_descendants,
+                                 uses_project_instructions, validate_read_basis, walk_tree)
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
         raise
@@ -88,7 +89,6 @@ AUDIT_DAYS = 30
 AUDIT_FRACTION = 0.75
 HEADER_KEYS = ("status", "topic", "as-of", "read-when", "superseded-by")
 STATUSES = ("active", "reference", "history")
-INSTRUCTION_FILES = ("AGENTS.override.md", "AGENTS.md")  # Codex's precedence
 IGNORED_NAMES = {".DS_Store"}
 STANDARD = "~/.agents/context-workbench/standard.md"
 STANDARD_FIELDS = {f"standard: {path}": path for path in (STANDARD, PROJECT_STANDARD)}
@@ -194,23 +194,7 @@ def walk(top):
     """os.walk that never follows symlinks and fails on an unreadable folder."""
     def fail(error):
         raise LintError(f"{show(error.filename or top)}: {error.strerror}")
-    return os.walk(top, onerror=fail) if SCOPE is None else scoped_walk(top, fail)
-
-
-def scoped_walk(top, fail):
-    """Yield the same mutable lists as os.walk without sizing link targets."""
-    SCOPE.checked(top)
-    try:
-        with os.scandir(top) as entries:
-            dirs, files = [], []
-            for entry in entries:
-                names = dirs if entry.is_dir(follow_symlinks=False) else files
-                names.append(entry.name)
-    except OSError as e:
-        fail(e)
-    yield top, dirs, files
-    for name in dirs:
-        yield from scoped_walk(os.path.join(top, name), fail)
+    return walk_tree(top, SCOPE, fail)
 
 
 def first_link(path, include_last=True):
@@ -825,41 +809,6 @@ def link_targets(lines):
             flush()
     flush()
     return found
-
-
-# --- Instruction chains ------------------------------------------------------
-
-
-def select_instruction(d):
-    """(path, size) of the instruction file Codex selects in d, or None. Sized
-    through a symlink, as Codex reads it."""
-    for name in INSTRUCTION_FILES:
-        path = os.path.join(d, name)
-        try:
-            st = os.stat(path if SCOPE is None else SCOPE.checked(path))
-        except (FileNotFoundError, NotADirectoryError):
-            continue
-        except OSError as e:
-            raise LintError(f"{show(path)}: {e.strerror}")
-        if stat.S_ISREG(st.st_mode):
-            return path, st.st_size
-    return None
-
-
-def chain(d, top):
-    """The instruction files Codex loads together in working directory d, with
-    their sizes."""
-    if top is None:
-        selected = select_instruction(d)
-        return [selected] if selected else []
-    dirs = [d]
-    while dirs[-1] != top and inside(dirs[-1], top):
-        dirs.append(os.path.dirname(dirs[-1]))
-    return [s for s in (select_instruction(x) for x in reversed(dirs)) if s]
-
-
-def has_instructions(names):
-    return any(n in names for n in INSTRUCTION_FILES)
 
 
 # --- One root ----------------------------------------------------------------
@@ -1521,7 +1470,7 @@ class Root:
             cur = parent
 
     def check_chain(self, d, top, third_party=False):
-        files = chain(d, top)
+        files = instruction_chain(d, top, SCOPE)
         if not files:
             return
         total = sum(size for _, size in files)
@@ -1551,16 +1500,8 @@ class Root:
         self.check_chain(d, top)
         if top is None:
             return  # a plain folder: Codex loads only the working directory's file
-        for dirpath, dirnames, filenames in walk(d):
-            if SCOPE is not None and dirpath == self.path and ".workbench-tmp" in dirnames:
-                dirnames.remove(".workbench-tmp")
-            if dirpath != d and ".git" in dirnames + filenames:
-                dirnames[:] = []
-                continue  # a nested repository: its chains start at its own top
-            dirnames[:] = sorted(n for n in dirnames
-                                 if n != ".git" and not self.in_installation(os.path.join(dirpath, n)))
-            if dirpath != d and has_instructions(filenames):
-                self.check_chain(dirpath, top)
+        for dirpath in instruction_descendants(d, self.path, SCOPE, self.in_installation):
+            self.check_chain(dirpath, top)
 
     def child_boundary(self, path):
         """Find the first child root above a target without probing that target."""

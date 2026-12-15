@@ -99,25 +99,37 @@ evidence is missing or out of date. Reuse steps you can confirm.
 | `· change 0` through `· change 2`, a version below v0.4, or no field without current setup evidence | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects), then each applicable minor. |
 | Unknown major or change number, conflicting or damaged fields | Stop. Keep the line and resolve it with the owner. |
 
-1. **Have collaborators update first.**
-   - [Update the installation](README.md#update) in its original mode.
-     Verify the release against your trusted remote and the maintainer’s
-     announcement. Resolve any tag and changelog conflict before use.
-2. **Open a fresh chat in the project.** Ask
+1. **Check the release and the space it needs.**
+   - Select the release in [Update](README.md#update). Verify it
+     against your trusted remote and the maintainer’s announcement.
+     Resolve any tag and changelog conflict before use.
+   - Before any project edits, your agent
+     [checks how much space each step will need](scripts.md#preview-an-upgrade)
+     to refresh the rules, add guidance and record the release. If
+     everything fits, no reorganization is needed.
+   - If space is short, review the moves, destinations, replacement
+     pointers, backup and sizes together. One approval covers those
+     moves. Your rules and permissions stay in the instructions. If
+     you decline or nothing fits safely, the agent leaves the files
+     alone and pauses the upgrade.
+2. **Update and check the installation.**
+   - Keep the original mode and scope. Have collaborators update
+     before sharing a new version field.
+3. **Open a fresh chat in the project.** Ask
 
    > Use workbench-maintain to upgrade this project. Show me which
    > checklist steps apply, what you verified and where you recorded it.
 
-3. **Check the result.**
+4. **Check the result.**
    - Follow the [released checklists](CHANGELOG.md) oldest first.
      Look for completed steps in the upkeep log and the full verified
      release in `AGENTS.md`. Unfinished steps leave the previous line
      in place. [How the agent verifies a release](skills/workbench-maintain/SKILL.md#verify-a-release)
 
 **Did the last check fail because `AGENTS.md` is too long?** Check the
-first line now. Keep the upkeep entry. With the owner, shorten the file
-without losing rules or permissions. Ask the agent to recheck the
-completed steps and [size limit](standard.md#the-size-budget).
+first line now. Keep the upkeep entry. Ask the agent to recheck the
+completed steps and [size limit](standard.md#the-size-budget) before
+proposing any moves.
 
 ## What else might Checkout say?
 

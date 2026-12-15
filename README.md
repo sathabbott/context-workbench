@@ -221,7 +221,7 @@ if you have a personal copy with the same name.
     `workbench-check` to review the content of this project’s context
     files. Show me what needs attention. Leave the files unchanged.”
 - **Did you change Codex’s instruction limit?**
-  - Lint and audit use 32 KiB in both installations. They don’t read
+  - The installer, lint and audit use 32 KiB in both modes. They don’t read
     your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
     if it differs.
 - **Do I need to upgrade a project?**
@@ -252,17 +252,28 @@ if you have a personal copy with the same name.
        agreed version and, for a patch offer, the same major and minor.
        Use `git merge --ff-only refs/tags/v0.5.2`. Verify the exact
        commit before installing. Stop on a mismatch.
-4. **Run the installer and its check.** Use the same settings folders as
-   before. Stop at the first error.
+4. **Check that the instructions will fit.**
+   - Before changing any project, ask your agent to use the selected
+     checkout’s `workbench-maintain` to [preview the upgrade](scripts.md#preview-an-upgrade)
+     for every affected project. Do this before the first installer
+     refresh. If everything fits, continue.
+   - If you need more room, review the proposed moves, pointers,
+     backup and sizes together. One approval covers the reorganization.
+     Your active rules and permissions stay in place. If you decline
+     or there’s no safe fit, pause the upgrade and keep the originals.
+5. **Run the installer and its check.**
+   - Use the same settings folders as before. If you changed the
+     [size limit](scripts.md#whats-the-size-budget), include
+     `--budget-bytes N` on the install step. Stop at the first error.
    - **Personal installation**
-     - Run `./install && ./install --check`.
+     - Run `./install`, then `./install --check`.
    - **Project installation**
      - For each project using this checkout, set `project` to that project’s
        absolute path. Run `./install --project "$project"` and
        `./install --project "$project" --check` with the original `--within`
        flags on both. If a tracked rules block differs, use a matching
        checkout or [review the change](getting-started.md#install-messages).
-5. **Open a fresh session.** The installer refreshes the rules Codex reads.
+6. **Open a fresh session.** The installer refreshes the rules Codex reads.
    If you changed Codex’s instruction limit, [pass that limit to lint
    and audit](scripts.md#whats-the-size-budget) before checking your projects.
    [Check whether each project needs an upgrade](versioning.md).
