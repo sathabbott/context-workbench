@@ -153,11 +153,15 @@ recorded). For the fuller check alone, **stop after these two reads**.
 
 ## Review what the files say
 
+Respect holds and privacy limits. Look outside the roots in scope or
+contact an external service only when authorized.
+
 1. **Try the [fuller check](#a-fuller-check-when-asked) first.** Say what
    the index and state alone tell a new reader about the current decision,
-   owner, next step and any hold. Then follow the decision link if needed.
-   Give the reason in one sentence and point to its source. Flag gaps,
-   including a reason you can't find without reconstructing a conversation.
+   owner, next step and any hold or pending transfer. Then follow the
+   decision link if needed. Give the reason in one sentence and point
+   to its source. Flag gaps, including a reason you can't find without
+   reconstructing a conversation.
 2. **Check the claims.** Review the applicable project instructions and
    every active context file in scope, including files indexed by folder.
    Include recent files even when lint and audit pass. Only report a
@@ -165,7 +169,6 @@ recorded). For the fuller check alone, **stop after these two reads**.
    Check each current claim. Open its source when available and permitted.
    Compare an assignment with the task's current section, a default with
    the code that sets it or a decision with its recorded approval.
-   Respect holds and privacy limits.
 3. **Ask what still helps.** Flag obsolete, conflicting or vague directions,
    repeated instructions that can drift and old decisions that still look
    current. Distinguish these from useful pointers and dated explanations.
