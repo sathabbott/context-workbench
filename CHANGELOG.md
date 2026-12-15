@@ -7,6 +7,26 @@ A new minor version has steps for existing projects. A patch asks
 nothing new of them. The oldest entry contains the *baseline*, the
 checklist to start from if there’s no record of adoption.
 
+## v0.4.2 (2026-12-14)
+
+**No new project upgrade steps.** If your project has adopted v0.4.0,
+keep that version in `AGENTS.md`.
+
+- **Content review**
+  - A file can pass lint and still name the wrong owner. Ask
+    [`workbench-check`](README.md#check) to compare current guidance with
+    its sources and report content findings separately from structural
+    checks. Comprehensive cleanup includes this review before editing.
+    Routine checks stay the same.
+- **State files**
+  - When moving a finished section into history, `workbench-maintain`
+    now asks the agent to read back the saved copy, check its links and
+    confirm the original is unchanged before replacing it with a summary.
+    Changing or retiring a rule still requires your approval.
+- **Lint and guides**
+  - Lint points to the child project’s own standard when it can identify
+    it. The guides clarify installation commands and audit scope.
+
 ## v0.4.1 (2026-12-14)
 
 **No new project upgrade steps.** If your project has adopted v0.4.0,

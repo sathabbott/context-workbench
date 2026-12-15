@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-14 · America/Chicago
+as-of: 2026-12-14 · America/Chicago · v0.4.2 release checks
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -62,3 +62,11 @@ its then-current adoption was recorded as `change 3`.
   The proposal keeps the original heading and links to the checks.
 - Updated the [current state](../context/state.md#now) after publication
   of the reader guides. The project upgrade target stays at v0.4.0.
+
+## 2026-12-14 · America/Chicago · v0.4.2 release checks
+
+- Checked [OpenAI’s AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+  The default for `project_doc_max_bytes` is 32 KiB (32,768 bytes).
+  It matches `DEFAULT_BUDGET` in [workbench_scope.py](../bin/workbench_scope.py).
+- The [v0.4.2 patch](../CHANGELOG.md#v042-2026-12-14) requires no project
+  changes. This repository keeps its v0.4.0 marker.
