@@ -86,9 +86,10 @@ Only when the user asks for one. First decide with the user which kind
      first release. It allows later verified patch edits only when the
      task and project review rules permit them. If the owner declines
      automatic edits, replace just that permission with the owner's
-     approved wording, for example “Propose the version field to the
-     owner. Never edit it automatically.” Until the choice is in place,
-     leave the field unrecorded and propose the line.
+     approved wording, for example “Show the owner the proposed first
+     line. Do not edit the version field until the owner approves that
+     exact line. General permission for routine edits does not count.”
+     Leave the field unrecorded until the choice is in place.
 3. If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
    notes, moving everything both tools need into `AGENTS.md`.
 4. If there is content for it, create the first area:

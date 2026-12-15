@@ -268,6 +268,8 @@ patch log. Verification covers wiring and structure only.
    upgrade. For later patches, advance automatically only when the
    project instructions authorize it. In both cases respect the task,
    writer, holds and file limits. Writability alone grants nothing.
+   When the project calls for a proposal, show the line and stop before
+   editing. General permission for routine edits cannot approve that line.
    For tracked files use normal review on an authorized branch. If out
    of scope or awaiting approval, propose the line and defer. Never commit
    or publish just because verification passed. Recheck deferred work
