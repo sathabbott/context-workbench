@@ -565,7 +565,9 @@ Use the original settings and [size limit](#whats-the-size-budget).
     project’s instructions alone. The preview reports a change to
     the personal Codex file separately. If that file alone would
     exceed the limit, pause and ask its owner. Moving project
-    instructions can’t help.
+    instructions can’t help. If the personal file would also
+    change a project instruction chain, the preview stops.
+    Check the selected tool home with the owner before proceeding.
 - **Project installation**
   - [Confirm placement](getting-started.md#install-inside-one-project)
     before running project code. Set `project` to the project’s
@@ -599,8 +601,9 @@ one is appended. It cannot verify an upgrade or approve an edit.
 - **2 · The check couldn’t finish**
   - Stop before writing and resolve the error. For example, a
     subdirectory’s instructions might link back to a file that will
-    change during the upgrade. Counting the old size could hide an
-    overflow. Keep the link and review it with the owner.
+    change during the upgrade, or the link might only start working
+    after installation. Counting the old size could hide an overflow.
+    Keep the link and review it with the owner.
 
 The install step also checks its own proposed rules write before
 changing any wiring. A later reduction can’t make an oversized

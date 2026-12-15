@@ -10,6 +10,7 @@ class ScopeError(ValueError):
 
 DEFAULT_BUDGET = 32768  # 32 KiB for lint, audit and upgrades in either installation
 INSTRUCTION_FILES = ("AGENTS.override.md", "AGENTS.md")  # Codex's precedence
+_INSTRUCTION_NAMES = {name.casefold() for name in INSTRUCTION_FILES}
 PROJECT_STANDARD = ".agents/context-workbench/standard.md"
 PROJECT_BEGIN = "<!-- BEGIN context-workbench: project rules; rerun install to update -->"
 RECORD = ".agents/context-workbench-local.md"
@@ -227,18 +228,19 @@ def select_instruction(d, scope, changing=()):
         try:
             if scope is not None:
                 scope.checked(path)
-            # A dangling override may become the selected file on installation.
-            if changing and os.path.islink(path) and os.path.realpath(path) in changing:
-                raise ScopeError(f"{path}: links to a changing instruction file; cannot predict a fixed size")
             st = os.stat(path)
         except (FileNotFoundError, NotADirectoryError):
+            # Installation can make a dangling link readable, including through a case alias.
+            if changing and os.path.islink(path):
+                raise ScopeError(f"{path}: unresolved link while changing instructions; cannot predict its size")
             continue
         except OSError as e:
             raise ScopeError(f"{path}: {e.strerror}") from e
-        if stat.S_ISREG(st.st_mode) and st.st_size:
+        if stat.S_ISREG(st.st_mode):
             if any(os.path.exists(other) and os.path.samestat(st, os.stat(other)) for other in changing):
                 raise ScopeError(f"{path}: shares a changing instruction file; cannot predict a fixed size")
-            return path, st.st_size
+            if st.st_size:
+                return path, st.st_size
     return None
 
 
@@ -255,7 +257,8 @@ def instruction_chain(d, top, scope, changing=()):
 
 
 def has_instructions(names):
-    return any(n in names for n in INSTRUCTION_FILES)
+    # Only a candidate filter. The canonical lookup decides on this filesystem.
+    return any(name.casefold() in _INSTRUCTION_NAMES for name in names)
 
 
 def instruction_descendants(folder, root, scope, in_installation):

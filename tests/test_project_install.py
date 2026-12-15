@@ -196,6 +196,31 @@ class ProjectInstallTests(unittest.TestCase):
         instructions.symlink_to("../AGENTS.md")
         self.assertIn("symlink", self.install("--check-upgrade", code=2)[1])
 
+    def test_lowercase_refresh_at_the_limit(self):
+        self.git("init", "-q")
+        agents = self.project / "AGENTS.md"
+        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md\n")
+        self.install("--standalone")
+        child = self.project / "child"
+        child.mkdir()
+        for name in ("AGENTS.md", "AGENTS.override.md"):
+            before = agents.read_bytes()
+            with (self.source / "rules.md").open("a") as stream:
+                stream.write("x\n")
+            instructions = child / name.lower()
+            instructions.write_bytes(b"x" * (32769 - len(before) - 2))
+            if (child / name).exists():
+                self.assertIn("32769 together, 1 over", self.install("--check-upgrade", code=1)[0])
+                self.assertIn("over the budget", self.install(code=2)[1])
+                self.assertEqual(agents.read_bytes(), before)
+                instructions.write_bytes(instructions.read_bytes()[:-1])
+                self.assertIn("32768 together", self.install("--check-upgrade", code=1)[0])
+            else:
+                self.assertIn("up to 32768 for AGENTS.md", self.install("--check-upgrade")[0])
+            self.install()
+            self.assertEqual(agents.stat().st_size, len(before) + 2)
+            instructions.unlink()
+
     def test_preview_preserves_scope_and_placement_checks(self):
         self.install("--standalone")
         self.assertIn("second root", self.install("--check-upgrade", str(self.home), code=2)[1])

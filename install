@@ -794,6 +794,7 @@ def upgrade_sizes(root, old, refreshed, repository, budget, limit, folder):
 
 
 def personal_preview(folder, found, budget):
+    from pathlib import Path
     import workbench_scope as source
     import workbench_git
 
@@ -811,10 +812,21 @@ def personal_preview(folder, found, budget):
         changing.append(os.path.realpath(claude_md()))
     original = new = ""
     if "codex" in found:
+        if os.path.samefile(CODEX_HOME, root):
+            raise InstallError(f"{show(path)}: the personal and project instructions share the same file")
         original = read(codex_md()) or ""
         new, _ = personal_block(codex_md(), original)
         if new != original:
             symlinked(codex_md(), "refresh the context-workbench block")
+            # A new file won't appear in the walk. Match the root by identity
+            # even if the tool home uses a symlink or different capitalization.
+            home = Path(os.path.realpath(CODEX_HOME))
+            base = Path(*home.parts[:len(Path(root).parts)])
+            if repository and base.samefile(root):
+                top = workbench_git.repository_top(str(home), source.Scope([str(base)]))
+                if top == str(base):
+                    raise InstallError(f"{show(codex_md())}: the personal refresh would also change "
+                                       "this repository's instruction chain")
             changing.append(os.path.realpath(codex_md()))
     limit, directory = instruction_room(root, repository, None, budget, changing)
     result = upgrade_sizes(root, old, old, repository, budget, limit, directory)

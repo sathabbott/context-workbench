@@ -1638,7 +1638,7 @@ class Root:
             return  # a third-party checkout: out of the normal lint's scope
         if path == self.agents:
             self.check_root_agents()
-        if os.path.basename(path) in INSTRUCTION_FILES:
+        if has_instructions([os.path.basename(path)]):
             self.check_instruction_change(path, outside_top)
         if inside(path, self.context):
             self.check_context_path(path)

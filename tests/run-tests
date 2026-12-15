@@ -555,6 +555,22 @@ class BudgetTests(Base):
         self.assertProblems(self.lint(cwd=root), "add up to 1001 bytes")
         self.assertProblems(self.lint(os.path.join(repo, "AGENTS.md")), "add up to 1001 bytes")
 
+    def test_mixed_case_instructions_follow_the_filesystem(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "r" * 400})
+        for name in ("AGENTS.md", "AGENTS.override.md"):
+            child = os.path.join(repo, "sub", name.lower())
+            self.write(child, "s" * 600)
+            self.assertClean(self.lint(cwd=root))
+            self.write(child, "s" * 601)
+            for args in ((), (os.path.join(repo, "AGENTS.md"),), (child,)):
+                result = self.lint(*args, cwd=root)
+                if os.path.exists(os.path.join(repo, "sub", name)):
+                    self.assertProblems(result, "add up to 1001 bytes")
+                else:
+                    self.assertClean(result)
+            os.remove(child)
+
     def test_nested_repository_starts_its_own_chain(self):
         root = self.make_root()
         repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "r" * 600})
@@ -2324,6 +2340,9 @@ class InstallTests(Base):
             self.assertError(self.install("--check-upgrade", root), "changing")
             os.remove(link)
         self.assertFalse(os.path.exists(self.codex_md))
+        os.symlink(os.path.join(os.path.dirname(self.codex_md), "agents.md"), link)
+        self.assertError(self.install("--check-upgrade", root), "changing")
+        os.remove(link)
         self.write(self.codex_md, "personal instructions\n")
         os.symlink(self.codex_md, link)
         self.assertError(self.install("--check-upgrade", root), "changing")
@@ -2334,6 +2353,25 @@ class InstallTests(Base):
         os.remove(link)
         os.symlink("other.md", link)
         self.assertEqual(self.install("--check-upgrade", root)[0], 0)
+
+    def test_preview_stops_on_a_new_personal_file_in_the_chain(self):
+        root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".") + "\n"})
+        home = os.path.join(root, ".codex")
+        os.mkdir(home)
+        alias = self.path("alias")
+        os.symlink(home, alias)
+        preview = ("--check-upgrade", root)
+        for folder in (root, home, alias):
+            self.env["CODEX_HOME"] = folder
+            self.assertError(self.install(*preview), "personal")
+        path = os.path.join(home, "AGENTS.md")
+        self.assertFalse(os.path.exists(path))
+        self.write(path, "")
+        self.assertError(self.install(*preview), "personal")
+        self.assertEqual(self.read(path), "")
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.git(home, "init", "-q")  # Its own repository has an independent budget.
+        self.assertEqual(self.install(*preview)[0], 0)
 
     def test_upgrade_preview_never_falls_through_to_install(self):
         root = self.path("project")
