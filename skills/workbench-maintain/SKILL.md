@@ -52,7 +52,8 @@ Changing or retiring a rule needs the user's approval. Correcting a stale
 copy to match the task's current section keeps the same owner. A change
 of owner requires a [task transfer](../../standard.md#transfer-a-task).
 
-For any finished sections you move out of state, follow
+Preserve the record of superseded decisions and their reasons.
+For finished sections you move out of state, follow
 [Tidy a state file](#tidy-a-state-file). Append any log corrections.
 After authorized edits, check that the index and state still show the
 current decision, owner, next step and holds, and that the reason is
@@ -82,18 +83,21 @@ done:
 2. **Copy first.** Look for the section in the destination under
    `context/<area>/old/` (`status: history`). If absent, copy it verbatim,
    adjusting only relative link targets. Write the copy **on its own**.
-   Never batch it with dependent edits in one response, patch or set of
-   parallel calls.
-3. **Verify before replacing.** Read the saved copy back, compare it
-   with the original and check its links. Reuse a matching copy. Stop
-   on any mismatch. Ensure index coverage (a folder row counts) before
-   linting the finished move. Reread the source and stop if it changed.
-4. Only then replace the section with the result, current decisions
-   and links to the history and rationale. Keep any holds still in force
-   word for word in state. Preserve incoming links. For links from past
-   logs, keep the old anchors on the pointer.
+   Never batch it with verification or dependent edits in one response,
+   patch or set of parallel calls.
+3. **Verify before replacing.** Wait for every write to the copy to
+   succeed, including any link fixes. Then read the saved copy back in
+   a separate call. Compare it with the original and check its links.
+   Reuse a matching copy. Stop on any mismatch. Ensure index coverage
+   (a folder row counts) before linting the finished move.
+4. **Reread the source.** Stop if it changed. Only then replace the
+   section with the result, current decisions and links to the history
+   and rationale. Keep any holds still in force word for word in state.
+   Preserve incoming links. For past logs and other links you can't
+   edit, keep the old anchors on the pointer.
 5. **Wait for the state and index edits to succeed.** Read back the
-   result and audit the root for broken links.
+   result and audit the root for broken links. Distinguish any links
+   the move broke from those already broken.
 6. **Log last.** Record the completed move in the upkeep log. Never
    send this entry in the same response or patch as the state or
    index edits. Lint every changed path.

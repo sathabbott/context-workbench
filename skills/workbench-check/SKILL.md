@@ -162,10 +162,10 @@ recorded). For the fuller check alone, **stop after these two reads**.
    every active context file in scope, including files indexed by folder.
    Include recent files even when lint and audit pass. Only report a
    future date if you can verify it in the recorded time zone.
-   Check each current claim against its source.
+   Check each current claim. Open its source when available and permitted.
    Compare an assignment with the task's current section, a default with
    the code that sets it or a decision with its recorded approval.
-   Respect holds and privacy limits. Use only evidence you may read.
+   Respect holds and privacy limits.
 3. **Ask what still helps.** Flag obsolete, conflicting or vague directions,
    repeated instructions that can drift and old decisions that still look
    current. Distinguish these from useful pointers and dated explanations.
