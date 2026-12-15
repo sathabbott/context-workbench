@@ -185,6 +185,9 @@ tool can load from the folder you choose.
    instructions name the personal installation. From a Git subdirectory,
    resolve `.agents/context-workbench` relative to the directory of the
    project's instructions. Personal and parent restrictions still apply.
+   Check for the installation without executing it. Confirm [project
+   placement](#project-placement-and-filesystem-scope) before running
+   even the version check in project mode.
    If the installation is absent, recommend and offer setup. Continue
    ordinary work under available instructions without Workbench. Never
    switch installations or bypass required rules, placement or a denial.

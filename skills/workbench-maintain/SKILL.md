@@ -250,9 +250,12 @@ patch log. Verification covers wiring and structure only.
    line. For any other starting line use [Upgrade a project](#upgrade-a-project)
    unless finishing a proven [fresh setup](../workbench-setup/SKILL.md#set-up-a-new-context-root)
    or an already completed upgrade. Never lower a recorded version.
-3. **Check the installation and project.** Run `install --check` in the
-   selected mode, then plain `bin/context-lint` on the whole task root
-   with its existing scope and budget. Require **silent success from
+3. **Check the installation and project.** Run the selected installer's
+   check, then plain `bin/context-lint` on the whole task root. Keep the
+   existing scope and budget. In personal mode use `install --check`.
+   In project mode use `install --project "$project" --check` with any
+   original `--within` options and `bin/context-lint --within "$project"`
+   followed by the absolute root path. Require **silent success from
    both**. Check each command’s exit status or the tool’s explicit
    success result. Silence alone proves nothing. On failure or missing
    evidence keep the line, name the problem and offer repair. Continue

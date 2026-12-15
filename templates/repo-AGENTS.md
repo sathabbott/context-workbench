@@ -7,20 +7,23 @@ Context root: {{ROOT}} · standard: {{STANDARD}}
 ## Workbench version
 
 `verified` on line one is the latest Workbench release this project
-passed checks with. After required holds and ownership checks, use the
-installation named by `standard:`. If absent, recommend and offer
+passed checks with. After required holds and ownership checks, look for
+the installation named by `standard:` without running it. If absent,
+recommend and offer
 [setup](https://github.com/sathabbott/context-workbench#install).
 Continue ordinary work without Workbench under available rules. Never
 switch installations or bypass placement, required rules or a denial.
 
-Before ordinary work, confirm placement and use only trusted tools.
-Check `install --version` locally once per session. Recheck on change
-and before editing the version field.
+For a project installation first match `pwd -P` and the checkout to the
+private placement record, even for a version check. Use only trusted
+tools. Run `install --version` locally before ordinary work, once per
+session. Recheck on change and before editing the version field.
 
 - Older installed minor (including single-line v0.3 output) → stop
   project work. Give update instructions (update the selected checkout
   to the project’s minor, reinstall in the same mode, run its check)
   and offer to do it. Keep the marker even if old tools reject it.
+  Resume project work only after the update passes its checks.
 - Same minor → compare exact patches numerically. Equal needs no action.
   Older installed patch → recommend updating and ask once, even on a
   read-only task. Offer to update here, update in another thread or

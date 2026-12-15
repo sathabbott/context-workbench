@@ -68,6 +68,7 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
     line and resolve it with the owner.
     On an older installed minor (including single-line v0.3 output),
     stop project work. Give update instructions and offer to do it.
+    Resume project work only after the update passes its checks.
     For a newer installed minor, continue ordinary work such as reading
     data. Offer the owner the required `workbench-maintain` → *Upgrade
     a project*. Defer the upgrade and dependent steps until approved.
