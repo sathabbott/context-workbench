@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -18,11 +19,42 @@ PROJECT = tomllib.loads(CONFIG.read_text(encoding="utf-8"))["project"]
 BLOB = "https://github.com/sathabbott/context-workbench/blob/main/"
 
 
+def quote_prefix(line, depth):
+    """Return the markers for the enclosing blockquotes, including indentation."""
+    if not depth:
+        return ""
+    match = re.match(r"[ \t]*>" * depth, line)
+    return match[0] if match else ""
+
+
 def prepare(text):
-    """Adapt GitHub list indentation and expandable sections for Python Markdown."""
+    r"""Adapt GitHub list indentation and expandable sections for Python Markdown.
+
+    >>> print(prepare("> - Parent\n>   - Child\n> - Next"), end="")
+    > - Parent
+    >
+    >     - Child
+    >
+    > - Next
+
+    >>> print(prepare("- Parent\n  - Child"), end="")
+    - Parent
+    <BLANKLINE>
+        - Child
+
+    >>> example = "```text\n> - Parent\n>   - Child\n```\n"
+    >>> prepare(example) == example
+    True
+    """
     lines = text.splitlines()
-    items = set()
+    separators = {}
+    quote_depth = 0
     for token in MarkdownIt().enable("table").parse(text):
+        if token.type in ("list_item_open", "blockquote_open"):
+            # For "- > - item", separate only the outermost block on that line.
+            separators.setdefault(token.map[0], quote_depth)
+        if token.type in ("blockquote_open", "blockquote_close"):
+            quote_depth += token.nesting
         if token.type == "html_block" and token.content.startswith("<details>"):
             n = token.map[0]
             lines[n] = lines[n].replace("<details>", '<details markdown="1">', 1)
@@ -43,19 +75,23 @@ def prepare(text):
         if token.type != "list_item_open":
             continue
         start, end = token.map
-        items.add(start)
         # A bullet uses two columns, "1. " uses three. Python Markdown
         # wants four per level, including continuations and fenced code.
         width = len(token.info + token.markup) + 1
         padding = " " * (4 - width)
         for line in range(start + 1, end):
-            if lines[line]:
-                lines[line] = padding + lines[line]
+            prefix = quote_prefix(lines[line], quote_depth)
+            if lines[line].rstrip() != prefix:
+                lines[line] = prefix + padding + lines[line][len(prefix):]
 
-    # Separate items so a paragraph or fence can't swallow the next item.
-    for line in sorted(items, reverse=True):
-        if line and lines[line - 1].strip():
-            lines.insert(line, "")
+    # Separate blocks without ending the quote that contains them.
+    for line, depth in sorted(separators.items(), reverse=True):
+        if not line:
+            continue
+        previous = lines[line - 1].rstrip()
+        prefix = quote_prefix(previous, depth)
+        if previous != prefix:
+            lines.insert(line, prefix)
 
     return "\n".join(lines) + "\n"
 

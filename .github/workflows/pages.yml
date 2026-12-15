@@ -24,6 +24,7 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install -r website/requirements.txt
+      - run: python -m doctest website/build.py
       - name: Build the site
         run: python website/build.py "$RUNNER_TEMP/site"
       - name: Package the site for Pages
