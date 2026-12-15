@@ -1,4 +1,4 @@
-# Context Workbench
+# <img src="website/mark.svg" width="32" height="32" align="middle" alt=""> Context Workbench
 
 Pick up a project in a fresh chat, even if you switch between Claude
 Code and Codex. With Context Workbench, your coding *agent* (the tool

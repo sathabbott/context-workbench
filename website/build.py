@@ -28,7 +28,10 @@ def quote_prefix(line, depth):
 
 
 def prepare(text):
-    r"""Adapt GitHub list indentation and expandable sections for Python Markdown.
+    r"""Adapt the GitHub Markdown for the reader guides.
+
+    >>> print(prepare('# <img src="website/mark.svg" width="32" alt=""> Context Workbench'), end="")
+    # Context Workbench
 
     >>> print(prepare("> - Parent\n>   - Child\n> - Next"), end="")
     > - Parent
@@ -46,6 +49,8 @@ def prepare(text):
     >>> prepare(example) == example
     True
     """
+    # The site header already shows the logo next to the project name.
+    text = re.sub(r'^# <img src="website/mark\.svg"[^>]*> ', '# ', text)
     lines = text.splitlines()
     separators = {}
     quote_depth = 0
