@@ -174,10 +174,12 @@ before continuing.
 
 ## 5. Pick up your work
 
-1. Open a fresh chat in each project. Ask your agent to use
-   `workbench-maintain` to [check what’s left](versioning.md#3-upgrade-when-there-are-steps-to-do).
-   Apply outstanding checklists **oldest first** using the release
-   you just installed. Skip intermediate installs and version edits.
+1. Open a fresh chat in each project. Give it the agreed tag, full
+   commit ID and results of the install and check. Ask the agent to
+   use `workbench-maintain` to [check what’s left](versioning.md#3-upgrade-when-there-are-steps-to-do).
+   Keep that release even if an older checklist points to a pull.
+   Apply outstanding checklists **oldest first**. Skip intermediate
+   installs and version edits.
 2. Have collaborators update before sharing a new field. Follow the
    selected release’s checklist. Record the result last, after the
    installation and whole project pass. Keep the previous field if
