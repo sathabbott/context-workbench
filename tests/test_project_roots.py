@@ -509,6 +509,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         for (inventory, args), roots in zip(inventories, other_roots):
             result = self.assert_done(self.local_command(source, "bin/context-audit", *args, cwd=source))
             self.assert_audited_roots(result, *roots)
+            self.assertIn("Lint budget: 32,768 bytes", result.splitlines())
             self.assertEqual(result.count("No installation findings"), 1)
             self.assertIn("Known roots from ", result)
 

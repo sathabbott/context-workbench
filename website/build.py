@@ -36,6 +36,15 @@ def prepare(text):
     >     - Child
     >
     > - Next
+
+    >>> print(prepare("- Parent\n  - Child"), end="")
+    - Parent
+    <BLANKLINE>
+        - Child
+
+    >>> example = "```text\n> - Parent\n>   - Child\n```\n"
+    >>> prepare(example) == example
+    True
     """
     lines = text.splitlines()
     separators = {}

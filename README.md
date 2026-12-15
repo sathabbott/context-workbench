@@ -134,8 +134,8 @@ Choose by what your agent can reach. Use one route.
    If the clone fails, [check the message](getting-started.md#install-messages)
    before running anything in that folder.
 
-2. Run the install script. Enter the path on one line with no spaces,
-   even if it wraps on your screen.
+2. Run the install script on one line with no spaces. Keep the hyphen
+   even if the command wraps there.
 
    ```bash
    ~/.agents/context-workbench/install
@@ -145,7 +145,7 @@ Choose by what your agent can reach. Use one route.
    You can leave an unused tool skipped. See [Install messages](getting-started.md#install-messages)
    for help with errors.
 
-3. Check the installation. The only space in this command goes
+3. Check the installation. Run this on one line with a single space
    after `install`.
 
    ```bash

@@ -104,11 +104,13 @@ read on GitHub. To add a guide, put it in the sidebar in
 
 The optional site build needs Python 3.11 or later. From the top of
 your checkout, put the build tools and the preview in a temporary folder.
+The `doctest` step checks how the build script handles lists and quotes.
 
 ```bash
 preview="$(mktemp -d)"
 python3 -m venv "$preview/venv"
 "$preview/venv/bin/python" -m pip install -r website/requirements.txt
+"$preview/venv/bin/python" -m doctest website/build.py
 "$preview/venv/bin/python" website/build.py "$preview/site/context-workbench"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview/site"
 ```
