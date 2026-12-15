@@ -168,6 +168,34 @@ class ProjectInstallTests(unittest.TestCase):
             self.assertIn("over the budget", preview)
             self.assertEqual(agents.read_bytes(), refreshed)
 
+    def test_empty_override_does_not_hide_refresh_overflow(self):
+        self.git("init", "-q")
+        agents = self.project / "AGENTS.md"
+        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md\n")
+        self.install("--standalone")
+        before = agents.read_bytes()
+        with (self.source / "rules.md").open("a") as stream:
+            stream.write("x\n")
+        pending = self.project / LINKS[0]
+        pending.unlink()
+        child = self.project / "child"
+        child.mkdir()
+        (child / "AGENTS.override.md").touch()
+        instructions = child / "AGENTS.md"
+        instructions.write_bytes(b"x" * (32768 - len(before) - 1))
+        self.assertIn("32769 together, 1 over", self.install("--check-upgrade", code=1)[0])
+        self.assertIn("over the budget", self.install(code=2)[1])
+        self.assertEqual(agents.read_bytes(), before)
+        self.assertFalse(pending.is_symlink())
+        instructions.write_bytes(instructions.read_bytes()[:-1])
+        self.assertIn(f"Refresh: {len(before) + 2} bytes, 32768 together", self.install("--check-upgrade", code=1)[0])
+        self.install()
+        self.assert_links()
+        self.assertEqual(agents.stat().st_size + instructions.stat().st_size, 32768)
+        instructions.unlink()
+        instructions.symlink_to("../AGENTS.md")
+        self.assertIn("symlink", self.install("--check-upgrade", code=2)[1])
+
     def test_preview_preserves_scope_and_placement_checks(self):
         self.install("--standalone")
         self.assertIn("second root", self.install("--check-upgrade", str(self.home), code=2)[1])

@@ -219,23 +219,30 @@ def walk_tree(top, scope, fail):
         yield from walk_tree(os.path.join(top, name), scope, fail)
 
 
-def select_instruction(d, scope):
+def select_instruction(d, scope, changing=()):
     """(path, size) of the instruction file Codex selects in d, or None. Sized
     through a symlink, as Codex reads it."""
     for name in INSTRUCTION_FILES:
         path = os.path.join(d, name)
         try:
-            st = os.stat(path if scope is None else scope.checked(path))
+            if scope is not None:
+                scope.checked(path)
+            # A dangling override may become the selected file on installation.
+            if changing and os.path.islink(path) and os.path.realpath(path) in changing:
+                raise ScopeError(f"{path}: links to a changing instruction file; cannot predict a fixed size")
+            st = os.stat(path)
         except (FileNotFoundError, NotADirectoryError):
             continue
         except OSError as e:
             raise ScopeError(f"{path}: {e.strerror}") from e
-        if stat.S_ISREG(st.st_mode):
+        if stat.S_ISREG(st.st_mode) and st.st_size:
+            if any(os.path.exists(other) and os.path.samestat(st, os.stat(other)) for other in changing):
+                raise ScopeError(f"{path}: shares a changing instruction file; cannot predict a fixed size")
             return path, st.st_size
     return None
 
 
-def instruction_chain(d, top, scope):
+def instruction_chain(d, top, scope, changing=()):
     """The instruction files Codex loads together in working directory d, with
     their sizes."""
     if top is None:
@@ -244,7 +251,7 @@ def instruction_chain(d, top, scope):
     dirs = [d]
     while dirs[-1] != top and _within(dirs[-1], top):
         dirs.append(os.path.dirname(dirs[-1]))
-    return [s for s in (select_instruction(x, scope) for x in reversed(dirs)) if s]
+    return [s for s in (select_instruction(x, scope, changing if x != top else ()) for x in reversed(dirs)) if s]
 
 
 def has_instructions(names):

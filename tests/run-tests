@@ -546,6 +546,15 @@ class BudgetTests(Base):
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(os.path.join(repo, "AGENTS.md")))
 
+    def test_empty_override_keeps_the_nonempty_fallback_in_the_chain(self):
+        root = self.make_root()
+        repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "a" * 400,
+                              "sub/AGENTS.override.md": "", "sub/AGENTS.md": "b" * 600})
+        self.assertClean(self.lint(cwd=root))
+        self.write(os.path.join(repo, "sub", "AGENTS.md"), "b" * 601)
+        self.assertProblems(self.lint(cwd=root), "add up to 1001 bytes")
+        self.assertProblems(self.lint(os.path.join(repo, "AGENTS.md")), "add up to 1001 bytes")
+
     def test_nested_repository_starts_its_own_chain(self):
         root = self.make_root()
         repo = self.make_repo(os.path.join(root, "repo"), {"AGENTS.md": "r" * 600})
@@ -2306,6 +2315,25 @@ class InstallTests(Base):
         self.assertFalse(os.path.lexists(self.claude_md))
         self.assertEqual(self.install("--budget-bytes", "65536")[0], 0)
         self.assertClean(self.install("--check"))
+
+    def test_preview_stops_when_an_instruction_target_would_also_change(self):
+        root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".") + "\n", "child/other.md": "x"})
+        link = os.path.join(root, "child", "AGENTS.override.md")
+        for target in ("../AGENTS.md", self.codex_md):
+            os.symlink(target, link)
+            self.assertError(self.install("--check-upgrade", root), "changing")
+            os.remove(link)
+        self.assertFalse(os.path.exists(self.codex_md))
+        self.write(self.codex_md, "personal instructions\n")
+        os.symlink(self.codex_md, link)
+        self.assertError(self.install("--check-upgrade", root), "changing")
+        self.assertEqual(self.read(self.codex_md), "personal instructions\n")
+        os.remove(link)
+        os.link(os.path.join(root, "AGENTS.md"), link)
+        self.assertError(self.install("--check-upgrade", root), "changing")
+        os.remove(link)
+        os.symlink("other.md", link)
+        self.assertEqual(self.install("--check-upgrade", root)[0], 0)
 
     def test_upgrade_preview_never_falls_through_to_install(self):
         root = self.path("project")

@@ -174,7 +174,7 @@ if the index is broken or missing.
 - **Another `AGENTS.md` or `AGENTS.override.md`**
   - Each set of instructions affected by adding, changing, moving or
     deleting the file must fit the budget. Lint checks each branch
-    separately. `AGENTS.override.md` takes precedence.
+    separately. A nonempty `AGENTS.override.md` takes precedence.
 - **A path that no longer exists**
   - No index row should still name it.
 - **A folder**
@@ -597,7 +597,10 @@ one is appended. It cannot verify an upgrade or approve an edit.
     [one plan for the moves](skills/workbench-maintain/SKILL.md#make-room-during-an-upgrade).
     Without agreement or a safe fit, keep the originals and pause.
 - **2 · The check couldn’t finish**
-  - Stop before writing and resolve the error.
+  - Stop before writing and resolve the error. For example, a
+    subdirectory’s instructions might link back to a file that will
+    change during the upgrade. Counting the old size could hide an
+    overflow. Keep the link and review it with the owner.
 
 The install step also checks its own proposed rules write before
 changing any wiring. A later reduction can’t make an oversized

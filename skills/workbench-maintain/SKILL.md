@@ -267,7 +267,8 @@ checkout or scope change. A size check grants no approval.
 2. **Check the actual plan in memory.** Compare bytes at each step
    with the reported maximum for the root file. Include earlier
    checklist edits, refresh, guidance and final field. Check each
-   other affected file and instruction chain too. Reuse the preview
+   other affected file and instruction chain too. Include any links
+   to changing files. Stop on an unresolved link or size. Reuse the preview
    only where the exact text matches. Review any existing guidance.
    Count complete UTF-8 text, including line endings, blank lines,
    headers, pointers and link edits. Count a replacement just once.

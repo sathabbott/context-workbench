@@ -574,7 +574,7 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
   - Each Markdown file in `context/` and `logs/`, history
     included. And each set of instruction files Codex loads together, added
     up: in a plain folder, just that folder's file; in a repository, the
-    selected file (`AGENTS.override.md` over `AGENTS.md`) of every folder from
+    first nonempty file (`AGENTS.override.md` before `AGENTS.md`) of every folder from
     the repository's top down to the working folder. A nested repository
     starts its own set; separate branches are never added together. Data files
     don't count, nor do third-party checkouts or matching frozen copies.
@@ -689,8 +689,9 @@ installer can add narrow ignore entries for its standard paths. For a
 custom internal checkout, set up an applicable ignore rule or local Git
 exclude first. Keep private checkout paths out of tracked files.
 
-To update, pull in the selected source, then rerun install and its check
-for each project that uses the source. If a repository's tracked rules
+To [update a shared checkout](README.md#update), preview every affected
+project before the first installer refresh. Run install and its check
+for each project that uses the checkout. If a repository's tracked rules
 block differs from the selected checkout, use a matching checkout or
 update the block explicitly through the project's review process. To stop
 using project wiring on this machine, uninstall the local links and

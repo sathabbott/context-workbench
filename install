@@ -714,7 +714,7 @@ def byte_count(text):
     return len(text.encode("utf-8"))
 
 
-def instruction_room(root, repository, scope, budget):
+def instruction_room(root, repository, scope, budget, personal=()):
     """Every affected chain changes by the same root replacement."""
     import workbench_scope as source
 
@@ -726,7 +726,7 @@ def instruction_room(root, repository, scope, budget):
             excluded.add(HERE)
         agents = os.path.join(root, "AGENTS.md")
         for path in source.instruction_descendants(root, root, scope, excluded.__contains__):
-            chain = source.instruction_chain(path, root, scope)
+            chain = source.instruction_chain(path, root, scope, (agents, *personal))
             available = budget - sum(size for name, size in chain if name != agents)
             if available < limit:
                 limit, folder = available, path
@@ -806,19 +806,24 @@ def personal_preview(folder, found, budget):
         raise InstallError(f"{show(root)}: AGENTS.override.md hides AGENTS.md")
     old = read(path) or ""
     repository = os.path.lexists(os.path.join(root, ".git")) and not workbench_git.empty_git_mount(root, boundary)
-    limit, directory = instruction_room(root, repository, None, budget)
-    result = upgrade_sizes(root, old, old, repository, budget, limit, directory)
+    changing = []
+    if "claude" in found and not import_lines(read(claude_md()) or ""):
+        changing.append(os.path.realpath(claude_md()))
+    original = new = ""
     if "codex" in found:
-        path = codex_md()
-        original = read(path) or ""
-        new, _ = personal_block(path, original)
+        original = read(codex_md()) or ""
+        new, _ = personal_block(codex_md(), original)
         if new != original:
-            symlinked(path, "refresh the context-workbench block")
-            size = byte_count(new)
-            print(f"{show(path)} separately: {byte_count(original)} bytes now, {size} after refresh"
-                  + (", over the budget" if size > budget else ""))
-            if size > budget:
-                return 1
+            symlinked(codex_md(), "refresh the context-workbench block")
+            changing.append(os.path.realpath(codex_md()))
+    limit, directory = instruction_room(root, repository, None, budget, changing)
+    result = upgrade_sizes(root, old, old, repository, budget, limit, directory)
+    if new != original:
+        size = byte_count(new)
+        print(f"{show(codex_md())} separately: {byte_count(original)} bytes now, {size} after refresh"
+              + (", over the budget" if size > budget else ""))
+        if size > budget:
+            return 1
     return result
 
 
