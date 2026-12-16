@@ -10,9 +10,9 @@ in [step 3](#3-start-with-one-chat-and-one-check), you can stop.
 - *Effort* is how much reasoning the model spends on each request. Higher effort is slower and uses more of your allowance.
 
 These are Workbench suggestions. We haven’t measured them on student
-tasks. The suggested settings date from November 19, 2026. We checked
-the providers’ guides to model selection and plan limits on December 11,
-2026. [Check what your tool offers](#2-set-it-in-your-tool) and please
+tasks. We checked the Codex guides for GPT-6.3 Astra and Persistent
+mode on December 15, 2026. Your choices depend on your plan and
+workspace. [Check what your tool offers](#2-set-it-in-your-tool) and
 ask if you’re unsure what’s included.
 
 ## 1. Find your starting setting
@@ -96,13 +96,13 @@ credits. [Check what your plan covers](#overkill-when-you-have-allowance-to-spar
 | Standard | GPT-6.2 Sol / Medium | Sonnet 5.5 / Medium |
 | [Intensive](#intensive-when-one-check-still-fails) | GPT-6.2 Sol / High | Sonnet 5.5 / High |
 | [Deep Dive](#deep-dive-when-a-question-needs-its-own-investigation) | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
-| [Overkill](#overkill-when-you-have-allowance-to-spare) | GPT-6.2 Astra / High | Fable 5.2 / High |
+| [Overkill](#overkill-when-you-have-allowance-to-spare) | GPT-6.3 Astra / High | Fable 5.2 / High |
 
 - **Only Luna on your plan?**
   - Stay at GPT-6 Luna / High for every preset and take one piece at a time.
-- **Your picker shows GPT-6.3 Astra?**
-  - The tables use GPT-6.2 Astra. [GPT-6.3 Astra](https://learn.chatgpt.com/docs/models?surface=cli)
-    is a separate choice. Check availability and usage before picking it.
+- **Astra missing from your picker?**
+  - Check which choices your plan includes. For an assigned setting
+    ask before substituting another model.
 
 ### Intensive, when one check still fails
 
@@ -133,7 +133,7 @@ Stop when you can make a decision, or when you can name the missing evidence to 
 
 ### Overkill, when you have allowance to spare
 
-GPT-6.2 Astra and Fable 5.2 are optional choices for a demanding investigation. You can finish everything in this guide without them.
+GPT-6.3 Astra and Fable 5.2 are optional choices for a demanding investigation. You can finish everything in this guide without them.
 
 - On Claude Pro and standard Team seats, **Fable uses separately billed
   credits**. If the picker says “Requires usage credits”, using it costs extra.
@@ -142,6 +142,29 @@ GPT-6.2 Astra and Fable 5.2 are optional choices for a demanding investigation. 
 - **Fable not included, or it would cost extra?**
   - Stay on the Deep Dive setting, Opus 5.5 / High.
 - See [Fable by plan](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan) for the rest.
+
+### Optional · Persistent mode in Codex
+
+Skip this if you want to check each stage yourself. For a longer
+investigation, give the chat a clear stopping point. For example, ask
+it to trace the shift in the fitted width, test its explanation on
+the saved data and stop before changing the fit.
+
+- **Persistent**
+  - With GPT-6.3 Astra, the chat can keep checking results and trying
+    alternatives without waiting for another prompt. It can use
+    substantially more tokens. Our presets use fixed effort settings.
+  - In the desktop app, turn on Persistent mode in Settings → General.
+    Choose GPT-6.3 Astra, then the infinity button (∞) beside the
+    reasoning slider. Look for **Persistent** in the picker. Effort
+    is fixed while the mode is on.
+- **Ultra**
+  - Codex uses helpers called *subagents* to work in parallel.
+
+Keep the same permissions and stopping points in either mode. If you
+ask Codex to start another chat, it may be unable to set Persistent
+for you. Check the new chat’s picker before starting work.
+[Persistent mode](https://learn.chatgpt.com/docs/long-running-work) · [Ultra mode](https://learn.chatgpt.com/docs/models?surface=app)
 
 ## When your allowance runs low
 
@@ -201,20 +224,20 @@ When another chat has a separate job, give each chat one role. The roles and the
 
 | Role | Codex | Claude Code |
 |---|---|---|
-| `[plan]` | GPT-6.2 Astra / High | Fable 5.2 / High |
+| `[plan]` | GPT-6.3 Astra / High | Fable 5.2 / High |
 | `[lead]` | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
 | `[impl]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
-| `[review]` | GPT-6.2 Astra / Medium | Opus 5.5 / Extra high |
+| `[review]` | GPT-6.3 Astra / Medium | Opus 5.5 / Extra high |
 | `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
 ### Overkill by role
 
 | Role | Codex | Claude Code |
 |---|---|---|
-| `[plan]` | GPT-6.2 Astra / Extra high | Fable 5.2 / Extra high |
-| `[lead]` | GPT-6.2 Astra / Medium | Opus 5.5 / Extra high |
+| `[plan]` | GPT-6.3 Astra / Extra high | Fable 5.2 / Extra high |
+| `[lead]` | GPT-6.3 Astra / Medium | Opus 5.5 / Extra high |
 | `[impl]` | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
-| `[review]` | GPT-6.2 Astra / High | Fable 5.2 / High |
+| `[review]` | GPT-6.3 Astra / High | Fable 5.2 / High |
 | `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
 - **For the fit plot**

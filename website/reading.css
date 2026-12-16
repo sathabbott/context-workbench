@@ -1,10 +1,10 @@
-/* Keep the copy button clear of long commands. */
+/* Keep the copy button clear of long commands and preference examples. */
 .md-typeset pre:has(> .md-code__nav) {
   padding-inline-end: 2.4em;
   background: var(--md-code-bg-color);
   border-radius: .4rem;
 }
-.md-typeset :is(.language-sh, .language-bash) pre > code {
+.md-typeset :is(.language-sh, .language-bash, .language-md) pre > code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

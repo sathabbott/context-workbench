@@ -94,6 +94,55 @@ Your agent uses that calendar day and labels the zone in new entries.
 plan. If you keep changing the same ones, write [your own preset](models-and-efforts.md#optional-your-own-preset)
 as a personal rule.
 
+### Customize how you plan
+
+Pick the lines you want from these examples. Edit them to fit your
+projects and [put them beside the Workbench rules](#2-put-them-beside-the-workbench-rules).
+You don’t need another file or skill. These examples are optional.
+
+```md
+## My planning preferences
+
+- Apply authorized chat title changes automatically.
+- Keep unresolved decisions visible in every relevant update, including what is blocked, your recommendation and supporting evidence.
+- In busy coordination chats, maintain one questions file and open it beside the conversation.
+- When revising previously approved work, focus my review on what changed, why and its impact.
+```
+
+The title preference applies only where renaming is authorized. A
+questions file needs a safe location and permission to write. Opening
+it beside your chat depends on your tool. If you can’t use a panel,
+keep the questions in the reply.
+
+### Customize how you develop software
+
+```md
+## My software development preferences
+
+- Review relevant READMEs before every code commit.
+- Keep documentation changes alongside the implementation when practical.
+- Check commit attribution and Git identity before publishing.
+- Follow my preferred AI disclosure format.
+```
+
+If you include the last line, say what that format is.
+[Try an example in a scratch repository](#worked-example-labelling-ai-assisted-commits).
+
+### Customize how you delegate
+
+```md
+## My delegation preferences
+
+- Explicitly select the model and reasoning effort for each worker.
+- Explain the choice briefly.
+- Tell me when a requested setting is unavailable.
+- Report which settings were actually verified.
+```
+
+Use these alongside [your own role preset](models-and-efforts.md#optional-your-own-preset)
+if you have one. Choosing a setting gives no permission to create a
+chat or share files.
+
 ## Two layers
 
 This section is for personal installations. For project setup,
