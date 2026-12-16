@@ -40,8 +40,9 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   and offer setup and continue ordinary work under available rules.
   A broken link cannot prove absence. Never switch checkouts or bypass
   placement, rules or a denial. Otherwise run
-  the selected installation's `bin/context-root <folder>` once per root
-  with the folder the task concerns. The personal copy is at
+  the selected installation's `bin/context-root <absolute task folder>`
+  once per root. In project mode keep `--within "$project"`.
+  The personal copy is at
   `~/.agents/context-workbench`. A child folder with its own context
   root has its own state and logs. The root printed for that folder wins
   even when an enclosing root's `Context root:` line is already loaded.
