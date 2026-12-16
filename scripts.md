@@ -216,9 +216,11 @@ files. [What counts toward the limit](standard.md#the-size-budget)
     never follows a symlink for the root’s instructions.
   - The standard field selects personal or project wiring. Project
     wiring requires the configured source and confirmed placement.
-  - The final field is ` · verified vMAJOR.MINOR.PATCH` after
-    [verification](versioning.md). Use whole numbers without leading
-    zeros. Lint accepts an old ` · version vMAJOR.MINOR.PATCH` or
+  - After [verification](versioning.md), the final field is
+    ` · verified vMAJOR.MINOR.PATCH` or ` · verified vMAJOR.MINOR.0-rc.N`
+    for a private release candidate. Use whole numbers without leading
+    zeros, with N starting at 1. Lint compares only major and minor.
+    It accepts an old ` · version vMAJOR.MINOR.PATCH` or
     ` · change N` for 0 through 3. A newer major or minor, malformed
     field or extra field is a finding. Patches in the same minor pass.
 - **Third-party checkouts**

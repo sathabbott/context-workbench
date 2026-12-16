@@ -158,8 +158,10 @@ It leaves the published site in place.
   remove draft-only notes and replace the heading with a dated release
   heading. That’s when the upgrade target can change.
 - The scripts read level-two release headings outside code fences.
-  Use exactly `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. A heading that
-  looks like a release but breaks that pattern stops the check.
+  Use `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. Only the newest entry may
+  use `## vMAJOR.MINOR.0-rc.N (YYYY-MM-DD)` for a release candidate.
+  Start N at 1 and omit leading zeros. A heading that looks like a
+  release but breaks these patterns stops the check.
   Free-text headings and fenced examples are ignored.
 - List versions in descending numeric order. Include a patch-zero entry
   for every minor version since the baseline.
@@ -181,6 +183,23 @@ Use an annotated Git tag named `vMAJOR.MINOR.PATCH` on the approved
 commit on `main`. Use one release tag per commit. The maintainer
 approves each tag push separately.
 Use Git tags only. Do not publish GitHub Releases.
+
+**Testing a minor release privately**
+
+- Give each reviewed candidate commit on the candidate branch a private
+  annotated tag matching its heading. Keep it fixed. For a fix, increment
+  N and replace the heading. Never push candidate tags or share candidate
+  markers on a branch.
+- Update every installation before recording a candidate. Explicitly
+  [verify it](skills/workbench-maintain/SKILL.md#verify-a-release)
+  on every participating root. After an installation change or rollback,
+  compare the full checkout with each record before resuming work.
+  If the tools are earlier, stop and update them. Lint checks only the minor
+  within a major version.
+- For the final release, change only the top release heading in a separate
+  commit. Compare the full tree with the accepted candidate before merging
+  and again at the commit to tag. After publication, verify the final
+  release on each root. Update collaborators’ tools before sharing the field.
 
 **Keep published tags fixed.** People who fetched the original tag
 can keep it even after updating their checkout. A guide correction,
