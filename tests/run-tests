@@ -1149,7 +1149,8 @@ class CentralAuditTests(Base):
         shutil.copytree(os.path.join(AGENTS, "skills"), os.path.join(self.agents, "skills"))
         self.git(self.agents, "init", "-q")
         self.git(self.agents, "add", "-A")
-        self.git(self.agents, "commit", "-q", "-m", "fixture")
+        # A detached repack from this commit can change .git during the audit.
+        self.git(self.agents, "-c", "maintenance.auto=false", "commit", "-q", "-m", "fixture")
         failed = self.make_root(self.path("failed"))
         self.write(os.path.join(failed, ".git"), "gitdir: missing\n")
         resolver_error = self.path("resolver-error")
