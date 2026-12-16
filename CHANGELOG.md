@@ -16,6 +16,23 @@ The first line of `AGENTS.md` will show the latest Workbench release
 the project passed checks with, including the patch. Collaborators can
 use different patches in the same minor.
 
+### Chat roles
+
+- **Give one chat a step**
+  - A chat with an assigned role reads `workbench-roles` and its duties.
+    [Start a named step](standard.md#state-logs-and-tasks) to accept
+    just that step. Existing owners, holds and decisions stay in place.
+    You can leave old plans as they are.
+- **Prepare work for later**
+  - Asking what can run leaves files unchanged. Asking an agent to
+    prepare work to run unattended **saves the plan** where safe.
+    You still decide when to start.
+- **Shared rules**
+  - Agents look for existing code to reuse and check commit credits
+    against project rules, including squashes. In a Workbench procedure
+    they can correct a miswritten command for the same target and scope.
+    Denied access and declined prompts still stop dependent work.
+
 ### Upgrade to v0.5
 
 1. **Check sizes before any project edits.**
@@ -34,6 +51,15 @@ use different patches in the same minor.
      new marker. Older tools can reject it or suggest removing it. Keep
      the line. Refresh and check the installation in its original mode and scope.
      Review any [tracked rules changes](scripts.md#project-wiring).
+     For a project installation, use `--update-rules` only for an
+     agreed update. In Git, review `AGENTS.md` and any new
+     `workbench-roles` entries in `.gitignore` with the project owner.
+   - Open a fresh chat in each tool you use. Give it a
+     [read-only review](chat-planning.md#example-with-a-fit-plot-and-independent-review).
+     Check that it reads `skills/workbench-roles/SKILL.md` and `review.md`
+     from the selected checkout. Make sure the project kept its work,
+     including any decisions and holds. If a role file is missing,
+     [check the installation](getting-started.md#session-and-project-questions).
 3. **Add the project instructions.**
    - In the selected checkout use `templates/root-AGENTS.md` for a
      workspace or `templates/repo-AGENTS.md` for a repository. With the

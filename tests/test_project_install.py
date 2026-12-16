@@ -259,6 +259,16 @@ class ProjectInstallTests(unittest.TestCase):
     def test_git_setup_privacy_tracked_block_update_and_removal(self):
         self.git("init", "-q")
         (self.project / ".gitignore").write_text("/cache/\n")
+        roles = self.source / "skills/workbench-roles"
+        links = [self.project / link.parent / roles.name for link in LINKS]
+        previous = self.folder / "new roles"
+        roles.rename(previous)
+        rules = self.source / "rules.md"
+        current = rules.read_bytes()
+        rules.write_text("# Previous rules\n")
+        agent_file = self.project / "AGENTS.md"
+        mine = b"# Project rules\nKeep the fit paused.\n"
+        agent_file.write_bytes(mine)
         self.install("--standalone")
         self.assert_check()
         self.assert_links()
@@ -268,19 +278,36 @@ class ProjectInstallTests(unittest.TestCase):
                          [".gitignore", "AGENTS.md", "CLAUDE.md"])
         self.git("add", ".gitignore", "AGENTS.md", "CLAUDE.md")
         self.git("commit", "-qm", "portable wiring")
-        before = (self.project / "AGENTS.md").read_bytes()
-        with (self.source / "rules.md").open("a") as stream:
-            stream.write("\nA distinguishable rules update.\n")
+        before = agent_file.read_bytes()
+        ignore_before = (self.project / ".gitignore").read_bytes()
+        self.assertFalse(any(os.path.lexists(link) for link in links))
+        previous.rename(roles)
+        rules.write_bytes(current)
         self.assertIn("tracked Workbench block", self.install("--check", code=1)[0])
         self.assertIn("tracked Workbench block", self.install(code=2)[1])
-        self.assertEqual((self.project / "AGENTS.md").read_bytes(), before)
+        self.assertEqual(agent_file.read_bytes(), before)
+        self.assertEqual((self.project / ".gitignore").read_bytes(), ignore_before)
+        self.assertFalse(any(os.path.lexists(link) for link in links))
         self.install("--update-rules")
         self.assert_check()
-        agents = (self.project / "AGENTS.md").read_bytes()
+        for link in links:
+            self.assertFalse(os.path.isabs(os.readlink(link)))
+            self.assertEqual(link.resolve(), roles)
+            self.git("check-ignore", "-q", str(link.relative_to(self.project)))
+            for name in ("SKILL", "plan", "lead", "coord", "impl", "review"):
+                self.assertTrue((link / f"{name}.md").read_text().strip())
+        agents = agent_file.read_bytes()
+        self.assertTrue(agents.startswith(mine))
+        self.assertNotIn(b"# Previous rules", agents)
+        self.assertIn(current.replace(b"~/.agents/context-workbench/", b".agents/context-workbench/"), agents)
+        self.assertNotIn(str(self.project).encode(), agents)
+        self.assertIn("Parent rules: standalone", (self.project / RECORD).read_text())
         claude = (self.project / "CLAUDE.md").read_bytes()
         ignore = (self.project / ".gitignore").read_bytes()
+        self.assertTrue(ignore.startswith(ignore_before))
         self.assertIn("repository's review process", self.install("--uninstall")[0])
         self.assertIn("nothing to remove", self.install("--uninstall")[0])
+        self.assertFalse(any(os.path.lexists(link) for link in links))
         self.assertFalse((self.project / RECORD).exists())
         self.assertFalse((self.project / ANCHOR).is_symlink())
         self.assertTrue(all(not (self.project / link).is_symlink() for link in LINKS))

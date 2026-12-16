@@ -183,7 +183,7 @@ When another chat has a separate job, give each chat one role. The roles and the
 |---|---|
 | Plan `[plan]` | Choose an approach that other work will depend on. |
 | Lead `[lead]` | Own the result and bring decisions back to you. Your original chat can lead. |
-| Coordinate `[coord]` | Check that agreed inputs are ready and send each result to its owner. Pass conflicting findings to the lead. |
+| Coordinate `[coord]` | Check that agreed inputs are ready and send each result to its owner. Send technical disputes to the assigned reviewer and changes of plan to the lead. |
 | Implement `[impl]` | Make one change and run its check. |
 | Review `[review]` | Use a fresh chat to look for a missed assumption. Give it the requirement, result and evidence. |
 

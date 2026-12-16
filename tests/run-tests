@@ -2534,6 +2534,11 @@ class InstallTests(Base):
         self.assertEqual(self.install()[0], 0)
         self.assertTrue(os.path.isfile(os.path.join(self.claude_link, "SKILL.md")))
         self.assertTrue(os.path.isfile(os.path.join(self.codex_link, "SKILL.md")))
+        for setup in (self.claude_link, self.codex_link):
+            roles = os.path.join(os.path.dirname(setup), "workbench-roles")
+            self.assertEqual(os.readlink(roles), os.path.join(self.agents, "skills", "workbench-roles"))
+            for name in ("SKILL", "plan", "lead", "coord", "impl", "review"):
+                self.assertTrue(self.read(os.path.join(roles, name + ".md")).strip())
         line = self.read(self.claude_md).strip()
         self.assertTrue(os.path.isfile(os.path.join(self.home, line[len("@~/"):])))
 
@@ -2651,11 +2656,15 @@ class InstallTests(Base):
         self.assertEqual(os.stat(self.claude_md).st_mode & 0o777, 0o600)
 
     def test_every_skill_is_linked_and_retired_ones_removed(self):
+        self.assertEqual(self.install()[0], 0)
         second = os.path.join(self.agents, "skills", "second")
         self.write(os.path.join(second, "SKILL.md"), "---\nname: second\n---\n")
         os.makedirs(os.path.join(self.agents, "skills", "not-a-skill"))
         self.git(self.agents, "add", "-A")
         self.git(self.agents, "commit", "-q", "-m", "second skill")
+        code, out, _ = self.install("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("skills/second: missing (run install)", out)
         self.assertEqual(self.install()[0], 0)
         for folder in (os.path.dirname(self.claude_link), os.path.dirname(self.codex_link)):
             self.assertEqual(os.readlink(os.path.join(folder, "second")), second)

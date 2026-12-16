@@ -65,8 +65,11 @@ before this one ends; the `workbench-refresh` skill puts it there.
 
 - `workbench-setup`: set up a project's context, or move an existing
   project onto it.
-- `workbench-plan`: draft and record a plan, choose future roles, or
-  prepare one bounded step to start while the user is away.
+- `workbench-plan`: draft, save or check readiness. A readiness question
+  changes no files. Explicit unattended preparation saves even a blocked
+  plan where safe. Starting needs its own instruction.
+- `workbench-roles`: follow an assigned role. A request to start a named
+  step accepts just that step. Check its owner and any open choices.
 - `workbench-handoff`: brief another chat or transfer an existing assignment.
   A pending transfer stays paused when the user opens a new session.
 - `workbench-check`: check the named projects (or, with none named, every

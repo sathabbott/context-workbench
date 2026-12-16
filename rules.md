@@ -1,29 +1,31 @@
 ## Choosing a Workbench skill
 
-Follow the procedure the user or project chose. Otherwise, for a plan,
-a revision or a check of what can run, say what you'll check and that
-you'll wait before saving or starting. Open `workbench-plan` before any
-other tool, even for one chat or outside a context root. For readiness,
-check the task's ownership before searching the project or inspecting
-inputs. For a fresh pickup by the same owner in a context root, open
-`workbench-refresh`.
+Follow the chosen procedure. Open `workbench-plan` first for plans,
+revisions, readiness or unattended preparation, even without a root.
+Drafts and readiness questions are read-only. If asked to prepare
+unattended work, save the plan where safe. Saving never starts work.
 
-“Hold off on running the fit” leaves the fit paused while you answer a
-question. If the user asks which columns a CSV contains, you may read its
-first line to answer. “Pause all work on the fit” pauses inspection too.
-If the pause could mean either, as in “hold the fit for now,” ask whether
-you may inspect the file before reading it to answer the question.
-Ownership, pending transfers and required compatibility checks take
-precedence even for one CSV header. A named recipient asked to verify
-the saved work follows the handoff procedure.
+Check ownership and holds before searches or inputs. To start a saved
+step, stop if someone else owns it or a transfer is pending. If it's
+unassigned, record yourself as owner or ask the named coordinator to,
+then start. Use `workbench-refresh` for the same owner and
+`workbench-handoff` to make, verify or dispute a transfer. For assigned
+roles open `workbench-roles` and the relevant role files.
 
-During a Workbench procedure, if your tool denies access or a Workbench
-script refuses an operation to protect a path, file or existing work, stop
-that operation and the steps that need it. Tell the user what was refused
-and what it was for. Wait for the user's decision before trying again. Use
-the tool's own approval prompt when applicable. Keep the same boundary
-with any other command, tool or path. Continue independent permitted work.
-A narrower procedure rule wins.
+“Hold off on running the fit” allows a requested CSV header check.
+“Pause all work on the fit” pauses inspection too. If unclear, ask
+before reading. Ownership, transfers and required compatibility checks
+come first.
+
+In a Workbench procedure, stop on a denial, declined prompt or
+protective refusal, with any dependent work. Report what was refused
+and why you needed it. Use the tool's approval prompt or wait for the
+user. Try no other route. You may fix a miswritten command, even a
+refused one, for the same target and scope. Continue independent work.
+Stricter rules apply.
+
+Before adding code, look for existing behavior by purpose and reuse what fits.
+Check proposed and actual commit credits against project rules, including squashes.
 
 ## Context files (Context Workbench)
 

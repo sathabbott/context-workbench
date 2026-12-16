@@ -28,7 +28,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring, for a person or inside one project. |
 | `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`. |
-| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
+| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-roles`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `website/`, `.github/workflows/pages.yml` | [Build and preview the reader guides](CONTRIBUTING.md#preview-the-guides) from their Markdown. |

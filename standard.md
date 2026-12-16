@@ -156,6 +156,13 @@ You can ask for a plan in chat before a project has a root. The
 context-file rules start when it has one. An agent creates `context/`
 only when you ask.
 
+A draft or a question about readiness stays in chat. Asking an agent to
+[prepare work to run while you’re away](getting-started.md#when-work-spans-sessions)
+saves the plan where safe, even if nothing can run. Read-only limits
+still apply. Outside a root, use an existing plan or established output
+folder for the work. Ask where to save if neither is clear. Saving the
+plan leaves the work stopped.
+
 ## How an agent finds the root
 
 For a plain workspace, open the session at the root. Here’s what each
@@ -192,9 +199,10 @@ tool can load from the folder you choose.
    Continue ordinary work under available instructions without Workbench.
    A broken link or denied check cannot establish absence. Never
    switch installations or bypass required rules, placement or a denial.
-2. **Find the task's root.** Run the selected source's `bin/context-root` on
-   the folder holding the files, once per root. A child root owns its own
-   state and logs even when the enclosing root's instructions are loaded.
+2. **Find the task's root.** Run the selected source's `bin/context-root`
+   once per root. Pass the **absolute path** of the folder holding the
+   task's files. A child root owns its own state and logs even when the
+   enclosing root's instructions are loaded.
    For a project installation pass `--within DIR` with the physical path
    of the project instructions' directory. Keep the absolute path it
    prints. A linked worktree outside any
@@ -353,6 +361,26 @@ and one table per area (template: `templates/index.md`).
   - Use the project’s existing upkeep log or start one if needed.
     Follow the project’s writer assignments. A check across several
     projects returns proposed repairs to each owner.
+
+### Start a planned step
+
+A task can have an owner even when one step says `Owner: unassigned`.
+Use that label for a step another chat will do. Tell one chat to start
+it. This accepts just that step. An unanswered choice still holds up
+the work that needs it.
+
+- **The step is unassigned**
+  - The chat records itself as owner or asks the named coordinator to
+    record it. It can start without waiting for that edit. Two chats
+    starting together could both see the step as unassigned.
+  - The owner updates the task’s section unless the plan names a
+    coordinator to do it. If that person or chat is unavailable, ask
+    the user who should update it. Wait for the record before overlapping
+    edits or irreversible actions.
+- **Someone else owns the step or a transfer is pending**
+  - Stop on that step. Follow the [transfer procedure](#transfer-a-task)
+    to change owners. A proposed title or a copy of the plan can't move
+    an assignment.
 
 ### Transfer a task
 
@@ -643,7 +671,8 @@ What changes in each case?
 | Skill | When to use it |
 |---|---|
 | `workbench-setup` | Set up a new project or migrate existing work. |
-| `workbench-plan` | Plan a task in one or more chats, or prepare a step to run later. |
+| `workbench-plan` | Draft a plan, check readiness or prepare work to run later. |
+| `workbench-roles` | Follow an assignment as [planner, lead, coordinator, implementer or reviewer](chat-planning.md#choose-roles-and-find-your-way-back). |
 | `workbench-refresh` | Save your place or pick up with the same owner. |
 | `workbench-handoff` | Transfer an existing assignment to another chat. |
 | `workbench-help` | Ask how the Workbench works. |

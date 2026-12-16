@@ -186,6 +186,7 @@ if you have a personal copy with the same name.
 |---|---|
 | “Set up a private workspace in this folder.” | `workbench-setup` |
 | “Show me a plan and wait.” | `workbench-plan` |
+| “You’re the independent reviewer. Check the saved plot and return your findings here.” | `workbench-roles` |
 | “Save where we are before I stop.” | `workbench-refresh` |
 | “Help me hand just the count check to another chat.” | `workbench-handoff` |
 | “Where do my rough notes go?” | `workbench-help` |
@@ -194,7 +195,14 @@ if you have a personal copy with the same name.
 
 - **You’re still doing the work**
   - [Save and pick up in a fresh chat](getting-started.md#when-work-spans-sessions).
-    Say when to save a plan and when to start. You can draft outside a project, too.
+  - Ask what’s ready for a read-only answer. Asking the agent to
+    [prepare work to run while you’re away](getting-started.md#when-work-spans-sessions)
+    saves a plan where safe. You still decide when to start.
+- **You want another chat to do one step**
+  - [Tell that chat which step to start](standard.md#state-logs-and-tasks).
+    Only that step gets your go-ahead.
+  - For a second opinion, [give the reviewer an assignment](chat-planning.md#example-with-a-fit-plot-and-independent-review).
+    The reviewer can return findings without taking over the work.
 - **Someone else is taking over**
   - [Try a handoff](tutorial/README.md#hand-over-the-four-bin-check).
     The old owner pauses. The recipient checks the saved work and

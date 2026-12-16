@@ -168,6 +168,7 @@ linked ~/.claude/skills/workbench-help
 linked ~/.claude/skills/workbench-maintain
 linked ~/.claude/skills/workbench-plan
 linked ~/.claude/skills/workbench-refresh
+linked ~/.claude/skills/workbench-roles
 linked ~/.claude/skills/workbench-setup
 linked ~/.agents/skills/workbench-check
 linked ~/.agents/skills/workbench-handoff
@@ -175,6 +176,7 @@ linked ~/.agents/skills/workbench-help
 linked ~/.agents/skills/workbench-maintain
 linked ~/.agents/skills/workbench-plan
 linked ~/.agents/skills/workbench-refresh
+linked ~/.agents/skills/workbench-roles
 linked ~/.agents/skills/workbench-setup
 added the import line to ~/.claude/CLAUDE.md
 added the rules block in ~/.codex/AGENTS.md
@@ -484,10 +486,22 @@ or [continue the fit](tutorial/README.md#session-3-decide-do-the-work-record).
 | Plan future roles | “How should I split this work?” |
 | Transfer a task someone already owns | “Have another chat take over this task.” |
 | Find a step you can run later | “Which part is ready to run while I'm away?” |
+| Save a plan for later | “Prepare the count check to run while I’m away. Stop before starting.” |
+| Start a saved step | “Start the count check in the saved plan.” |
 
-For a ready step, review the outputs and where the agent proposes to
-stop. Ask it to save the step if you agree. Send the start sentence it
-gives you when you want that step to run.
+- **You’re deciding what can run**
+  - A readiness question leaves your files alone. You can ask the
+    agent to save a step once you agree on it.
+- **You want the plan saved**
+  - Asking the agent to prepare work to run while you’re away
+    **saves the plan** where safe. Even if nothing can run, look for
+    what’s missing, who can help and which steps have to wait.
+- **You’re ready to start**
+  - Check the outputs, decisions and stopping point. For a step marked
+    `Owner: unassigned`, send the start sentence to one chat in the
+    project. That gives [just that step](standard.md#state-logs-and-tasks)
+    your go-ahead. Answer any open question the step depends on.
+
 [Practise these choices](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
 
 ### Who can pass on your decisions?
@@ -602,6 +616,12 @@ with you.
     "check this project's context files". The `workbench-check` skill reports
     broken links, stale or oversized files and install problems. Read the
     findings and ask for any repairs you want made.
+- **A role file is missing**
+  - The installation check verifies the links. A link can work even
+    if a file inside the skill is missing. For a reviewer, check that
+    the agent can open both `skills/workbench-roles/SKILL.md` and
+    `skills/workbench-roles/review.md` in the selected checkout. Pause
+    that review until the owner can restore the required file.
 - **The agent doesn't use the skill you expected**
   - **With a project installation**
     - A personal copy can have the same name. For example, Claude
