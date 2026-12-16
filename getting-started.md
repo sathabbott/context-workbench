@@ -616,12 +616,6 @@ with you.
     "check this project's context files". The `workbench-check` skill reports
     broken links, stale or oversized files and install problems. Read the
     findings and ask for any repairs you want made.
-- **A role file is missing**
-  - The installation check verifies the links. A link can work even
-    if a file inside the skill is missing. For a reviewer, check that
-    the agent can open both `skills/workbench-roles/SKILL.md` and
-    `skills/workbench-roles/review.md` in the selected checkout. Pause
-    that review until the owner can restore the required file.
 - **The agent doesn't use the skill you expected**
   - **With a project installation**
     - A personal copy can have the same name. For example, Claude

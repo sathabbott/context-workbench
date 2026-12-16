@@ -54,12 +54,7 @@ use different patches in the same minor.
      For a project installation, use `--update-rules` only for an
      agreed update. In Git, review `AGENTS.md` and any new
      `workbench-roles` entries in `.gitignore` with the project owner.
-   - Open a fresh chat in each tool you use. Give it a
-     [read-only review](chat-planning.md#example-with-a-fit-plot-and-independent-review).
-     Check that it reads `skills/workbench-roles/SKILL.md` and `review.md`
-     from the selected checkout. Make sure the project kept its work,
-     including any decisions and holds. If a role file is missing,
-     [check the installation](getting-started.md#session-and-project-questions).
+     Make sure the project kept its work, decisions and holds.
 3. **Add the project instructions.**
    - In the selected checkout use `templates/root-AGENTS.md` for a
      workspace or `templates/repo-AGENTS.md` for a repository. With the
