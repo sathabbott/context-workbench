@@ -1,6 +1,7 @@
 """install --version, in disposable checkouts with their own Git metadata."""
 import hashlib
 import os
+import re
 import runpy
 from pathlib import Path
 import shutil
@@ -122,13 +123,48 @@ class InstallVersionTests(unittest.TestCase):
         self.assertEqual(checkpoint(root + " · version v0.4.0"), "version v0.4.0")
         for suffix in ("verified v0.5.12", "version v0.5.12"):
             self.assertEqual(checkpoint(root + " · " + suffix), suffix)
-            self.assertEqual(parser["version_checkpoint"](suffix), (0, 5, 12))
-            self.assertIsNone(parser["checkpoint_problem"](suffix, (0, 5, 0)))
-            self.assertIsNotNone(parser["checkpoint_problem"](suffix, (0, 4, 0)))
+            self.assertEqual(parser["version_text"](parser["version_checkpoint"](suffix)), "v0.5.12")
+            self.assertIsNone(parser["checkpoint_problem"](suffix, parser["parse"]("v0.5.0")))
+            self.assertIsNotNone(parser["checkpoint_problem"](suffix, parser["parse"]("v0.4.0")))
         self.assertIsNone(checkpoint("Context root: /project verified v1.2.3", "/project verified v1.2.3"))
         for suffix in ("0.4.0", "v 0.4.0", "adopted v0.4.0", "0.4.0 · version v0.4.0"):
             with self.subTest(suffix=suffix), self.assertRaises(invalid):
                 checkpoint(f"{root} · {suffix}")
+
+    def test_candidate_order_and_spelling(self):
+        parser = runpy.run_path(str(WORKBENCH / "bin" / "workbench_changelog.py"))
+        names = ["v0.4.2", "v0.5.0-rc.1", "v0.5.0-rc.2", "v0.5.0-rc.10", "v0.5.0", "v0.5.1"]
+        root = "Context root: . · "
+        versions = []
+        for name in names:
+            field = parser["checkpoint"](root + "verified " + name)
+            version = parser["version_checkpoint"](field)
+            self.assertEqual(parser["version_text"](version), name)
+            versions.append(version)
+        for earlier, later in zip(versions, versions[1:]):
+            self.assertLess(earlier, later)
+
+        with self.assertRaises(parser["InvalidCheckpoint"]):
+            parser["checkpoint"](root + "version v0.5.0-rc.1")
+        baseline = "## v0.4.0 (2026-10-09)"
+        for name in ("v0.5.0-rc.0", "v0.5.0-rc.01", "v0.5.1-rc.1", "v0.5.0-rc.1-dirty"):
+            with self.subTest(name=name):
+                with self.assertRaises(parser["InvalidCheckpoint"]):
+                    parser["checkpoint"](root + "verified " + name)
+                with self.assertRaises(parser["Unusable"]):
+                    parser["versions"]([f"## {name} (2026-12-15)", baseline])
+        with self.assertRaisesRegex(parser["Unusable"], "newest"):
+            parser["versions"](["## v0.6.0 (2026-12-16)", "## v0.5.0-rc.1 (2026-12-15)", baseline])
+
+    def test_candidate_tags_and_promotion(self):
+        for name in ("v0.6.0-rc.1", "v0.6.0-rc.2", "v0.6.0"):
+            (self.checkout / "CHANGELOG.md").write_text(CHANGES.replace("v0.6.0", name))
+            self.commit(self.checkout, name)
+            self.tag(name)
+            self.assert_version(name)
+        self.commit(self.checkout, "wrong tag")
+        self.tag("v0.6.0-rc.3")
+        self.assert_error(self.version(), "tag v0.6.0-rc.3 conflicts with the newest CHANGELOG entry v0.6.0")
 
     def test_git_unavailable_or_failed(self):
         commands = self.folder / "commands"
@@ -180,7 +216,8 @@ class InstallVersionTests(unittest.TestCase):
     def test_invalid_names_above_a_valid_tag_are_skipped(self):
         self.tag("v0.6.0")
         later = self.commit(self.checkout, "second")
-        for name in ("vnotes.2.rc1", "v0.4.0-rc1", "v0.4", "release/v0.4.0", "0.4.0",
+        for name in ("v0.6.0-rc.0", "v0.6.0-rc.01", "v0.6.1-rc.1",
+                     "vnotes.2.rc1", "v0.4.0-rc1", "v0.4", "release/v0.4.0", "0.4.0",
                      "v00.6.0", "v0.06.0", "v0.6.00", "v0.1234567890.0"):
             self.tag(name)
         self.git(self.checkout, "tag", "v0.9.0")  # lightweight, even when closer
@@ -458,7 +495,9 @@ class InstallVersionTests(unittest.TestCase):
         shutil.copy2(WORKBENCH / "CHANGELOG.md", self.checkout / "CHANGELOG.md")
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
-        self.assertRegex(out, r"Project upgrade target: v0\.4\.0\n\Z")
+        text = (self.checkout / "CHANGELOG.md").read_text(encoding="utf-8")
+        minor = re.search(r"^## (v0\.\d+)\.", text, re.MULTILINE).group(1)
+        self.assertTrue(out.endswith(f"Project upgrade target: {minor}.0\n"), out)
 
     # No other option.
 

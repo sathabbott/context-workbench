@@ -1883,7 +1883,7 @@ class ShippedChangelogTests(Base):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
         # The repository can still have an earlier project marker.
-        minor = re.search(r"^## (v0\.\d+)\.0 \(", self.read(self.changelog), re.MULTILINE).group(1)
+        minor = re.search(r"^## (v0\.\d+)\.", self.read(self.changelog), re.MULTILINE).group(1)
         self.assertIn(f"upgrade target {minor}.0", out)
         self.assertClean(self.lint(cwd=root))
         self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
@@ -1926,6 +1926,18 @@ class CheckpointTests(Base):
                     self.assertProblems(self.lint("--audit", cwd=root), "version " + version)
                 self.assertEqual(self.run_bin("context-init", root)[0], 0)
                 self.assertEqual(self.read(agents), contents)
+
+    def test_candidate_markers_are_preserved_and_lint_compares_minors(self):
+        self.write(self.changelog, self.read(self.changelog).replace("v0.6.0", "v0.6.0-rc.1"))
+        root = self.make_root(checkpoint="v0.6.0-rc.2")
+        agents = os.path.join(root, "AGENTS.md")
+        before = self.read(agents)
+        self.assertClean(self.lint(cwd=root))
+        self.assertClean(self.lint("--audit", cwd=root))
+        self.assertEqual(self.run_bin("context-init", root)[0], 0)
+        self.assertEqual(self.read(agents), before)
+        self.write(agents, before.replace("v0.6.0-rc.2", "v0.7.0-rc.1"))
+        self.assertProblems(self.lint(cwd=root), "update your Workbench")
 
     def test_patch_differences_need_no_migration_or_script_edits(self):
         baseline = "## v0.4.0 (2026-10-09)"
@@ -2335,6 +2347,23 @@ class InstallTests(Base):
         # A plain folder and its subfolders have independent budgets.
         self.write(os.path.join(root, "child", "AGENTS.md"), "x" * 40000)
         self.assertEqual(self.install(*preview, str(limit))[0], 0)
+
+    def test_preview_includes_candidate_suffix_and_refuses_downgrades(self):
+        root = self.path("project")
+        path = os.path.join(root, "AGENTS.md")
+        self.write(path, self.marker(root, "v0.6.0-rc.2") + "\n")
+        preview = ("--check-upgrade", root)
+        self.assertEqual(self.install()[0], 0)
+        code, out, err = self.install(*preview)
+        self.assertEqual((code, err), (0, ""), out)
+        size = int(re.search(r"Final field .*: (\d+) bytes", out).group(1))
+        original = self.read(self.changelog)
+        self.write(self.changelog, original.replace("v0.6.0", "v0.6.0-rc.10"))
+        code, out, err = self.install(*preview)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn(f"Final field (v0.6.0-rc.10, size only): {size + len('-rc.10')} bytes", out)
+        self.write(self.changelog, original.replace("v0.6.0", "v0.6.0-rc.1"))
+        self.assertError(self.install(*preview), "keep verified v0.6.0-rc.2")
 
     def test_personal_refresh_stops_before_changing_either_client(self):
         root = self.path("project")

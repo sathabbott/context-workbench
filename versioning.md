@@ -18,6 +18,11 @@ Keep earlier records until you [upgrade the project](#3-upgrade-when-there-are-s
 If you’re [moving from `testers` to `main`](tester-migration.md), switch
 the checkout first.
 
+Workbench follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+Its public interface covers documented commands and options, documented
+output and file formats, and documented skill workflows. During 0.x,
+[a minor requires a project upgrade and a patch doesn’t](CONTRIBUTING.md#releases).
+
 ## 1. Check your Workbench
 
 Your agent checks locally on first use in a session. For a project
@@ -151,6 +156,7 @@ proposing any moves.
 | What you see | What it tells you |
 |---|---|
 | `v0.4.0` alone | An exact local *annotated tag*, the kind the maintainer puts on a release commit. |
+| `v0.5.0-rc.1` | First private *release candidate* for v0.5.0. The upgrade target is v0.5.0. |
 | `v0.4.0-2-g1a2b3c4` | Two commits after that tag. |
 | A name ending in `-dirty` | [Inspect local changes](README.md#recover-from-local-changes-in-the-installed-copy) before updating. |
 | A short commit hash | No matching tag was reachable. This can happen in a shallow clone. |
@@ -167,4 +173,4 @@ remote with `git fetch --tags` and rerun `./install --version`. If the
 result still surprises you, check with the owner before recording verification.
 
 Workbench ignores lightweight tags and tags outside the changelog’s
-three-number format. [What the version check reads](scripts.md#version)
+[release and candidate formats](CONTRIBUTING.md#writing-a-release-entry). [What the version check reads](scripts.md#version)

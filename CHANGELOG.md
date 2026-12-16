@@ -16,6 +16,10 @@ The first line of `AGENTS.md` will show the latest Workbench release
 the project passed checks with, including the patch. Collaborators can
 use different patches in the same minor.
 
+Maintainers can [test a minor release privately](CONTRIBUTING.md#releases)
+with numbered release candidates. Keep candidate tags and project records
+private. Published versions stay fixed.
+
 ### Chat roles
 
 - **Give one chat a step**
@@ -70,7 +74,8 @@ use different patches in the same minor.
      Recheck earlier steps, including any trial runs. Skip intermediate
      marker edits in older checklists. Log the completed upgrade and
      verify the installation and whole root. Only then replace the final
-     field with ` · verified vX.Y.Z` using the full release checked.
+     field with ` · verified` followed by the full checkout version,
+     including any candidate suffix.
      Leave the previous line in place if any step is incomplete.
      If recording waits, [repeat verification](skills/workbench-maintain/SKILL.md#verify-a-release)
      before editing.

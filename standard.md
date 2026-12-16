@@ -135,7 +135,8 @@ Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.
     relative to the folder containing this `AGENTS.md`.
 - **`verified`**
   - Record the [latest verified release](#project-upgrades-and-verification) last,
-    as ` · verified vMAJOR.MINOR.PATCH`. Omit it until the checks pass.
+    as ` · verified vMAJOR.MINOR.PATCH` or, for a private release candidate,
+    ` · verified vMAJOR.MINOR.0-rc.N`. Omit it until the checks pass.
     Keep any earlier field until the upgrade is complete.
 
 Write the shared rules once, in `AGENTS.md`.
@@ -776,7 +777,10 @@ instructions so it works even without installed skills.
     offer the owner [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
     Continue work independent of the upgrade. No change of major is defined.
 - **Same minor**
-  - Compare the exact checkout and recorded patches numerically. An
+  - If either version is a release candidate, explicitly
+    [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release)
+    before advancing the record. Keep candidate markers private.
+  - For final releases, compare patches numerically. An
     older patch is compatible. Recommend an optional update here or in
     another thread and let the user keep it. Continue work either way.
     Matching versions need no action. On a newer patch automatically

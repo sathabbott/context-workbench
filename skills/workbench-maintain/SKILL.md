@@ -355,8 +355,9 @@ mismatch. Never reset work or lower the project’s field.
 ## Verify a release
 
 Use this on first use of a newer patch in the same minor, at the end
-of fresh setup, or after completing an upgrade. No patch checklist or
-patch log. Verification covers wiring and structure only.
+of fresh setup, or after completing an upgrade. For a private release
+candidate, start this check explicitly on each root, including when
+moving to the final release. Verification covers wiring and structure only.
 
 **After any deferral, restart at step 1**, even in the same chat.
 This includes read-only work, waiting for edit approval and waiting
@@ -369,7 +370,7 @@ a separate final check.
    installation. If its source or placement is in doubt, stop before
    running code. Read the full first line. Run `install --version` alone.
    Only on the initial pass may you reuse a current result.
-   Require success, a bare `Checkout: vX.Y.Z`
+   Require success, an exact `Checkout: vX.Y.Z` or `Checkout: vX.Y.0-rc.N`
    and matching `Project upgrade target: vX.Y.0`. The installer checks
    the exact annotated tag against the changelog.
    - For a trial, dirty or unknown checkout report both lines and
@@ -379,10 +380,20 @@ a separate final check.
    - Stop on a conflict, unknown major, missing target, damaged,
      repeated or unknown field. Keep the line. When the project is
      ahead, offer a tool update, including for the v0.3 format above.
-2. **Check eligibility.** For `verified` in the same minor, compare
-   patches numerically. Stop this check on equality. If the local patch
-   is older, [offer an update](#update-the-installation) and keep the
-   line. For any other starting line use [Upgrade a project](#upgrade-a-project)
+2. **Check eligibility.** For `verified` in the same minor, stop on
+   an exact match. Otherwise check for a candidate first.
+   - **Either version is a candidate.** Compare candidate numbers
+     numerically. Every candidate precedes the final release and all
+     later patches in that minor. If the checkout is earlier, stop and
+     keep the line. If later, get the project owner’s approval and
+     recheck the whole [upgrade checklist](../../CHANGELOG.md) before
+     continuing. Reuse confirmed steps. Complete changed or unproven
+     steps first. Never advance automatically.
+   - **Two final releases.** Compare patches numerically. If the
+     local patch is older, [offer an update](#update-the-installation)
+     and keep the line. A newer patch needs no checklist or patch log.
+
+   For any other starting line use [Upgrade a project](#upgrade-a-project)
    unless finishing a proven [fresh setup](../workbench-setup/SKILL.md#set-up-a-new-context-root)
    or an already completed upgrade. Only accept the successful
    `Fresh setup:` output for this root if its upgrade target matches
@@ -401,8 +412,8 @@ a separate final check.
    only independent permitted work.
 4. **Check authority.** On read-only work report the result and defer.
    The owner must approve the first `verified` entry during setup or
-   upgrade. For later patches, advance automatically only when the
-   project instructions authorize it. In both cases respect the task,
+   upgrade. Between final releases, advance a patch automatically only
+   when project instructions authorize it. Always respect the task,
    writer, holds and file limits. Writability alone grants nothing.
    For tracked files use normal review on an authorized branch. If
    out of scope or missing required approval, show the line and defer.
@@ -411,7 +422,8 @@ a separate final check.
    restart at step 1. Keep approval for the same edit while its terms
    still apply. Never commit or publish just because verification passed.
 5. **Confirm the release before recording.** Use the installation
-   owner’s confirmation of this release in this checkout, or evidence
+   owner’s confirmation of this release in this checkout (required for
+   a private candidate, including its tag and commit), or evidence
    from its selection or update that the tag and commit matched the
    trusted remote and release announcement. Reuse that evidence across
    sessions when available. The path, a local tag or another project’s
@@ -423,7 +435,8 @@ a separate final check.
    Reread the file and confirm ownership. This second run is required
    even in the same session. If anything changed since step 1, stop and
    reassess. Use the full **Checkout** release. Replace the final field
-   (`verified`, `version` or `change`) with ` · verified vX.Y.Z`. Append
+   (`verified`, `version` or `change`) with ` · verified vX.Y.Z` or
+   ` · verified vX.Y.0-rc.N`. Keep the full candidate suffix. Append
    it only if there was no field. Preserve all other text.
 7. **Read back the line and lint the changed file.** After a minor
    upgrade lint the whole root again. If a check fails, restore only
@@ -440,7 +453,7 @@ request or to finish authorized setup or migration.
 
 1. Check the selected installation and first line as in [Verify a
    release](#verify-a-release). If a verified marker matches the minor,
-   follow the patch path there. If the project is ahead, stop project
+   check eligibility there. If the project is ahead, stop project
    work and [offer the tool update](#update-the-installation). Have
    collaborators update their tools before sharing the new field.
    Preserve the marker. [Check sizes](#check-sizes-before-an-upgrade)
