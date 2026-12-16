@@ -49,9 +49,10 @@ or a route for incoming work or results is moving to the new chat.
    step that can still run from its own inputs. Only use a substitute
    the user has authorized.
 3. A readiness question changes no files. Before the user leaves, ask
-   for missing decisions, check the intended worker's access and flag
-   any sign-in the user must do. Say how to check important inputs,
-   such as which dates a file covers.
+   about anything the work would otherwise have to stop for. Use small
+   rounds and recommend an answer to each question. Check the intended
+   worker's access and flag any sign-in the user must do. Say how to
+   check important inputs, such as which dates a file covers.
 4. When asked to prepare unattended work, [save the plan](#record-the-plan)
    where safe, even if nothing can run. List each blocker, who can
    resolve it and what waits. Saving never starts work.

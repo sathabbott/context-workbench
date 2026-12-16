@@ -8,6 +8,9 @@ description: Use for an assignment as planner, lead, coordinator, implementer or
 For an assigned role, check the task record first. Open the file for each
 duty you hold. Ordinary work needs no role.
 
+If a coordinator records your pickup, wait for that record before
+overlapping edits or irreversible actions.
+
 - [Plan](plan.md) `[plan]` — explore a design and its consequences.
 - [Lead](lead.md) `[lead]` — own the result as circumstances change.
 - [Coordinate](coord.md) `[coord]` — keep the agreed work moving.
