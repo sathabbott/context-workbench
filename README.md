@@ -1,9 +1,13 @@
 # <img src="website/mark.svg" width="32" height="32" align="absmiddle" alt=""> Context Workbench
 
-Pick up a project in a fresh chat, even if you switch between Claude
-Code and Codex. With Context Workbench, your coding *agent* (the tool
-that reads and edits your files) keeps a project notebook as it works.
-The notebook is plain text, so you can read it too.
+Agentic tools made easy. With Context Workbench, your coding *agent*
+(a tool like Claude Code or Codex that reads and edits your files)
+organizes your project’s knowledge as it works. It saves your rules,
+decisions and results as plain text you can read and correct.
+
+An index helps it find what each task needs and avoid *context bloat*,
+when too much information buries what matters. Skills for planning,
+review and handoffs are built in, so you can get on with your project.
 
 - **New to coding agents?**
   - [Read the tutorial](tutorial/README.md) without installing anything
