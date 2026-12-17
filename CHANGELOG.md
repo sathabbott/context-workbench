@@ -7,7 +7,7 @@ A minor release requires a project upgrade. A patch can advance the
 [verified release](versioning.md) without an upgrade. The oldest entry
 includes the *baseline* for projects with no record of completed steps.
 
-## Unreleased
+## v0.5.0 (2026-12-17)
 
 ### Optional home context
 
