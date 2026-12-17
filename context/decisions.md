@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-16 · America/Chicago · separate Workbench instructions
+as-of: 2026-12-17 · America/Chicago · installed modes and shared instructions
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -30,8 +30,8 @@ superseded-by: —
 ## Shared and personal layers
 
 - **Shared layer:** the Workbench itself: rules, standard, templates,
-  scripts, skills. It will be installed from a clone. Nobody edits it locally;
-  updates arrive with `git pull`.
+  scripts, skills. Install it from a checkout and use the
+  [update procedure](../README.md#update) to change versions.
 - **Personal layer:** each person's own additions to their Claude Code and
   Codex instructions, and their own skills. Personal rules add to the shared
   ones. Where the standard offers a choice, the user can set a personal
@@ -41,14 +41,22 @@ superseded-by: —
 
 ## Install shape
 
-- Use one global source at `templates/WORKBENCH.md`. Link the skills
-  and point both personal clients to that source. Preserve user text.
-  A project keeps the Workbench marker, version guidance and any
-  project installation rules together in its own `WORKBENCH.md`.
-  Keep the short separate-read pointer in `AGENTS.md`. Recheck access,
-  placement, the instruction chain and ordinary work before adopting.
-  The additional reads leave room for project instructions and require
-  each client to reach the intended files.
+- [Personal installation](../scripts.md#personal-wiring) links skills
+  into the tools' personal skill folders and gives both clients a pointer to
+  `templates/WORKBENCH.md`. Select the installation from the project
+  instructions before reading the home template.
+- [Project installation](../scripts.md#project-wiring) wires one project
+  from a checkout inside the project or at a chosen path. It uses project
+  skills by default. The [installation design](project-install-proposal.md)
+  covers when users can opt into personal skill lookup.
+- Keep the project marker, version guidance and any project installation
+  rules together in `WORKBENCH.md`. Keep user rules and the short
+  separate-read pointer in `AGENTS.md`. Preserve existing user text. The
+  separate read leaves room for project instructions. Confirm access,
+  placement, the instruction chain and ordinary work before recording
+  verification.
+- Both modes support `--check` and `--uninstall`. After updating, rerun
+  the installer in the same mode and run its check.
 - No separate launcher or per-project checkout pinning.
 - [Workbench versions](../versioning.md) distinguishes the selected checkout,
   the minor upgrade target and the project's latest verified release.
@@ -58,7 +66,8 @@ superseded-by: —
   before running the scripts or reading the installed files is up to its
   own settings.
 - Claude chat, Cowork and cloud sessions would need uploaded copies of
-  skills: out of scope for now. A Claude Code plugin is optional, later.
+  skills: out of scope for now. The Claude Code plugin prototype was
+  retired in [Milestone 3](state.md#milestones).
 - Check tool behaviour against the current documentation before building on
   it.
 
