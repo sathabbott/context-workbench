@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-14 · America/Chicago · v0.4.2 release checks
+as-of: 2026-12-17 · America/Chicago · v0.5.0 release context review
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -70,3 +70,29 @@ its then-current adoption was recorded as `change 3`.
   It matches `DEFAULT_BUDGET` in [workbench_scope.py](../bin/workbench_scope.py).
 - The [v0.4.2 patch](../CHANGELOG.md#v042-2026-12-14) requires no project
   changes. This repository keeps its v0.4.0 marker.
+
+## 2026-12-15 · America/Chicago · v0.5 verification candidate
+
+- Updated the version guide and [decision](../context/decisions.md)
+  to distinguish verification from an upgrade. Preserved the first line
+  of this repository’s `AGENTS.md`. The draft checklist leaves the
+  released upgrade target at v0.4.0.
+
+## 2026-12-16 · America/Chicago · Separate Workbench instructions
+
+- Updated the [install decision](../context/decisions.md#install-shape),
+  templates, guides and draft migration together. Existing user text
+  stays in the instruction files. The repository retains its legacy
+  marker until the project upgrade. The target remains v0.4.0.
+
+## 2026-12-17 · America/Chicago · v0.5.0 release context review
+
+- Moved [completed milestones and checks](../context/old/milestones.md)
+  to indexed history and checked the preserved text and links.
+- Updated [current state](../context/state.md#now) and the
+  [installation summary](../context/decisions.md#install-shape).
+  The repository still has its v0.4.0 version record.
+- Checked the default for `project_doc_max_bytes` in
+  [OpenAI's AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+  It remains 32 KiB (32,768 bytes), matching
+  `DEFAULT_BUDGET` in [workbench_scope.py](../bin/workbench_scope.py).

@@ -1,9 +1,13 @@
 # <img src="website/mark.svg" width="32" height="32" align="absmiddle" alt=""> Context Workbench
 
-Pick up a project in a fresh chat, even if you switch between Claude
-Code and Codex. With Context Workbench, your coding *agent* (the tool
-that reads and edits your files) keeps a project notebook as it works.
-The notebook is plain text, so you can read it too.
+Agentic tools made easy. With Context Workbench, your coding *agent*
+(a tool like Claude Code or Codex that reads and edits your files)
+organizes your project’s knowledge as it works. It saves your rules,
+decisions and results as plain text you can read and correct.
+
+An index helps it find what each task needs and avoid *context bloat*,
+when too much information buries what matters. Skills for planning,
+review and handoffs are built in, so you can get on with your project.
 
 - **New to coding agents?**
   - [Read the tutorial](tutorial/README.md) without installing anything
@@ -77,11 +81,16 @@ perfectly formatted result can still be wrong.
 - Use the same folder names in each project. Every Markdown file in
   `context/` and `logs/` needs a seven-line header. Keep files with
   other headers outside those folders.
-- A personal installation adds about 110 lines of rules to each session.
-  A project installation includes those rules and about 20 more lines
-  for working inside that project.
+- **Your rules stay in `AGENTS.md`.** The agent follows a short pointer
+  to `WORKBENCH.md` next to it. The project instructions tell the agent
+  which installation to use. With a personal installation it also reads
+  one shared file in the personal checkout. With a project installation
+  it skips the home pointer. If a required read fails, the agent stops. Have collaborators
+  [update their tools](versioning.md) before sharing the new layout.
 - The Workbench is still in early development (0.x). A new minor version
-  asks you to [upgrade your projects](versioning.md). A patch doesn’t.
+  asks you to [upgrade your projects](versioning.md). Patches in the
+  same minor are compatible. After successful checks an agent can
+  update the verified patch on the first line of `WORKBENCH.md`.
 
 ### Build on it
 
@@ -89,7 +98,7 @@ perfectly formatted result can still be wrong.
   Workbench’s, outside its checkout. That’s how the maintainer uses it.
 - [Ask for an inventory](getting-started.md#migrate-an-existing-project)
   before moving existing notes. You can [keep private files outside
-  a shared repository](standard.md#layout).
+  a repository context root](standard.md#layout).
 
 ## What you need
 
@@ -107,11 +116,13 @@ perfectly formatted result can still be wrong.
 
 ## Install
 
-Choose by what your agent can reach. Use one route.
+Choose a personal installation for your account or a project installation
+for one project. Either can serve a private workspace context root or a
+shared repository context root. [Compare the four combinations](standard.md#layout).
 
 - **Several projects, with access to your home folder**
   - Run the personal install below. It links the skills and
-    [adds rules to each tool’s settings](getting-started.md#step-2-install-the-rules-and-skills).
+    [adds a pointer to each tool’s instructions](getting-started.md#step-2-install-the-rules-and-skills).
     Your instructions outside those additions stay in place.
 - **Just this project**
   - [Install inside the project](getting-started.md#install-inside-one-project).
@@ -162,8 +173,10 @@ Choose by what your agent can reach. Use one route.
 
 ### Choose what to do next
 
+- With a personal installation, [keep cross-project decisions at home](getting-started.md#optional-home-context) or skip this option. Installation alone creates no context root.
+
 - [Try the tutorial](tutorial/README.md#session-0-make-the-folder) in a practice folder.
-- [Set up a new project](getting-started.md#set-up-a-project) in a private workspace or a shared Git repository.
+- [Set up a new project](getting-started.md#set-up-a-project) in a workspace context root or repository context root.
 - [Migrate an existing project](getting-started.md#migrate-an-existing-project) if it already has notes, logs or instructions.
 
 ## Use it
@@ -181,8 +194,9 @@ if you have a personal copy with the same name.
 
 | Try asking… | Skill |
 |---|---|
-| “Set up a private workspace in this folder.” | `workbench-setup` |
+| “Set up a workspace context root in this folder.” | `workbench-setup` |
 | “Show me a plan and wait.” | `workbench-plan` |
+| “You’re the independent reviewer. Check the saved plot and return your findings here.” | `workbench-roles` |
 | “Save where we are before I stop.” | `workbench-refresh` |
 | “Help me hand just the count check to another chat.” | `workbench-handoff` |
 | “Where do my rough notes go?” | `workbench-help` |
@@ -191,7 +205,14 @@ if you have a personal copy with the same name.
 
 - **You’re still doing the work**
   - [Save and pick up in a fresh chat](getting-started.md#when-work-spans-sessions).
-    Say when to save a plan and when to start. You can draft outside a project, too.
+  - Ask what’s ready for a read-only answer. Asking the agent to
+    [prepare work to run while you’re away](getting-started.md#when-work-spans-sessions)
+    saves a plan where safe. You still decide when to start.
+- **You want another chat to do one step**
+  - [Tell that chat which step to start](standard.md#state-logs-and-tasks).
+    Only that step gets your go-ahead.
+  - For a second opinion, [give the reviewer an assignment](chat-planning.md#example-with-a-fit-plot-and-independent-review).
+    The reviewer can return findings without taking over the work.
 - **Someone else is taking over**
   - [Try a handoff](tutorial/README.md#hand-over-the-four-bin-check).
     The old owner pauses. The recipient checks the saved work and
@@ -218,12 +239,12 @@ if you have a personal copy with the same name.
     `workbench-check` to review the content of this project’s context
     files. Show me what needs attention. Leave the files unchanged.”
 - **Did you change Codex’s instruction limit?**
-  - Lint and audit use 32 KiB in both installations. They don’t read
+  - The installer, lint and audit use 32 KiB in both modes. They don’t read
     your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
     if it differs.
 - **Do I need to upgrade a project?**
   - In the Workbench checkout run `./install --version` on its own.
-    [Compare the second line with the project](versioning.md#2-check-your-project).
+    [Compare both lines with the project’s verified release](versioning.md#2-check-your-project).
 
 ## Update
 
@@ -235,20 +256,50 @@ if you have a personal copy with the same name.
 2. **Check for local work.** Run `git status --porcelain --untracked-files=all`.
    Continue only if it succeeds and prints nothing. Otherwise
    [inspect and save your changes](#recover-from-local-changes-in-the-installed-copy).
-3. **Pull once per checkout.** Run `git pull --ff-only`. If the branches
-   have diverged, Git stops before merging. Stop at any failure. Repeat
-   step 2 before installing.
-4. **Run the installer and its check.** Use the same settings folders as
-   before. Stop at the first error.
+3. **Update once per checkout.** Before switching, check the trusted
+   remote and note the branch or detached state, commit, installation
+   mode and scope in the chat. If the release splits project instructions,
+   start [Move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+   before switching. Leave trials and pins in place. Stop
+   at any failure. Repeat step 2 before installing.
+   - **Updating to the latest `main`**
+     - Run `git pull --ff-only` on `main` only when you want all changes,
+       including any new minor.
+   - **Accepting a patch offer or updating to a specific release**
+     - The agent confirms the installation, affected projects and agreed
+       release with the owner. For example, for v0.5.2 on a trusted
+       `origin`, fetch with `git fetch origin tag v0.5.2`. Check the
+       annotated tag and commit against the announcement. Confirm the
+       agreed version and, for a patch offer, the same major and minor.
+       Use `git merge --ff-only refs/tags/v0.5.2`. Verify the exact
+       commit before installing. Stop on a mismatch.
+4. **Check that the instructions will fit.**
+   - Before changing any project, ask your agent to use the selected
+     checkout’s `workbench-maintain` to [preview the upgrade](scripts.md#preview-an-upgrade)
+     for every affected project. Do this before the first installer
+     refresh. For a split, finish the move procedure's exact plan and
+     backup checks before refreshing. The approved project refresh
+     performs the split. Personal refresh updates only personal wiring.
+   - If you need more room, review the proposed moves, pointers,
+     backup and sizes together. One approval covers the reorganization.
+     Your active rules and permissions stay in place. If you decline
+     or there’s no safe fit, pause the upgrade and keep the originals.
+     The checkout may already have changed. Ask your agent to
+     [report what’s installed and where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+5. **Run the installer and its check.**
+   - Use the same settings folders as before. If you changed the
+     [size limit](scripts.md#whats-the-size-budget), include
+     `--budget-bytes N` on the install step. Stop at the first error.
    - **Personal installation**
-     - Run `./install && ./install --check`.
+     - Run `./install`, then `./install --check`.
    - **Project installation**
      - For each project using this checkout, set `project` to that project’s
        absolute path. Run `./install --project "$project"` and
        `./install --project "$project" --check` with the original `--within`
-       flags on both. If a tracked rules block differs, use a matching
-       checkout or [review the change](getting-started.md#install-messages).
-5. **Open a fresh session.** The installer refreshes the rules Codex reads.
+       flags on both. If tracked rules will change, [review the change](getting-started.md#install-messages)
+       first. Add `--update-rules` only to the approved install command.
+       Otherwise use a matching checkout.
+6. **Open a fresh session.** The installer refreshes the rules Codex reads.
    If you changed Codex’s instruction limit, [pass that limit to lint
    and audit](scripts.md#whats-the-size-budget) before checking your projects.
    [Check whether each project needs an upgrade](versioning.md).
@@ -300,13 +351,14 @@ place. The Workbench also keeps your choice of where to put the list.
     absolute path. Run `./install --project "$project" --uninstall`
     with the original scope flags.
   - This removes the local setup and your personal skill selection
-    for that project. A tracked `AGENTS.md` keeps the shared rules.
+    for that project. Tracked or initialized projects keep both instruction
+    files, including the placement record in a workspace context root.
     [Review the change with your collaborators](scripts.md#project-wiring)
     before removing them.
 - **Personal installation**
   - If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, set them as you did
     at installation. Run `~/.agents/context-workbench/install --uninstall`.
-  - It removes the skill links, Claude import and Codex block it added,
+  - It removes the skill links and personal pointer blocks it added,
     and an instruction file if nothing remains in it. Before removing
     the checkout yourself, check whether another project still uses it.
 

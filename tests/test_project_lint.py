@@ -49,7 +49,7 @@ class ProjectLintTests(Base):
             os.makedirs(os.path.dirname(anchor))
             os.symlink(os.path.relpath(source, os.path.dirname(anchor)), anchor)
         self.write(os.path.join(project, "AGENTS.md"),
-                   f"Context root: {project} · standard: {PROJECT_STANDARD} · version v0.{self.latest}.0\n\n"
+                   f"Context root: {project} · standard: {PROJECT_STANDARD} · verified v0.{self.latest}.0\n\n"
                    + basis_text(project, "standalone", source) + "\n")
         return source
 
@@ -69,7 +69,7 @@ class ProjectLintTests(Base):
                 child = Path(parent, "child")
                 # The parent checks the marker and index, even without a working child installation.
                 self.write(child / "AGENTS.md",
-                           f"Context root: {child} · standard: {standard} · version v0.{self.latest}.0\n")
+                           f"Context root: {child} · standard: {standard} · verified v0.{self.latest}.0\n")
                 index = child / "context/README.md"
                 self.write(index, "Missing header\n")
                 self.assertProblems(self.run_local(source, "context-lint", cwd=parent),
@@ -329,7 +329,7 @@ with (patch.object(os, "fstatvfs", side_effect=mount_flags),
         repo = self.make_repo(self.path("repo"), {"README.md": "fixture\n"})
         self.make_root(repo)
         self.write(os.path.join(repo, "AGENTS.md"),
-                   f"Context root: . · standard: {PROJECT_STANDARD} · version v0.{self.latest}.0\n")
+                   f"Context root: . · standard: {PROJECT_STANDARD} · verified v0.{self.latest}.0\n")
         self.write(os.path.join(repo, ".gitignore"), f"/{RECORD}\n/.agents/context-workbench\n")
         self.write(os.path.join(repo, RECORD), basis_text(repo, "standalone", repo) + "\n")
         os.symlink("..", os.path.join(repo, ".agents", "context-workbench"))

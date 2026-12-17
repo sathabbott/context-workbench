@@ -15,6 +15,7 @@ in that checkout’s `bin/` directory.
 | [Check a tool’s memory folder](#context-audit---memory-directory---original-project-project) | `context-audit --memory` |
 | [Create the context files](#context-init-dir) | `context-init` |
 | [Install, check or remove Workbench](#install---check----uninstall) | `./install` |
+| [Check instruction sizes before upgrading](#preview-an-upgrade) | `./install --check-upgrade` |
 | [Find the checkout release and upgrade target](#version) | `./install --version` |
 
 ## How to read the result
@@ -37,10 +38,20 @@ even if you got some results.
   - 0 means setup finished. Read any `to do:` lines.
 - **`./install`**
   - 0 means it finished. A clean `--check` is silent. A 1 means
-    `--check` found something to fix.
+    `--check` found something to fix or `--check-upgrade` found an
+    instruction set that would exceed the limit.
   - With `--version`, read both lines even on success. A 0 means
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
+
+A matching frozen instruction copy alone gives plain lint exit 0 and
+audit exit 1. Keep the matching copy. A hash mismatch gives exit 1 in
+both and calls for checking the original. A valid permission marker
+prompts a review of the grant and its scope. If a required check is
+unavailable, preserve the completed results and report exit 2 without
+calling the audit complete. Verify the intended folder if discovery
+finds no root. A named folder with no root gives 1, and an entry without
+a root on a known-roots list gives 2.
 
 The scripts use Python 3.9.25 or later and its standard library. They make
 no network requests and write no bytecode. Git queries are read-only.
@@ -84,6 +95,10 @@ directory. Include any extra approved `--within` paths on both commands.
   directory of its instructions as its normal boundary. Pass it explicitly
   in terminal commands. Inside a project-wired folder, even a personal
   checkout can detect the project scope and leave the personal list alone.
+- Scoped tools always exclude the account’s top-level notes folder,
+  even without a home context root. They cannot inspect home for
+  activation. Keep project placements and linked checkouts outside
+  that folder. Confirm any move with the owner before upgrading.
 - The runtime can further restrict these directories. When a required
   path or Git metadata is outside scope, the affected check is
   unavailable. A separately permitted checkout supplies Workbench
@@ -101,6 +116,49 @@ directory. Include any extra approved `--within` paths on both commands.
   `--within` to lint for each root with a project installation.
 - Recursive scoped instruction checks skip the project's top-level
   `.workbench-tmp/`. Keep disposable runtime files and caches there.
+
+### Home checks
+
+Use only the trusted personal installation at the physical account home
+with matching `HOME`. Before setup, review known local tools, scheduled
+checks and private list readers with the owner. Older versions can walk
+all of home even through a stale child entry. Exclude those routes first.
+Defer activation if unsure. Follow [the setup guide](getting-started.md#optional-home-context).
+
+- **Creation** · `~/.agents/context-workbench/bin/context-init --home "$HOME"`
+  - Ordinary init refuses home. The explicit command requires unused
+    paths. It stages the real index at `~/context/README.md.new`, writes
+    the home marker without `verified`, the conditional pointer and the
+    Claude import in that order, then creates empty logs and notes folders.
+    It checks the generated files before an exclusive rename activates
+    `context/README.md`. Unsupported exclusive rename stops setup.
+    Clients can see the instructions before discovery finds an active home.
+    Preserve the generated guidance. Append approved rules after it.
+    Keep extra imports out of both client files. Use regular files
+    without hard links in the managed trees.
+- **Discovery** · `context-root`
+  - The exact staged index and a pristine prefix starting with
+    `WORKBENCH.md` are inactive. The search continues. A staged index
+    alone is ambiguous. An active index requires valid home instructions,
+    with or without verification. Lost markers or indexes, conflicting
+    evidence and a verified home without an index stop the check.
+    Respect prior evidence of activation even if a restored snapshot
+    looks fresh. [Troubleshooting](getting-started.md#personal-home-setup-stopped)
+- **Lint and audit** · `context-lint "$HOME"` and `context-audit "$HOME"`
+  - Home lint checks the three instructions and the context and log
+    trees. Notes stay closed. Give other context roots separately.
+    Audit counts skipped home references without naming or probing the
+    destinations. A named or listed child resolving only to home is
+    unchecked even if home already passed. Check global client wiring
+    separately with `install --check`.
+- **Optional registration after verification**
+  - Recheck every list consumer first. If safe and approved, use
+    `~/.agents/context-workbench/bin/context-init --home --register-home "$HOME"`.
+    Respect a disabled list. Leave home unlisted when uncertain.
+    Use a private file with one link and no symlinks in its path.
+    Keep lists and scoped commands outside home’s private notes.
+    Scoped tools cannot check home for activation, so they always
+    exclude that notes folder.
 
 ## `context-root [dir]`
 
@@ -123,11 +181,12 @@ for help on standard output and exit 0. An invalid call exits 2.
     header identifies a root. The nearest one wins for workspaces
     and repositories.
   - A marked Workbench root with a missing or unrecognisable index
-    stops discovery. So does a workspace marker in `AGENTS.md` naming
+    stops discovery. So does a workspace marker in `WORKBENCH.md` naming
     a different physical path, or a repository marker that needs
     unavailable Git metadata.
 - **What if you’re in a linked Git worktree?**
-  - If the search found nothing, it tries again from the main checkout.
+  - If the first search finds only home or no context root, it tries the
+    main checkout before falling back to home.
     Personal discovery uses the first entry from
     `git worktree list --porcelain -z`. Scoped discovery checks the
     metadata and main checkout inside the declared directories.
@@ -144,6 +203,9 @@ for help on standard output and exit 0. An invalid call exits 2.
 
 ### Which files will lint check?
 
+For home the [bounded checks](#home-checks) take precedence over all
+general traversal, changed-path, link and installation checks below.
+
 | You give it… | It checks… |
 |---|---|
 | No paths | The whole root containing the working directory |
@@ -153,7 +215,7 @@ for help on standard output and exit 0. An invalid call exits 2.
 
 A relative path or a path with no root is an error. Use a physical
 path to the root. Lint assigns each path to its nearest
-Workbench root. The marker in `AGENTS.md` keeps that boundary even
+Workbench root. The marker in `WORKBENCH.md` keeps that boundary even
 if the index is broken or missing.
 
 ### What gets checked?
@@ -172,7 +234,7 @@ if the index is broken or missing.
 - **Another `AGENTS.md` or `AGENTS.override.md`**
   - Each set of instructions affected by adding, changing, moving or
     deleting the file must fit the budget. Lint checks each branch
-    separately. `AGENTS.override.md` takes precedence.
+    separately. A nonempty `AGENTS.override.md` takes precedence.
 - **A path that no longer exists**
   - No index row should still name it.
 - **A folder**
@@ -193,29 +255,40 @@ Both installations use **32,768 bytes (32 KiB)**. Lint no longer reads
 Codex’s `config.toml`. If you lowered `project_doc_max_bytes`, a file
 can pass the default check and still be too long for Codex.
 
-Pass your limit to `context-lint` or `context-audit` as a positive whole
-number of bytes. For example, for 16 KiB add `--budget-bytes 16384` to
-either command. Keep any `--within` flags and paths. The option applies
-to that call only.
+Pass your limit as a positive whole number of bytes. For 16 KiB add
+`--budget-bytes 16384` to the [upgrade preview](#preview-an-upgrade),
+the install step, `context-lint` and `context-audit`. Keep any
+`--within` flags and paths. The option applies to that call only.
+Leave it off `install --check` and `install --version`.
 
 To use your limit every time, add the option to your usual commands
-or put a reminder for both commands in your [personal rules](make-it-yours.md#where-things-go)
+or put a reminder in your [personal rules](make-it-yours.md#where-things-go)
 outside the installer’s block. Keep personal limits out of shared project
 files. [What counts toward the limit](standard.md#the-size-budget)
 
 ### The root’s AGENTS.md
 
-- **First line**
+The pointer names the sibling `WORKBENCH.md`. Pass either file to lint
+to check the pair. Lint measures instruction bytes in `AGENTS.md`.
+Audit inspects its permission markers and checks links in both files.
+A legacy root can keep its inline instructions until migration.
+A missing or conflicting pair is an error.
+
+- **First line of `WORKBENCH.md` (legacy `AGENTS.md`)**
   - Use `Context root: .` at the top of a Git repository with a
-    `.git` file or directory beside `AGENTS.md`. An absolute path
+    `.git` file or directory beside the instructions. An absolute path
     there would be private and wrong in other clones.
-  - Use `Context root: <absolute path>` in a plain workspace. Lint
+  - Use `Context root: <absolute path>` in a workspace context root. Lint
     never follows a symlink for the root’s instructions.
   - The standard field selects personal or project wiring. Project
     wiring requires the configured source and confirmed placement.
-  - The adoption field is ` · version vMAJOR.MINOR.PATCH`. Use whole
-    numbers without leading zeros. Lint accepts the legacy ` · change N`
-    for 0 through 3. Adoption beyond this checkout’s minor is a finding.
+  - After [verification](versioning.md), the final field is
+    ` · verified vMAJOR.MINOR.PATCH` or ` · verified vMAJOR.MINOR.0-rc.N`
+    for a private release candidate. Use whole numbers without leading
+    zeros, with N starting at 1. Lint compares only major and minor.
+    It accepts an old ` · version vMAJOR.MINOR.PATCH` or
+    ` · change N` for 0 through 3. A newer major or minor, malformed
+    field or extra field is a finding. Patches in the same minor pass.
 - **Third-party checkouts**
   - Each row names one existing folder with a `.git` entry. Use a path
     relative to the root. Leave out `..` and the root itself.
@@ -227,7 +300,7 @@ files. [What counts toward the limit](standard.md#the-size-budget)
 
 - **Child roots**
   - The parent checks the marker and index header at each child
-    boundary, whether the child is a plain workspace or a repository.
+    boundary, whether the child is a workspace context root or a repository.
     Run lint in the child for its own files. Parent audit and
     frozen-copy references respect the same boundary.
 - **Linked worktrees**
@@ -251,7 +324,7 @@ holds a relative path, bare or in backticks. The second holds its
 SHA256 hash in 64 lowercase hexadecimal digits.
 
 - **Which files qualify?**
-  - Use a plain workspace. The file must be named `AGENTS.md` or
+  - Use a workspace context root. The file must be named `AGENTS.md` or
     `AGENTS.override.md` and sit strictly below the root, outside any
     nested Git checkout.
   - Stay outside `context/`, `logs/` and `notes/`, including aliases
@@ -268,13 +341,16 @@ SHA256 hash in 64 lowercase hexadecimal digits.
 
 ### What can lint read?
 
-- The root’s `AGENTS.md`, `context/`, `logs/`, the selected checkout’s
-  `CHANGELOG.md` and required local placement and Git metadata.
-- For other instructions, normally just names and sizes. Lint hashes
-  eligible frozen copies. The one exception to the symlink rule is
-  sizing an instruction file as Codex reads it.
-- An audit also looks up link targets outside `notes/`. It reads
-  anchors only in the root’s `AGENTS.md`, `context/` and `logs/`.
+- The root’s instruction pair (or legacy `AGENTS.md`), `context/`,
+  `logs/`, the selected checkout’s `CHANGELOG.md` and required local
+  placement and Git metadata.
+- Lint enumerates names for instruction sizing, reads child instructions
+  to identify boundaries and hashes eligible frozen copies. The one
+  exception to the symlink rule is sizing an instruction file as Codex
+  reads it. Check permission for the names and files before a whole-root
+  scan. Check each child root separately.
+- Audit also looks up [relative link targets](#audit-link-checks).
+  Confirm access for targets in scope and report any unchecked scope.
 
 ### Read the lint result
 
@@ -303,10 +379,10 @@ lint means the files are well-formed. Verify a claim against its source.
     repositories nested in them and the worktrees they cover.
 - **Frozen copies**
   - Every listed frozen instruction copy whose hash matches.
-- **Adoption**
-  - A missing or older adopted version, or a legacy number. The result gives the
-    current target and says when to start at the baseline. These findings
-    appear in audit.
+- **Verification**
+  - Audit reports a missing field, an older minor or a legacy record.
+    It can’t determine whether a fresh setup was interrupted. It never
+    advances a version or compares patch levels.
 - **Permission markers**
   - In the root's `AGENTS.md`, it checks one line at
     a time outside fenced code, comments, quotes and code spans.
@@ -325,9 +401,9 @@ lint means the files are well-formed. Verify a claim against its source.
 ### Audit link checks
 
 - **Where it looks**
-  - The root's `AGENTS.md` and Markdown files in
-    `context/`, apart from `history` files and the index's *Old names*
-    section. It skips links in logs.
+  - The root's instruction pair (legacy `AGENTS.md`), home
+    `CLAUDE.md` during a home check, and Markdown files in `context/`.
+    It skips `history` files, logs and the index's *Old names* as sources.
 - **Links it reads**
   - Inline links `[text](target)`. The text may wrap within a paragraph,
     which a list item or a table row ends. Images inside it count. `\[`
@@ -343,8 +419,10 @@ lint means the files are well-formed. Verify a claim against its source.
     counts as `file` when only that exists. A colon followed by a line
     number, as in `name:12`, denotes a file and line.
   - It checks a `#anchor` when the target (or the file itself, for
-    `#anchor` alone) is the root's `AGENTS.md` or a Markdown file in
-    `context/` or `logs/`. It must match, ignoring case, a heading's
+    `#anchor` alone) is a file in the root's instruction pair
+    (legacy `AGENTS.md`) or Markdown in `context/` or `logs/`.
+    History and logs can supply anchors even when skipped as sources.
+    The fragment must match, ignoring case, a heading's
     GitHub-style anchor (lower case, entities decoded, punctuation
     dropped, spaces as `-`, a repeated heading getting `-1`, `-2`, …) or
     an HTML `id` or `name` attribute outside fenced code blocks. This
@@ -400,11 +478,18 @@ directory. Paths that cross a symlink or contain `..` are unavailable.
   needs Git tracking and ignore information. In that session the audit
   reports the wiring check unavailable and exits 2. Run the full audit
   from the normal terminal that set up the project.
-- Checks personal wiring once when needed in an unconfined audit.
+- Checks personal wiring once when an unconfined audit reaches a
+  non-home context root using the personal installation. For other
+  requests, check personal wiring separately when needed. An invalid,
+  inaccessible or linked target is identified by position so the
+  diagnostic can omit its path.
   Scoped audits leave the tool homes alone and report personal
   installation health as unavailable.
 - Reports lint, installation health and, when using a list, all-roots
-  coverage. It changes no files and preserves child diagnostics. Exit 0
+  coverage with separate counts of completed and unavailable root and
+  installation checks. It shows blocked entries separately when no
+  root could be confirmed. An alias shares the root's earlier lint outcome.
+  The command changes no files and preserves child diagnostics. Exit 0
   means every requested check passed. Exit 1 means there were findings
   or a named folder had no root. Exit 2 means some check was unavailable
   or a list entry went unchecked, even if other projects passed.
@@ -424,34 +509,38 @@ an absent path to propose cleanup.
 
 ## `context-init [dir]`
 
-Create the files for a context root from the selected checkout’s
+For home, use [Home checks](#home-checks) instead. Elsewhere create
+the files for a context root from the selected checkout’s
 templates. Omit `dir` for the current folder. With a project
 installation, pass `--within DIR` and the root path. Use the placement
 confirmed by the installer. If you run init first, give both commands
 `--standalone` or `--parent-rules RELPATH` as appropriate.
 
-- **Plain workspace**
-  - The first line of `AGENTS.md` starts with `Context root: <absolute path>`.
+- **Workspace context root**
+  - The first line of `WORKBENCH.md` starts with `Context root: <absolute path>`.
     Use `notes/` for private writing.
 - **Top of a Git repository**
   - The first line starts with `Context root: .`. Keep private writing
     outside the repository.
 
-Both get `AGENTS.md` with the standard field, `CLAUDE.md` containing
+Both get `AGENTS.md` with a pointer, `WORKBENCH.md` with the standard field, `CLAUDE.md` containing
 `@AGENTS.md`, `context/README.md` and `logs/`. The index date uses
 the local UTC offset, for example `as-of: 2026-11-17 · UTC-0600`.
 Set `TZ` for the command if the user chooses another time zone.
 
 - **What happens to existing files?**
   - Init preserves your files and prints what’s left to do. If
-    `AGENTS.md` holds exactly the material the installer created,
-    init completes the template around it.
+    the installer created the pair, init adds the marker and version
+    guidance in `WORKBENCH.md` and fills an untouched `AGENTS.md`.
   - Leave a valid root marker alone. If a move or scope change needs
-    a marker correction, keep the adopted version or legacy number.
+    a marker correction, keep the [version field](versioning.md#2-check-your-project).
 - **When does setup record the version?**
-  - An empty project gets the checkout’s upgrade target at the end of
-    line one, for example ` · version v0.4.0`. A project with existing
-    work records adoption after [the upgrade](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+  - Init leaves a new root unverified. Keep the `Fresh setup:` line
+    and project path if you pause. When the target on that line matches
+    the current project upgrade target, finish that root with [Verify a
+    release](skills/workbench-maintain/SKILL.md#verify-a-release).
+    For `Existing work:`, missing evidence or a changed target, use
+    [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
   - A Python environment such as `.venv/` counts as existing work.
     The items below can be present in an otherwise empty project.
     - `.DS_Store` and, at a repository top, `.git`, `.gitignore`,
@@ -483,6 +572,11 @@ Set `TZ` for the command if the user chooses another time zone.
 
 ### The list of known roots
 
+- **For either installation, even if you skip home setup**, use a regular
+  private file with one hard link. Give its real path without symlinks,
+  including the parent directories. Choose another list if necessary
+  and confirm its contents before registration. Keep it outside the
+  home notes folder.
 - The personal default is `~/.agents/context-workbench-roots.txt`. It
   holds one absolute root path per line and is private to you. Install,
   check and uninstall preserve the list and its selection. When entering a root by hand, use
@@ -494,7 +588,7 @@ Set `TZ` for the command if the user chooses another time zone.
   mode add `--project DIR`. Show the setting privately with
   `./install --show-roots-file` and restore the mode's default with
   `./install --reset-roots-file` in the same mode. A saved choice belongs
-  to one account, and in project mode to its confirmed installation.
+  to one account, and with a project installation to its confirmed installation.
 - **Do you keep your home folder in Git?**
   - The installer saves a personal choice separately from the list.
     Keep `.agents/workbench-personal-roots-settings/` untracked and
@@ -544,6 +638,66 @@ Run `./install` from the top of the trusted Workbench checkout. Use
 Both modes support `--check` (read-only) and `--uninstall`. A clean
 check exits 0 with no output. Findings exit 1 and errors exit 2.
 
+### Preview an upgrade
+
+Before changing project files, use the selected release’s installer
+to check whether the [instructions will fit](standard.md#the-size-budget).
+Check each affected root before refreshing a shared installation.
+Use the original settings and [size limit](#whats-the-size-budget).
+
+- **Personal installation**
+  - Set `root` to the project’s absolute path. Run
+    `./install --check-upgrade "$root"`. The refresh leaves that
+    project’s instructions alone. The preview reports a change to
+    the personal Codex file separately. If that file alone would
+    exceed the limit, pause and ask its owner. Moving project
+    instructions can’t help. If the personal file would also
+    change a project instruction chain, the preview stops.
+    Check the selected tool home with the owner before proceeding.
+- **Project installation**
+  - [Confirm placement](getting-started.md#install-inside-one-project)
+    before running project code. Set `project` to the project’s
+    absolute path. Use the original `--within` flags with this command.
+
+    ```bash
+    ./install --project "$project" --check-upgrade
+    ```
+
+  - This previews tracked rules too.
+    Use `--update-rules` only on the approved install step.
+
+The preview writes nothing. It reports the limit and the directory
+that leaves the least room in the root’s `AGENTS.md`. For example,
+if a subdirectory adds 3,000 bytes, the root can use at most
+32,768 − 3,000 = 29,768 bytes at the default limit. Compare Current
+and Refresh for that instruction chain. For a legacy split, the preview
+measures the text the installer would move. For an existing pair, it
+measures the planned refresh of that pair. Separate totals show all of
+`WORKBENCH.md`, including the size if its field advances. Check the
+exact owner-approved text and any intermediate changes before editing.
+
+- **0 · The preview fits**
+  - Have `workbench-maintain` [check the actual text](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
+    before continuing. Include earlier upgrade steps, local wording
+    and any replacements.
+- **1 · The preview goes over**
+  - Check the actual text here too. A replacement can be smaller
+    than an addition. If you need more space, review
+    [one plan for the moves](skills/workbench-maintain/SKILL.md#make-room-during-an-upgrade).
+    Without agreement or a safe fit, keep the originals and pause.
+- **2 · The check couldn’t finish**
+  - Stop before writing and resolve the error. For example, a
+    subdirectory’s instructions might link back to a file that will
+    change during the upgrade, or the link might only start working
+    after installation. Counting the old size could hide an overflow.
+    Keep the link and review it with the owner.
+
+A project refresh that changes the instructions checks the existing
+version field against the selected checkout's changelog and measures
+its own proposed rules before changing any wiring. A later reduction can’t make an oversized
+refresh safe. After the update run the usual `--check` and project
+checks with `workbench-maintain`.
+
 ### Personal wiring
 
 `~/.agents/context-workbench` must be the selected checkout or a
@@ -567,15 +721,19 @@ instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
 #### What will the installer change?
 
 - **Claude Code**
-  - Adds `@~/.agents/context-workbench/rules.md` to `<claude home>/CLAUDE.md`.
+  - Adds a marked pointer to `<claude home>/CLAUDE.md`.
   - Links each skill at `<claude home>/skills/<name>`.
 - **Codex**
-  - Copies `rules.md` into a marked block in `<codex home>/AGENTS.md`.
+  - Adds the same pointer in a marked block in `<codex home>/AGENTS.md`.
   - Links each skill at `~/.agents/skills/<name>`.
 
 - **Rules**
-  - An existing Claude import counts only outside fenced and indented
-    code. Codex’s block runs from `<!-- BEGIN context-workbench: … -->`
+  - The managed pointer tells both clients to select the project's mode
+    from its instructions before opening the home template. A project
+    installation skips the home pointer. For personal use, the client
+    reads `~/.agents/context-workbench/templates/WORKBENCH.md` separately.
+    An old Claude import counts only outside fenced and indented code.
+    Codex’s block runs from `<!-- BEGIN context-workbench: … -->`
     to `<!-- END context-workbench -->`. Install replaces it in place or
     appends one after a blank line.
 - **Skills**
@@ -604,13 +762,14 @@ instruction file, checking `AGENTS.override.md` before `AGENTS.md`.
 - **`./install --check`**
   - This read-only check reports local changes in the clone using
     `git status`, with Git’s own environment variables ignored.
-  - It lists missing, foreign or obsolete skill links, a missing
-    import, a missing or stale Codex block and a global Codex override
-    path. It prints one line per finding.
+  - It lists missing, foreign or obsolete skill links, missing or
+    outdated marked pointers and a global Codex override path.
+    It prints one line per finding.
 - **`./install --uninstall`**
-  - After the same checks, it removes the current and retired skill
-    links it owns, the Claude import and the Codex block, including
-    the blank lines it added ahead of them.
+  - After the same checks, it removes the skill links it owns and
+    the recognized marked pointers or legacy wiring in both clients.
+    It removes the blank lines it added. If the block was edited and
+    the installer cannot recognize it, stop and follow its message.
   - It removes an instruction file left empty. The checkout and
     private list of known roots stay where they are.
 
@@ -655,9 +814,9 @@ install. A new location or checkout needs its own confirmation.
 
 | Command | What it does |
 |---|---|
-| `./install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
+| `./install --project DIR` | Keeps the selected source at the project's `.agents/context-workbench`, as a checkout or link. Adds the marked rules block to `WORKBENCH.md` and its pointer to `AGENTS.md`, ensures `CLAUDE.md` imports it and links skills under `.agents/skills/` and `.claude/skills/`. Writes the local placement confirmation. |
 | `./install --project DIR --check` | Checks the project wiring and placement without looking in the tool homes. Can pass before init. Use whole-root lint to check the scaffold. |
-| `./install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes the managed rules from private or untracked instructions. A Git-tracked `AGENTS.md` stays intact. The checkout, context, adopted version, ignore protection and Claude imports stay in place. |
+| `./install --project DIR --uninstall` | Removes local placement, generated skill links and the source link it owns. Removes an owned installer-only pair. Tracked or initialized pairs stay intact. The checkout, context, version field, ignore protection and Claude imports stay in place. |
 
 - Project setup preflights conflicting paths and Git visibility.
   A custom internal checkout must already be ignored. Keep the source
@@ -667,14 +826,15 @@ install. A new location or checkout needs its own confirmation.
 - If an `AGENTS.override.md` blocks setup, merge the required
   instructions into `AGENTS.md` and have the owner move the override
   aside. Then rerun the installer.
-- To update a shared checkout, pull in that checkout, then rerun install
-  and check for each project that uses it. If a tracked Workbench block
+- To [update a shared checkout](README.md#update), preview each affected
+  project before the first refresh. Rerun install and check for each
+  project that uses it. If either file is tracked or a managed rules block
   differs, select a matching checkout or use `--update-rules` during an
   intentional update for project review.
 - After uninstall, rerun project setup to keep using project wiring.
   To switch a shared project to personal wiring, review removal of the
   tracked project block with its maintainers, restore the personal standard
-  field in the root marker and keep its adopted version.
+  field in the root marker and keep its version field.
 
 #### Personal skill settings
 

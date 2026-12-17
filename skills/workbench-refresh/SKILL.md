@@ -13,9 +13,9 @@ If “start fresh” could mean moving an assigned role or redirecting work or
 results that still go to the old chat, ask which the user means. Use
 [handoff](../workbench-handoff/SKILL.md) if either applies.
 
-Installed paths here are personal-mode. In a project, use the copies its
+Installed paths here are for a personal installation. In a project, use the copies its
 instructions name and add `--within <project folder>` to every helper (see
-[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode)).
+[project installation](../workbench-setup/SKILL.md#personal-and-project-installations)).
 
 ## Save (before stopping or starting fresh)
 
@@ -50,7 +50,7 @@ anything you can't confirm.
    and:
    - what is done, with results and where they are;
    - what is half-done: changes not yet committed, jobs still running, and
-     how to check on them (in a repository root, whose files are shared,
+     how to check on them (in a repository context root, whose files are shared,
      leave out machine paths, host names and user names, and tell the user
      instead);
    - what is next, concrete enough to start on, or "nothing";

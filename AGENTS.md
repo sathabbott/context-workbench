@@ -22,18 +22,18 @@ scripts, templates and skills that support it. The project follows its own stand
 | `chat-planning.md` | Choose chat roles, return findings and close an assignment. |
 | `models-and-efforts.md` | Starting model and effort by plan, the four presets, settings by chat role, your own preset. |
 | `standard.md` | The standard: the reference for people and agents. |
-| `rules.md` | The rules both tools load in every session. |
-| `project-rules.md` | The extra rules `./install --project` adds to a project's `AGENTS.md`. |
+| `templates/WORKBENCH.md` | Shared Workbench rules. `rules.md` keeps the old Claude import working. |
+| `project-rules.md` | The extra rules `./install --project` adds to a project's `WORKBENCH.md`. |
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring, for a person or inside one project. |
 | `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`. |
-| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
+| `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-roles`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `website/`, `.github/workflows/pages.yml` | [Build and preview the reader guides](CONTRIBUTING.md#preview-the-guides) from their Markdown. |
 | `.github/workflows/tests.yml` | Runs the tests and the lint on Linux and macOS for every pull request. |
-| `versioning.md` | Compare the project's adopted version with the checkout's upgrade target. |
+| `versioning.md` | Compare the verified release, installed checkout and project upgrade target. |
 | `tester-migration.md` | Keep local work and switch from `testers` to `main`. |
 | `CHANGELOG.md` | Release notes and project upgrade steps, newest first, down to the baseline. |
 | `context/`, `logs/` | This repository's own context and session logs. |

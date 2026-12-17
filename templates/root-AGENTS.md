@@ -1,8 +1,13 @@
-Context root: {{ROOT}} · standard: {{STANDARD}}{{CHECKPOINT}}
+## Context Workbench
+
+Read and follow [WORKBENCH.md](WORKBENCH.md) in a separate tool call.
+Wait for the full result before requesting any task data. Never combine
+these reads or run them in parallel. If you cannot read the file, stop
+and report it. After compaction, read it again before continuing.
 
 # {{NAME}}: instructions for agents
 
-<What this workspace is, in two or three sentences.>
+<What this workspace context root holds and who can read it.>
 
 ## Finding context
 

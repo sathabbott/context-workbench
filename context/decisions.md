@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-14 · America/Chicago · Python minimum, TOML support, lint budget and site build
+as-of: 2026-12-17 · America/Chicago · installed modes and shared instructions
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -30,8 +30,8 @@ superseded-by: —
 ## Shared and personal layers
 
 - **Shared layer:** the Workbench itself: rules, standard, templates,
-  scripts, skills. It will be installed from a clone. Nobody edits it locally;
-  updates arrive with `git pull`.
+  scripts, skills. Install it from a checkout and use the
+  [update procedure](../README.md#update) to change versions.
 - **Personal layer:** each person's own additions to their Claude Code and
   Codex instructions, and their own skills. Personal rules add to the shared
   ones. Where the standard offers a choice, the user can set a personal
@@ -41,20 +41,33 @@ superseded-by: —
 
 ## Install shape
 
-- Clone the repository. One small install script symlinks the skills into the
-  folders Claude Code and Codex read skills from, adds an import line to
-  `~/.claude/CLAUDE.md`, and adds a marked block to `~/.codex/AGENTS.md` that
-  is kept in sync with the shared rules (Codex has no import). Uninstall
-  removes only what install added. Updating is `git pull`, then running
-  install again, which refreshes the Codex block (Codex has no import);
-  `install --check` reports a block that is out of date.
+- [Personal installation](../scripts.md#personal-wiring) links skills
+  into the tools' personal skill folders and gives both clients a pointer to
+  `templates/WORKBENCH.md`. Select the installation from the project
+  instructions before reading the home template.
+- [Project installation](../scripts.md#project-wiring) wires one project
+  from a checkout inside the project or at a chosen path. It uses project
+  skills by default. The [installation design](project-install-proposal.md)
+  covers when users can opt into personal skill lookup.
+- Keep the project marker, version guidance and any project installation
+  rules together in `WORKBENCH.md`. Keep user rules and the short
+  separate-read pointer in `AGENTS.md`. Preserve existing user text. The
+  separate read leaves room for project instructions. Confirm access,
+  placement, the instruction chain and ordinary work before recording
+  verification.
+- Both modes support `--check` and `--uninstall`. After updating, rerun
+  the installer in the same mode and run its check.
 - No separate launcher or per-project checkout pinning.
-- [Workbench versions](../versioning.md) describes release tags and project adoption.
+- [Workbench versions](../versioning.md) distinguishes the selected checkout,
+  the minor upgrade target and the project's latest verified release.
+  Record a full release only after its checks pass. Earlier version fields
+  show completed upgrades and remain in place until migration.
 - Install changes no tool settings or permissions: whether a tool asks
   before running the scripts or reading the installed files is up to its
   own settings.
 - Claude chat, Cowork and cloud sessions would need uploaded copies of
-  skills: out of scope for now. A Claude Code plugin is optional, later.
+  skills: out of scope for now. The Claude Code plugin prototype was
+  retired in [Milestone 3](state.md#milestones).
 - Check tool behaviour against the current documentation before building on
   it.
 
@@ -76,7 +89,7 @@ superseded-by: —
 ## Repository roots
 
 - A Git repository may be its own context root, with tracked, shareable
-  context. Its `AGENTS.md` starts with `Context root: .`, because the
+  context. After migration its `WORKBENCH.md` starts with `Context root: .`, because the
   absolute path is private and differs on every clone; it has no `notes/`.
   It may sit inside someone's workspace root; each file belongs to the
   nearest root, and the workspace's rules, prohibitions and privacy still

@@ -7,23 +7,23 @@ description: Draft and save a plan for a task, including how to split work acros
 
 **Choose the stage for this turn before using a tool.**
 
-- **Draft or revise.** Tell the user what you'll check and that you'll
-  wait before saving or starting, if you haven't said so already. A draft
-  uses read-only checks and ends in chat. This includes a readiness check
-  on a previously approved plan. Leave every file unchanged, including
-  the log. Reserve all copyable start instructions for the save stage.
-  If asked to prepare a step or check what can run, use the readiness
-  procedure below for this whole turn.
-- **Save.** When the user accepts a proposal to save the draft you showed
-  them, use “Record only the agreed plan” below. Agreement with an idea
-  alone keeps the work in draft.
-- **Start.** Begin only on an explicit instruction to start. The user can
-  approve saving and starting together. Recheck ownership, holds and
-  decisions before any action that depends on them.
+- **Draft or revise.** Tell the user what you'll check. A draft or
+  readiness question stays in chat, even on an approved plan. Leave
+  files unchanged, including the log. Reserve start instructions for
+  the save stage.
+- **Save.** [Record the plan](#record-the-plan) when the user agrees to
+  save or asks you to prepare unattended work. Honor read-only limits.
+  Agreement with an idea alone keeps the work in draft.
+- **Start.** A request to start a named proposal accepts just that step.
+  Ask about any unanswered choice it needs. Start only the requested
+  work once its prerequisites are met.
 
-Installed paths below are personal-mode. In a project, use the copies its
+For readiness and unattended preparation, follow
+[Get a task ready](#get-a-task-ready-to-run-while-the-user-is-away).
+
+Installed paths below are for a personal installation. In a project, use the copies its
 instructions name and add `--within <project folder>` to every helper (see
-[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode));
+[project installation](../workbench-setup/SKILL.md#personal-and-project-installations));
 a plan never widens what the agent or the user has authorized.
 
 Use [workbench-handoff](../workbench-handoff/SKILL.md) to move an existing
@@ -36,12 +36,10 @@ or a route for incoming work or results is moving to the new chat.
 1. Find the root and locate the task through its index. Leave project-wide
    searches, logs and inputs alone. Read the existing task section on its
    own and wait for the result. A confirmed absence of a root or task
-   record skips this check. If ownership is unverified or a transfer is
-   pending, report the blocker and stop checking that scope. For a pending
-   transfer, give only this sentence for that step, using the recorded names.
-   “This step stays paused with [current owner] until [publisher] records
-   a verified switch or an authorized withdrawal.” The recipient named on the
-   pending line, when explicitly asked to acknowledge the transfer, uses
+   record skips this check. Check the step's own entry. `Owner: unassigned`
+   is clear even when someone owns the whole task. If someone else owns
+   the step, ownership is unclear or a transfer is pending, stop checking
+   that step. The named recipient asked to verify a transfer uses
    [the handoff procedure](../workbench-handoff/SKILL.md#pause-confirm-switch).
 2. For each independent step the user asked about, reuse the saved evidence
    and make the smallest authorized check needed to determine readiness.
@@ -50,11 +48,14 @@ or a route for incoming work or results is moving to the new chat.
    Leave that step and its dependents blocked. Identify any independent
    step that can still run from its own inputs. Only use a substitute
    the user has authorized.
-3. Report the ready work, its exact outputs and stopping point, any check
-   left for the next session, and who decides each open choice. Leave open
-   choices without defaults. Keep a new choice in the draft until the user
-   agrees to save it. Ask whether to save the ready step and wait. If
-   nothing is ready, give the blocker and what would let the user try again.
+3. A readiness question changes no files. Before the user leaves, ask
+   about anything the work would otherwise have to stop for. Use small
+   rounds and recommend an answer to each question. Check the intended
+   worker's access and flag any sign-in the user must do. Say how to
+   check important inputs, such as which dates a file covers.
+4. When asked to prepare unattended work, [save the plan](#record-the-plan)
+   where safe, even if nothing can run. List each blocker, who can
+   resolve it and what waits. Saving never starts work.
 
 ## Draft a short plan
 
@@ -79,7 +80,8 @@ Ask only for missing facts that affect the plan.
   Put a decision in the steps when it depends on a result.
 
 For an ordinary plan, keep to the draft above. Add chat roles only when
-the work needs them.
+the work needs them. For an assigned role, use
+[workbench-roles](../workbench-roles/SKILL.md).
 
 Show the draft in chat. If asked to revise one part, return just that
 part and any dependency it changes. Explain which recommendations
@@ -132,11 +134,16 @@ return line and in the reviewer's brief.
   when someone must choose priorities, reconcile changed evidence or
   recover handoffs across several assignments. A small task keeps
   leadership with its owner. Add a coordinator beside a lead only for
-  routing and checking that would otherwise crowd the lead. Put the
-  duties from [Lead and coordinator duties](lead-and-coordinator.md) in
-  the briefs of the lead and coordinator, or of the owner that leads
-  its own work when there is no `[lead]`. The installed copy is at
-  `~/.agents/context-workbench/skills/workbench-plan/lead-and-coordinator.md`.
+  routing and checking that would otherwise crowd the lead.
+- **Give each chat its assignment.** Name [workbench-roles](../workbench-roles/SKILL.md)
+  and the duties it holds. Include the outcome, plan location, delegated
+  and reserved decisions, who accepts each result, authorized follow-ups
+  and their recipients. Name how a coordinator can reach the lead even
+  when idle and where the answer comes back. Flag routes needing approval.
+- **Plan for questions.** If workers may need advice later, name the
+  planner chat in the plan and keep it open until the work is done.
+  For long work, give a trigger such as “Ask if the same check fails
+  twice.” The user can relay the question and answer.
 
 Use the settings available in the user's tool. Treat suggested titles,
 settings and owners as proposed until confirmed. Creating, messaging,
@@ -144,27 +151,37 @@ renaming, transferring or archiving chats requires its own authority:
 propose a new title, and apply it only when the user has allowed
 renaming and the tool can do it.
 
-## Record only the agreed plan
+## Record the plan
 
-Start this stage only when the user agrees to save. Follow
-[State, logs and tasks](../../standard.md#state-logs-and-tasks). With no
-root, keep the agreed plan in chat and skip the file steps.
+Record the plan when the user agrees to save or asks you to prepare
+unattended work. Outside a root, keep ordinary plans in chat. For explicit
+unattended preparation, use an existing plan or an established output folder
+for this work. Ask where to save if there's no clear, safe place. Don't
+create a context root.
+
+In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks).
 
 1. If the area has no `state.md` yet, create it from
    `~/.agents/context-workbench/templates/header.md` and add a row for it in
    `context/README.md`.
-2. Reread the state file. Apply the agreed changes to the task's one
-   section. Include the goal, scope, completion check, owner, steps
+2. Reread the state file. Update the task's current section.
+   Include the goal, scope, completion check, owner, steps
    (`[ ]` or `[x]`), next action, open questions, risks and what to read.
    Record accepted decisions and reasons once, here or in the indexed
    decisions file. Keep deferred choices open. For chat plans, save the
    shareable roles, labels, return routes, stops and archive advice.
-   For chat plans, copy the draft's **Final action owner** line into the
-   saved task section.
-   Mark future assignments as planned until verified pickup. Keep private
-   label mappings, personal overrides, accounts and messaging grants out of
-   shared files. Update `as-of` and read the section back. Fill in the
-   owner or next action if either is missing.
+   Save the draft's **Final action owner** line too. Keep private label
+   mappings, personal overrides, accounts and messaging grants out of
+   shared files.
+
+   Beside each step another chat will do, write `Owner: unassigned`
+   until that chat starts it. A suggested chat title isn't an owner.
+   The owner updates the task's section, unless the plan names a
+   coordinator to do it. If whoever updates the record is unavailable,
+   ask the user who should do it.
+
+   Update `as-of`. Reread the saved plan. Fix outdated lines so the
+   next reader can tell what is done, what waits and who acts next.
 3. Note where to find the plan in the topic log, updating this session's
    entry under the project's log ownership rules. For a new log use
    `~/.agents/context-workbench/templates/log.md` at `logs/<topic>.md`.
@@ -180,10 +197,12 @@ heading in the sentence. Name the agreed step and its exact output
 paths, and require verifying the outputs against every requirement and
 check in the saved section. If the user specified an exact output list,
 check the paths the step created, including temporary helpers, and verify
-that only the requested work files remain. Once all checks pass, have it
-tick that step, update the section's next action and log the verified result
-under the project's rules; otherwise have it leave the step open and
-report what failed. Finish with the agreed stop. With no context root,
+that only the requested work files remain. Name the step owner, the
+shared-record writer and any holds. Once checks pass, have the assigned
+writer tick the step, update the next action and log the verified result
+under the project's rules. If the chat owns only the step, it gives
+the writer the checked result and paths. On failure leave the step open
+and report what failed. Confirm what the next reader will find. Finish with the agreed stop. With no context root,
 give the start sentence after agreement with a copyable brief of the
 inputs, checks, outputs and stop; that sentence tells the new chat to
 work from the brief instead of a state file and to report the verified
@@ -192,8 +211,12 @@ start.
 
 ## While the work goes on
 
-- Tick steps as they finish; record decisions where they belong as soon as
-  they are made.
+- On first assignment, you can start after asking the named coordinator
+  to record pickup. Wait for the record before overlapping edits or
+  irreversible actions. For a [transfer](../workbench-handoff/SKILL.md#pause-confirm-switch),
+  wait for the publisher's switch and read it back before acting.
+- Tick steps as they finish and record decisions as they are made.
+  Send updates to the coordinator if the plan assigns them the record.
 - When the plan changes, edit the affected part of the current section to
   say what is true now. Record the change and its reason in the log.
 - When the task is done, say so in the section and relabel its heading (for

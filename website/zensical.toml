@@ -1,6 +1,6 @@
 [project]
 site_name = "Context Workbench"
-site_description = "Keep a project notebook that Claude Code and Codex can read when you pick up your work."
+site_description = "Agentic tools made easy. Your coding agent manages project knowledge and helps keep old details from bloating its context, so you can just start building."
 site_url = "https://sathabbott.github.io/context-workbench/"
 extra_css = ["reading.css"]
 nav = [

@@ -3,7 +3,10 @@
 Keep the work in one chat if one owner can do it, even if you have a
 choice to make along the way. The *owner* of a task is the person or chat
 responsible for seeing it through. Open a second chat for a separate
-assignment, such as an independent review.
+assignment, such as an independent review. Name the task’s context
+root in the brief. This is the closest folder with the task's context
+files and log. Keep private workspace records out of shared review
+materials.
 
 | What do you need? | Where to start |
 |---|---|
@@ -27,14 +30,16 @@ change your fit.
 
 Check that you can identify both assignments in the plan.
 
-- **◆ [impl] Update the peak-fit plot · return here**
+- **◆ [impl] [coord] Update the peak-fit plot · return here**
   - Start when you approve the plan and ask for the change.
+  - Keep the plan and log, including the reviewer's pickup and result.
   - Add the panel. Compare the fitted values with the saved result.
     Report the paths to the script, plot and comparison.
   - Fix any problems. Finish when the findings are resolved and you
     accept the checked plot.
 - **[review] Check the peak-fit plot**
-  - Start when all three files are ready to inspect.
+  - Start when all three files are ready to inspect. Ask the ◆ chat
+    to record your pickup before opening them.
   - Check the bin alignment, axis labels, units and comparison with
     the earlier fit. Return findings with file references to the first chat.
   - Finish when the first chat has the findings and any requested recheck.
@@ -49,18 +54,23 @@ until you confirm it.
 Ask the first chat to save the agreed plan and start when you’re ready.
 You can ask for both at once. Once you have the three paths, open
 the reviewer in the project folder where it can read those files.
-Replace each `<path>` in this *brief*, the reviewer’s assignment.
+Fill in the paths and heading in this *brief*, the reviewer’s assignment.
 
-> Review the change to the peak-fit plot. Read the plot script at `<path>`,
+> Review the change to the peak-fit plot in the context root `<path>`.
+> Follow startup checks, then read the saved assignment at `<path>` under
+> `<heading>`. Check its owner and holds. Ask the ◆ chat to record
+> your pickup before opening inputs. Ask me to relay the request if
+> you cannot reach the ◆ chat. Leave the project files alone.
+> Read the plot script at `<path>`,
 > the plot at `<path>` and the comparison with the earlier fit at `<path>`.
 > Check the bin alignment, axis labels and units, and that the fitted
 > values agree with the saved result. Keep the project read-only. Give me
 > your findings with file references so I can return them to
-> ◆ [impl] Update the peak-fit plot · **return here**.
+> ◆ [impl] [coord] Update the peak-fit plot · **return here**.
 
 ### 3. Bring the answer back
 
-Return to **◆ [impl] Update the peak-fit plot** and paste the findings or
+Return to **◆ [impl] [coord] Update the peak-fit plot** and paste the findings or
 point to the saved report. The implementer handles fixes. If a fix needs a
 recheck, take the updated files back to **[review] Check the peak-fit plot**
 and bring its reply to the implementer. You make the final decision on
@@ -73,9 +83,9 @@ accepting the plot.
 Skip this section if your two chats are all you need. For larger plans,
 start with the results you need and work back to the assignments.
 
-- **Give each chat one assignment**
-  - Use only the roles you need. You can label them in the titles with
-    the role tags in the table below.
+- **Give each chat a clear assignment**
+  - Use only the roles you need. One chat can lead and coordinate.
+    Keep independent review separate. Role tags in titles are optional.
   - Give each chat a brief that says when to start,
     what it needs, what to return, who receives the result and when to
     stop.

@@ -1,15 +1,30 @@
 """Select an optional private roots list for the verified installation."""
 
 import os
+import stat
 from pathlib import Path
 
 from workbench_git import GitMetadata
 from workbench_private_settings import SettingsError, settings
-from workbench_scope import PROJECT_ROOTS_SETTINGS, Scope, validate_basis
+from workbench_scope import PROJECT_ROOTS_SETTINGS, Scope, ScopeError, validate_basis
 
 
 ROOTS_LIST = "~/.agents/context-workbench-roots.txt"
 PERSONAL_ROOTS_SETTINGS = ".agents/workbench-personal-roots-settings"
+
+
+def checked_list(label, scope):
+    """Check the selected file before Git probes, reading or registration."""
+    path = os.path.expanduser(label)
+    # O_NOFOLLOW on the list alone does not protect its parent directories.
+    path = (scope if scope.dirs else Scope([os.path.sep])).checked(path)
+    try:
+        info = os.lstat(path)
+        if stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
+            raise ScopeError("the roots list must have only one link")
+    except FileNotFoundError:
+        pass
+    return path
 
 
 def roots_file(value):

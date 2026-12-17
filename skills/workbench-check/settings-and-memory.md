@@ -3,15 +3,15 @@
 Use this page for the global part of a multi-project check, for a named
 setting in one project, or for the memory check during setup.
 
-**Project mode.** When project instructions name the Workbench, use the
+**Project installation.** When project instructions name the Workbench, use the
 installed copies they name and add `--within <project folder>` to
-`context-lint` and `context-audit` below (paths here are personal-mode).
+`context-lint` and `context-audit` below (paths here are for a personal installation).
 Check only the instruction files, settings and memory folders the project
 or user names; don't probe the home folders listed below, even if a
 registry or memory is missing. Say which checks weren't run. Reading, not
 changing, is yours to do; changing global instructions or settings needs
 the user. See
-[Personal mode and project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode).
+[Personal and project installations](../workbench-setup/SKILL.md#personal-and-project-installations).
 
 ## Check standing permissions in the global instructions
 

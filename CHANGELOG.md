@@ -3,9 +3,100 @@
 [Do I need to upgrade this project?](versioning.md#2-check-your-project) · [Moving from testers](tester-migration.md) · [Writing a release entry](CONTRIBUTING.md#writing-a-release-entry)
 
 Read releases newest first. Apply the checklists you need **oldest first**.
-A new minor version has steps for existing projects. A patch asks
-nothing new of them. The oldest entry contains the *baseline*, the
-checklist to start from if there’s no record of adoption.
+A minor release requires a project upgrade. A patch can advance the
+[verified release](versioning.md) without an upgrade. The oldest entry
+includes the *baseline* for projects with no record of completed steps.
+
+## v0.5.0 (2026-12-17)
+
+### Optional home context
+
+A personal installation can now serve a private [workspace context
+root at home](getting-started.md#optional-home-context). No automatic
+activation or migration.
+
+**Check paths even if you skip home setup.** Scoped commands now exclude
+`~/notes/` because they cannot check home for activation. If a project
+uses that path, agree on a new location outside it before upgrading.
+For roots lists, use a private file with no other hard links and the real
+path with no symlink components. [Check your list](scripts.md#the-list-of-known-roots).
+
+Before opting in, update every tool that can check home, review lists
+and reconfirm affected project placements. Older tools can walk home.
+Check each child context root separately. Keep the previous tag and
+preserve records before any downgrade. See [home checks](scripts.md#home-checks).
+
+### Separate Workbench instructions
+
+Keep your project rules in `AGENTS.md`. A short pointer tells each
+agent to read the neighboring `WORKBENCH.md` before starting. That
+file holds the marker and [verified release](versioning.md). Each
+personal client points to the shared instructions in the checkout too.
+The home pointer asks clients to select the project's installation from
+its instructions first. Project installations skip the home pointer.
+Required instructions must be readable at startup and after compaction.
+
+Maintainers can [test a minor release privately](CONTRIBUTING.md#releases)
+with numbered release candidates. Keep candidate tags and project records
+private. Published versions stay fixed.
+
+### Chat roles
+
+- **Give one chat a step**
+  - A chat with an assigned role reads `workbench-roles` and its duties.
+    [Start a named step](standard.md#state-logs-and-tasks) to accept
+    just that step. Existing owners, holds and decisions stay in place.
+    You can leave old plans as they are.
+- **Prepare work for later**
+  - Asking what can run leaves files unchanged. Asking an agent to
+    prepare work to run unattended **saves the plan** where safe.
+    You still decide when to start.
+- **Shared rules**
+  - Agents look for existing code to reuse and check commit credits
+    against project rules, including squashes. In a Workbench procedure
+    they can correct a miswritten command for the same target and scope.
+    Denied access and declined prompts still stop dependent work.
+
+### Audit results
+
+A known-roots audit reports root checks and installation checks
+separately. Failed required checks stay visible in the coverage
+summary. A repeated entry uses the outcome of the earlier root
+check. [Audit exit codes](scripts.md#how-to-read-the-result) stay the same.
+
+### Upgrade safeguards
+
+The upgrade checks access before switching and verifies the exact plan
+and backups before the first refresh. A project refresh that changes
+instructions validates the existing version field before writing.
+Projects that use a single client
+can record the other outside scope after checking all routes. They verify
+it before adoption. Workbench release testing still covers both clients.
+
+### Upgrade to v0.5
+
+1. **Check access before switching.**
+   - Start [Move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+     before [Update](README.md#update). Identify the clients and routes in
+     scope, including collaborators, restricted workers and pickup.
+2. **Prepare and apply the split.**
+   - Follow the move procedure in the original mode and scope. Before
+     refreshing, check path restrictions, readiness, the exact plan and
+     sizes for each affected root, and verified backups. Pause conflicting
+     sessions. Use normal review for tracked edits and keep placement private.
+     Keep the marker with its existing value and preserve the owner's rules,
+     choices, holds and grants. Review any new skill entries in `.gitignore`.
+3. **Verify and record once.**
+   - Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+     Recheck earlier steps, including any trial runs. Skip intermediate
+     marker edits in older checklists. Confirm startup and ordinary work in
+     each required client. Log the completed upgrade and verify the
+     installation and whole root. Only then replace the final
+     field with ` · verified` followed by the full checkout version,
+     including any candidate suffix.
+     Leave the previous line in place if any step is incomplete.
+     If recording waits, [repeat verification](skills/workbench-maintain/SKILL.md#verify-a-release)
+     before editing.
 
 ## v0.4.2 (2026-12-14)
 

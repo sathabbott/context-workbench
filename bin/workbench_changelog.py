@@ -1,18 +1,22 @@
-"""Read Workbench release headings and project adopted versions."""
+"""Read Workbench releases and project verification or upgrade records."""
 
 import datetime
 import re
 
 NUMBER = r"(0|[1-9][0-9]{0,8})"
-VERSION = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
-RELEASE_HEADING = re.compile(rf"## ({VERSION}) \((\d{{4}}-\d{{2}}-\d{{2}})\)")
+STABLE = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
+# A minor can have numbered candidates. The final release sorts after them.
+VERSION = rf"v{NUMBER}\.{NUMBER}\.(?:0-rc\.([1-9][0-9]{{0,8}})|{NUMBER})"
+FINAL = float("inf")
+RELEASE_HEADING = re.compile(rf"## ({VERSION}) \((?P<date>\d{{4}}-\d{{2}}-\d{{2}})\)")
 VERSION_HEADING = re.compile(r"##[ \t]*(?:[vV](?![A-Za-z])|[0-9]+\.[0-9]|(?i:version)[ \t]+[vV]?[0-9]|Change\b)")
 LEGACY = re.compile(rf"change {NUMBER}")
-ADOPTION_FIELD = re.compile(r"(?:·\s*|\s+)(?:change\b|version\b|v[0-9])", re.IGNORECASE)
+CHECKPOINT = rf"verified {VERSION}|version {STABLE}|change {NUMBER}"
+ADOPTION_FIELD = re.compile(r"(?:·\s*|\s+)(?:change\b|version\b|verified\b|v[0-9])", re.IGNORECASE)
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Folding older releases into a new baseline updates this constant after review.
-BASELINE = (0, 4, 0)
+BASELINE = (0, 4, 0, FINAL)
 
 
 class Unusable(ValueError):
@@ -20,7 +24,7 @@ class Unusable(ValueError):
 
 
 class InvalidCheckpoint(ValueError):
-    """The project's adoption field is malformed or ambiguous."""
+    """The project's version field is malformed or ambiguous."""
 
 
 def opens_fence(line):
@@ -41,8 +45,14 @@ def closes_fence(line, run):
 
 
 def version_text(version):
-    """Format a numeric release or adoption version."""
-    return "v" + ".".join(str(part) for part in version)
+    """Format a numeric Workbench version."""
+    return "v" + ".".join(map(str, version[:3])) + ("" if version[3] == FINAL else f"-rc.{version[3]}")
+
+
+def parse(name):
+    """Return a version that sorts numerically, with candidates before the final release."""
+    major, minor, candidate, patch = re.fullmatch(VERSION, name).groups()
+    return int(major), int(minor), int(patch or 0), int(candidate) if candidate else FINAL
 
 
 def versions(lines):
@@ -61,21 +71,23 @@ def versions(lines):
             continue
         match = RELEASE_HEADING.fullmatch(heading)
         if match is None:
-            raise Unusable(f"line {number}: expected '## vMAJOR.MINOR.PATCH (YYYY-MM-DD)'")
-        name, major, minor, patch, date = match.groups()
-        version = int(major), int(minor), int(patch)
+            raise Unusable(f"line {number}: expected '## vMAJOR.MINOR.PATCH (YYYY-MM-DD)' or a minor release candidate")
+        name, date = match.group(1, "date")
+        version = parse(name)
         try:
             datetime.date.fromisoformat(date)
         except ValueError as e:
             raise Unusable(f"line {number}: {date} is not a date") from e
         if releases and (version >= releases[-1] or releases[-1] == BASELINE):
             raise Unusable(f"line {number}: {name} is not a release before {version_text(releases[-1])}")
+        if version[3] != FINAL and releases:
+            raise Unusable(f"line {number}: a candidate must be the newest entry")
         if version[0] != BASELINE[0]:
             raise Unusable(f"line {number}: no major-version transition is defined for {name}")
         if expected_minor is None:
             expected_minor = version[1]
         if version[1] != expected_minor:
-            raise Unusable(f"line {number}: missing the project upgrade entry {version_text((version[0], expected_minor, 0))}")
+            raise Unusable(f"line {number}: missing the project upgrade entry {version_text((version[0], expected_minor, 0, FINAL))}")
         if version[2] == 0:
             expected_minor -= 1
         releases.append(version)
@@ -86,12 +98,12 @@ def versions(lines):
 
 def adoption_target(release):
     """Return the minor's project upgrade target for a release."""
-    return (*release[:2], 0)
+    return (*release[:2], 0, FINAL)
 
 
 def checkpoint(first, root_path=None):
-    """Return the adoption field exactly as written, or None when unrecorded."""
-    # A stale or mistyped root cannot invalidate the adoption field.
+    """Return the version field exactly as written, or None when unrecorded."""
+    # A stale or mistyped root cannot invalidate the version field.
     # Split on the exact separator. A looser one should trigger review,
     # never instructions to erase the version.
     root, *fields = first.split(" · ")
@@ -108,19 +120,20 @@ def checkpoint(first, root_path=None):
     if fields and re.match(r"\s*standard\s*:", fields[0], re.IGNORECASE):
         hidden = hidden or ADOPTION_FIELD.search(fields.pop(0))
     elif root != f"Context root: {root_path}":
-        hidden = hidden or re.search(rf"\s(version {VERSION}|change {NUMBER})$", root)
+        hidden = hidden or re.search(rf"\s(?:{CHECKPOINT})$", root)
     if not hidden and not fields:
         return None
-    if hidden or len(fields) != 1 or not re.fullmatch(rf"version {VERSION}|change {NUMBER}", fields[0]):
-        raise InvalidCheckpoint("the adopted version must be a single final ' · version vMAJOR.MINOR.PATCH' "
-                                "or legacy ' · change N' with no leading zeros")
+    if hidden or len(fields) != 1 or not re.fullmatch(CHECKPOINT, fields[0]):
+        raise InvalidCheckpoint("use a single final ' · verified vMAJOR.MINOR.PATCH' or "
+                                "' · verified vMAJOR.MINOR.0-rc.N' with N from 1 and no leading zeros. "
+                                "Preserve legacy ' · version vMAJOR.MINOR.PATCH' or ' · change N' until upgrade")
     return fields[0]
 
 
 def version_checkpoint(field):
-    """Return the numeric version in a validated checkpoint, or None for legacy."""
-    if field and field.startswith("version "):
-        return tuple(int(part) for part in field.removeprefix("version v").split("."))
+    """Both forms identify the minor. Only 'verified' attests to the exact release."""
+    if field and field.startswith(("verified ", "version ")):
+        return parse(field.split(" ")[1])
     return None
 
 
@@ -130,9 +143,9 @@ def checkpoint_problem(field, target):
         return None
     legacy = LEGACY.fullmatch(field)
     if legacy and int(legacy.group(1)) > 3:
-        return f"legacy adoption {field} has no known version mapping; keep it and check which Workbench wrote it"
-    adopted = version_checkpoint(field)
-    if adopted and adopted[:2] > target[:2]:
-        return (f"project adoption {version_text(adopted)} is newer than this Workbench's target "
-                f"{version_text(target)}; update your Workbench and keep the adopted version")
+        return f"legacy {field} has no known version mapping; keep it and check which Workbench wrote it"
+    recorded = version_checkpoint(field)
+    if recorded and recorded[:2] > target[:2]:
+        return (f"project {field} is newer than this Workbench's target "
+                f"{version_text(target)}; update your Workbench and keep the project marker")
     return None

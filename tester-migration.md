@@ -1,178 +1,224 @@
 # Move your Workbench checkout from testers to main
 
-**Moving from `testers`?** Once you have the v0.4.0 announcement,
-switch the copy of Workbench you already use. Keep it in the same
-place. Your projects, notes and reports stay with you.
+If you helped test Workbench, you can usually keep the copy you
+already have. Your agent can switch that *checkout* (the folder with
+the Workbench `install` script) from the `testers` branch to `main`.
+Your projects, notes and reports stay with you.
 
-- **One Workbench for several projects**
-  - Switch that checkout once. Repeat the project install and check
-    for every project that uses it.
-- **A separate Workbench for each project**
-  - Repeat the switch, install and check for each checkout.
-- **Already switched?**
-  - [Check the branch and commit](#check-where-you-landed) before
-    you install.
+## 1. Ask your agent to switch
 
-## 1. Keep your work and feedback
+Wait for the release announcement. Give your agent a link to this
+page along with the *tag* (release name) and full *commit ID* (exact
+revision) from the announcement. Your tester copy might predate
+this guide. **The latest commit on `main` may be newer.**
 
-1. **Find the Workbench checkout.** This is the folder with the
-   Workbench `install` script. It’s normally `~/.agents/context-workbench`
-   for a personal installation or `.agents/context-workbench` inside
-   a project. Use the actual checkout if you chose another location.
-2. **Save the details you’ll need to go back.** In that folder, run
+> Move my Workbench from testers to the announced release on main.
+> Follow the migration guide I linked. Keep my local work and reports.
+> Check that the instructions will fit before changing any project.
+> Reinstall and check the release the same way I installed Workbench.
+> Show me what needs my approval before you upgrade my projects.
 
-   ```bash
-   pwd -P
-   git branch -vv
-   git rev-parse HEAD
-   git remote get-url origin
-   ```
+- **One checkout for several projects**
+  - Switch it once. Check each project that uses it. If you installed
+    inside each project, repeat the project install and check for each.
+- **A separate checkout per project**
+  - Repeat the switch and checks for each copy.
+- **Already on `main`?**
+  - Start with step 2, then [verify the release](#verify-the-release-on-main).
+    Don’t pull past it.
 
-   Record the original path, branch, commit and installer flags privately.
-   Check that `origin` is the Workbench repository you trust.
-3. **Keep your feedback.** The feedback tool is retired.
-   - Leave your project folders, context, logs and notes in place.
-   - Keep the Markdown notes, report folders and ZIP files you need.
-     Look in `~/workbench-feedback/` or the location you chose with
-     `--out`. Copy anything saved inside the checkout to a private folder
-     outside it.
-   - Need one last report? Use the old tool in a preserved tester
-     checkout. Review the files before deciding whether to share them.
-4. **Check for local work.** Run `git status --porcelain --untracked-files=all`.
-   Continue only if it succeeds and prints nothing. If it lists files,
-   [save your work privately](README.md#recover-from-local-changes-in-the-installed-copy)
-   and check again. An installation check alone can miss an edited copy.
+## 2. Keep your work and feedback
 
-## 2. Switch the checkout
+- **Save your reports**
+  - The feedback tool has retired. Keep your Markdown notes, report
+    folders and ZIP files in `~/workbench-feedback/` or the folder you
+    chose with `--out`. Copy anything saved inside the checkout to a
+    private folder outside it and check the copies before switching.
+  - Need one last report? Use the old tool in a separate tester copy.
+    Review the files before deciding whether to share them.
+- **Check what you installed**
+  - Find the selected checkout, normally `~/.agents/context-workbench`
+    or the project’s `.agents/context-workbench`. Follow any link to
+    the actual folder. Record the path, branch, commit, settings and
+    installer options privately. Check who else uses it.
+  - For a project installation, [confirm placement and parent rules](getting-started.md#install-inside-one-project)
+    before running local software. Respect the original access limits.
+- **Check for local work**
+  - In the Workbench checkout, have the agent run the commands below.
+    Check that `origin` is the trusted Workbench repository and that
+    the last command succeeds with no output.
 
-Stay in the Workbench checkout. **Stop on a Git error or a message
-about local changes.** Keep the original branch and your work.
+    ```bash
+    pwd -P
+    git remote get-url origin
+    git branch -vv
+    git rev-parse HEAD
+    git worktree list
+    git status
+    git status --porcelain --untracked-files=all --ignored
+    ```
 
-1. **Does this copy fetch `main`?** In the Workbench checkout, run
-   `git config --get-all remote.origin.fetch`. Look at the part
-   before the colon on each line.
+  - **Stop** for local changes, untracked or ignored files, a Git
+    operation in progress, another checkout using `main`, a trial
+    or a pin. Keep the original intact.
+    [A fresh clone](#if-you-need-a-fresh-clone) is an option.
+    Never reset, stash or rename someone’s work to make the switch.
 
-   - If you see `+refs/heads/*` or `+refs/heads/main`, Git already
-     fetches `main`. Go to step 2.
-   - If the output is empty or unfamiliar, pause and ask the person
-     who invited you to check how this copy gets updates.
+## 3. Switch to the announced commit
 
-   **Only `+refs/heads/testers`?** That’s a single-branch clone.
-   Run this once to add `main`. Git will still fetch `testers` too.
+These are the checks for your agent. Work in the clean Workbench
+checkout. Stop on any error, unexpected branch or mismatch.
 
-   ```bash
-   git remote set-branches --add origin main
-   ```
+### Verify the release on main
 
-2. Fetch main and the announced version. Review the release and main before switching.
+Have the agent set `tag` and `commit` to the announced tag and full
+commit ID. Use those same values in every step. Check
+`git config --get-all remote.origin.fetch` first. Expect the usual
+`+refs/heads/*:` or `+refs/heads/main:` prefix or just
+`+refs/heads/testers:`. Pause on unfamiliar settings or a different
+upstream for `main`.
 
-   ```bash
-   if git fetch origin &&
-      git fetch origin tag v0.4.0 &&
-      git merge-base --is-ancestor v0.4.0 origin/main; then
-     git log -1 --oneline origin/main
-     git show --no-patch v0.4.0
-     echo "v0.4.0 is on origin/main"
-   else
-     echo "STOP: could not verify v0.4.0 on origin/main"
-   fi
-   ```
+Fetch just the references you need. This also works for a
+*single-branch clone* that normally fetches only `testers`.
 
-   - **You see `STOP`**
-     - Stay on your current branch and ask the person who invited
-       you to check the release. If Git says `couldn't find remote ref
-       refs/heads/testers`, this copy still expects the old branch.
-       Keep your local copy.
-   - **You see `v0.4.0 is on origin/main`**
-     - Find the `commit` line below `tag v0.4.0`. The released commit
-       starts with `17b1709`. Compare the full commit with the
-       announcement before switching. The first line of the output
-       shows the tip of `origin/main`, which may have advanced.
+```bash
+if git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main \
+     "refs/tags/$tag:refs/tags/$tag" &&
+   kind=$(git cat-file -t "refs/tags/$tag") && test "$kind" = tag &&
+   id=$(git rev-parse --verify "refs/tags/$tag^{commit}") &&
+   test "$id" = "$commit" &&
+   git merge-base --is-ancestor "$commit" refs/remotes/origin/main
+then
+  echo "Verified $tag at $commit on main"
+else
+  echo "STOP. Could not verify the release."
+fi
+```
+
+- **You see `Verified` with the announced tag and commit**
+  - Git found an annotated tag at the right commit, and that commit
+    is on `origin/main`. You can now switch.
+- **You see `STOP` or no confirmation**
+  - Stay on the original branch. Ask the person who invited you to
+    confirm the release. Don’t replace a tag.
 
 ### Choose one way to switch
 
-Read `git branch -vv` again. Look for a local branch named `main`.
-Run `git worktree list`. If you see `[main]` next to another folder,
-**stop**. Preserve that worktree and its work before switching or
-renaming anything.
+If the announced release splits project instructions, start
+[Move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+before switching. Then recheck the branch, worktrees and clean status
+from step 2.
 
 - **No local `main`**
-  - Run `git switch --track origin/main`.
+  - Run `git switch --no-overwrite-ignore -c main "$commit"`.
 - **You already have a local `main`**
-  - Run `git log --oneline origin/main..main`. Check for errors
-    before interpreting an empty result.
-  - **No commits listed**
-    - Run `git switch main`, then `git merge --ff-only origin/main`,
-      then `git branch --set-upstream-to=origin/main main`.
-  - **One or more commits listed**
-    - Preserve those commits on a backup branch. With an unused name,
-      run `git branch -m main main-before-v0.4`, then
-      `git switch --track origin/main`.
+  - Check whether `main` can move forward to the release with
+    `git merge-base --is-ancestor refs/heads/main "$commit"`.
+    If it doesn’t exit 0, preserve that branch. It may have local
+    commits or already be ahead of the release. Use the
+    [fresh clone option](#if-you-need-a-fresh-clone).
+  - On success, run `git switch --no-overwrite-ignore main`,
+    then `git merge --ff-only --no-overwrite-ignore "$commit"`.
+    Skip the switch if you’re already on `main`.
 
 Your local `testers` branch and its commits stay available.
 
 ### Check where you landed
 
+Only for a clone that fetches just `testers`, run
+`git remote set-branches --add origin main` once. This keeps
+`testers` and lets Git follow `main` too.
+
 ```bash
+git branch --set-upstream-to=origin/main main
 git branch -vv
-git rev-parse HEAD origin/main
+git rev-parse HEAD
+git status --porcelain --untracked-files=all --ignored
 ```
 
-Look for `* main` tracking `origin/main` and two identical commit
-hashes. Stop if either check fails. Repeat the
-[clean checkout check](#1-keep-your-work-and-feedback) before installing.
-Future updates start with `git pull --ff-only` from `main`.
+Look for `* main` tracking `origin/main`, the announced commit ID
+and a clean checkout. It’s fine to see `behind` here. You want the
+release even if more work has landed on `main` since then.
 
-## 3. Reapply and check your installation
+## 4. Check sizes before reinstalling
 
-- **Personal installation**
-  - In the Workbench checkout, run `./install` and `./install --check`.
-    If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, use the same settings
-    folders as before.
-- **Project installation**
-  - From the top of each project, run `project="$(pwd -P)"`.
-    Use the original `--within` flags for both commands below. Check
-    your original setup command or ask the owner if you’re unsure.
-  - Run `"$project/.agents/context-workbench/install" --project "$project"`,
-    then the same command with `--check`. This works with a linked checkout too.
-  - The installer reuses the saved placement and parent rules when
-    they still match. For a move or a missing record,
-    [reconfirm placement](getting-started.md#install-inside-one-project)
-    with the owner using `--standalone` or `--parent-rules`.
-  - If the installer asks to update a tracked block, save your own
-    edits and follow the project’s review process before using
-    `--update-rules`.
-
-The check should finish silently with exit 0. If it doesn’t,
-[resolve the installer message](getting-started.md#install-messages)
+In the selected checkout, run `./install --version` on its own.
+Look for the exact announced tag on the **Checkout** line. Check the **Project upgrade target**
+against the [released steps](CHANGELOG.md). A patch and its upgrade
+target can differ. [Resolve any discrepancy](versioning.md#what-else-might-checkout-say)
 before continuing.
 
-## 4. Check the version and pick up your work
+- **Before any project edits, including the first installer refresh**
+  - Have the agent use the selected release’s
+    [upgrade procedure](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+    Check each affected set of instructions at every step, including
+    the new rules, version guidance and the version field at the
+    end of the first line of the project’s `WORKBENCH.md`. Use your
+    [actual size limit](scripts.md#whats-the-size-budget) on the
+    preview and refresh, then on lint and audit. Follow the release’s
+    instructions for passing a custom limit. For a split, finish the
+    move procedure's exact plan and backup checks before refreshing.
+    The approved project refresh performs the split. Personal refresh
+    updates only personal wiring.
+  - If they won’t fit, review all proposed moves together. Active
+    rules, prohibitions, privacy restrictions and permissions stay
+    in place. If you decline or there’s no safe fit, leave the originals
+    alone and pause. If you can’t check the sizes, stop before writing.
+- **Personal installation**
+  - Keep the same `CLAUDE_CONFIG_DIR` and `CODEX_HOME` settings.
+    Run `./install`, then `./install --check`.
+- **Project installation**
+  - Set `project` to the project’s absolute path. Keep the original
+    `--within` flags on both commands. In the selected checkout run
+    `./install --project "$project"`. Repeat it with `--check`.
+  - For a tracked rules change, use the project’s review process
+    before using `--update-rules` on the install step only.
 
-**Did you change Codex’s `project_doc_max_bytes`?** Lint and audit use
-32 KiB in both installations. [Pass your limit with `--budget-bytes N`](scripts.md#whats-the-size-budget)
-on both commands. If you lowered the limit, lint can otherwise pass a
-file that Codex will cut short.
+Stop at the first error. Expect **no output and exit 0** from each
+installation check. [Resolve installer messages](getting-started.md#install-messages)
+before continuing.
 
-1. In the Workbench checkout, run `./install --version` by itself.
-   At the v0.4.0 release, expect
+## 5. Pick up your work
 
-   ```text
-   Checkout: v0.4.0
-   Project upgrade target: v0.4.0
-   ```
+1. Open a fresh chat in each project. Give it the agreed tag, full
+   commit ID and results of the install and check. Ask the agent to
+   use `workbench-maintain` to [check what’s left](versioning.md#3-upgrade-when-there-are-steps-to-do).
+   Keep that release even if an older checklist points to a pull.
+   Apply outstanding checklists **oldest first**. Skip intermediate
+   installs and version edits.
+2. Have collaborators update before sharing a new field. Follow the
+   selected release’s checklist, including fresh startup and pickup in
+   each required client. Record the result last, after the
+   installation and whole project pass. Keep the previous field if
+   anything fails.
+   - **On v0.4.x**
+     - The project records the upgrade target (`· version v0.4.0`).
+       Leave an existing v0.4 record alone.
+   - **From v0.5 onward**
+     - Review the guidance and first verified entry with the owner.
+       Record the full release checked (`· verified vX.Y.Z`).
+3. Ask where you left off. Compare the answer with your saved state,
+   check that lint passed and make sure you can find your reports.
 
-   On `main`, you may already see a later commit such as
-   `v0.4.0-2-g1a2b3c4`. Use **Project upgrade target** to decide which
-   steps apply. [Resolve a tag conflict](versioning.md#3-upgrade-when-there-are-steps-to-do)
-   before adopting.
-2. Open a fresh chat in each project. Ask it to [compare the first line
-   of the root’s `AGENTS.md` with that target](versioning.md#2-check-your-project).
-   If the major and minor match, keep the existing version. Otherwise,
-   follow the guide with the owner. Record adoption only after the
-   applicable [upgrade steps](CHANGELOG.md#upgrade-an-existing-project) pass.
-3. Ask where you left off. Compare the answer with your saved state file,
-   check that lint passed and make sure you can still find your reports.
+## If you need a fresh clone
+
+Ask the owner before changing which copy Workbench uses. Keep the
+original checkout, its branches and your reports. In a new, unused
+folder, clone the announced tag from the trusted repository. Set
+`tag` to the release tag and `new_folder` to the new path.
+
+```bash
+git clone --branch "$tag" https://github.com/sathabbott/context-workbench.git "$new_folder"
+```
+
+Git normally opens this copy at the tag without a branch. In the
+new copy, repeat the [checkout checks](#2-keep-your-work-and-feedback)
+and [verify the release](#verify-the-release-on-main). Create `main`
+at the verified commit as in step 3. Before installing, agree how to
+use this copy with your [personal](scripts.md#personal-wiring) or
+[project installation](scripts.md#project-wiring). Keep the old copy
+until the owner has checked the result. Stop if a path is occupied or
+placement is uncertain. Resume at step 4.
 
 ## If you need the earlier setup
 
@@ -182,7 +228,8 @@ file that Codex will cut short.
     Use the newer installer for those steps.
 - **If you need the older version**
   - Record why and use its own installer and check in the original mode.
-    Keep the project’s adopted version even if it’s newer. Resolve
-    file changes with the owner before reconnecting a shared project.
+    Keep the project’s [version field](versioning.md#2-check-your-project)
+    even if it’s newer. Resolve file changes with the owner before
+    reconnecting a shared project.
 - **If you only need a feedback command**
   - Keep a separate tester checkout. Leave your current installation in place.
