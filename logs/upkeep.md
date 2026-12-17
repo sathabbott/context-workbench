@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-15 · America/Chicago · v0.5 verification candidate
+as-of: 2026-12-16 · America/Chicago · separate Workbench instructions
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -77,3 +77,10 @@ its then-current adoption was recorded as `change 3`.
   to distinguish verification from an upgrade. Preserved the first line
   of this repository’s `AGENTS.md`. The draft checklist leaves the
   released upgrade target at v0.4.0.
+
+## 2026-12-16 · America/Chicago · Separate Workbench instructions
+
+- Updated the [install decision](../context/decisions.md#install-shape),
+  templates, guides and draft migration together. Existing user text
+  stays in the instruction files. The repository retains its legacy
+  marker until the project upgrade. The target remains v0.4.0.

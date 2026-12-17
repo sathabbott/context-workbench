@@ -10,12 +10,12 @@ be able to tell what you decided, what you checked and what’s next.
     To see the file format, read [Principles](#principles),
     [Layout](#layout) and [Headers and the index](#headers-and-the-index).
 - **Checking a particular rule?**
-  - The tools load [shorter instructions](rules.md) that point back
+  - The tools load [shorter instructions](templates/WORKBENCH.md) that point back
     here. [The scripts](scripts.md) describe what each check can verify.
 
 | To find out how to… | Go to |
 |---|---|
-| Choose a workspace or repository root | [Layout](#layout) |
+| Choose a context root | [Layout](#layout) |
 | Check which root and instructions apply | [How an agent finds the root](#how-an-agent-finds-the-root) |
 | Write a header, index a file or map an old name | [Headers and the index](#headers-and-the-index) |
 | Record current work or add a log entry | [State, logs and tasks](#state-logs-and-tasks) |
@@ -56,18 +56,46 @@ be able to tell what you decided, what you checked and what’s next.
 
 ## Layout
 
-A *context root* is the folder that holds a project’s context. Choose
-by who should see the files. The installation you use is a
-[separate choice](#what-the-workbench-installs).
+An *installation* is the copy of Context Workbench that supplies the
+standard, rules, scripts, templates and skills. One installation can
+serve several context roots. A *personal installation* is available
+across your account. A *project installation* is configured for use
+within one project.
 
-### Private workspace
+A *context root* is a folder with a recognized `context/README.md`.
+It owns its context, decisions and logs. Choose its type by who should
+see those records. A project is the work you do and may span folders.
+
+- **Workspace context root**
+  - A plain folder outside Git. It keeps context, decisions, logs and
+    notes private. It can contain workspace and repository context roots.
+- **Repository context root**
+  - The top of a Git repository. Track its context and instructions and
+    share them with collaborators. It cannot contain another context root.
+
+The two choices are independent. Either [installation](#what-the-workbench-installs)
+supports either type of context root.
+
+| Installation | Workspace context root | Repository context root |
+|---|---|---|
+| Personal | Private folder served by your account tools | Shared checkout served by your account tools |
+| Project | Private folder served by the project's tools | Shared checkout served by the project's tools |
+
+The diagrams use a personal installation. With a project installation
+the tools live at `.agents/context-workbench` in the confirmed project
+folder. The same ownership rules apply.
+
+<a id="private-workspace"></a>
+
+### Workspace context root
 
 Use a plain folder for private context, local paths and private rules.
 It can hold smaller workspaces and Git repositories.
 
 ```
-my-project/               # the context root: a plain folder, not a Git checkout
-  AGENTS.md               # rules for agents; its first line names the root
+my-project/               # workspace context root · personal installation
+  AGENTS.md               # project rules and Workbench pointer
+  WORKBENCH.md            # first line names the root
   CLAUDE.md               # "@AGENTS.md", plus anything only Claude needs
   context/
     README.md             # the index
@@ -80,21 +108,24 @@ my-project/               # the context root: a plain folder, not a Git checkout
   analysis/ ...           # repositories, each with its own tracked AGENTS.md
 ```
 
-### Shared repository
+<a id="shared-repository"></a>
+
+### Repository context root
 
 Use the top of a Git repository when the context belongs with the code.
 Keep the tracked files suitable for everyone with access.
 
 ```
-my-repo/                  # the top of a Git repository
-  AGENTS.md               # first line: "Context root: . · standard: …"
+my-repo/                  # repository context root · personal installation
+  AGENTS.md               # project rules and Workbench pointer
+  WORKBENCH.md            # first line: "Context root: . · standard: …"
   CLAUDE.md
   context/README.md ...
   logs/<topic>.md
 ```
 
 Use the same folder names in every project. Both kinds of root have
-`context/` and `logs/`. Only a plain workspace has `notes/`. Keep private
+`context/` and `logs/`. Only a workspace context root has `notes/`. Keep private
 writing outside the repository.
 
 ### Which folder owns the task?
@@ -105,23 +136,57 @@ Say you keep private notes in `my-project/`. Your collaborators clone
 | Where the work belongs | Use this state and log |
 |---|---|
 | The shared analysis | The ones inside `analysis/` |
-| The private workspace | The ones in `my-project/` |
+| The workspace context root | The ones in `my-project/` |
 
 The workspace’s restrictions still apply inside the repository.
 A collaborator who clones the repository gets only what you tracked.
 
-- **A plain workspace can hold other roots**
-  - It can hold another plain workspace or a Git repository with its own
+- **A workspace context root can hold other roots**
+  - It can hold another workspace context root or a Git repository with its own
     root. Initialize them in either order. Keep child roots outside each
-    root's `context/`, `logs/` and `notes/`. A repository root cannot hold
+    root's `context/`, `logs/` and `notes/`. A repository context root cannot hold
     another root. Each file belongs to the nearest root above it. The
     enclosing workspaces' rules, prohibitions and privacy still apply.
 
+### Home as a workspace context root
+
+Opt in only during [personal setup](getting-started.md#optional-home-context).
+The ordinary workspace rules apply with these limits.
+
+- **Use the nearest context root.** For a linked worktree with no closer
+  context root, check its main checkout before falling back to home.
+  Stop on unavailable required metadata. Read applicable parent
+  instructions and restrictions at any depth. Routine child work never
+  retrieves the home index body, topics, decisions or logs. Discovery
+  can check the index header.
+- **Record work where it belongs.** When home owns the task, record
+  settled decisions, state changes and lessons automatically. A general
+  explanation alone needs no entry. Advice becomes a decision when
+  accepted. A project keeps its own records, with no second log at home.
+- **Look up personal context only on request from another context root.**
+  In a private session using a personal installation, check the named
+  home, both assignments, permissions, holds and versions. Read only
+  the needed indexed sections. Keep lookup read-only, including deferred
+  verification edits. Never put private details or paths into shared
+  text, commits or review drafts. Global rules and grants stay in the
+  configured client files.
+- **Keep project installations in scope.** Apply restrictions already
+  loaded by the client and the confirmed in-project parent rules.
+  Never follow a home pointer or look up personal context through a
+  project installation. Stop if required instructions are unavailable.
+- **Bound every home check.** Use only the three home instruction files,
+  `context/` and `logs/`. Check the `notes/` boundary without entering it.
+  Never enumerate home, search for checkouts, or follow links outside
+  the managed files. Check children and global wiring separately.
+  Other local instruction files with only home above them have no
+  Workbench lint duty. [Script behavior](scripts.md#home-checks)
+
 ### Which instructions go in the root?
 
-The first line of `AGENTS.md` names the root and the standard. Keep
-that line in `AGENTS.md`. Never move it to `CLAUDE.md`. Here’s an
-example for a plain workspace with a personal installation.
+The first line of `WORKBENCH.md` names the root and the standard.
+Before migration only, look in `AGENTS.md` if there is no pointer or
+managed sibling. A broken pair always stops work. Never move it to `CLAUDE.md`. Here’s an
+example for a workspace context root with a personal installation.
 
 ```text
 Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · verified v0.5.2
@@ -132,14 +197,24 @@ Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.
 - **`standard:`**
   - Personal installation · `~/.agents/context-workbench/standard.md`
   - Project installation · `.agents/context-workbench/standard.md`,
-    relative to the folder containing this `AGENTS.md`.
+    relative to the folder containing this `WORKBENCH.md`.
 - **`verified`**
   - Record the [latest verified release](#project-upgrades-and-verification) last,
     as ` · verified vMAJOR.MINOR.PATCH` or, for a private release candidate,
     ` · verified vMAJOR.MINOR.0-rc.N`. Omit it until the checks pass.
     Keep any earlier field until the upgrade is complete.
 
-Write the shared rules once, in `AGENTS.md`.
+Keep the project's own rules in `AGENTS.md`.
+
+- **`WORKBENCH.md`**
+  - Follow the exact pointer in `AGENTS.md`. Read the sibling separately
+    and wait for its complete result before requesting task data. Repeat
+    after compaction. A link alone does not load its contents. Apply
+    enclosing restrictions too. Never guess a missing or hidden pointer.
+  - Keep the version guidance with the marker. With a project installation keep the
+    managed rules here too. Check for a regular `templates/WORKBENCH.md`
+    at the trusted checkout before using tools on the new layout.
+    A version string alone cannot establish support.
 
 - **`AGENTS.md`**
   - Put the rules, prohibitions, privacy limits, standing permissions
@@ -166,12 +241,12 @@ plan leaves the work stopped.
 
 ## How an agent finds the root
 
-For a plain workspace, open the session at the root. Here’s what each
+For a workspace context root, open the session at the root. Here’s what each
 tool can load from the folder you choose.
 
 - **Claude Code**
   - It loads `CLAUDE.md` from the working folder upwards, and from
-    subfolders as it works there. A personal installation uses an import
+    subfolders as it works there. A personal installation uses a pointer
     in your Claude Code home. A project installation uses the project’s
     `CLAUDE.md` import of `AGENTS.md`.
   - When you start below the root, that import points outside the
@@ -179,13 +254,13 @@ tool can load from the folder you choose.
     [external imports](https://code.claude.com/docs/en/memory), Claude Code
     asks whether to allow them for the project. If you decline, they stay off.
 - **Codex**
-  - It loads project instructions from the project root (usually the
-    repository top) down to the working folder. If it finds no project
-    root, it checks just the working folder for project instructions.
+  - It loads project instructions from the top of the project as Codex
+    identifies it (usually the Git checkout) down to the working folder.
+    If Codex finds no project, it checks just the working folder for project instructions.
     A nonempty `AGENTS.override.md` takes precedence over
     `AGENTS.md` in the same folder.
   - The Workbench adds a marked block to `AGENTS.md` in your Codex home
-    for a personal installation or in the project for a project installation.
+    for a personal installation. Each project keeps its own pointer.
     [How Codex chooses instruction files](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 1. **Select the source.** A project's marked rules block selects its
@@ -195,7 +270,7 @@ tool can load from the folder you choose.
    project's instructions. Personal and parent restrictions still apply.
    Check for the installation without executing it. Confirm [project
    placement](#project-placement-and-filesystem-scope) before running
-   even the version check in project mode.
+   even the version check with a project installation.
    If you confirm the installation is absent, recommend and offer setup.
    Continue ordinary work under available instructions without Workbench.
    A broken link or denied check cannot establish absence. Never
@@ -212,11 +287,11 @@ tool can load from the folder you choose.
    needs the root.
 3. **Read enclosing workspace instructions.** In a personal installation,
    look up enclosing roots from the selected root's parent, or from the
-   parent of its main checkout for a repository root. Repeat for each
+   parent of its main checkout for a repository context root. Repeat for each
    enclosing workspace. In a project installation, use the confirmed
    permitted parent source described below. Read the applicable rules from
    outermost to innermost. Use `AGENTS.override.md` where present, and read
-   the selected root's `AGENTS.md` for its marker and context pointers. A
+   the selected root’s `AGENTS.md` and its required `WORKBENCH.md`. A
    child may add restrictions. Every applicable parent restriction still
    applies. If a required source is unavailable, report it and pause work
    that needs it.
@@ -241,8 +316,8 @@ tool can load from the folder you choose.
   Use `--standalone` if none apply or `--parent-rules RELPATH` to point to
   a readable file inside the project with the current applicable rules.
   The confirmation records the real project path, the Workbench source and
-  the parent rules basis. A plain workspace keeps it in its private
-  `AGENTS.md`. A Git checkout keeps it in the ignored
+  the parent rules basis. A workspace context root keeps it in its private
+  `WORKBENCH.md`. A Git checkout keeps it in the ignored
   `.agents/context-workbench-local.md`.
 - Confirm placement separately for every fresh clone, linked worktree or
   move, including when the repository's `.` marker is still correct. A
@@ -591,7 +666,7 @@ are saved under a non-instruction name, never `AGENTS.md` or
 ```
 
 A listed copy lies below the root, outside `context/`, `logs/`, `notes/` and
-every Git checkout; a repository root can't have any. A missing file, a bad
+every Git checkout; a repository context root can't have any. A missing file, a bad
 row, a duplicate or a changed hash is a problem. The exact rules are in
 [scripts.md](scripts.md).
 
@@ -651,10 +726,11 @@ installer, scaffold and check scripts from a terminal. [Getting started](getting
 What changes in each case?
 
 - **The rules**
-  - Personal wiring adds a Claude Code home import and a Codex
-    home rules block. Project wiring adds the marked block to the project's
-    `AGENTS.md` and ensures its `CLAUDE.md` imports it. The project can check
-    that wiring before it creates `context/`. [Rules](rules.md)
+  - Both personal clients point to [one file](templates/WORKBENCH.md)
+    in the checkout. Project wiring puts the managed rules in the
+    project's own `WORKBENCH.md` and its pointer in `AGENTS.md`.
+    Keep `@AGENTS.md` in the project's `CLAUDE.md`. Check the wiring
+    before creating `context/`.
 - **The scripts**
   - Look in `bin/` for `context-root`, `context-init`,
     `context-lint`, and `context-audit` ([scripts.md](scripts.md)).
@@ -733,11 +809,12 @@ exclude first. Keep private checkout paths out of tracked files.
 
 To [update a shared checkout](README.md#update), preview every affected
 project before the first installer refresh. Run install and its check
-for each project that uses the checkout. If a repository's tracked rules
-block differs from the selected checkout, use a matching checkout or
+for each project that uses the checkout. If either file is tracked or the managed
+rules block differs from the selected checkout, use a matching checkout or
 update the block explicitly through the project's review process. To stop
 using project wiring on this machine, uninstall the local links and
-placement record. Uninstall preserves shared, tracked instructions.
+Git placement record. Uninstall preserves tracked instructions and
+initialized pairs, including plain-workspace placement.
 To switch the whole project to personal wiring, review removal of the
 tracked block and restore the personal standard field. Keep the checkout,
 context and version field. [Project wiring](scripts.md#project-wiring)
@@ -755,7 +832,7 @@ Your own rules and skills are your **personal layer**: they add to the
 shared rules. You may choose another value when the standard names a
 configurable default, such as your time zone or how chats receive decisions. Keep them in your own
 `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (outside the Workbench's
-line and block) and your own skill folders. [Make it yours](make-it-yours.md)
+managed blocks) and your own skill folders. [Make it yours](make-it-yours.md)
 shows where each piece goes, with worked examples.
 
 <a id="changes-and-adoption"></a>
@@ -768,7 +845,7 @@ against. The installation and project structure passed checks at that
 point. It makes no claim about the accuracy of the files or any
 collaborator’s installation.
 Keep the template’s *Workbench version* section in the project’s own
-instructions so it works even without installed skills.
+`WORKBENCH.md` so it works even without installed skills.
 
 - **Compatibility**
   - Compare the major and minor numbers with the selected installation’s
@@ -829,7 +906,7 @@ instructions so it works even without installed skills.
 - **Locks**
   - In a workspace, worktrees don't isolate the shared context:
     edits to the same shared file must not overlap. Rereading and targeted
-    edits reduce conflicts; they don't prevent them. In a repository root each
+    edits reduce conflicts; they don't prevent them. In a repository context root each
     branch carries its own copy, so state files and logs merge like code;
     entries appended to a log on two branches conflict at the end of the file
     (a `.gitattributes` line `logs/*.md merge=union` keeps both; leave the

@@ -177,15 +177,9 @@ for you. Check the new chat’s picker before starting work.
 
 Skip this section until one chat isn’t enough. For a small change, your first chat can plan, do the work and check it on Standard.
 
-When another chat has a separate job, give each chat one role. The roles and their tags in brackets are our labels. You type a tag into a chat’s title. [Planning work across chats](chat-planning.md) covers the briefs, the findings and how each result comes back.
-
-| Role | What the chat does |
-|---|---|
-| Plan `[plan]` | Choose an approach that other work will depend on. |
-| Lead `[lead]` | Own the result and bring decisions back to you. Your original chat can lead. |
-| Coordinate `[coord]` | Check that agreed inputs are ready and send each result to its owner. Send technical disputes to the assigned reviewer and changes of plan to the lead. |
-| Implement `[impl]` | Make one change and run its check. |
-| Review `[review]` | Use a fresh chat to look for a missed assumption. Give it the requirement, result and evidence. |
+For a separate assignment, [choose the duties it needs](chat-planning.md#choose-roles-and-find-your-way-back).
+One chat can lead and coordinate. Keep independent review separate.
+Titles are optional.
 
 1. **Choose one preset for the whole group.** Start with [Standard](#standard-by-role).
    [Deep Dive](#deep-dive-by-role) and [Overkill](#overkill-by-role)

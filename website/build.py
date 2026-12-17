@@ -70,7 +70,7 @@ def prepare(text):
                 if link.type != "link_open":
                     continue
                 href = link.attrGet("href")
-                if not (href in {"LICENSE", "rules.md", "make-data.py"}
+                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md", "make-data.py"}
                         or href.startswith("skills/")):
                     continue
                 target = "tutorial/make-data.py" if href == "make-data.py" else href

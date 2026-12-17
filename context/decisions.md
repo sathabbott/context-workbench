@@ -1,7 +1,7 @@
 ---
 status: active
 topic: settled decisions for Context Workbench, and the questions still open
-as-of: 2026-12-15 · America/Chicago · release verification for the v0.5 candidate
+as-of: 2026-12-16 · America/Chicago · separate Workbench instructions
 read-when: before changing the scope, the layers, the install shape, the tooling or the process
 superseded-by: —
 ---
@@ -41,13 +41,14 @@ superseded-by: —
 
 ## Install shape
 
-- Clone the repository. One small install script symlinks the skills into the
-  folders Claude Code and Codex read skills from, adds an import line to
-  `~/.claude/CLAUDE.md`, and adds a marked block to `~/.codex/AGENTS.md` that
-  is kept in sync with the shared rules (Codex has no import). Uninstall
-  removes only what install added. Updating is `git pull`, then running
-  install again, which refreshes the Codex block (Codex has no import);
-  `install --check` reports a block that is out of date.
+- Use one global source at `templates/WORKBENCH.md`. Link the skills
+  and point both personal clients to that source. Preserve user text.
+  A project keeps the Workbench marker, version guidance and any
+  project installation rules together in its own `WORKBENCH.md`.
+  Keep the short separate-read pointer in `AGENTS.md`. Recheck access,
+  placement, the instruction chain and ordinary work before adopting.
+  The additional reads leave room for project instructions and require
+  each client to reach the intended files.
 - No separate launcher or per-project checkout pinning.
 - [Workbench versions](../versioning.md) distinguishes the selected checkout,
   the minor upgrade target and the project's latest verified release.
@@ -79,7 +80,7 @@ superseded-by: —
 ## Repository roots
 
 - A Git repository may be its own context root, with tracked, shareable
-  context. Its `AGENTS.md` starts with `Context root: .`, because the
+  context. After migration its `WORKBENCH.md` starts with `Context root: .`, because the
   absolute path is private and differs on every clone; it has no `notes/`.
   It may sit inside someone's workspace root; each file belongs to the
   nearest root, and the workspace's rules, prohibitions and privacy still

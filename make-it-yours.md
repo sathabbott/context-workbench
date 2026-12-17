@@ -1,5 +1,9 @@
 # Make it yours
 
+Global instructions stay in the configured client files. An optional
+[home workspace context root](getting-started.md#optional-home-context)
+keeps cross-project decisions and lessons private.
+
 What do you keep having to remind your agent to do? Save that instruction
 once, outside your Workbench checkout, so it survives an update.
 
@@ -9,13 +13,13 @@ once, outside your Workbench checkout, so it survives an update.
   - Put them in a *skill*, a folder containing a `SKILL.md` file.
     [Connect one you already have](#worked-example-wiring-in-a-skill-of-your-own).
 - **A rule for just one project**
-  - Put it in that project’s `AGENTS.md`. In a shared repository,
+  - Put it in that project’s `AGENTS.md`. In a repository context root,
     everyone with access can read it. Keep private rules out of it.
 
 ## Where things go
 
-A personal install adds a line that imports the Workbench rules in
-Claude Code and a marked block in Codex. Keep your rules **outside**
+A personal installation puts a pointer to the Workbench instructions
+in each client’s global file. Keep your rules **outside**
 those additions. The installer replaces the block on updates.
 
 - **Claude Code**
@@ -47,15 +51,11 @@ Keep personal paths out of tracked files.
 
 ### 2. Put them beside the Workbench rules
 
-For Claude Code, put your chosen line in `~/.claude/CLAUDE.md` beside the
-Workbench import. For Codex, put it in `~/.codex/AGENTS.md` outside the
-managed Workbench block. If you use both tools, add the line to both files.
-
-Keep Claude Code's Workbench import line,
-`@~/.agents/context-workbench/rules.md`, in `CLAUDE.md`. For Codex,
-`install` writes and replaces the block in `AGENTS.md` from
-`<!-- BEGIN context-workbench` through `<!-- END context-workbench -->`.
-Put your own rules above or below those markers.
+Keep your own rules outside the managed Workbench block in
+`~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. If you use both tools,
+add your rule to both files. Each block points to
+`~/.agents/context-workbench/templates/WORKBENCH.md`. Leave the block
+and its markers intact. Use your own heading for any text below it.
 
 ### 3. See if your agent notices
 
@@ -167,10 +167,10 @@ This checks the links and instructions installed by the Workbench.
 ```
 
 - **“The rules block is out of date.”**
-  - If you accidentally edited inside
-    the block, save your rule outside it before rerunning `install`, which
-    replaces the block. If an update already replaced your rule, look in your
-    editor's history or a backup, then put it outside the block.
+  - For a missing or outdated pointer, follow the installer's message.
+    If you edited the block or the installer cannot recognize it, stop.
+    Save your text outside the block and follow the matching installer's
+    [removal instructions](scripts.md#check-or-remove-a-personal-installation) before migrating.
 - **`AGENTS.override.md` warning**
   - The installer flags the global override
     path whenever it exists, including an empty file or a dangling link.

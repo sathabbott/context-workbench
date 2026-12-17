@@ -29,7 +29,7 @@ class ProjectRootTests(Base):
 
     def record_verification(self, root):
         """Simulate the agent's last edit for a completed setup."""
-        path = root / "AGENTS.md"
+        path = root / "WORKBENCH.md"
         first, rest = path.read_text().split("\n", 1)
         path.write_text(f"{first} · verified v0.{self.latest}.0\n{rest}")
 
@@ -135,7 +135,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                     self.write(project / ".git/info/exclude", "/tools/\n")
                 self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
                 self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
-                first = tuple((project / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md"))
+                first = tuple((project / name).read_bytes() for name in ("WORKBENCH.md", "AGENTS.md", "CLAUDE.md"))
                 checkpoint = b"standard: .agents/context-workbench/standard.md"
                 self.assertTrue(first[0].splitlines()[0].endswith(checkpoint))
                 self.assert_done(self.local_command(source, "install", "--project", project, "--check"))
@@ -150,7 +150,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assert_done(self.local_command(source, "bin/context-init", "--within", project,
                                                     "--standalone", project))
                 self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
-                second = tuple((project / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md"))
+                second = tuple((project / name).read_bytes() for name in ("WORKBENCH.md", "AGENTS.md", "CLAUDE.md"))
                 self.assertTrue(second[0].splitlines()[0].endswith(checkpoint))
                 self.assertEqual(first, second)
                 self.assert_done(self.local_command(source, "install", "--project", project, "--check"))
@@ -210,6 +210,46 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertFalse((project / "context").exists())
         self.assertEqual(record.read_bytes(), b"\xff")
 
+    def test_only_project_startup(self):
+        for migrate in (False, True):
+            project = Path(self.path("legacy" if migrate else "fresh"))
+            source = self.project_source(project, ".agents/context-workbench")
+            if migrate:
+                (project / "context").mkdir()
+                (project / "context/README.md").write_text("---\nstatus: active\n---\n")
+                (project / "AGENTS.md").write_text(
+                    f"Context root: {project} · standard: .agents/context-workbench/standard.md\n")
+            self.assert_done(self.local_command(source, "install", "--project", project,
+                                                "--standalone", "--update-rules"))
+            if not migrate:
+                self.assert_done(self.local_command(source, "bin/context-init", project))
+            version = (project / "WORKBENCH.md").read_text().split("<!-- BEGIN ")[0]
+            self.assertIn("### Project installation", version)
+            self.assertIn('--within "$project"', version)
+            self.assertNotIn("~/.agents/", version)
+            self.assertNotIn("### Personal installation", version)
+            self.assertIn("### Required checks", version)
+            text = " ".join(version.split())
+            self.assertRegex(text,
+                             r"saved project path is confirmed stale.*pause Workbench"
+                             r".*Confirm and read current parent rules or confirm none apply"
+                             r".*permitted independent work proceed without Workbench commands or a version result")
+
+    def test_init_first_existing_project_rules(self):
+        project = Path(self.path("existing"))
+        source = self.project_source(project, ".agents/context-workbench")
+        path = project / "AGENTS.md"
+        path.write_text("# My rules\n")
+        out = self.assert_done(self.local_command(source, "bin/context-init", "--within", project,
+                                                  "--standalone", project))
+        self.assertIn("--update-rules", out)
+        self.assertEqual(path.read_text(), "# My rules\n")
+        marker = f"Context root: {project} · standard: .agents/context-workbench/standard.md"
+        path.write_text(marker + "\n\n" + path.read_text())
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone", "--update-rules"))
+        self.assertIn("# My rules", path.read_text())
+        self.assertTrue((project / "WORKBENCH.md").read_text().startswith(marker + "\n"))
+
     def test_plain_move_requires_new_placement_and_keeps_checkpoint(self):
         project = Path(self.path("old workspace"))
         new_project = Path(self.path("moved workspace"))
@@ -218,7 +258,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         self.assert_done(self.local_command(source, "bin/context-init", project))
         self.record_verification(project)
-        marker = (project / "AGENTS.md").read_text().splitlines()[0]
+        marker = (project / "WORKBENCH.md").read_text().splitlines()[0]
         project.rename(new_project)
         source = new_project / rel
         code, out, err = self.local_command(source, "bin/context-init", new_project)
@@ -228,7 +268,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         output = self.assert_done(self.local_command(source, "bin/context-init", new_project))
         self.assertIn(marker.replace(str(project), str(new_project)), output)
         self.assertIn("keeping its version field or legacy number", output)
-        self.assertEqual((new_project / "AGENTS.md").read_text().splitlines()[0], marker)
+        self.assertEqual((new_project / "WORKBENCH.md").read_text().splitlines()[0], marker)
 
     def test_registration_requires_a_private_git_path(self):
         project = Path(self.path("git project"))
@@ -602,6 +642,68 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertEqual(code, 2, out + err)
         self.assertNotIn("unexpected checkout execution", out + err)
         self.assertIn("configured Workbench", out + err)
+        inventory = self.path("roots.txt")
+        self.write(inventory, f"{project}\n")
+        code, out, err = self.run_bin("context-audit", "--roots-file", inventory)
+        self.assertEqual(code, 2, out + err)
+        self.assertNotIn("unexpected checkout execution", out + err)
+        self.assertIn("Entries blocked before root resolution: 1", out)
+        self.assertIn("Installation checks: 0 completed, 1 unavailable", out)
+
+
+    def test_scoped_audit_does_not_report_an_excluded_checkout_path(self):
+        project = Path(self.path("project"))
+        source = self.project_source(Path(self.path("separate checkout")), "Workbench")
+        project.mkdir()
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        for rel in ("install", "bin/context-root", "bin/context-lint"):
+            (source / rel).write_text("#!/bin/sh\necho unexpected checkout execution\nexit 9\n")
+        inventory_dir = Path(self.path("inventory"))
+        inventory_dir.mkdir()
+        inventory = inventory_dir / "roots.txt"
+        command = ("context-audit", "--within", project, "--within", inventory_dir, "--roots-file", inventory)
+        child = project / "context"
+        inventory.write_text(f"{child}\n")
+        code, out, err = self.run_bin(*command)
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("Entries blocked before root resolution: 1", out)
+        self.assertIn("Installation checks: 0 completed, 0 unavailable", out)
+        self.assertNotIn(str(source), out + err)
+
+        inventory.write_text(f"{project}\n{child}\n")
+        body = project / "WORKBENCH.md"
+        original = body.read_text()
+        placement = f"Workbench: {source}"
+        self.assertIn(placement, original)
+        excluded = source.parent / ".." / "excluded-source"
+        for malformed in (False, True):
+            with self.subTest(malformed=malformed):
+                if malformed:
+                    body.write_text(original.replace(placement, f"Workbench: {excluded}"))
+                code, out, err = self.run_bin(*command)
+                self.assertEqual(code, 2, out + err)
+                reason = "invalid Workbench source" if malformed else "configured Workbench checkout"
+                self.assertIn(reason, out)
+                self.assertIn(reason, err)
+                self.assertIn("Entries blocked before root resolution: 2", out)
+                self.assertNotIn(str(source), out + err)
+                self.assertNotIn("excluded-source", out + err)
+                self.assertNotIn("unexpected checkout execution", out + err)
+
+    def test_scoped_audit_does_not_report_a_malformed_installation_link_target(self):
+        project = Path(self.path("project"))
+        source = self.project_source(Path(self.path("separate checkout")), "Workbench")
+        project.mkdir()
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        anchor = project / ".agents/context-workbench"
+        anchor.unlink()
+        anchor.symlink_to(source.parent / ".." / "excluded-source")
+        code, out, err = self.local_command(source, "bin/context-audit", "--within", project, project)
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("invalid Workbench installation link", out)
+        self.assertNotIn("excluded-source", out + err)
 
 
 if __name__ == "__main__":

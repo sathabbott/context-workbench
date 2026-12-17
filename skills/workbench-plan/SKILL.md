@@ -21,9 +21,9 @@ description: Draft and save a plan for a task, including how to split work acros
 For readiness and unattended preparation, follow
 [Get a task ready](#get-a-task-ready-to-run-while-the-user-is-away).
 
-Installed paths below are personal-mode. In a project, use the copies its
+Installed paths below are for a personal installation. In a project, use the copies its
 instructions name and add `--within <project folder>` to every helper (see
-[project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode));
+[project installation](../workbench-setup/SKILL.md#personal-and-project-installations));
 a plan never widens what the agent or the user has authorized.
 
 Use [workbench-handoff](../workbench-handoff/SKILL.md) to move an existing
@@ -197,10 +197,12 @@ heading in the sentence. Name the agreed step and its exact output
 paths, and require verifying the outputs against every requirement and
 check in the saved section. If the user specified an exact output list,
 check the paths the step created, including temporary helpers, and verify
-that only the requested work files remain. Once all checks pass, have it
-tick that step, update the section's next action and log the verified result
-under the project's rules; otherwise have it leave the step open and
-report what failed. Finish with the agreed stop. With no context root,
+that only the requested work files remain. Name the step owner, the
+shared-record writer and any holds. Once checks pass, have the assigned
+writer tick the step, update the next action and log the verified result
+under the project's rules. If the chat owns only the step, it gives
+the writer the checked result and paths. On failure leave the step open
+and report what failed. Confirm what the next reader will find. Finish with the agreed stop. With no context root,
 give the start sentence after agreement with a copyable brief of the
 inputs, checks, outputs and stop; that sentence tells the new chat to
 work from the brief instead of a state file and to report the verified

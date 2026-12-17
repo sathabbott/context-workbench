@@ -7,14 +7,34 @@ A minor release requires a project upgrade. A patch can advance the
 [verified release](versioning.md) without an upgrade. The oldest entry
 includes the *baseline* for projects with no record of completed steps.
 
-## Unreleased · v0.5.0
+## Unreleased
 
-**Wait for the release before upgrading real projects.** The project
-upgrade target stays at v0.4.0 while this checklist is a draft.
+### Optional home context
 
-The first line of `AGENTS.md` will show the latest Workbench release
-the project passed checks with, including the patch. Collaborators can
-use different patches in the same minor.
+A personal installation can now serve a private [workspace context
+root at home](getting-started.md#optional-home-context). No automatic
+activation or migration.
+
+**Check paths even if you skip home setup.** Scoped commands now exclude
+`~/notes/` because they cannot check home for activation. If a project
+uses that path, agree on a new location outside it before upgrading.
+For roots lists, use a private file with no other hard links and the real
+path with no symlink components. [Check your list](scripts.md#the-list-of-known-roots).
+
+Before opting in, update every tool that can check home, review lists
+and reconfirm affected project placements. Older tools can walk home.
+Check each child context root separately. Keep the previous tag and
+preserve records before any downgrade. See [home checks](scripts.md#home-checks).
+
+### Separate Workbench instructions
+
+Keep your project rules in `AGENTS.md`. A short pointer tells each
+agent to read the neighboring `WORKBENCH.md` before starting. That
+file holds the marker and [verified release](versioning.md). Each
+personal client points to the shared instructions in the checkout too.
+The home pointer asks clients to select the project's installation from
+its instructions first. Project installations skip the home pointer.
+Required instructions must be readable at startup and after compaction.
 
 Maintainers can [test a minor release privately](CONTRIBUTING.md#releases)
 with numbered release candidates. Keep candidate tags and project records
@@ -37,43 +57,41 @@ private. Published versions stay fixed.
     they can correct a miswritten command for the same target and scope.
     Denied access and declined prompts still stop dependent work.
 
+### Audit results
+
+A known-roots audit reports root checks and installation checks
+separately. Failed required checks stay visible in the coverage
+summary. A repeated entry uses the outcome of the earlier root
+check. [Audit exit codes](scripts.md#how-to-read-the-result) stay the same.
+
+### Upgrade safeguards
+
+The upgrade checks access before switching and verifies the exact plan
+and backups before the first refresh. A project refresh that changes
+instructions validates the existing version field before writing.
+Projects that use a single client
+can record the other outside scope after checking all routes. They verify
+it before adoption. Workbench release testing still covers both clients.
+
 ### Upgrade to v0.5
 
-1. **Check sizes before any project edits.**
-   - Select the agreed release. Have `workbench-maintain`
-     [check every step](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade),
-     including the first installer refresh, using the project’s
-     [size limit](scripts.md#whats-the-size-budget). If everything
-     fits, continue. Otherwise review one plan to move background
-     or procedures. Active rules, prohibitions, privacy restrictions
-     and permissions stay in place. If you decline or no safe plan
-     fits, pause the upgrade. Keep the originals and [check where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
-     After approved moves, check the copies, links, diff and sizes
-     again before continuing.
-2. **Update the tools.**
-   - Have collaborators [update](README.md#update) before sharing the
-     new marker. Older tools can reject it or suggest removing it. Keep
-     the line. Refresh and check the installation in its original mode and scope.
-     Review any [tracked rules changes](scripts.md#project-wiring).
-     For a project installation, use `--update-rules` only for an
-     agreed update. In Git, review `AGENTS.md` and any new
-     `workbench-roles` entries in `.gitignore` with the project owner.
-     Make sure the project kept its work, decisions and holds.
-3. **Add the project instructions.**
-   - In the selected checkout use `templates/root-AGENTS.md` for a
-     workspace or `templates/repo-AGENTS.md` for a repository. With the
-     owner, copy just the *Workbench version* section into the root’s
-     `AGENTS.md`, outside any managed block. If you tried a draft,
-     review and replace that section in place with the owner.
-     Agree on recording the first release. Ask whether to allow future
-     patch edits within the task’s scope. If the owner declines, use
-     [the wording for proposed edits](skills/workbench-setup/SKILL.md#set-up-a-new-context-root).
-     Keep stricter local rules. Recheck the sizes if the wording changes.
-4. **Verify and record once.**
+1. **Check access before switching.**
+   - Start [Move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+     before [Update](README.md#update). Identify the clients and routes in
+     scope, including collaborators, restricted workers and pickup.
+2. **Prepare and apply the split.**
+   - Follow the move procedure in the original mode and scope. Before
+     refreshing, check path restrictions, readiness, the exact plan and
+     sizes for each affected root, and verified backups. Pause conflicting
+     sessions. Use normal review for tracked edits and keep placement private.
+     Keep the marker with its existing value and preserve the owner's rules,
+     choices, holds and grants. Review any new skill entries in `.gitignore`.
+3. **Verify and record once.**
    - Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
      Recheck earlier steps, including any trial runs. Skip intermediate
-     marker edits in older checklists. Log the completed upgrade and
-     verify the installation and whole root. Only then replace the final
+     marker edits in older checklists. Confirm startup and ordinary work in
+     each required client. Log the completed upgrade and verify the
+     installation and whole root. Only then replace the final
      field with ` · verified` followed by the full checkout version,
      including any candidate suffix.
      Leave the previous line in place if any step is incomplete.

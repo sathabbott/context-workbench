@@ -1,7 +1,8 @@
 #!/usr/bin/env -S python3 -IB
 """Check the project folders you name. With no folders, check the roots on
 your selected private list. Personal setup normally uses
-~/.agents/context-workbench-roots.txt. Project setup starts without a list.
+~/.agents/context-workbench-roots.txt. A project installation starts without a list.
+Home checks exclude children and global wiring. Check those separately.
 Use --memory to check one tool-memory location and its original project."""
 import sys
 
@@ -21,8 +22,9 @@ import subprocess
 BIN = Path(__file__).resolve().parent
 sys.path.insert(0, str(BIN))  # the scripts run in isolated Python
 try:
-    from workbench_scope import DEFAULT_BUDGET, Scope, ScopeError, uses_project_instructions, validate_read_basis
-    from workbench_roots import ROOTS_LIST, configured_roots_file
+    from workbench_scope import (DEFAULT_BUDGET, HOME_HELP, Scope, ScopeError, home_state, is_home,
+                                 reject_home_notes, uses_project_instructions, validate_read_basis)
+    from workbench_roots import ROOTS_LIST, checked_list, configured_roots_file
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_scope", "workbench_git", "workbench_roots", "workbench_private_settings"}:
         raise
@@ -73,6 +75,7 @@ def audit_install(project, scope_args):
 def project_install(root, scope):
     """Inspect the root's instructions for the project-local Workbench marker."""
     scope.checked(root / "AGENTS.md")
+    scope.checked(root / "WORKBENCH.md")
     return uses_project_instructions(root)
 
 
@@ -93,34 +96,40 @@ def unavailable_project(root, error):
 
 
 def audit(folders, scope, budget, listed=False):
-    checked = set()
+    root_results = {}
+    wiring_results = []
     status = 0
     unchecked = 0
+    blocked_before_resolution = 0
     personal = False
     scope_args = [part for directory in scope.dirs for part in ("--within", directory)]
     budget_args = ["--budget-bytes", str(budget)]
     label = "Scoped lint" if scope.dirs else "Lint"
     print(f"{label} budget: {budget:,} bytes")
-    for folder in folders:
+    for number, folder in enumerate(folders, 1):
         folder = Path(folder) if listed else Path(os.path.expanduser(folder)).absolute()
-        if listed and scope.dirs:
-            problem = folder_input_problem(folder)
-            if problem or scope.boundary(folder) is None:
-                print(f"Project folder unchecked ({problem or 'outside the permitted directories'})")
-                status = 2
-                unchecked += 1
-                continue
-        print(f"\nProject folder {str(folder)!r}", flush=True)
-        state, reason = folder_status(folder, scope)
+        try:
+            state, reason = folder_status(folder, scope)
+        except ScopeError:
+            state, reason = "unavailable", "private home target"
         if state != "present":
-            print(f"Project folder {state} ({reason}); unchecked")
+            # Report the position without disclosing an unchecked path.
+            print(f"Project folder {state} ({reason}); entry {number} unchecked")
             status = 2
             unchecked += 1
             continue
+        print(f"\nProject folder {str(folder)!r}", flush=True)
         try:
+            if is_home(folder) and home_state(folder) == "incomplete":
+                raise ScopeError(f"incomplete home setup. {HOME_HELP}")
             direct_project = trusted_project(folder, scope)
         except (ScopeError, OSError, UnicodeError) as error:
-            unavailable_project(folder, error)
+            if is_home(folder):
+                print(f"Local lint unavailable ({error})")
+            else:
+                unavailable_project(folder, error)
+                wiring_results.append(2)
+            blocked_before_resolution += 1
             status = 2
             unchecked += 1
             continue
@@ -128,7 +137,8 @@ def audit(folders, scope, budget, listed=False):
         code, output = check([BIN / "context-root", *discovery_args, folder], allow_findings=False)
         if code != 0:
             if direct_project:
-                audit_install(folder, discovery_args)
+                wiring_results.append(audit_install(folder, discovery_args))
+            blocked_before_resolution += 1
             status = 2
             unchecked += 1
             continue
@@ -140,8 +150,13 @@ def audit(folders, scope, budget, listed=False):
             else:
                 print("No context root found")
                 if direct_project:
-                    status = max(status, audit_install(folder, discovery_args))
+                    wiring_results.append(audit_install(folder, discovery_args))
                 status = max(status, 2 if listed else 1)
+                unchecked += 1
+                continue
+            if is_home(root) and root != folder:
+                print("Target resolves only to home, unchecked. Name home or the intended context root.")
+                status = 2
                 unchecked += 1
                 continue
             identity = os.lstat(scope.checked(root))
@@ -151,14 +166,19 @@ def audit(folders, scope, budget, listed=False):
             unchecked += 1
             continue
         key = (identity.st_dev, identity.st_ino)
-        if key in checked:
-            print(f"Already checked root {str(root)!r}")
+        if key in root_results:
+            if root_results[key] == 2:
+                print(f"Root check unavailable in the earlier attempt for {str(root)!r}")
+                unchecked += 1
+            else:
+                print(f"Already checked root {str(root)!r}")
             continue
-        checked.add(key)
         try:
             project = direct_project if root == folder else trusted_project(root, scope)
         except (ScopeError, OSError, UnicodeError) as error:
             unavailable_project(root, error)
+            root_results[key] = 2
+            wiring_results.append(2)
             status = 2
             unchecked += 1
             continue
@@ -169,24 +189,38 @@ def audit(folders, scope, budget, listed=False):
             print(output, end="")
         if code == 0:
             print("No lint findings")
+        root_results[key] = code
         if code == 2:
             unchecked += 1
         status = max(status, code)
         if project:
-            status = max(status, audit_install(root, project_scope))
-        else:
+            wiring_results.append(audit_install(root, project_scope))
+        elif not is_home(root):
             personal = True
 
-    if personal or (not checked and not scope.dirs):
+    if personal:
         if scope.dirs:
             print("\nWorkbench installation unavailable (personal installation check needs access to the tool homes)")
-            status = 2
+            wiring_results.append(2)
         else:
-            status = max(status, audit_install(None, []))
+            wiring_results.append(audit_install(None, []))
     if listed:
-        coverage = f"incomplete ({unchecked} entries unchecked)" if unchecked else "complete"
+        unavailable_roots = sum(code == 2 for code in root_results.values())
+        unavailable_wiring = wiring_results.count(2)
+        missing = []
+        if unchecked:
+            missing.append(f"{unchecked} entries unchecked")
+        if unavailable_wiring:
+            missing.append(f"{unavailable_wiring} installation checks unavailable")
+        coverage = f"incomplete ({', '.join(missing)})" if missing else "complete"
         print(f"\nAll-roots coverage: {coverage}")
-    return status
+        print(f"Root checks: {len(root_results) - unavailable_roots} completed, "
+              f"{unavailable_roots} unavailable")
+        if blocked_before_resolution:
+            print(f"Entries blocked before root resolution: {blocked_before_resolution}")
+        print(f"Installation checks: {len(wiring_results) - unavailable_wiring} completed, "
+              f"{unavailable_wiring} unavailable")
+    return max([status, *wiring_results])
 
 
 def known_roots(chosen, scope):
@@ -199,8 +233,12 @@ def known_roots(chosen, scope):
     label = ROOTS_LIST if chosen is None else chosen
     try:
         if chosen is not None and not os.path.isabs(chosen):
-            raise ScopeError("--roots-file requires an absolute path or 'none'")
-        path = scope.checked(os.path.expanduser(label))
+            print("All-roots coverage unavailable (--roots-file requires an absolute path or 'none')")
+            return None
+        if scope.dirs and scope.boundary(label) is None:
+            print("All-roots coverage unavailable (list outside the permitted directories)")
+            return None
+        path = checked_list(label, scope)
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         # Keep checking valid entries if a different line contains damaged bytes.
         with os.fdopen(fd, encoding="utf-8-sig", errors="surrogateescape") as f:
@@ -211,8 +249,11 @@ def known_roots(chosen, scope):
     except FileNotFoundError:
         print(f"No list of known roots at {label}. All-roots coverage unavailable. Name the project folders.")
         return None
-    except (ScopeError, OSError, UnicodeDecodeError) as error:
-        print(f"All-roots coverage unavailable ({label}: {getattr(error, 'strerror', None) or error})")
+    except ScopeError:
+        print("All-roots coverage unavailable (check the private list path, links and permitted directories)")
+        return None
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"All-roots coverage unavailable ({getattr(error, 'strerror', None) or error})")
         return None
     if not folders:
         print(f"The list of known roots at {label} is empty. All-roots coverage unavailable. Name the project folders.")
@@ -234,6 +275,7 @@ def folder_status(value, scope):
     problem = folder_input_problem(path)
     if problem:
         return "unknown", problem
+    reject_home_notes(path, scoped=bool(scope.dirs))
     boundary = scope.boundary(path) if scope.dirs else path.anchor
     if boundary is None:
         return "out of scope", "outside the permitted directories"

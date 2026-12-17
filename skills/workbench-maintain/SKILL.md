@@ -7,7 +7,7 @@ description: Move, rename or split a project's Context Workbench files, move fin
 
 Use the selected Workbench installation for the scripts, `standard.md`,
 `scripts.md`, `CHANGELOG.md` and `templates/`. The personal default is
-`~/.agents/context-workbench`. For [project mode](../workbench-setup/SKILL.md#personal-mode-and-project-mode),
+`~/.agents/context-workbench`. For [project installation](../workbench-setup/SKILL.md#personal-and-project-installations),
 confirm placement and any required parent rules before invoking local code.
 Use `"$project/.agents/context-workbench"`, add `--within "$project"` to
 every context script and stay out of the home folder. Use `--project "$project"` and
@@ -22,6 +22,21 @@ throughout: reread a file before editing it, record decisions at once,
 lint every path you touch (old paths of moved files included).
 
 ## Every time
+
+Use this section and the procedure for the requested task. For example,
+a log rollover uses [Roll over a long log](#roll-over-a-long-log).
+Read the upgrade and release procedures for a task that needs them.
+Before a root search, whole-root audit or preview, confirm permission
+for names, reads, hashes and link destinations the check may touch.
+Report omitted scope without exposing names. A partial check leaves
+any required whole-root verification pending.
+
+For a home workspace context root follow [home checks](../../scripts.md#home-checks)
+throughout this procedure, including searches, recovery and automatic
+verification. Never inventory home, follow excluded links, inspect notes,
+or search for repositories. Limit edits and checks to the three home
+instructions and managed context and log trees. Check applicable children
+and global wiring separately. Stop if scope cannot be established.
 
 - The [verification step](#verify-a-release) can advance just the version
   field under the approved project instructions. For all other edits,
@@ -42,6 +57,15 @@ lint every path you touch (old paths of moved files included).
 - When you're done, tell the user (and any session working alongside you)
   what moved and where.
 
+### Back up affected files
+
+Use a known Git revision for files it fully covers. For other originals,
+agree on a permitted private location outside folders scanned for projects.
+Use names that discovery ignores, such as `AGENTS.md.bak`, `WORKBENCH.md.bak`
+and `context/README.md.bak`. Record each original path, backup location or
+revision, and which files were absent. Verify the copies before editing.
+Pause if there is no approved location or the copies cannot be verified.
+
 ## Comprehensive cleanup
 
 When cleaning up a project's context as a whole, use `workbench-check`.
@@ -49,8 +73,10 @@ Include [Review what the files say](../workbench-check/SKILL.md#review-what-the-
 Finish that review before the first edit. Even if only a few edits
 are approved, check all active files in scope against the sources they
 cite, including code and settings. Keep the check's access limits.
-Report gaps. Reuse checks already done for this cleanup. A focused
-tidy or move doesn't require this wider review.
+Report gaps. Reuse a dated check from this cleanup when its root, scope,
+budget, installation and inputs still match. Run affected checks again
+after edits and run any fresh checks the verification procedure requires.
+Use the focused procedure for a routine tidy or move.
 
 Findings grant no permission to act. Follow [Every time](#every-time)
 and [End a standing permission](#end-a-standing-permission) where applicable.
@@ -72,7 +98,14 @@ Check that the reason is easy to find.
 2. Give each old path a row under *Old names* (old path → new paths). Search
    the root for the old path and update what mentions it: context files'
    text and `superseded-by`, the root's `AGENTS.md`, new log entries (never
-   rewrite old ones), untracked notes in the repositories, tool memory.
+   rewrite old ones), and approved untracked notes in the repositories.
+   Use [Check settings and memory](../workbench-check/settings-and-memory.md#check-a-tool-memory-location)
+   before any memory lookup. Confirm the original project from authorized
+   metadata or the owner. A path check only establishes directory
+   existence. If the mapping is mixed or unclear, report the gap and
+   leave that memory alone. Get separate permission to read selected
+   content and to change, move or remove it. Hold work that needs an
+   unresolved required check.
    `context-lint --audit <root>` lists links that no longer resolve.
 3. A file that is no longer current: `status: history`, `superseded-by` its
    successor, and an `old/` home if it moves.
@@ -125,11 +158,9 @@ For an `AGENTS.md` that has grown past what every session should load.
 **During an upgrade** use [Make room during an upgrade](#make-room-during-an-upgrade)
 below instead of starting with a backup. Get one decision before any writes.
 
-1. **Back up first, and take a baseline.** In a repository with everything
-   committed, Git is the backup. Otherwise copy `AGENTS.md` and every file
-   you will edit to a folder outside the root (ask the user where), under
-   names no tool loads (`AGENTS.md.bak`); don't lint the copies. Run
-   `context-lint --audit <root>` and note the links already broken.
+1. **Back up first, and take a baseline.** [Back up every affected
+   file](#back-up-affected-files). Run `context-lint --audit <root>` and
+   note the links already broken.
 2. **Classify each paragraph** as rule, prohibition, privacy, standing
    permission, pointer, procedure, background, state or history, and each
    rule or prohibition inside a procedure. Find the headings other files
@@ -192,7 +223,7 @@ Use this only if the [actual upgrade would exceed the budget](#check-sizes-befor
      pause the upgrade. Make no writes, including installer refreshes,
      backups or logs. [Report where to resume](#if-the-upgrade-pauses).
 3. **After approval**, recheck ownership, scope, files, release and
-   sizes. Secure and verify the agreed backup of all affected files,
+   sizes. [Back up and verify every affected file](#back-up-affected-files),
    including the index and destinations. Copy only approved text as
    in step 4 above, verbatim except for relative link targets. Wait
    for each write to succeed. Separately read back and compare each
@@ -257,8 +288,12 @@ the installer to refresh the rules**. Repeat if the files, plan,
 checkout or scope change. A size check grants no approval.
 
 1. **Preview the selected release.** Confirm placement, the trusted
-   checkout and version first. Use its maintenance instructions. For
-   each affected root, run the selected installer by absolute path
+   checkout and version first. Use its maintenance instructions. Before
+   a whole-root preview, confirm permission for the names it can
+   encounter, instructions it can read and link destinations it can
+   inspect. Report any omitted scope without exposing private names.
+   A partial preview leaves required whole-root checks pending. For each
+   affected root, run the selected installer by absolute path
    with [these options](../../scripts.md#preview-an-upgrade).
    - Personal · `install --check-upgrade "$root"`. Keep the original
      tool homes. If the global refresh alone exceeds the limit, pause
@@ -277,7 +312,10 @@ checkout or scope change. A size check grants no approval.
    checklist edits, refresh, guidance and final field. Check each
    other affected file and instruction chain too. Include any links
    to changing files. Stop on an unresolved link or size. Reuse the preview
-   only where the exact text matches. If adding or revising version
+   only where the exact text matches. Identify whether the preview
+   counts copied text or the proposed replacement. The separately read
+   sibling is measured apart from the automatic instruction chain.
+   If adding or revising version
    guidance, resolve any open choices with the owner before proposing
    moves. Ask about the first entry and whether to record future patches
    automatically within scope or [propose each edit](../workbench-setup/SKILL.md#set-up-a-new-context-root).
@@ -288,22 +326,68 @@ checkout or scope change. A size check grants no approval.
    Even if the default append overflows, measure the actual wording
    or approved replacement. A smaller final file cannot excuse an
    earlier overflow.
-   - For proposed moves, size the reorganization itself and render
-     the refresh from the proposed text with the selected installer’s
-     `project_instructions(path, old, record)`. Pass the `AGENTS.md`
-     path, proposed text and validated placement text (`None` in a
-     repository). Personal refresh leaves the root unchanged.
-     Preserve line endings when reading. Only use a byte difference
-     if all rendering inputs remain equivalent. Compare `newline_of`
-     from that installer on both texts, managed and placement blocks,
-     separators at each boundary, final newline, first line, release,
-     scope and descendant selections. Removing the last LF paragraph
-     in a mixed file can switch the entire block to CRLF. If you
-     cannot establish exact sizes, stop before proposing or writing.
+   - Measure the exact pointer and each selected descendant. The separate
+     WORKBENCH.md read does not count toward Codex discovery. Check its
+     content, links and scope separately. Stop on collisions or drift.
 3. **If everything fits**, continue the authorized upgrade without
    asking about reorganization. Otherwise [make room](#make-room-during-an-upgrade)
    or pause. Never waive the installer’s own guard. Recheck inputs
    before each dependent edit. Stop and report any drift or failure.
+
+## Move to WORKBENCH.md
+
+Use this during the approved v0.5 upgrade. Preserve all personal and
+project rules, privacy limits, decisions and grants. Never hide a
+pointer under an override or inside another tool's managed block.
+
+1. **Before switching the checkout**, confirm both files will be readable
+   on every required route, including collaborators and restricted
+   workers, at startup and after compaction. Where the procedure allows,
+   provide reviewed full instructions for a worker unable to read the
+   pointer's target. Pause the affected route if neither is possible.
+   Never grant extra access.
+   - A project owner may record a client outside this upgrade's scope
+     only after establishing that nobody uses it on any project route.
+     Include collaborators, delegated and restricted workers, and
+     automatic and resumed work. Verify the client before adopting it.
+     Unknown use or an unavailable required client leaves completion
+     and the version field pending. Personal installs may wire one
+     client. Project installs still wire both. Keep the installation
+     and whole-root checks. Workbench release testing still covers both
+     clients, and any stricter private verification hold still applies.
+2. **After selecting the release and before the first refresh**, check its
+   [path and list restrictions](../../CHANGELOG.md#optional-home-context)
+   even if home setup is skipped. Confirm compatible tools for all
+   collaborators and [preview every affected root](#check-sizes-before-an-upgrade).
+   Get the owner's approval of the exact move, including section
+   boundaries, custom wording, line endings, links and both files.
+   Pause conflicting sessions and [verify the approved backups](#back-up-affected-files)
+   before changing any files. Recheck the approved inputs just before
+   the first write. Pause if they changed. Reuse a current pair after
+   checking it against the release.
+3. With a personal installation, refresh personal wiring separately from
+   the project edit. Move the marker verbatim to the first line of
+   WORKBENCH.md. Move only the Workbench version section there. Use
+   `templates/root-WORKBENCH.md` to add missing guidance. Keep only the
+   matching installation section and all shared checks. Put the exact
+   Context Workbench section from the AGENTS template before a complete
+   heading or after the user's text. With a project installation the approved
+   installer refresh uses `--update-rules` to split the files and keep
+   plain placement with the managed rules. Preserve Git's ignored
+   placement. Never carry plain placement into Git.
+4. Compare the result with the owner's approved text. Reconcile earlier
+   version guidance with the new template before verification. Keep
+   stricter wording and the owner's patch choice. Confirm the user text
+   stayed intact. Check the Claude import and all links. Stop on a
+   partial write. Compare with backups before completing or restoring
+   both files together. Never overwrite intervening edits.
+5. Run installation checks and whole-root lint. In every required fresh
+   client verify both reads, placement, discovery and version before data,
+   then verify ordinary work and pickup. Record the scope and results.
+   Finish the checklist and verify before sharing the pair together.
+   Never share candidate markers. For rollback remove new wiring using
+   the new installer before reverting, restore compatible pairs, then
+   run and check the old installer before resuming sessions.
 
 ## Update the installation
 
@@ -322,13 +406,16 @@ confirm the trusted source and agreed release. Follow the update steps
 in the same mode and scope. Check for local edits, pins, trials and
 other affected users first. Stop on conflicts. Before switching, give the
 owner the current branch or detached state, commit, mode and scope in
-the chat. For a patch, stay within the agreed minor. Inspect the fetched
+the chat. If the release splits project instructions, start
+[Move to WORKBENCH.md](#move-to-workbenchmd) before switching.
+For a patch, stay within the agreed minor. Inspect the fetched
 target before a fast-forward.
 Never pull past the agreed release, replace a trial, reset local work
 or update another installation. Get review for tracked rules changes.
 Once the release is selected, [check sizes](#check-sizes-before-an-upgrade)
 in every affected project before the first refresh. Read that release’s
-procedure even if this session started with older tools.
+procedure even if this session started with older tools. For a split,
+complete the move's pre-refresh steps before refreshing either mode.
 For an approved tracked rules change, add `--update-rules` only to
 the project install step. Run the installer, its check and
 `install --version`. Verify the result in a fresh session before
@@ -353,6 +440,10 @@ in the original mode and scope. Stop and report any uncertainty or
 mismatch. Never reset work or lower the project’s field.
 
 ## Verify a release
+
+Read and edit the marker only on the first line of WORKBENCH.md after
+migration. For legacy inline records, preserve the AGENTS.md line until
+conversion. Never fall back from a broken pair.
 
 Use this on first use of a newer patch in the same minor, at the end
 of fresh setup, or after completing an upgrade. For a private release
@@ -385,7 +476,7 @@ a separate final check.
    - **Either version is a candidate.** Compare candidate numbers
      numerically. Every candidate precedes the final release and all
      later patches in that minor. If the checkout is earlier, stop and
-     keep the line. If later, get the project owner’s approval and
+     keep the line. If later, continue independent work. Get the project owner’s approval and
      recheck the whole [upgrade checklist](../../CHANGELOG.md) before
      continuing. Reuse confirmed steps. Complete changed or unproven
      steps first. Never advance automatically.
@@ -402,8 +493,8 @@ a separate final check.
 3. **Check the installation and project.** Run the selected installer's
    check, then plain `bin/context-lint` on the whole task root. Keep the
    existing scope. Pass the budget only to lint during verification.
-   In personal mode use `install --check`.
-   In project mode use `install --project "$project" --check` with any
+   With a personal installation use `install --check`.
+   With a project installation use `install --project "$project" --check` with any
    original `--within` options and `bin/context-lint --within "$project"`
    followed by the absolute root path. Require **silent success from
    both**. Check each command’s exit status or the tool’s explicit
@@ -460,7 +551,11 @@ request or to finish authorized setup or migration.
    before any upgrade edits even when the installation is current.
 2. Use the **released** [checklists](../../CHANGELOG.md), oldest first.
    Skip the draft under Unreleased, intermediate installs and marker
-   edits. Keep the agreed release and reuse confirmed upgrade steps.
+   edits. When an older checklist names `AGENTS.md` for the first-line
+   marker, use the selected marker file for the current layout. A paired
+   root keeps its root name, standard and version on line one of
+   `WORKBENCH.md`. Leave the historical checklist text intact. Keep the
+   agreed release and reuse confirmed upgrade steps.
    Verification after a deferral still starts at step 1 of *Verify a release*.
    A `verified` or old `version` field identifies completed minor steps.
    Only `verified` establishes verification. For a current legacy version,
@@ -480,11 +575,14 @@ request or to finish authorized setup or migration.
 
 **Finding and recording standing permissions** (the baseline):
 
-- Search, ignoring case, `AGENTS.md`, `CLAUDE.md`, `logs/`, tool memory and
-  all of `context/`, history files included, for wording such as "authori",
+- Search, ignoring case, authorized `AGENTS.md`, `CLAUDE.md`, `logs/` and
+  `context/` sources, history files included, for wording such as "authori",
   "permission", "grant", "allow", "without asking", "until". Old permissions
   hide in history files and old log entries that still read as live ("until
-  I revoke"). A one-off approval isn't a standing permission.
+  I revoke"). A one-off approval isn't a standing permission. Before
+  checking any memory, confirm the original project and obtain permission
+  for the selected entries as in [Move, rename, split](#move-rename-split).
+  Report gaps and hold verification if a required check is unresolved.
 - Whether one you find is still in force is the user's to say; a history
   file never shows it. One in force moves into the instructions for its
   scope: the project's own into the root's `AGENTS.md`, a user-wide one
@@ -492,8 +590,9 @@ request or to finish authorized setup or migration.
   `AGENTS.md` goes through *End a standing permission*; for one found
   elsewhere, note it in an existing log with the date it ended. Keep a
   private grant or source out of tracked files, logs included. Take either
-  kind out of `CLAUDE.md` and tool memory, which load in every session;
-  leave history files and old log entries as they are.
+  kind out of `CLAUDE.md` and the selected tool memory only with
+  authority to change those files. Leave history files and old log entries
+  as they are.
 - When you show the user what you found, say up front that permissions stay
   in the instructions for their scope (`AGENTS.md` for the project's own):
   what other files say never authorizes anything by itself.

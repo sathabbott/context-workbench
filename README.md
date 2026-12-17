@@ -81,14 +81,16 @@ perfectly formatted result can still be wrong.
 - Use the same folder names in each project. Every Markdown file in
   `context/` and `logs/` needs a seven-line header. Keep files with
   other headers outside those folders.
-- A personal installation adds about 150 lines of rules to each session.
-  A project installation includes those rules and about 20 more lines
-  for working inside that project. Each project’s `AGENTS.md` also
-  includes about 60 lines on [checking versions](versioning.md#2-check-your-project).
+- **Your rules stay in `AGENTS.md`.** The agent follows a short pointer
+  to `WORKBENCH.md` next to it. The project instructions tell the agent
+  which installation to use. With a personal installation it also reads
+  one shared file in the personal checkout. With a project installation
+  it skips the home pointer. If a required read fails, the agent stops. Have collaborators
+  [update their tools](versioning.md) before sharing the new layout.
 - The Workbench is still in early development (0.x). A new minor version
   asks you to [upgrade your projects](versioning.md). Patches in the
   same minor are compatible. After successful checks an agent can
-  update the verified patch on the first line of `AGENTS.md`.
+  update the verified patch on the first line of `WORKBENCH.md`.
 
 ### Build on it
 
@@ -96,7 +98,7 @@ perfectly formatted result can still be wrong.
   Workbench’s, outside its checkout. That’s how the maintainer uses it.
 - [Ask for an inventory](getting-started.md#migrate-an-existing-project)
   before moving existing notes. You can [keep private files outside
-  a shared repository](standard.md#layout).
+  a repository context root](standard.md#layout).
 
 ## What you need
 
@@ -114,11 +116,13 @@ perfectly formatted result can still be wrong.
 
 ## Install
 
-Choose by what your agent can reach. Use one route.
+Choose a personal installation for your account or a project installation
+for one project. Either can serve a private workspace context root or a
+shared repository context root. [Compare the four combinations](standard.md#layout).
 
 - **Several projects, with access to your home folder**
   - Run the personal install below. It links the skills and
-    [adds rules to each tool’s settings](getting-started.md#step-2-install-the-rules-and-skills).
+    [adds a pointer to each tool’s instructions](getting-started.md#step-2-install-the-rules-and-skills).
     Your instructions outside those additions stay in place.
 - **Just this project**
   - [Install inside the project](getting-started.md#install-inside-one-project).
@@ -169,8 +173,10 @@ Choose by what your agent can reach. Use one route.
 
 ### Choose what to do next
 
+- With a personal installation, [keep cross-project decisions at home](getting-started.md#optional-home-context) or skip this option. Installation alone creates no context root.
+
 - [Try the tutorial](tutorial/README.md#session-0-make-the-folder) in a practice folder.
-- [Set up a new project](getting-started.md#set-up-a-project) in a private workspace or a shared Git repository.
+- [Set up a new project](getting-started.md#set-up-a-project) in a workspace context root or repository context root.
 - [Migrate an existing project](getting-started.md#migrate-an-existing-project) if it already has notes, logs or instructions.
 
 ## Use it
@@ -188,7 +194,7 @@ if you have a personal copy with the same name.
 
 | Try asking… | Skill |
 |---|---|
-| “Set up a private workspace in this folder.” | `workbench-setup` |
+| “Set up a workspace context root in this folder.” | `workbench-setup` |
 | “Show me a plan and wait.” | `workbench-plan` |
 | “You’re the independent reviewer. Check the saved plot and return your findings here.” | `workbench-roles` |
 | “Save where we are before I stop.” | `workbench-refresh` |
@@ -252,7 +258,9 @@ if you have a personal copy with the same name.
    [inspect and save your changes](#recover-from-local-changes-in-the-installed-copy).
 3. **Update once per checkout.** Before switching, check the trusted
    remote and note the branch or detached state, commit, installation
-   mode and scope in the chat. Leave trials and pins in place. Stop
+   mode and scope in the chat. If the release splits project instructions,
+   start [Move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+   before switching. Leave trials and pins in place. Stop
    at any failure. Repeat step 2 before installing.
    - **Updating to the latest `main`**
      - Run `git pull --ff-only` on `main` only when you want all changes,
@@ -269,7 +277,9 @@ if you have a personal copy with the same name.
    - Before changing any project, ask your agent to use the selected
      checkout’s `workbench-maintain` to [preview the upgrade](scripts.md#preview-an-upgrade)
      for every affected project. Do this before the first installer
-     refresh. If everything fits, continue.
+     refresh. For a split, finish the move procedure's exact plan and
+     backup checks before refreshing. The approved project refresh
+     performs the split. Personal refresh updates only personal wiring.
    - If you need more room, review the proposed moves, pointers,
      backup and sizes together. One approval covers the reorganization.
      Your active rules and permissions stay in place. If you decline
@@ -341,13 +351,14 @@ place. The Workbench also keeps your choice of where to put the list.
     absolute path. Run `./install --project "$project" --uninstall`
     with the original scope flags.
   - This removes the local setup and your personal skill selection
-    for that project. A tracked `AGENTS.md` keeps the shared rules.
+    for that project. Tracked or initialized projects keep both instruction
+    files, including the placement record in a workspace context root.
     [Review the change with your collaborators](scripts.md#project-wiring)
     before removing them.
 - **Personal installation**
   - If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, set them as you did
     at installation. Run `~/.agents/context-workbench/install --uninstall`.
-  - It removes the skill links, Claude import and Codex block it added,
+  - It removes the skill links and personal pointer blocks it added,
     and an instruction file if nothing remains in it. Before removing
     the checkout yourself, check whether another project still uses it.
 

@@ -3,7 +3,7 @@
 
 dir defaults to the working directory. The root is the first folder, walking
 up from dir (dir included), holding a context/README.md whose first line is
-"---" and whose header has a "status:" line. If none is found and dir is in a
+"---" and whose header has a "status:" line. If only home or no root is found in a
 linked Git worktree, the walk is repeated from the main worktree (the first
 entry of `git worktree list --porcelain -z`); a bare or unavailable main
 worktree means no root.
@@ -13,10 +13,11 @@ inspect Git metadata within those directories and requires a confirmed local
 placement when using a project installation or stopping at a boundary.
 
 Output: the root's absolute path and exit 0; nothing and exit 0 when there is
-no root. An error is a message on stderr and exit 2, never "no root": dir or
+no root. A linked checkout without a closer context root tries its main
+checkout before home. An error is a message on stderr and exit 2, never "no root": dir or
 the main worktree reached through a symlink, a symlinked context/ or
 context/README.md, a dir that doesn't exist, a folder or file that can't be
-read, a malformed Workbench index, a plain workspace marker that does not
+read, a malformed Workbench index, a workspace context root marker that does not
 name its physical folder, a failed Git command, or missing Git.
 Never follows a symlink; runs git read-only with GIT_OPTIONAL_LOCKS=0, and
 only inside a checkout. Standard: ~/.agents/context-workbench/standard.md.
@@ -33,8 +34,9 @@ import subprocess
 SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, "bin"))
 try:
+    from workbench_scope import is_home, home_state, reject_home_notes
     from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
-    from workbench_scope import (Scope, ScopeError, context_marker, has_context_header,
+    from workbench_scope import (Scope, ScopeError, instruction_path, context_marker, has_context_header,
                                  uses_project_instructions, validate_basis, validate_read_basis)
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_git", "workbench_scope"}:
@@ -79,6 +81,8 @@ def first_link(path):
 
 
 def is_root(d):
+    if is_home(d):
+        return home_state(d) in ("pending", "verified")
     context = os.path.join(d, "context")
     st = lstat_or_none(context)
     if st is not None and stat.S_ISLNK(st.st_mode):
@@ -92,14 +96,14 @@ def is_root(d):
         if marker:
             problem = "missing context index" if index is None else "malformed context index"
             if marker not in (f"Context root: {d}", "Context root: ."):
-                problem += ". The AGENTS.md marker names a different folder"
+                problem += f". The {instruction_path(d).name} marker names a different folder"
             raise RootError(f"{readme}: {problem}; check this Workbench root")
         return False
     if lstat_or_none(os.path.join(d, ".git")) is None:
         if marker == "Context root: .":
-            raise RootError(f"{d}/AGENTS.md: repository root marker requires Git metadata; open the Git checkout")
+            raise RootError(f"{instruction_path(d)}: repository context root marker requires Git metadata; open the Git checkout")
         if marker != f"Context root: {d}":
-            raise RootError(f"{d}/AGENTS.md: expected 'Context root: {d}'; check the workspace marker")
+            raise RootError(f"{instruction_path(d)}: expected 'Context root: {d}'; check the workspace marker")
     return True
 
 
@@ -143,7 +147,7 @@ def git(cwd, *args):
     return r.stdout.decode("utf-8", "surrogateescape")
 
 
-def main_worktree(d):
+def main_worktree(d, *, required=False):
     """The main worktree's path if d is in a linked worktree; otherwise None."""
     if SCOPE is not None:
         top = repository_top(d, SCOPE)
@@ -159,13 +163,15 @@ def main_worktree(d):
     if not first or not first[0].startswith("worktree "):
         raise RootError(f"unexpected output from git worktree list in {d}")
     path = first[0][len("worktree "):]
+    reject_home_notes(path)
+    if first_link(path):
+        raise RootError(f"the main worktree {path} goes through a symlink; not followed")
+    if required and ("bare" in first[1:] or not os.path.isdir(path)):
+        raise RootError("main worktree unavailable before home fallback")
     if "bare" in first[1:] or not os.path.isdir(path):
         return None
     if os.path.realpath(path) == os.path.realpath(top):
         return None
-    link = first_link(path)
-    if link:
-        raise RootError(f"the main worktree {path} goes through the symlink {link}; not followed")
     return path
 
 
@@ -200,10 +206,10 @@ def main(argv):
     if st is None or not stat.S_ISDIR(st.st_mode):
         raise RootError(f"{d}: not a directory")
     root = source_owner(d) or walk_up(d)
-    if root is None:
-        primary = main_worktree(d)
+    if root is None or is_home(root):
+        primary = main_worktree(d, required=root is not None)
         if primary is not None:
-            root = walk_up(os.path.abspath(primary))
+            root = walk_up(os.path.abspath(primary)) or root
     if root is not None:
         validate_project(root)
         print(root)
@@ -212,7 +218,7 @@ def main(argv):
 
 
 def source_owner(d):
-    """If d is part of an internal installation, return its project root."""
+    """If d is part of an internal installation, return its project folder."""
     parent = os.path.dirname(SOURCE)
     if SCOPE is None or os.path.commonpath((d, SOURCE)) != SOURCE or SCOPE.boundary(parent) is None:
         return None

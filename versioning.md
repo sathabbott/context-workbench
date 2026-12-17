@@ -1,15 +1,17 @@
 # Workbench versions
 
 Can you keep working with the Workbench you have? Compare your
-installation with the first line of the project’s `AGENTS.md`. Here’s
-what the three versions mean.
+installation with the first line of the context root’s `WORKBENCH.md`. Here’s
+what the three versions mean. One installation can serve several
+context roots. Check verification separately for each one, including
+[home](scripts.md#home-checks) if enabled.
 
 - **Checkout**
   - The Workbench software you’re running.
 - **Project upgrade target**
   - The latest minor upgrade in that checkout’s [changelog](CHANGELOG.md).
 - **Verified release**
-  - The latest Workbench version the project has been verified against.
+  - The latest Workbench version verified for that context root.
     Its installation and project files passed structural checks then.
     Those checks can’t tell whether the project’s conclusions are right.
 
@@ -48,7 +50,9 @@ result](#what-else-might-checkout-say) before recording anything.
 
 ## 2. Check your project
 
-Open `AGENTS.md` beside the project’s `context/` folder. The *version
+Open `WORKBENCH.md` beside the project’s `context/` folder.
+An older project may still have the marker in `AGENTS.md`. If a
+pointer exists, stop on a missing file or competing marker. The *version
 field* is the last part of line one, starting with `· verified`.
 An older `· version` or `· change` records earlier upgrade steps only.
 
@@ -64,8 +68,14 @@ or alongside a required placement or version check. If that check is
 missing, pending, denied, failed or inconclusive, those reads stay
 on hold. The agent can still help resolve the problem.
 
-Suppose your project says `· verified v0.5.2`. Compare the major and
-minor first. If they match, compare patches.
+Compare patches only between two final releases. If either exact release
+is a candidate, [compare candidate numbers before finals in that minor](skills/workbench-maintain/SKILL.md#verify-a-release).
+A match needs no action. Stop if the checkout is earlier. With a later
+checkout, continue independent work while the owner reviews the checklist
+and approves verification. Keep candidate records private.
+
+For example, suppose your project says `· verified v0.5.2`. Compare
+the major and minor first. Compare patches when those match.
 
 | You run | Project verified at v0.5.2 |
 |---|---|
@@ -85,7 +95,7 @@ minor first. If they match, compare patches.
   - The agent checks the installation and lints the entire project.
     If it needs confirmation that v0.5.3 is the release you installed,
     it asks before recording it. You can keep working.
-  - With permission to edit `AGENTS.md`, the agent can then advance the
+  - With permission to edit `WORKBENCH.md`, the agent can then advance the
     field to `· verified v0.5.3`. Shared files follow the usual review.
     A read-only task or failed check leaves the field in place.
     If you approve the edit later, the agent checks the version,
@@ -119,7 +129,9 @@ evidence is missing or out of date. Reuse steps you can confirm.
 1. **Check the release and the space it needs.**
    - Select the release in [Update](README.md#update). Verify it
      against your trusted remote and the maintainer’s announcement.
-     Resolve any tag and changelog conflict before use.
+     Resolve any tag and changelog conflict before use. If this upgrade
+     splits instructions, start [the move procedure](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+     before switching.
    - Before any project edits, your agent
      [checks how much space each step will need](scripts.md#preview-an-upgrade)
      to refresh the rules, add guidance and record the release. If
@@ -143,13 +155,15 @@ evidence is missing or out of date. Reuse steps you can confirm.
 4. **Check the result.**
    - Follow the [released checklists](CHANGELOG.md) oldest first.
      Look for completed steps in the upkeep log and the full verified
-     release in `AGENTS.md`. Unfinished steps leave the previous line
+     release in `WORKBENCH.md`. Unfinished steps leave the previous line
      in place. [How the agent verifies a release](skills/workbench-maintain/SKILL.md#verify-a-release)
 
 **Did the last check fail because `AGENTS.md` is too long?** Check the
-first line now. Keep the upkeep entry. Ask the agent to recheck the
-completed steps and [size limit](standard.md#the-size-budget) before
-proposing any moves.
+retained first line in `WORKBENCH.md` or, for a legacy root without a
+pointer or managed sibling, in `AGENTS.md`. Stop on a damaged pair and
+review the original instructions with the owner. Keep the upkeep entry.
+Ask the agent to recheck the completed steps and [size limit](standard.md#the-size-budget)
+before proposing any moves.
 
 ## What else might Checkout say?
 

@@ -58,7 +58,7 @@ class NestedRootTests(Base):
         self.git(repo, "worktree", "add", "-q", worktree, "-b", "fixture")
         self.assertEqual(self.run_bin("context-root", worktree), (0, child + "\n", ""))
         self.initialize(repo)
-        self.git(repo, "add", "AGENTS.md", "CLAUDE.md", "context/README.md")
+        self.git(repo, "add", "AGENTS.md", "WORKBENCH.md", "CLAUDE.md", "context/README.md")
         self.git(repo, "commit", "-qm", "Add a repository context root")
         self.assertEqual(self.run_bin("context-root", worktree), (0, repo + "\n", ""))
         rooted_worktree = self.path("linked-with-root")
@@ -143,9 +143,20 @@ class NestedRootTests(Base):
         child = self.make_root(os.path.join(outer, "child"))
         agents = os.path.join(child, "AGENTS.md")
         self.write(agents, self.marker(".") + "\n")
-        message = "repository root marker requires Git metadata"
+        message = "repository context root marker requires Git metadata"
         self.assertError(self.run_bin("context-root", child), message)
         self.assertProblems(self.lint(cwd=outer), agents, message)
+
+    def test_paired_child_marker_diagnostic_names_sibling(self):
+        outer = self.make_root()
+        child = Path(outer, "child")
+        child.mkdir()
+        self.initialize(child)
+        sibling = child / "WORKBENCH.md"
+        sibling.write_text(sibling.read_text().replace(f"Context root: {child}", "Context root: .", 1))
+        message = "repository context root marker requires Git metadata"
+        self.assertError(self.run_bin("context-root", child), message)
+        self.assertProblems(self.lint(cwd=outer), str(sibling), message)
 
     def test_ordinary_context_docs_do_not_stop_lint_or_audit(self):
         outer = self.make_root()

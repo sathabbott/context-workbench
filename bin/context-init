@@ -1,19 +1,22 @@
 #!/usr/bin/env -S python3 -IB
 """context-init [dir]: create context files in dir or the working directory.
-Keep existing user files and list what still needs attention. If AGENTS.md
-contains only the project installer's block, complete the file around it.
+Keep existing user files and list what still needs attention. Complete an installer-only
+pair of AGENTS.md and WORKBENCH.md without replacing existing user instructions.
 
-Two kinds of root:
-- a plain folder (a workspace that holds checkouts): AGENTS.md with the first
+Use --home with the physical account home only after reviewing the personal
+installation guide. Registration is separate after verification.
+
+Two kinds of context root:
+- a workspace context root (plain folder outside Git): WORKBENCH.md with the first
   line "Context root: <dir> · standard: ...", CLAUDE.md, context/README.md,
   logs/ and notes/ (private writing);
-- the top folder of a Git repository (tracked, shareable context): the first
+- a repository context root (top of a Git repository, tracked and shared): the first
   line is "Context root: . · standard: ...", because the absolute path
   differs on every clone; no notes/, since private writing never goes into a
   repository.
-A plain workspace can hold other workspaces and repository roots in
-either setup order. Keep them outside its context/, logs/ and notes/.
-A repository root cannot hold another root. Before writing, init refuses
+A workspace context root can hold workspace and repository context roots
+in either setup order. Keep them outside its context/, logs/ and notes/.
+A repository context root cannot hold another root. Before writing, init refuses
 invalid nesting, a path through a symlink, Git metadata, a checkout
 below its top, a symlinked context/, logs/ or notes/, or an unusable
 CHANGELOG.md (exit 2).
@@ -58,9 +61,10 @@ UPGRADE = 'use "Upgrade a project" in workbench-maintain before recording a veri
 
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 try:
-    from workbench_scope import PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, has_context_header, project_block, read_git_basis, validate_basis
+    from workbench_scope import POINTER, SIBLING, instruction_path, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, has_context_header, project_block, read_git_basis, validate_basis
+    from workbench_scope import root_template, is_home, HOME_HELP
     from workbench_git import GitMetadata
-    from workbench_roots import ROOTS_LIST, configured_roots_file
+    from workbench_roots import ROOTS_LIST, checked_list, configured_roots_file
     import workbench_changelog
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git",
@@ -147,6 +151,8 @@ def installation_only(path, project, source, alias, basis_record):
 def fill(template, values):
     with open(os.path.join(TEMPLATES, template), encoding="utf-8") as f:
         text = f.read()
+    if template == "root-WORKBENCH.md":
+        text = root_template(text, project=values["STANDARD"] == PROJECT_STANDARD)
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
     return text
@@ -225,6 +231,10 @@ def git_metadata(d, scope):
     for cur in ancestors(d, scope):
         if os.path.basename(cur) == ".git":
             return cur
+        if is_home(cur):
+            if all(lexists(os.path.join(cur, name)) for name in ("HEAD", "objects", "refs")):
+                raise InitError("possible Git metadata at home")
+            continue
         head = os.path.join(cur, "HEAD")
         dirs = [os.path.join(cur, n) for n in ("objects", "refs")]
         if not any(os.path.islink(path) for path in [head, *dirs]) and os.path.isfile(head) and all(
@@ -253,13 +263,15 @@ def enclosing_root(d, scope):
 
 def roots_below(root, repository, scope, source=None, project=False):
     """Context roots inside root, without following symlinks or entering .git
-    folders or root/notes/. A plain workspace can hold other workspaces and
-    repository roots. Stop at their boundaries."""
+    folders or root/notes/. A workspace context root can hold workspace and
+    repository context roots. Stop at their boundaries."""
     found = []
     settings = {os.path.join(root, name) for name in PRIVATE_PROJECT_SETTINGS} if project else set()
     pending = [root]
     while pending:
         dirpath = pending.pop()
+        if is_home(dirpath):
+            raise InitError("cannot include home in another workspace scan")
         if dirpath != root and is_root(dirpath):
             reserved = os.path.relpath(dirpath, root).split(os.sep)[0].casefold() in RESERVED
             if reserved or repository or checkout_top(dirpath, scope) not in (None, dirpath):
@@ -294,7 +306,7 @@ def list_root(root, chosen, scope):
     try:
         if chosen is not None and not os.path.isabs(chosen):
             raise InitError("--roots-file requires an absolute path or 'none'")
-        path = scope.checked(os.path.expanduser(label))
+        path = checked_list(label, scope)
         if chosen is not None:
             top = checkout_top(os.path.dirname(path), scope)
             if top is not None:
@@ -340,6 +352,8 @@ def list_root(root, chosen, scope):
                 if root in contents.splitlines():
                     return f"known roots: already on {label}"
                 out.write(("\n" if contents and not contents.endswith("\n") else "") + root + "\n")
+    except ScopeError as e:
+        return f"known roots: registration omitted ({e})"
     except (OSError, ValueError, InitError) as e:
         return f"to do: add {root} to {label} by hand from a permitted session ({getattr(e, 'strerror', None) or e})"
     return f"known roots: added to {label}"
@@ -384,6 +398,93 @@ def check_git_placement(root, scope, anchor):
         raise InitError(f"{record}: private placement record must be ignored")
 
 
+def activate(src, dst):
+    """Publish without overwriting. Plain rename can silently replace another index."""
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        result = libc.renamex_np(os.fsencode(src), os.fsencode(dst), 4)  # RENAME_EXCL
+    elif sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, os.fsencode(src), -100, os.fsencode(dst), 1)  # RENAME_NOREPLACE
+    else:
+        raise InitError("exclusive rename unavailable")
+    if result:
+        raise OSError(ctypes.get_errno(), "could not activate the index exclusively")
+
+
+def init_home(root, args, scope):
+    """An explicit, fresh personal setup. Never enumerate the account."""
+    from pathlib import Path
+    from workbench_scope import (HOME_DIRS, HOME_FILES, STAGED, check_home_identity,
+                                 home_state, home_templates)
+
+    folder = Path(root)
+    check_home_identity(folder)
+    alias = folder / ".agents/context-workbench"
+    if (folder / ".agents").is_symlink() or alias.resolve(strict=True) != Path(INSTALL_DIR):
+        raise InitError("use the trusted personal installation")
+    if (os.environ.get("GIT_DIR") or os.environ.get("GIT_WORK_TREE")
+            or checkout_top(root, scope) or git_metadata(root, scope)):
+        raise InitError("home must be outside Git")
+    if args.register_home:
+        if home_state(folder) != "verified":
+            raise InitError("verify home before registration")
+        chosen = configured_roots_file(args.roots_file, scope, INSTALL_DIR, sys.argv[0], args.within)
+        print(list_root(root, chosen, scope))
+        return
+    if args.roots_file not in (None, "none"):
+        raise InitError("select a list only with --register-home after verification")
+
+    target = adoption_target()
+    date = datetime.datetime.now().astimezone().strftime("%Y-%m-%d · UTC%z")
+    instructions, index = home_templates(folder, date)
+    context = folder / "context"
+    staged = context / STAGED
+    active = context / "README.md"
+    pending = {folder / name for name in (*HOME_FILES, *HOME_DIRS, "AGENTS.override.md", ".git")}
+    written = {}
+
+    def check():
+        check_home_identity(folder)
+        for path, previous in written.items():
+            current = path.lstat()
+            if not os.path.samestat(previous, current) or (not stat.S_ISDIR(current.st_mode)
+                                                          and current.st_nlink != 1):
+                raise InitError(f"{path} changed during home setup")
+        for path in pending:
+            if lexists(path):
+                raise InitError(f"home setup collision at {path}")
+
+    def create(path, text=None):
+        check()
+        if text is None:
+            path.mkdir(mode=0o700)
+        else:
+            with open(path, "x", encoding="utf-8", opener=lambda p, flags: os.open(p, flags, 0o600)) as stream:
+                stream.write(text)
+        pending.discard(path)
+        written[path] = path.lstat()
+
+    create(context)
+    pending.update((active, staged))
+    create(staged, index)
+    for name, contents in zip(HOME_FILES, instructions):
+        create(folder / name, contents)
+    for name in HOME_DIRS[1:]:
+        create(folder / name)
+    check()
+    if (home_state(folder) != "incomplete" or staged.read_bytes() != index.encode()
+            or any((folder / name).read_bytes() != text.encode() for name, text in zip(HOME_FILES, instructions))):
+        raise InitError("home instructions changed before activation")
+    activate(staged, active)
+    if home_state(folder) != "pending":
+        raise InitError("check activated home instructions")
+    print(f"context root: {root}")
+    print(f'Fresh setup: finish with "Verify a release" in workbench-maintain '
+          f'(upgrade target {workbench_changelog.version_text(target)})')
+    print("known roots: not registered. Only after verification and list review, use --home --register-home.")
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("directory", nargs="?", default=os.getcwd())
@@ -396,8 +497,19 @@ def main(argv):
                            help="confirm that no parent project rules apply to this location")
     placement.add_argument("--parent-rules", metavar="RELPATH",
                            help="confirm the applicable parent rules at RELPATH, relative to this project")
+    parser.add_argument("--home", action="store_true", help="create the private workspace context root at home")
+    parser.add_argument("--register-home", action="store_true", help="register verified home after list review")
     args = parser.parse_args(argv)
     root = os.path.abspath(args.directory)
+    if args.register_home and not args.home:
+        raise InitError("--register-home requires --home")
+    if args.home or is_home(root):
+        if not args.home or args.within or args.standalone or args.parent_rules is not None:
+            raise InitError("home requires explicit --home with a personal installation")
+        try:
+            return init_home(root, args, Scope())
+        except (InitError, ScopeError, OSError, ValueError) as error:
+            raise InitError(f"{error}. {HOME_HELP}") from error
     scope = Scope.for_script(args.within, sys.argv[0], target=root)
     project = bool(scope.dirs or args.standalone or args.parent_rules is not None)
     if project and not scope.dirs:
@@ -421,7 +533,7 @@ def main(argv):
     if existing is not None:
         if is_repository_top(existing):
             raise InitError(f"{root} is inside the context root {existing}; context roots don't nest "
-                            "inside a repository root")
+                            "inside a repository context root")
         first = os.path.relpath(root, existing).split(os.sep)[0]
         if first.casefold() in RESERVED:
             reserved = os.path.join(existing, first)
@@ -454,14 +566,24 @@ def main(argv):
             basis_block = basis_text(root, basis, source=INSTALL_DIR)
         if os.path.islink(canonical) and os.path.normpath(os.path.join(alias_parent, os.readlink(canonical))) == INSTALL_DIR:
             alias = canonical
-        agents = scope.checked(os.path.join(root, "AGENTS.md"))
-        if os.path.isfile(agents):
-            with open(agents, encoding="utf-8", errors="replace", newline="") as f:
-                contents = f.read()
-            block = project_block(INSTALL_DIR)
-            expected = block + ("\n\n" + basis_block if basis_block else "") + "\n"
-            if contents == expected:
-                installer_only = contents
+    agents = os.path.join(root, "AGENTS.md")
+    sibling = os.path.join(root, SIBLING)
+    if lexists(os.path.join(root, "AGENTS.override.md")):
+        raise InitError("AGENTS.override.md hides the Workbench pointer")
+    instructions = str(instruction_path(root, writing=True))
+    if os.path.islink(agents):
+        raise InitError(f"{agents}: symlink")
+    if project and instructions == sibling and not lexists(os.path.join(root, "context", "README.md")):
+        with open(sibling, encoding="utf-8", newline="") as f:
+            installer_only = f.read()
+        expected = project_block(INSTALL_DIR) + ("\n\n" + basis_block if basis_block else "") + "\n"
+        if installer_only.replace("\r\n", "\n") != expected:
+            raise InitError(f"{sibling}: expected unchanged project installation before initialization")
+    direct = project and instructions != sibling and not lexists(agents)
+    if direct:
+        # Explicit placement permits either setup order. The installer still owns wiring.
+        initial = project_block(INSTALL_DIR) + ("\n\n" + basis_block if basis_block else "") + "\n"
+    legacy = lexists(agents) and instructions != sibling
     owned_source = INSTALL_DIR if project and INSTALL_DIR != root else None
     below = roots_below(root, repository, scope, source=owned_source, project=project)
     if below:
@@ -471,14 +593,17 @@ def main(argv):
         if os.path.islink(os.path.join(root, folder)):
             raise InitError(f"{os.path.join(root, folder)} is a symlink; it must be a real folder")
     if scope.dirs:
-        for name in ("AGENTS.md", "CLAUDE.md", "context/README.md"):
+        for name in ("AGENTS.md", SIBLING, "CLAUDE.md", "context/README.md"):
             scope.checked(os.path.join(root, name))
 
     target = adoption_target()
     try:
         ignored = IGNORED_NAMES | (GIT_NAMES if repository else set())
         if installer_only is not None:
-            ignored = ignored | {"AGENTS.md"}
+            ignored = ignored | {SIBLING}
+            with open(agents, encoding="utf-8") as f:
+                if f.read() == POINTER:
+                    ignored.add("AGENTS.md")
             claude = os.path.join(root, "CLAUDE.md")
             if os.path.isfile(claude):
                 with open(claude, encoding="utf-8", errors="replace", newline="") as f:
@@ -514,42 +639,63 @@ def main(argv):
 
     files = (
         ("context/README.md", "index.md"),
+        (SIBLING, "root-WORKBENCH.md"),
         ("AGENTS.md", "repo-AGENTS.md" if repository else "root-AGENTS.md"),
         ("CLAUDE.md", "root-CLAUDE.md"),
     )
     for rel, template in files:
         path = os.path.join(root, rel)
+        if rel == SIBLING:
+            if legacy:
+                continue
+            if installer_only is not None:
+                nl = "\r\n" if "\r\n" in installer_only else "\n"
+                prefix = fill(template, values).replace("\n", nl)
+                replace_scaffold(path, installer_only, prefix + nl + installer_only)
+                created.append(rel)
+                continue
         if rel == "AGENTS.md" and installer_only is not None:
-            replace_scaffold(path, installer_only, fill(template, values) + "\n" + installer_only)
-            created.append(rel)
+            with open(path, encoding="utf-8", newline="") as f:
+                original = f.read()
+            if original.replace("\r\n", "\n") == POINTER:
+                replace_scaffold(path, original, fill(template, values))
+                created.append(rel)
             continue
         if os.path.lexists(path):
             continue
         with open(path, "x", encoding="utf-8") as f:
             f.write(fill(template, values))
-            if rel == "AGENTS.md" and basis_block:
-                f.write("\n" + basis_block + "\n")
+            if direct and rel == SIBLING:
+                f.write("\n" + initial)
         created.append(rel)
 
-    agents = os.path.join(root, "AGENTS.md")
-    with open(agents, encoding="utf-8", errors="replace") as f:
+    instructions = str(instruction_path(root))
+    with open(instructions, encoding="utf-8", errors="replace") as f:
         first = f.readline().rstrip("\r\n")
+    if legacy:
+        todo.append("Existing AGENTS.md: preserve it and use workbench-maintain to migrate the marker and guidance")
     try:
         checkpoint = workbench_changelog.checkpoint(first, root)
     except workbench_changelog.InvalidCheckpoint as e:
-        todo.append(f"AGENTS.md exists: {e}. Review the first line before changing it.")
+        todo.append(f"{os.path.basename(instructions)} exists: {e}. Review the first line before changing it.")
     else:
         problem = workbench_changelog.checkpoint_problem(checkpoint, target)
         if problem:
-            todo.append(f"AGENTS.md exists: {problem}")
+            todo.append(f"{os.path.basename(instructions)} exists: {problem}")
         recorded = f" · {checkpoint}" if checkpoint else ""
         if first != marker + recorded:
             if checkpoint:
-                todo.append(f"AGENTS.md exists: correct the root and standard on the first line to\n"
+                todo.append(f"{os.path.basename(instructions)} exists: correct the root and standard on the first line to\n"
                             f"    {marker}{recorded}\n  keeping its version field or legacy number")
+            elif project and legacy:
+                todo.append(f"Keep existing AGENTS.md text. With owner approval add this first line:\n"
+                            f"    {marker}\n  then run project install with the same placement and "
+                            "--update-rules to create the pair")
             else:
-                todo.append(f"AGENTS.md exists: make its first line\n    {marker}\n"
-                            f"  without a version field: {UPGRADE}")
+                mode = "Project" if project else "Personal"
+                todo.append(f"Create WORKBENCH.md from templates/root-WORKBENCH.md and add the pointer in AGENTS.md. First line:\n    {marker}\n"
+                            f"  without a version field: {UPGRADE}\n"
+                            f"  Keep only the {mode} installation section and all shared checks.")
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if fresh:

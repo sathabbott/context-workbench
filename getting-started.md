@@ -111,7 +111,7 @@ skills. Choose **one** setup based on where your agent can run them.
     below. You install once and choose which projects get context files.
 - **Project installation**
   - To keep setup inside one folder, [install in that project](#install-inside-one-project).
-    You can do this for a private workspace or a shared repository.
+    You can do this for a workspace context root or a repository context root.
 - **I’ve already picked a location**
   - [Use your own checkout](#custom-setup-from-your-terminal), including
     one shared by several projects.
@@ -139,7 +139,7 @@ git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-
 This step affects every project where you use the tools it finds.
 
 - **Claude Code**
-  - The installer adds an import line to `~/.claude/CLAUDE.md`.
+  - The installer adds a pointer to `~/.claude/CLAUDE.md`.
 - **Codex**
   - It writes a marked block into `~/.codex/AGENTS.md`.
 - **Both**
@@ -178,7 +178,7 @@ linked ~/.agents/skills/workbench-plan
 linked ~/.agents/skills/workbench-refresh
 linked ~/.agents/skills/workbench-roles
 linked ~/.agents/skills/workbench-setup
-added the import line to ~/.claude/CLAUDE.md
+added the rules block in ~/.claude/CLAUDE.md
 added the rules block in ~/.codex/AGENTS.md
 ```
 
@@ -232,6 +232,37 @@ the skills it names. If it can't find the rules or skills, see
 
 </details>
 
+### Optional home context
+
+With a **personal installation**, you can make your home folder
+(`~/`) a *workspace context root*. It can keep a decision that applies
+across projects, such as how you label plots. A project still owns
+its figures, decisions and logs. **Skip this if you only need project
+records.** Installation alone sets up the tools without creating a home context root.
+
+1. **Decide whether the extra responsibility is worth it.**
+   - A damaged home can pause work in nested projects and in folders
+     without their own context root. Claude Code may ask about importing
+     home instructions. Opening all of home can give a client access to
+     unrelated files. Prefer a narrowly scoped session. Workbench limits
+     its checks, not the client's own access.
+2. **Check the proposed paths with your agent.**
+   - Ask whether a dotfile manager or external Git directory controls
+     them. Stop for Git, syncing or sharing of home or those paths,
+     symlinks, existing files, conflicting homes or uncertain access.
+     An unrelated synced folder elsewhere is fine. Review parent rules,
+     any project installation placements and the [local tools that can
+     reach home](scripts.md#home-checks). Never search home.
+3. **Review the exact changes before approving.**
+   - Ask for the personal home procedure in `workbench-setup`. It adds
+     `~/WORKBENCH.md`, `~/AGENTS.md`, `~/CLAUDE.md`, `~/context/`,
+     `~/logs/` and `~/notes/`. Global client preferences and permissions
+     stay where they are. No existing material is imported.
+   - Avoid concurrent edits and new client sessions until activation
+     finishes. Verify the installation and the context root separately.
+     Reopen both clients you use. Decide whether to register home only
+     after verification. [If setup stops](#personal-home-setup-stopped)
+
 ### Choose what to do next
 
 - [Try the tutorial](tutorial/README.md#session-0-make-the-folder) if you’d like a practice run.
@@ -242,12 +273,15 @@ the skills it names. If it can't find the rules or skills, see
 
 **Installing the Workbench and setting up a project are two different
 steps.** Installation tells the tool where to find the rules and skills.
-Setup gives a particular project a notebook.
+Setup creates a *context root*, the folder that owns a notebook and its
+logs. Either installation can serve [both kinds of context root](standard.md#layout).
 
 ### Join an existing project
 
 Someone sent you a repository. Clone it and open `AGENTS.md` at the top.
-Look for the `Context root:` line and the index at `context/README.md`.
+Follow its pointer to `WORKBENCH.md` for the `Context root:` line. Older
+projects use the first line of `AGENTS.md` only if there is no pointer or
+managed sibling. Look for `context/README.md`.
 Only tracked files came with your clone.
 
 1. **Check how this project uses the Workbench.**
@@ -265,7 +299,9 @@ Only tracked files came with your clone.
        have one, [check the prerequisites](#2-before-you-start) and
        [install it](#step-1-clone-the-workbench).
    - **You have the selected installation**
-     - Run `./install --version` in its checkout and [compare both lines](versioning.md#2-check-your-project).
+     - For a paired project, first confirm the trusted checkout has a
+       regular `templates/WORKBENCH.md`. Stop if missing. Then run
+       `./install --version` in that checkout and [compare both lines](versioning.md#2-check-your-project).
        If the installed minor is older, stop work and let the agent
        [update your installation](README.md#update). Keep the project’s
        record even if older tools reject it.
@@ -295,8 +331,8 @@ your terminal, go straight to step 3.
 
 1. **Choose the folder that will hold the context.** This is your
    *context root*.
-   - **Private workspace**
-     - Choose a plain folder. It can be inside another private workspace. Stay
+   - **Workspace context root**
+     - Choose a plain folder. It can be inside another workspace context root. Stay
        outside Git checkouts and the workspace's `context/`, `logs/` and
        `notes/`. The enclosing workspace's rules, prohibitions and privacy
        still apply. If you need a new folder, run
@@ -304,7 +340,7 @@ your terminal, go straight to step 3.
        personal notes here on your machine. You can put your project
        repositories inside the workspace. If you're unsure which kind to
        use, choose this one.
-   - **Shared repository**
+   - **Repository context root**
      - Choose the top folder of a Git repository,
        where `.git` lives. If you're starting from an empty folder, run
        `git init` there first. Its context files are meant to be committed
@@ -317,11 +353,11 @@ your terminal, go straight to step 3.
    the folder and run `claude` or `codex`. In a desktop app, open the
    folder directly. Give your agent the prompt for the folder you chose.
 
-   **Private workspace**
+   **Workspace context root**
 
-   > Set up context files for this project. Use this folder as a private workspace.
+   > Set up context files for this project. Use this folder as a workspace context root.
 
-   **Shared repository**
+   **Repository context root**
 
    > Set up context files for this project. Use this Git repository as the context root so its context can be shared with collaborators who can read it.
 
@@ -339,11 +375,11 @@ your terminal, go straight to step 3.
      You can ask for proposed edits only. The task’s file limits and
      your project’s review rules still apply.
 4. **Check the result.**
-   - Look for `AGENTS.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
-     the root, plus `notes/` in a private workspace.
+   - Look for `AGENTS.md`, `WORKBENCH.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
+     the root, plus `notes/` in a workspace context root.
    - Ask the agent to lint the project. Expect no output and exit 0.
    - Look for the [verified release](versioning.md) at the end of the
-     first line of `AGENTS.md` after the checks pass. For example, a
+     first line of `WORKBENCH.md` after the checks pass. For example, a
      clean `Checkout: v0.5.2` gives ` · verified v0.5.2`. An untagged
      trial leaves the release unrecorded. If the folder already held
      work, complete the applicable upgrade steps first.
@@ -364,7 +400,7 @@ fresh session. Ask your agent to take stock first.
 - Your files should still be in place while you review the plan.
 - Agree on the plan with the agent before it starts moving files.
 - When the migration is complete, check the session log for the move
-  and the first line of `AGENTS.md` for the [verified release](versioning.md).
+  and the first line of `WORKBENCH.md` for the [verified release](versioning.md).
   The checkout you used for verification supplies the full patch number.
   Someone else can keep working on an earlier patch in the same minor.
 
@@ -518,18 +554,45 @@ add this line to your global instructions.
 
 [Install messages](#install-messages) · [Python](#python-and-login-shells) · [Wrong project or skill](#session-and-project-questions)
 
+### Personal home setup stopped
+
+You can open `~/.agents/context-workbench/getting-started.md` directly
+even when discovery fails. Preserve the files. Never create an empty
+index to hide a missing one.
+
+- **Setup stopped before activation.** A pristine `context/README.md.new`
+  with the expected home instructions in order can be an incomplete
+  setup. Only the original checked setup or your confirmation of the
+  exact retained files permits completion. Check each remaining write
+  against [the publication order](scripts.md#home-checks). If uncertain,
+  preserve the files and review them before starting over.
+- **Active, verification pending.** A valid `context/README.md` activates
+  home. Keep it and restart verification. Without fresh setup evidence
+  for this target, complete the applicable upgrade checklist first.
+  Missing `verified` alone proves nothing.
+- **Damaged or ambiguous.** Stop for a missing instruction, invalid
+  marker, competing indexes or lost active index, even before first
+  verification. Restore from a confirmed copy with the owner. Preserve
+  edits and restrictions. Recheck discovery, bounded lint, affected
+  placements and client startup.
+- **Retiring home.** Before reverting to older tools, review restrictions,
+  preserve records privately and remove only approved setup additions
+  and matching registration. Recheck children. Uninstalling the tools
+  alone leaves the context root in place.
+
 ### Install messages
 
 - **The instructions would go over the budget**
   - The installer checks the proposed rules before changing any wiring.
     Check your [size limit](scripts.md#whats-the-size-budget). For an
-    upgrade ask `workbench-maintain` to [preview all the steps](scripts.md#preview-an-upgrade)
-    and show you any moves needed to make room. Keep your rules and
+    upgrade ask `workbench-maintain` to [preview the refresh and check the exact plan](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
+    at every step. Check the automatic instruction chain and the separate
+    sibling totals. Review any moves needed to make room. Keep your rules and
     permissions in place.
 
 - **A project install or check failed**
   - Read the error before continuing. Check the selected checkout and
-    the project's local placement. If a tracked rules block differs, use
+    the project's local placement. If the managed rules differ, use
     a matching checkout or review the change with the project owner.
     Use `--update-rules` only on the intentional install step.
   - Once the problem is resolved, run `./install --project "$project"`
@@ -610,7 +673,7 @@ with you.
     Ask it to find `context/README.md` and follow the index to the
     state file for your task.
   - [Check your installation](README.md#check). In a project installation,
-    run the check from the project root with any original `--within` flags.
+    run the check from the project folder with any original `--within` flags.
 - **Something in the project looks wrong or out of date**
   - Ask the agent to
     "check this project's context files". The `workbench-check` skill reports
@@ -677,14 +740,15 @@ with you.
 
 Use this route when your agent can only work in one folder or you want
 setup to stay there. The installer connects both tools in this project.
-It adds rules to `AGENTS.md`, makes sure `CLAUDE.md` imports it and
-links the skills in `.agents/skills/` and `.claude/skills/`.
+It adds rules to `WORKBENCH.md` and the pointer to `AGENTS.md`. The
+project's `CLAUDE.md` uses `@AGENTS.md` to load those instructions.
+The installer links skills in `.agents/skills/` and `.claude/skills/`.
 
 Workbench procedures start with project skills only. If you have a
 personal skill with the same name, [check which copy loaded](#session-and-project-questions).
 
 1. **Start in the project’s own terminal.**
-   - **Tutorial or new private workspace**
+   - **Tutorial or new workspace context root**
      - Use a fresh plain folder on your project disk. Run
        `git rev-parse --show-toplevel`. Expect “not a git repository”.
        If you get a path, move to a fresh folder outside that checkout.
@@ -729,6 +793,10 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
      "$src/install" --project "$project" --check
    ```
 
+   If setup would edit tracked instructions, review the change with
+   the owner. Add `--update-rules` to the install command only after
+   approval. Keep `AGENTS.md` and `WORKBENCH.md` together in review.
+
    The installer lists the files it connected. The check should finish
    silently with exit 0. If it fails, [stop here](#install-messages).
 5. **Create files only for a new root.**
@@ -766,7 +834,7 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
    Review the *Workbench version* section before approving updates
    to the [version field](versioning.md#2-check-your-project). For a
    new root, ask the agent to verify the release.
-   You can also check that edit yourself from the project root in a new shell.
+   You can also check that edit yourself from the project folder in a new shell.
 
    ```bash
    .agents/context-workbench/bin/context-lint --within "$(pwd -P)" "$(pwd -P)/AGENTS.md"
@@ -972,7 +1040,10 @@ private list from a permitted session. [Update or remove project wiring](scripts
 
 Use this if you want an audit to find several project folders from one private
 list. Personal setup keeps its existing list. Project setup leaves the list off
-until you choose a permitted private file.
+until you choose a permitted private file. For either installation, use
+a regular file outside home’s notes folder, with no other hard links.
+Use the real path through real folders. A symlink anywhere along the
+path prevents registration and audit, even if you skip home setup.
 
 In the Workbench checkout, pick the command you need. For a project
 installation, set `project` to the project’s absolute path and add
@@ -997,7 +1068,7 @@ installation, set `project` to the project’s absolute path and add
 Skip this if you want project skills only. After wiring the project, you can ask
 `workbench-setup` to show, replace or clear your list, or run the same installer yourself.
 Use the `src` and `project` from setup in the same terminal. In a new
-terminal, start at the project root and set `project="$(pwd -P)"` and
+terminal, start at the project folder and set `project="$(pwd -P)"` and
 `src="$project/.agents/context-workbench"`. Repeat the original `--within`
 options if you used any.
 
@@ -1033,7 +1104,7 @@ Sessions 1 and 2. Sessions 3–5 are unverified.
    uses for this account and project.
 2. **Choose an accessible location.** Put the Workbench checkout where the
    session can read its files and run its scripts. Point the agent's startup
-   instructions at the checkout's `rules.md`. Use the agent's supported
+   instructions at the checkout's `templates/WORKBENCH.md`. Use the agent's supported
    method to make the checkout's `skills/` directory available at user
    scope. Follow its documented method for linking or registering skills.
 3. **Check from a fresh session.** Open it in the project you want to work

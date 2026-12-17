@@ -104,7 +104,10 @@ fi
 
 ### Choose one way to switch
 
-Recheck the branch, worktrees and clean status from step 2.
+If the announced release splits project instructions, start
+[Move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+before switching. Then recheck the branch, worktrees and clean status
+from step 2.
 
 - **No local `main`**
   - Run `git switch --no-overwrite-ignore -c main "$commit"`.
@@ -150,10 +153,13 @@ before continuing.
     [upgrade procedure](skills/workbench-maintain/SKILL.md#upgrade-a-project).
     Check each affected set of instructions at every step, including
     the new rules, version guidance and the version field at the
-    end of the first line of the project’s `AGENTS.md`. Use your
+    end of the first line of the project’s `WORKBENCH.md`. Use your
     [actual size limit](scripts.md#whats-the-size-budget) on the
     preview and refresh, then on lint and audit. Follow the release’s
-    instructions for passing a custom limit.
+    instructions for passing a custom limit. For a split, finish the
+    move procedure's exact plan and backup checks before refreshing.
+    The approved project refresh performs the split. Personal refresh
+    updates only personal wiring.
   - If they won’t fit, review all proposed moves together. Active
     rules, prohibitions, privacy restrictions and permissions stay
     in place. If you decline or there’s no safe fit, leave the originals
@@ -181,7 +187,8 @@ before continuing.
    Apply outstanding checklists **oldest first**. Skip intermediate
    installs and version edits.
 2. Have collaborators update before sharing a new field. Follow the
-   selected release’s checklist. Record the result last, after the
+   selected release’s checklist, including fresh startup and pickup in
+   each required client. Record the result last, after the
    installation and whole project pass. Keep the previous field if
    anything fails.
    - **On v0.4.x**

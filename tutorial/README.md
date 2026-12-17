@@ -72,6 +72,10 @@ practice folder in your app or run `claude` or `codex` here. If you
 start the chat from the terminal where you set those paths. Check that
 both your terminal and the agent see Python 3.9.25 or later.
 
+This exercise uses a workspace context root with either installation.
+Its records stay private. A collaborator would use a repository context
+root to share decisions in Git.
+
 1. **Send just the request for your installation.**
 
    If you installed inside the project, you’ve already created the files.
@@ -82,12 +86,17 @@ both your terminal and the agent see Python 3.9.25 or later.
 
    If you use a personal installation, ask the agent to create them.
 
-   > Set up context files for this project. It’s a private workspace
+   > Set up context files for this project. It’s a workspace context root
    > for a toy peak-finding analysis.
 
-   Expect `AGENTS.md`, `CLAUDE.md`, `context/README.md`, `logs/` and
+   Expect `AGENTS.md`, `WORKBENCH.md`, `CLAUDE.md`, `context/README.md`, `logs/` and
    `notes/`. Look for confirmation that the file check (*lint*) passed.
    A state file and a log entry for this chat can come later.
+
+   **Did setup say “Fresh setup”?** Paste this project's `context root:`
+   and `to do: Fresh setup:` lines with your request. Review the first
+   verified entry with your agent. If you lost those lines or changed
+   the upgrade target, use the check below.
 
    **Did setup say “Existing work”?** If you made
    `.venv` first, even this brand-new project counts as an existing one.

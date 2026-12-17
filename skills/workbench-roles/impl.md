@@ -4,7 +4,7 @@
 
 Own the assigned change and its checks. Verify the starting version,
 allowed edits, dependencies, recipient and stop. Reconcile local work.
-Keep unrelated work intact. Follow the [shared rules](../../rules.md)
+Keep unrelated work intact. Follow the [shared rules](../../templates/WORKBENCH.md)
 for edits to the same file.
 
 ## What you do

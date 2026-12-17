@@ -22,8 +22,8 @@ scripts, templates and skills that support it. The project follows its own stand
 | `chat-planning.md` | Choose chat roles, return findings and close an assignment. |
 | `models-and-efforts.md` | Starting model and effort by plan, the four presets, settings by chat role, your own preset. |
 | `standard.md` | The standard: the reference for people and agents. |
-| `rules.md` | The rules both tools load in every session. |
-| `project-rules.md` | The extra rules `./install --project` adds to a project's `AGENTS.md`. |
+| `templates/WORKBENCH.md` | Shared Workbench rules. `rules.md` keeps the old Claude import working. |
+| `project-rules.md` | The extra rules `./install --project` adds to a project's `WORKBENCH.md`. |
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring, for a person or inside one project. |
