@@ -119,7 +119,7 @@ def build(output):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(prepare(source.read_text(encoding="utf-8")), encoding="utf-8")
         shutil.copyfile(ROOT / "tutorial/spectrum.svg", docs / "tutorial/spectrum.svg")
-        for name in ("reading.css", "mark.svg"):
+        for name in ("reading.css", "reading.js", "mark.svg"):
             shutil.copyfile(HERE / name, docs / name)
         subprocess.run(
             [sys.executable, "-m", "zensical", "build", "--strict"], cwd=folder, check=True

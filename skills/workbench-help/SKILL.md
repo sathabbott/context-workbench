@@ -15,9 +15,9 @@ Explain installation and context root choices separately. For home use
 [optional home context](../../getting-started.md#optional-home-context)
 and [troubleshooting](../../getting-started.md#personal-home-setup-stopped).
 
-All in the Workbench the project's instructions name (its installed copy),
-or with a personal installation `~/.agents/context-workbench/`. With a project installation don't
-probe the home folder for it. Examples use the personal installation path:
+Read these files in the installation the project selects. For a personal
+installation, use `~/.agents/context-workbench/`. For a project installation,
+use the project’s `.agents/context-workbench/` and stay out of the home folder.
 
 - `getting-started.md`, for newcomers: what the tools are, the install
   walkthrough with what you should see, a first project, the daily routine,
@@ -30,7 +30,7 @@ probe the home folder for it. Examples use the personal installation path:
 - `make-it-yours.md`: personal rules, including time zone and direct-only decisions.
 - `chat-planning.md`: how to choose chats, carry a review back and retire an assignment.
 - `models-and-efforts.md`: a starting model and effort for your plan, the presets and settings by chat role.
-- `templates/WORKBENCH.md`: shared instructions read through the global pointer.
+- `templates/WORKBENCH.md` contains the shared personal installation rules. A project installation puts its managed rules in the project’s `WORKBENCH.md`.
 - `scripts.md`: exactly what each script does.
 - `versioning.md` explains which version you ran and whether a project needs an upgrade.
 - `CHANGELOG.md` lists release notes and project upgrade steps.
@@ -45,7 +45,7 @@ that it exists; if it doesn't, say what to create.
 | You have… | It goes in |
 |---|---|
 | A rule, prohibition or privacy limit for agents in this project | The root's `AGENTS.md` |
-| A standing permission (something agents may do without asking each time) | The root's `AGENTS.md`, in the user's words, with the date given and the date or event that ends it, or "indefinitely" if they explicitly confirm that |
+| A standing permission (something agents may do without asking each time) | For a project grant, use the root’s `AGENTS.md`. Keep the user’s words, scope, conditions, grant date if known and ending date or event. For an indefinite grant require explicit confirmation and the [dated marker](../../standard.md#standing-permissions-and-finished-work). Follow that section for unknown dates and settings. |
 | Where things stand now, the next step | `context/<area>/state.md` (one current section per task) |
 | A decision | The state file of its area (or a decisions file the index lists), as soon as it is made |
 | A result (a number, a plot) | The task's current section in the state file, pointing to the file that holds it |
@@ -55,15 +55,15 @@ that it exists; if it doesn't, say what to create.
 | A file that is replaced | `status: history` and `superseded-by`; to `old/` with an *Old names* row if it moves |
 | Someone else's paper, copied documentation, a checkout of their code | Outside `context/` and `logs/`, unchanged; your notes about it in `context/` with `status: reference` |
 | Your own private notes | `notes/` (in a workspace context root only; never in a repository) |
-| A preference for all your projects | Your own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (`make-it-yours.md`) |
+| A preference for all your projects | Your [configured personal instruction files](../../make-it-yours.md#where-things-go), outside the marked Workbench blocks |
 
 ## How a new session picks up
 
 The agent reads each required `WORKBENCH.md` separately in full before
-requesting task data. When you ask it to pick up where you left off, it reads
-the index, the current state file and the last log entries, and names the
-next step. So whatever the next session needs must be in the state file
-before this one ends; the `workbench-refresh` skill puts it there.
+requesting task data. Ask [workbench-refresh](../workbench-refresh/SKILL.md)
+to save the current task before you stop. A fresh session follows the
+project’s startup checks, reads the index and your task’s section,
+respects holds and checks recent log entries before naming the next step.
 
 ## Other skills
 
@@ -76,9 +76,12 @@ before this one ends; the `workbench-refresh` skill puts it there.
   step accepts just that step. Check its owner and any open choices.
 - `workbench-handoff`: brief another chat or transfer an existing assignment.
   A pending transfer stays paused when the user opens a new session.
-- `workbench-check`: check the named projects (or, with none named, every
-  root on the list of known roots) and installation, explain
-  findings, and return proposed repairs to each project's owner.
+- [workbench-check](../workbench-check/SKILL.md) checks the requested
+  scope without editing. For files only, check the named projects
+  separately and skip installation checks. Required startup checks still
+  apply. Check home separately. For a multi-project audit that includes
+  installations, use the named folders or the selected private list.
+  Explain gaps and return proposed repairs to each owner.
 - `workbench-refresh`: save where things stand before stopping or starting
   a fresh session, and pick up in the new one.
 - `workbench-maintain`: reorganise, split or slim a project's context,

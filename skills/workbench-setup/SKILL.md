@@ -5,54 +5,87 @@ description: Set up a project's context files under Context Workbench, or move a
 
 # Set up a project's context
 
-A context root is the folder that holds a project's context: `AGENTS.md`
-(rules for agents), `context/` (state, decisions, reference) and `logs/`
-(what each session did). The standard is
-`~/.agents/context-workbench/standard.md`; read its *Layout* and *Headers
-and the index* before starting. The always-loaded rules still apply.
+A *context root* is the folder with the project’s instructions
+(`AGENTS.md`, `WORKBENCH.md` and `CLAUDE.md`), `context/` for saved
+work and `logs/` for session records.
 
-Scripts (always by their full path; `bin/` isn't on your PATH):
-`~/.agents/context-workbench/bin/context-init <folder>` and
-`~/.agents/context-workbench/bin/context-lint <absolute path>...` (a root's
-folder checks the whole root). What they do and refuse, exactly:
-`~/.agents/context-workbench/scripts.md`. Templates:
-`~/.agents/context-workbench/templates/`. These paths assume a personal installation.
-For a project installation see *Personal and project installations* below.
+First [choose the installation](#personal-and-project-installations)
+and check its scope. Read *Layout* and *Headers and the index* in that
+checkout’s `standard.md` before starting. The shared rules still apply.
+Use its `templates/`, [script reference](../../scripts.md) and full
+paths to `bin/context-init` and `bin/context-lint`. Pass the absolute
+root path to lint to check the whole root.
 
 If the requested folder is home, use only [Offer home during personal installation](#offer-home-during-personal-installation).
 Stop on collisions. Never inventory or migrate home, including its notes.
 
-For other folders, if there are notes, logs or agent instructions beyond a short
-`CLAUDE.md`, it is a migration: use *Migrate an existing project* below.
+For other folders, [plan a migration](#migrate-an-existing-project) if
+there are notes, logs or agent instructions to keep beyond a short
+`CLAUDE.md`. A folder with just the unchanged project installer starter
+files still uses [new root setup](#set-up-a-new-context-root). Use the
+successful setup output to decide whether upgrade steps apply.
 
 <a id="personal-mode-and-project-mode"></a>
 
 ## Personal and project installations
 
-Use the checkout selected by the project’s instructions. Resolve links in a
-skill from that checkout. The historical paths in the examples are for a
-personal installation. With a project installation, run helpers from the project folder
-using its own `.agents/context-workbench/bin/` and pass `--within "$project"`
-to each helper. Set `project` with `pwd -P` at the root. Check the wiring
-with `"$project/.agents/context-workbench/install" --project "$project" --check`.
+Use the checkout selected by the project’s instructions. Resolve skill
+links there. If no installation is selected, confirm the choice with the
+owner before using either one.
+
+- **Personal installation**
+  - Use `~/.agents/context-workbench`.
+- **Project installation**
+  - Run `pwd -P` alone at the project root. Set `project` to that
+    physical path. Before running local software, check
+    [placement](../../standard.md#project-placement-and-filesystem-scope).
+    Match the project folder and checkout to the private record and read
+    any required parent rules. For authorized first setup,
+    [confirm which parent rules apply](../../getting-started.md#install-inside-one-project).
+    If init comes first, pass the same `--standalone` or
+    `--parent-rules RELPATH` choice to init and install.
+  - Use `"$project/.agents/context-workbench"` from the project folder.
+    Pass `--within "$project"` to each context script. Keep any extra
+    approved `--within` options on the scripts and project installer.
+    Run `--version` alone. Once wired, check with
+    `"$project/.agents/context-workbench/install" --project "$project" --check`
+    and those extra options.
 
 For project wiring, tell a new user that the default is project skills only.
-They can keep going without choosing directories. After wiring, use this project's installer with `--project "$project"` and exactly
-one settings action. Use `--show-personal-skills` for the effective list
-(`[]` means off), repeat `--personal-skill-dir "/absolute/directory"` for
-every directory the person chooses, or use `--no-personal-skills` to clear
-it. Replacing the list requires the user's choice. Keep its paths in
-private chat. Never inspect a personal directory to suggest or validate it.
+They can keep going without choosing directories. After wiring, use
+this project’s installer with `--project "$project"` and one settings action.
 
-With a project installation the roots list defaults to off. If the user chooses a
-private list, save it with the project installer and `--roots-file PATH`
-using a permitted absolute path. Show or reset it with `--show-roots-file`
-or `--reset-roots-file`. Personal installs keep their existing default
-and may save a different private location. A custom personal checkout
-can suggest a private sibling file. Check named project folders if the
-list is unavailable and report omitted registration separately. Only
-inspect settings, memory and parent rules within the confirmed scope.
+- `--show-personal-skills` shows the effective list. With `[]` use project
+  skills only. If you see `personal skill settings unavailable`, even
+  on exit 0, the saved choice is unknown. Report that privately. Keep
+  the saved settings. Stop personal lookup on a denial.
+- At the user’s request, repeat `--personal-skill-dir "/absolute/directory"`
+  for each directory they choose or clear the list with `--no-personal-skills`.
+  Keep paths private. Never inspect a personal directory to suggest or
+  validate it.
 
+With a project installation the roots list defaults to off. If the user
+chooses a private list, save it with the project installer and
+`--roots-file PATH` using a permitted absolute path. Show or reset it
+with `--show-roots-file` or `--reset-roots-file`.
+
+Personal setup normally adds the absolute project path to the
+[private list of known roots](../../scripts.md#the-list-of-known-roots).
+Respect any saved choice. For a one-time opt-out, use `--roots-file none`
+on init. A custom personal checkout can suggest a private sibling file.
+Check named project folders if the list is unavailable. Only inspect
+settings, memory and parent rules within the confirmed scope.
+
+Read the registration result separately. An existing entry needs no
+write. For an authorized registration retry, use the same list and scope.
+If registration was disabled, denied or unavailable, keep the local
+result and report the omission. Never switch lists or hand-edit one
+after a denial.
+
+If the owner’s [size budget](../../standard.md#the-size-budget) differs
+from 32,768 bytes, pass `--budget-bytes N` on installation writes,
+upgrade previews, lint and audit. Leave it off init, installer settings,
+`--check` and `--version`.
 People can also follow [Custom setup from your terminal](../../getting-started.md#custom-setup-from-your-terminal)
 without a chat. Both routes call the same scripts.
 
@@ -83,8 +116,11 @@ home alone. Never offer it for a project installation. Use the
    Get approval for the writes. Avoid concurrent sessions or edits.
 3. Run `~/.agents/context-workbench/bin/context-init --home "$HOME"`.
    Stop on failure. Never run ordinary setup or migration to recover.
-   Keep the fresh setup output. Follow *Verify a release* including
-   owner approval for the first verified field. Without current proof
+   Keep the fresh setup output. Review the generated patch permission
+   with the owner before the first entry. Keep the generated guidance
+   intact and append any approved stricter rule after it.
+   Follow [Verify a release](../workbench-maintain/SKILL.md#verify-a-release)
+   with owner approval for the first entry. Without current proof,
    complete outstanding checks instead. Confirm fresh client startup.
 4. Review list consumers again. Register only if safe and requested.
    Report activation, verification and registration separately.
@@ -101,7 +137,11 @@ Only when the user asks for one. First decide with the user which kind
   tracked and shared with everyone who can read it, so nothing private goes
   in it.
 
-1. Run `context-init <folder>`. It never overwrites; read its "to do" lines.
+1. Run `context-init <folder>` unless it already succeeded for this setup.
+   Check for exit 0 and read the `to do:` lines. Init preserves user text.
+   It can complete the installer’s unchanged project starter files and
+   list them under `created:`. Keep the `context root:`, `created:` and
+   any `to do: Fresh setup:` lines for step 6.
    A workspace context root and its child roots can be initialized in either
    order. Keep child roots outside the workspace's `context/`, `logs/` and
    `notes/`. A repository context root must be at the top of its Git checkout and
@@ -115,14 +155,6 @@ Only when the user asks for one. First decide with the user which kind
    by a tool setting, record the owning entry and its scope in the
    appropriate project or global instructions, with the grant's date and
    source. Bring any needed global edit to the user.
-   - Review *Workbench version* in the sibling `WORKBENCH.md` with the owner before recording the
-     first release. Ask whether to allow automatic patch edits within
-     the task and project review rules if the owner hasn’t decided.
-     If the owner wants proposals instead, replace just that permission
-     with approved wording, for example “Show the owner the proposed first
-     line. Do not edit the version field until the owner approves that
-     exact line. General permission for routine edits does not count.”
-     Leave the field unrecorded until the choice is in place.
 3. Keep the exact Workbench pointer outside other managed blocks.
    If project init came first and kept an existing AGENTS.md, follow
    its printed marker and installer steps with the owner. In personal
@@ -134,11 +166,19 @@ Only when the user asks for one. First decide with the user which kind
    [workbench-maintain](../workbench-maintain/SKILL.md#move-to-workbenchmd).
    If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
    notes, moving everything both tools need into `AGENTS.md`.
+   - **Review the version guidance.** Open *Workbench version* in the
+     sibling `WORKBENCH.md` with the owner before recording the first
+     release. Ask whether to allow automatic patch edits within the task and project review rules if the owner hasn’t decided.
+     If the owner wants proposals instead, replace just that permission
+     with approved wording, for example “Show the owner the proposed first
+     line. Do not edit the version field until the owner approves that
+     exact line. General permission for routine edits does not count.”
+     Leave the field unrecorded until the choice is in place.
 4. If there is content for it, create the first area:
    `context/<area>/state.md` from `templates/header.md`, and a table for the
    area in `context/README.md`. A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
-5. `context-lint <root>` must print nothing.
+5. Lint the whole root with `context-lint <root>`. Require no output and exit 0.
 6. If successful `context-init` created this root's `AGENTS.md` and `WORKBENCH.md` and
    its `Fresh setup:` target matches the current **Project upgrade
    target**, finish with [Verify a release](../workbench-maintain/SKILL.md#verify-a-release).
@@ -165,15 +205,23 @@ Only when the user asks for one. First decide with the user which kind
    `AGENTS.md`; what gets split and how; what happens to large data files;
    the *Old names* rows. Include any memory the user wants you to read or
    preserve, along with where it can go.
-3. **Do it in small steps, linting each:** `context-init` for the missing
-   pieces. Leave any existing version field in place and wait until
-   the end to record a new one. Then move state out of
-   `AGENTS.md` into `context/<area>/state.md`; give every Markdown file in
-   `context/` and `logs/` a header (`as-of`: when its claims were last
-   checked, not today unless you checked them); index every file; split what
-   is over the budget; add *Old names* rows; update references to moved
-   files. Search the root, the repositories' untracked notes, and any
-   tool-memory files included in the agreed plan for the old paths.
+3. **Follow the agreed plan in small steps. Lint each one.** For an
+   existing Workbench root, start
+   [Upgrade a project](../workbench-maintain/SKILL.md#upgrade-a-project)
+   before upgrade edits. Follow
+   [Move to WORKBENCH.md](../workbench-maintain/SKILL.md#move-to-workbenchmd)
+   for an inline root before switching. For a new root, use `context-init`
+   for missing files and follow [new root setup](#set-up-a-new-context-root)
+   steps 2–3 for the instructions and import. Keep any existing version
+   field until final verification. Then move state out of
+   `AGENTS.md` into `context/<area>/state.md`. Give Markdown files in
+   `context/` and `logs/` a header. Use the date their claims were last
+   checked for `as-of`. In the index, cover every file under `context/`
+   except the index itself. Keep logs out of the index. Split oversized
+   files, add *Old names* rows and update references. Search for old paths
+   in the authorized parts of the root and the repositories’ approved
+   untracked notes. Include only the tool-memory files the user
+   authorized in the plan.
 4. Rules, prohibitions, privacy and standing permissions in force stay in
    `AGENTS.md`, never only in context files; every prohibition in force
    keeps its own line. A permission that covers more than this project
@@ -182,18 +230,14 @@ Only when the user asks for one. First decide with the user which kind
    For each standing permission, the user confirms its wording and the date
    or event that ends it, or explicitly confirms that it runs indefinitely
    (standard, *Standing permissions and finished work*).
-5. `context-lint <root>` prints nothing. A checkout of someone
-   else's repository whose instructions are over the budget can be listed
-   under *Third-party checkouts* with the user's agreement (standard,
-   *Third-party checkouts*). Any other problem you can't fix goes to the
-   user, never around the lint.
+5. Lint the whole root with `context-lint <root>`. Require exit 0 and
+   no output. With the user’s agreement, list an oversized checkout
+   under [Third-party checkouts](../../standard.md#third-party-checkouts)
+   only if it belongs to someone else and the project never changes it.
+   Keep the required sentence and table. Report any other unresolved
+   lint finding to the user.
 6. Record the migration in the session log. Use *Upgrade a project* in
    `workbench-maintain` to complete the applicable steps and record the
    verified release. Start from the version or legacy number the root kept,
    or from the changelog baseline if it had neither. Use the migration as
    evidence. Tell the user what moved.
-7. If registration is enabled, let `context-init` register the root with
-   the same list and scope used at setup. An existing entry needs no write.
-   If the list was disabled, denied or unreadable, keep the migration
-   result and report registration separately. Never fall back to another
-   list or hand-edit one after a denial.

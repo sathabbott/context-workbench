@@ -9,17 +9,21 @@ Use the selected Workbench installation for the scripts, `standard.md`,
 `scripts.md`, `CHANGELOG.md` and `templates/`. The personal default is
 `~/.agents/context-workbench`. For [project installation](../workbench-setup/SKILL.md#personal-and-project-installations),
 confirm placement and any required parent rules before invoking local code.
-Use `"$project/.agents/context-workbench"`, add `--within "$project"` to
-every context script and stay out of the home folder. Use `--project "$project"` and
-the original `--within` options on installer commands. The read-only
-version check takes `--version` alone. Run each check separately using
-absolute paths, without pipelines, chained commands or appended output,
-so you can see each result and exit status. Stop on a denial.
+Use `"$project/.agents/context-workbench"` and pass `--within "$project"`
+and any approved extra `--within` options to every context script. Stay
+out of the home folder. Use `--project "$project"` and the original
+`--within` options on installer commands. The read-only version check
+takes `--version` alone. Run each check separately using absolute paths,
+without pipelines, chained commands or appended output, so you can see
+each result and exit status. Stop on a denial.
 
 Run `bin/context-lint` by its full path in that installation, with
-`[--audit] <absolute path>...`. The always-loaded rules apply
-throughout: reread a file before editing it, record decisions at once,
-lint every path you touch (old paths of moved files included).
+`[--audit] <absolute path>...`. Use the owner’s
+[size budget](../../standard.md#the-size-budget). If it differs from
+32,768 bytes, pass `--budget-bytes N` to lint and audit, including
+routine checks. The always-loaded rules apply throughout. Reread a file
+before editing it, record decisions at once and lint every path you
+touch, including old paths of moved files.
 
 ## Every time
 
@@ -106,7 +110,10 @@ Check that the reason is easy to find.
    leave that memory alone. Get separate permission to read selected
    content and to change, move or remove it. Hold work that needs an
    unresolved required check.
-   `context-lint --audit <root>` lists links that no longer resolve.
+   Use `context-lint --audit <root>` to find
+   [broken links it can check](../../scripts.md#audit-link-checks).
+   It skips links from logs, history and *Old names*. Check affected
+   links outside that coverage directly where authorized. Report gaps.
 3. A file that is no longer current: `status: history`, `superseded-by` its
    successor, and an `old/` home if it moves.
 
@@ -146,11 +153,15 @@ or unverified copy leaves the original intact.
 
 ## Roll over a long log
 
-When a log nears the size budget, move its oldest entries, verbatim, to
-`context/old/<topic>-log-<YYYY-MM>.md` (YYYY-MM: the month of the newest
-entry moved), with a header (`status: history`) and index coverage. The
-log keeps its newer entries; append an entry saying where the older ones
-went.
+When a log nears the size budget, move its oldest entries verbatim to
+`context/old/<topic>-log-<YYYY-MM>.md`. Use the month of the newest
+entry moved, a `status: history` header and index coverage. Keep newer
+entries in the log. Adjust only relative link targets in the moved
+text. Append an entry linking to the archive. As in
+[Tidy a state file](#tidy-a-state-file), preserve incoming links. Keep
+old log anchors on the pointer for references you can’t edit. Check links
+from the moved entries directly. The audit skips logs and history as
+link sources.
 
 ## Slim an AGENTS.md
 
@@ -182,8 +193,10 @@ below instead of starting with a backup. Get one decision before any writes.
      finished piece of work*, an ended permission through *End a standing
      permission*, and anything else the user retires verbatim into a log,
      with the reason and the user's decision.
-   - The first line, *Third-party checkouts* (its table and its sentence)
-     and *Frozen instruction copies* stay exactly as they are.
+   - Keep the first line, the entire Workbench pointer, *Third-party
+     checkouts* (sentence and table) and *Frozen instruction copies*
+     exactly as they are. For a legacy root keep the inline marker and
+     guidance intact.
    - Keep the headings other files link to, or repoint those links.
 5. **Check.** Compare with the backup: no rule, prohibition, privacy clause
    or permission lost or reworded. `context-lint --audit <root>` shows no
@@ -245,8 +258,13 @@ Only when the user decides to (standard, *Standing permissions and finished
 work*). Back up first, as for slimming.
 
 1. With the user, list the rules that applied only to that work. Privacy
-   rules and prohibitions that still apply stay. Permissions that applied
-   only to it have ended: take each through *End a standing permission*.
+   rules and prohibitions that still apply stay. Check each permission
+   against its recorded ending and any withdrawal. An indefinite
+   permission ends only if the user withdraws it. If unclear, ask before
+   relying on it or moving it. Use
+   [End a standing permission](#end-a-standing-permission) for each ended
+   grant. Leave other grants in place within their original scope. The
+   finished work still needs a new request.
 2. Move the retired rules verbatim into the work's record, under a heading
    "Retired rules (YYYY-MM-DD)". The record is its state or topic file; if
    it has none, create one in its area with a header and an index row.
@@ -295,18 +313,22 @@ checkout or scope change. A size check grants no approval.
    A partial preview leaves required whole-root checks pending. For each
    affected root, run the selected installer by absolute path
    with [these options](../../scripts.md#preview-an-upgrade).
-   - Personal · `install --check-upgrade "$root"`. Keep the original
-     tool homes. If the global refresh alone exceeds the limit, pause
-     for its owner. Project moves cannot free space in that file.
-   - Project · `install --project "$project" --check-upgrade` with the
-     original `--within` flags, even for tracked rules. Omit
+   - Personal · `~/.agents/context-workbench/install --check-upgrade "$root"`.
+     Keep the original tool homes. If the global refresh alone exceeds
+     the limit, pause for its owner. Project moves cannot free space in
+     that file.
+   - Project · `"$project/.agents/context-workbench/install" --project "$project" --check-upgrade`
+     with the original `--within` flags, even for tracked rules. Omit
      `--update-rules` on the preview.
    - Use the owner’s [budget](../../standard.md#the-size-budget).
      If different from 32768, pass `--budget-bytes N` on the preview,
      the install step that writes, lint and audit. Leave it off
-     `install --check` and `install --version`. On the preview, exit 1
-     identifies a size finding. Exit 2, denial or missing evidence
-     means stop before any change.
+     `install --check` and `install --version`.
+   - For the project, **Refresh** determines the preview result. **Current** is
+     for comparison. A changing personal Codex file can also exceed
+     its own limit. Exit 1 reports an excess. Check the actual plan in
+     step 2 even on exit 0. Exit 2, denial or missing evidence means
+     stop before any change.
 2. **Check the actual plan in memory.** Compare bytes at each step
    with the reported maximum for the root file. Include earlier
    checklist edits, refresh, guidance and final field. Check each
@@ -406,8 +428,9 @@ confirm the trusted source and agreed release. Follow the update steps
 in the same mode and scope. Check for local edits, pins, trials and
 other affected users first. Stop on conflicts. Before switching, give the
 owner the current branch or detached state, commit, mode and scope in
-the chat. If the release splits project instructions, start
-[Move to WORKBENCH.md](#move-to-workbenchmd) before switching.
+the chat. Moving an inline root to v0.5? If the marker is still in
+`AGENTS.md`, start [Move to WORKBENCH.md](#move-to-workbenchmd) before
+switching. Start there too for any other upgrade that requires this split.
 For a patch, stay within the agreed minor. Inspect the fetched
 target before a fast-forward.
 Never pull past the agreed release, replace a trial, reset local work
@@ -416,10 +439,12 @@ Once the release is selected, [check sizes](#check-sizes-before-an-upgrade)
 in every affected project before the first refresh. Read that release’s
 procedure even if this session started with older tools. For a split,
 complete the move's pre-refresh steps before refreshing either mode.
-For an approved tracked rules change, add `--update-rules` only to
-the project install step. Run the installer, its check and
-`install --version`. Verify the result in a fresh session before
-relying on refreshed instructions.
+If the project refresh changes the instruction pair when either file is
+tracked, replaces managed rules or converts an inline root or managed
+block, review the change first. Add `--update-rules` only to the approved
+project install command. Without approval, use a matching checkout.
+Run the installer, its check and `install --version`. Verify the result
+in a fresh session before relying on refreshed instructions.
 
 ### If the upgrade pauses
 
@@ -430,14 +455,21 @@ Leave the version field alone. To resume, recheck authority, placement,
 release and files, then [preview sizes again](#check-sizes-before-an-upgrade).
 
 Never switch back automatically. If the owner wants the previous
-checkout, check local work, shared uses, settings, pins and compatibility
-with every affected project first. Show the exact safe return plan and
-get separate approval. For a clean checkout, for example, set
-`saved_commit` to the confirmed starting commit and use
-`git switch --detach "$saved_commit"` to leave branches in place.
-Reconfirm placement. Run `install --version` and the installation check
-in the original mode and scope. Stop and report any uncertainty or
-mismatch. Never reset work or lower the project’s field.
+checkout, check local work (including ignored files), shared uses,
+settings, pins and compatibility with every affected project. Show the
+exact safe return plan and get separate approval. If you refreshed wiring
+or split the instructions, follow [Move to WORKBENCH.md, step 5](#move-to-workbenchmd)
+as part of that plan. Check
+[settings compatibility](../../tester-migration.md#if-you-need-the-earlier-setup)
+before removing new wiring.
+
+For a clean checkout with no wiring or project edits to undo, protect
+any local files. Set `saved_commit` to the confirmed starting commit and
+run `git switch --detach --no-overwrite-ignore "$saved_commit"` to leave
+branches in place. Stop if the switch fails. Reconfirm placement. Run
+`install --version` and the installation check in the original mode and
+scope. Stop and report any uncertainty or mismatch. Never reset work or
+lower the project’s field.
 
 ## Verify a release
 
@@ -583,16 +615,15 @@ request or to finish authorized setup or migration.
   checking any memory, confirm the original project and obtain permission
   for the selected entries as in [Move, rename, split](#move-rename-split).
   Report gaps and hold verification if a required check is unresolved.
-- Whether one you find is still in force is the user's to say; a history
-  file never shows it. One in force moves into the instructions for its
-  scope: the project's own into the root's `AGENTS.md`, a user-wide one
-  into the user's global instructions, with their go-ahead. An ended one in
-  `AGENTS.md` goes through *End a standing permission*; for one found
-  elsewhere, note it in an existing log with the date it ended. Keep a
-  private grant or source out of tracked files, logs included. Take either
-  kind out of `CLAUDE.md` and the selected tool memory only with
-  authority to change those files. Leave history files and old log entries
-  as they are.
+- The user decides whether a grant you find is still in force. One in
+  force moves into the instructions for its scope with their go-ahead.
+  Put a project grant in the root’s `AGENTS.md` and a user-wide one in
+  the user’s global instructions. For an ended grant in `AGENTS.md`,
+  follow *End a standing permission*. For one found elsewhere, note the
+  date it ended in the appropriate existing log. Keep ended global
+  grants and any private text in a private record. Take either kind out of
+  `CLAUDE.md` and the selected tool memory only with authority to change
+  those files. Leave history files and old log entries as they are.
 - When you show the user what you found, say up front that permissions stay
   in the instructions for their scope (`AGENTS.md` for the project's own):
   what other files say never authorizes anything by itself.
@@ -603,9 +634,11 @@ request or to finish authorized setup or migration.
   it; never invent one (the same for the date an ended one ended). One that
   runs indefinitely still has a real date on its `Permission duration` line:
   the day the user confirmed that.
-- If a permission has become part of how the work is always done, ask the
-  user whether it should now be a rule. If they agree, show the rule word
-  for word, keeping the permission's scope and conditions (tell the user: a
-  rule has no ending of its own, and the audit doesn't list it), add it to
-  `AGENTS.md`'s rules, and move the permission's text from `AGENTS.md` to a
-  log as *End a standing permission* says.
+- If a permission has become routine, ask the user whether it should
+  become a rule. Explain that a rule has no ending of its own and the
+  permission audit won’t list it. If they agree, show the exact wording
+  with the same scope and conditions. With approval, put a project rule
+  in that project’s `AGENTS.md`. Bring a user-wide rule to the user for
+  the appropriate global instructions. Follow
+  [End a standing permission](#end-a-standing-permission) for the
+  original grant. Keep global and private text in a private record.

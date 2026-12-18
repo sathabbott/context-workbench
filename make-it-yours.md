@@ -1,9 +1,5 @@
 # Make it yours
 
-Global instructions stay in the configured client files. An optional
-[home workspace context root](getting-started.md#optional-home-context)
-keeps cross-project decisions and lessons private.
-
 What do you keep having to remind your agent to do? Save that instruction
 once, outside your Workbench checkout, so it survives an update.
 
@@ -13,14 +9,24 @@ once, outside your Workbench checkout, so it survives an update.
   - Put them in a *skill*, a folder containing a `SKILL.md` file.
     [Connect one you already have](#worked-example-wiring-in-a-skill-of-your-own).
 - **A rule for just one project**
-  - Put it in that project’s `AGENTS.md`. In a repository context root,
-    everyone with access can read it. Keep private rules out of it.
+  - Put it in the project’s `AGENTS.md` under your own heading. Keep the
+    Workbench pointer intact. If the file is shared, leave out private
+    details. Have your agent [check the change](scripts.md) with `context-lint`.
 
 ## Where things go
 
-A personal installation puts a pointer to the Workbench instructions
-in each client’s global file. Keep your rules **outside**
-those additions. The installer replaces the block on updates.
+A personal installation adds a *pointer* to each tool it finds. This
+marked block tells your agent where to read the Workbench instructions.
+Keep your rules outside it so the installer can update it.
+
+- **The shared layer**
+  - The Workbench clone at `~/.agents/context-workbench/` holds the shared
+    instructions. Use the [update instructions](README.md#update) to
+    change versions.
+- **Your personal layer**
+  - Your rules and skills live in the locations below. A personal rule
+    can add to the shared rules or make them stricter. You can change a
+    default where the standard gives you that choice.
 
 - **Claude Code**
   - Put personal rules in `~/.claude/CLAUDE.md` and skills in `~/.claude/skills/`.
@@ -30,6 +36,12 @@ those additions. The installer replaces the block on updates.
   - Put personal rules in `~/.codex/AGENTS.md` or, if you set `CODEX_HOME`,
     in `$CODEX_HOME/AGENTS.md`.
   - Personal skills go in `~/.agents/skills/` either way.
+  - Have a global `AGENTS.override.md`? [Check it first](#two-layers).
+
+If you use `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, give it an absolute path.
+
+Want a private place for decisions that span projects? See
+[Optional home context](getting-started.md#optional-home-context).
 
 Using a [project installation](getting-started.md#install-inside-one-project)?
 Start with [how personal skills work there](#using-your-skills-in-a-project-installation).
@@ -51,11 +63,11 @@ Keep personal paths out of tracked files.
 
 ### 2. Put them beside the Workbench rules
 
-Keep your own rules outside the managed Workbench block in
-`~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. If you use both tools,
-add your rule to both files. Each block points to
-`~/.agents/context-workbench/templates/WORKBENCH.md`. Leave the block
-and its markers intact. Use your own heading for any text below it.
+Open the [global file for your tool](#where-things-go). If you use both
+tools, edit both files. Leave the Workbench block intact, including both
+markers. Add your own heading and preferences on new lines after
+`<!-- END context-workbench -->`. [Check the installation](#two-layers)
+before trying the rule.
 
 ### 3. See if your agent notices
 
@@ -66,13 +78,16 @@ a fresh chat.
 
 Look for `4/20 = 0.20 = 20%` or an equivalent calculation. You didn’t
 ask the chat to show its work this time. That’s what makes this a useful
-test. [Check the installation separately](#two-layers).
+test. No calculation? Check that you edited the
+[file your tool uses](#where-things-go) and try a fresh chat. One answer
+alone can’t tell you which instructions the tool read.
 
 ### Who can carry your decision?
 
-By default, one chat can pass your words to another. It records who
-relayed them and checks anything unclear. If you’d like each chat to
-hear directly from you, add this line.
+By default, an identifiable chat can relay your exact words through a
+channel you’ve allowed. The receiving chat records the source and scope
+and checks anything unclear. If you’d like each chat to hear directly
+from you, add this line.
 
 > Accept my decisions and permissions only from messages I send you directly.
 
@@ -143,41 +158,35 @@ Use these alongside [your own role preset](models-and-efforts.md#optional-your-o
 if you have one. Choosing a setting gives no permission to create a
 chat or share files.
 
-## Two layers
+<a id="two-layers"></a>
+
+## Check your personal installation
 
 This section is for personal installations. For project setup,
 [check the installation in your project](#using-your-skills-in-a-project-installation).
 
-- **The shared layer**
-  - This is the Workbench clone at
-    `~/.agents/context-workbench/`. You never edit it. The
-    [README](README.md#update) says how to update it.
-- **Your personal layer**
-  - This holds your own lines, sections and skills. A
-    personal rule can add to the shared rules or make them stricter. You can
-    also change a default where the standard gives you that choice.
-    A skill tells an agent how to do one kind of task.
-
-After editing global instructions, check the personal installation.
-This checks the links and instructions installed by the Workbench.
-[Try the rule in a chat](#3-see-if-your-agent-notices) to check its effect.
+This checks the Workbench checkout, its skill links and its pointers.
+If it passes, [try your rule in a fresh chat](#3-see-if-your-agent-notices).
 
 ```bash
 ~/.agents/context-workbench/install --check
 ```
 
-- **“The rules block is out of date.”**
-  - For a missing or outdated pointer, follow the installer's message.
-    If you edited the block or the installer cannot recognize it, stop.
-    Save your text outside the block and follow the matching installer's
-    [removal instructions](scripts.md#check-or-remove-a-personal-installation) before migrating.
-- **`AGENTS.override.md` warning**
-  - The installer flags the global override
-    path whenever it exists, including an empty file or a dangling link.
-    Codex chooses the first nonempty instruction file, checking
-    `AGENTS.override.md` before `AGENTS.md`. To use `AGENTS.md`, save any
-    personal rules you still want from the override in `AGENTS.md`, move the
-    override aside and rerun the check.
+- **`missing or outdated Workbench pointer`**
+  - Follow the installer’s message. For a personal install,
+    run `~/.agents/context-workbench/install` and repeat the check.
+- **`unrecognized or edited block`**
+  - Stop and back up the whole file.
+    [Identify the block and recover it](scripts.md#check-or-remove-a-personal-installation)
+    before retrying.
+- **Global `AGENTS.override.md` found**
+  - When the installer finds Codex, even an empty file or a dangling
+    link at this path stops personal installation for both tools. A check
+    also reports it. The path alone can’t tell you which rules Codex loaded.
+  - If you own the override and want to switch, back it up. Keep the
+    rules you need in the [configured `AGENTS.md`](#where-things-go),
+    outside the Workbench block. Move the override aside. If installation
+    stopped, rerun `~/.agents/context-workbench/install`. Then repeat the check.
 - **No output and exit 0**
   - The check passed. Open a fresh session after editing your instructions to try the rule.
 
@@ -186,7 +195,8 @@ This checks the links and instructions installed by the Workbench.
 Suppose you want every commit an agent makes for you to say that it was
 AI generated and you want to keep your own Git identity.
 
-1. In `~/.claude/CLAUDE.md`, add this below the Workbench import.
+1. Add this section to the
+   [global instruction file for each tool you use](#2-put-them-beside-the-workbench-rules).
 
    ```markdown
    ## Commits
@@ -197,10 +207,8 @@ AI generated and you want to keep your own Git identity.
      as a Git contributor or add a `Co-authored-by` trailer.
    ```
 
-2. Put the same section in `~/.codex/AGENTS.md`, above or below the
-   Workbench block. Use the file for each tool you work with.
-3. Claude Code can add its own credit to commits and pull requests.
-   To turn both additions off, use the
+2. **Using Claude Code?** It can add its own credit to commits and pull
+   requests. To turn both additions off, use the
    [attribution settings](https://code.claude.com/docs/en/settings-reference)
    in `~/.claude/settings.json`, or `$CLAUDE_CONFIG_DIR/settings.json`
    if you chose another folder.
@@ -218,9 +226,12 @@ AI generated and you want to keep your own Git identity.
    }
    ```
 
-4. In a scratch repository, ask each tool to make a small commit.
-   Run `git log -1 --format=%b` to print the commit body. Look for
-   your label on the first line and no co-author line.
+3. In a scratch repository, start a fresh chat in one tool and ask it
+   to make one small local commit. Run `git log -1 --format=fuller` in that
+   repository. Check `Author` and `Commit` against your own Git identity.
+   Check that the first line after the title and blank line is
+   `> 🤖 AI generated content` and that there’s no `Co-authored-by` trailer.
+   Resolve any mismatch before publishing. Repeat for each tool.
 
 ## Worked example: wiring in a skill of your own
 
@@ -234,27 +245,34 @@ Use a name of your own. `install` needs the names of the Workbench's skills
 1. Check that the source folder holds your `SKILL.md`. Then inspect the
    exact destination for each tool you use.
 
+   For Claude Code, run
+
    ```bash
-   ls -ld ~/.claude/skills/usage-check  # Claude Code
-   ls -ld ~/.agents/skills/usage-check  # Codex
+   ls -ld "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/usage-check"
    ```
 
-   - Use the `skills/` folder under `CLAUDE_CONFIG_DIR` for Claude Code
-     if you set it.
+   For Codex, run
+
+   ```bash
+   ls -ld ~/.agents/skills/usage-check
+   ```
+
    - The installer creates the parent `skills/` folder for each tool it
      finds. If that parent exists, `No such file or directory` for the
      exact destination means the name is free.
    - `ls -ld` shows a link itself, even if its target is missing. Keep a
      link that already points to your skill.
-   - If you find a different link (including a dangling link), a file or
-     a directory, move it aside or choose another name before making a
-     link.
+   - If the name is taken by anything else, choose another free name
+     or move your own entry aside first. Stop on any other error.
 
-2. Once the destination is free, link the skill into that tool's skill
-   folder. For Claude Code, substitute your configured folder if needed.
+2. Once the destination is free, link the skill into that tool’s skill
+   folder. Check again before the second link. The tools may share a
+   skills folder.
+
+   For Claude Code, run
 
    ```bash
-   ln -sn ~/projects/my-tools/usage-check ~/.claude/skills/usage-check
+   ln -sn "$HOME/projects/my-tools/usage-check" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/usage-check"
    ```
 
    For Codex, run
@@ -266,8 +284,8 @@ Use a name of your own. `install` needs the names of the Workbench's skills
    Recheck the destination with `ls -ld`. The entry should show
    `usage-check -> …/my-tools/usage-check`.
 
-3. If the skill should run at particular moments, say so in your personal
-   rules. For example, add this to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
+3. If you want the agent to use your skill at particular times, add
+   a rule to [each tool’s global file](#2-put-them-beside-the-workbench-rules).
 
    ```markdown
    - Before substantial work, use the `usage-check` skill.
@@ -278,26 +296,38 @@ Use a name of your own. `install` needs the names of the Workbench's skills
    [Codex](https://learn.chatgpt.com/docs/developer-commands?surface=cli).
    Look for `usage-check` in the list.
 
-Editing the skill in its own folder updates it for both tools at once.
+   In a private chat with access to the source, ask which `SKILL.md` it
+   found, without running the skill. Check that the path leads to your
+   original file. If it doesn’t, check the link and look for another
+   skill with the same name. Edit the original and start a fresh chat
+   to try a change.
 
 ### Using your skills in a project installation
 
 A [project installation](getting-started.md#install-inside-one-project) uses
-only the project's skills by default, so the links above are not used by
-Workbench procedures there. To let it use a skills directory of yours, save
-its absolute path from your terminal. See
-[Personal skills in a project](getting-started.md#personal-skills-in-a-project)
-for the commands to view, change or clear the list. Save personal paths only
-through those commands, never in a shared project file.
+only the project’s skills by default. For the example above, select the
+absolute path to the folder that actually contains `usage-check`. Use
+`my-tools` only if you want to allow lookup throughout that folder.
+Workbench skips links that lead outside your selection. A project skill
+of the same name wins.
+[View, change or clear your private selection](getting-started.md#personal-skills-in-a-project).
+Keep personal paths out of shared files.
 
 From that project’s root, check the installation with
 `./.agents/context-workbench/install --project "$(pwd -P)" --check`.
-Repeat any original `--within` flags. This check can pass even when
-personal lookup is off.
+Repeat any original `--within` flags. Look for exit 0 with no output.
+This check can pass even when personal lookup is off.
+
+To confirm your selection, use `--show-personal-skills` as linked above.
+An empty list means project skills only for now. If it comes with a
+warning, the saved choice is still unknown. Stop on a denial and report
+the gap privately.
 
 ## When you uninstall
 
-[Uninstalling](README.md#uninstall) a personal installation removes the
-skill links, import line and Codex block the Workbench added. Your own
-lines, sections and skills stay where you put them. A project uninstall
-also clears your selection of personal skill directories for that project.
+A [personal uninstall](README.md#uninstall) removes the marked pointers
+or recognized older instructions and skill links that point directly
+into the Workbench checkout’s `skills/` directory. Your own rules outside
+those blocks and the example links to `my-tools` stay in place. A project
+uninstall also clears your selection of personal skill directories for
+that project.

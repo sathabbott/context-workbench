@@ -19,9 +19,35 @@ partial check is allowed.
 By default, check structure and report. “Check this project's context
 files” stops there, however many files it covers.
 
-- If you're checking **one project**, use the steps below.
-- If you're checking **several projects from one place**, use
-  [Check several projects](#check-several-projects).
+If the Codex limit differs from 32,768 bytes, pass `--budget-bytes N`
+to each lint and audit of project files, using that limit in bytes.
+Group projects with the same limit. Leave this option off discovery
+and the installer’s `--check`.
+
+Use the installation selected by the project’s instructions. Run each
+command separately by absolute path, with absolute folder arguments.
+Wait for its output and exit status.
+
+- **Project installation**
+  - Follow [placement and scope](../../project-rules.md) first. Use the
+    installed `"$project/.agents/context-workbench"` copy. Pass
+    `--within "$project"` to each context script. Repeat any approved
+    extra `--within` paths needed for the check, including for Git
+    metadata. Keep the original scope on installer checks. Stay out of
+    the home folder.
+- **Personal installation**
+  - Use `~/.agents/context-workbench`.
+
+Use [Scripts](../../scripts.md) to interpret the result. Report exit 2
+as an incomplete check, with the error. Never call the project clean
+when part of the check is unavailable.
+- **One project or files only**
+  - Use [Check one project](#check-one-project) for each requested project.
+    For files only, skip the installation check. Keep the required
+    startup and version checks. If the folders are unclear, ask which
+    to include.
+- **Several projects and their installations**
+  - Use [Check several projects](#check-several-projects).
 - Do the [fuller check](#a-fuller-check-when-asked) only when asked
   or as part of a content review.
 - Only for a **comprehensive cleanup** or a request to **review the
@@ -30,39 +56,25 @@ files” stops there, however many files it covers.
 
 ## Check one project
 
-Run the scripts by their full path, with absolute paths, each on its own
-(not chained with `;`, `&&` or a pipe), so its output and exit status stay
-clear. `bin/` isn't on your PATH:
-
-- `~/.agents/context-workbench/bin/context-root <folder>`
-- `~/.agents/context-workbench/bin/context-lint --audit <root>`
-- `~/.agents/context-workbench/install --check`
-
-**Project installation.** Paths below are for a personal installation. When project instructions
-name the Workbench, use the installed copies they name, add
-`--within <project folder>` to each helper, and run `"$project/.agents/context-workbench/install" --project "$project" --check`.
-Include the original `--within` options on that installer check. Don't
-probe the home folder, even if a registry or memory is missing. See
-[Personal and project installations](../workbench-setup/SKILL.md#personal-and-project-installations).
-This check only reports. For an accepted update, follow [Update the installation](../workbench-maintain/SKILL.md#update-the-installation) separately.
-
-What each line of their output means exactly is in
-`~/.agents/context-workbench/scripts.md`. A message starting
-`context-root:`, `context-lint:` or `install:` (exit status 2) is an
-error: that check didn't run. Report the message, and never call the
-project clean.
-
-1. **Find the root.** Keep the requested folder. Run `context-root` with it.
+1. **Find the root.** Keep the requested folder. Run `bin/context-root <folder>`
+   from the selected installation.
    If the result is home and the request named another folder, stop and
    report that folder as unchecked. Never substitute home.
    For home itself, run the [bounded audit](../../scripts.md#home-checks)
    with the original folder and go straight to step 4. Check global wiring
    only on a separate request.
-   If discovery prints nothing elsewhere, report no context root and offer the
-   `workbench-setup` skill. Then skip step 2.
-2. **Run `context-lint --audit <root>`** once, on the whole root.
-3. **Run the installation check for your mode** once. Skip it only if the user asked about
-   the project's files alone.
+   If discovery succeeds with no output, stop and report any missing
+   declared root. If none was declared, report that no root was found,
+   offer `workbench-setup` and skip step 2.
+2. **Check the root’s structure.** Run `bin/context-lint --audit <root>`
+   from the selected installation once on the whole root.
+3. **Check the installation once**, unless asked about files alone.
+   For a project installation run
+   `"$project/.agents/context-workbench/install" --project "$project" --check`
+   with the original scope. For a personal installation run
+   `~/.agents/context-workbench/install --check`. This only reports.
+   Handle an accepted [update](../workbench-maintain/SKILL.md#update-the-installation)
+   separately.
 4. **Report coverage and outcome first.** Name the requested scope, which
    checks completed, and any unchecked paths or unavailable checks.
    Use the [exit-code example](../../scripts.md#how-to-read-the-result).
@@ -86,8 +98,10 @@ project clean.
        Check what the file claims against its source. Propose a new
        `as-of` only after confirming the claim, or a move to `history` or
        `reference` when it is no longer current.
-     - *Near the budget*: a file over 75% of the size budget. Check its
-       growth, owner and preservation requirements before proposing a split.
+     - *Near the budget* applies to a file or a set of instructions
+       loaded together that exceeds 75% of the budget but still fits.
+       Check growth, ownership and preservation requirements before
+       proposing a split.
      - *Standing permissions*: use the marker lines to find their records
        in `AGENTS.md`. A marker can cover several explicitly named grants.
        A date alone gives no authority. List the covered grants and
@@ -96,10 +110,11 @@ project clean.
        correction with the user. A permission that ends at a date or
        event needs no marker. For a named setting, see
        [Check a setting](settings-and-memory.md#check-a-setting).
-     - *Verification*: distinguish fresh setup awaiting verification
-       from missing, legacy or older records. Report the applicable
-       [next step](../../versioning.md#2-check-your-project). Keep
-       checks read-only even when the local patch is newer.
+     - *Verification*. Check the setup evidence. A missing field alone
+       can’t distinguish fresh setup awaiting verification from an older
+       project that needs an upgrade. Report the applicable
+       [next step](../../versioning.md#2-check-your-project). Keep checks
+       read-only even when the local patch is newer.
      - *Third-party instruction size*: group locations when you can show
        they use the same dependency. Keep each location and measured size.
        Client truncation requires separate evidence.
@@ -108,10 +123,13 @@ project clean.
    - **The installation check**, if run. Require no output and exit 0 for
      success. Otherwise report each line with the fix it names,
      usually rerunning the installer in the same mode and scope. Local
-     edits in the clone are the user's to keep or discard. An
-     `AGENTS.override.md` line means Codex ignores the Workbench rules.
-     What to do with that file is the user's call. For a newer version,
-     follow [Update](../../README.md#update).
+     edits in the clone are the user's to keep or discard. A personal
+     `AGENTS.override.md` finding means the path exists, even if the file
+     is empty. Check which instructions the client loaded if you can.
+     Otherwise report that as unknown. The owner decides how to
+     preserve the rules and move the override aside before retrying a
+     blocked installation. For a newer version, follow
+     [Update](../../README.md#update).
    - **What a clean run means**: the files are well-formed. It doesn't mean
      what they say is true.
 5. **Offer repairs.** Make them only when the user asks: targeted edits,
@@ -128,17 +146,15 @@ project clean.
    to off, and a saved project choice applies unless the user gives a
    one-call override. If access is refused or disabled, ask for folders
    and keep the private list as it is.
-2. **Check their roots and the installation.** Run
-   `~/.agents/context-workbench/bin/context-audit <folder> <folder> ...`
-   with the selected paths, or with no folders to check the known roots.
-   With a project installation run `"$project/.agents/context-workbench/bin/context-audit"`
-   with `--within "$project"` and any explicitly named folders.
-   If it can't use the list (missing, empty or unreadable), ask the user
-   which projects to include. It resolves folders, audits each distinct
-   root and reports missing folders and errors. It checks each project's
-   local wiring separately and checks personal wiring once when needed
-   and accessible. An unavailable check stays on the report even when the other
-   checks pass. Review each root's audit results and the permission
+2. **Check the roots and installation.** Run the selected
+   `bin/context-audit` by absolute path with the approved scope. Supply
+   named folders to bypass the list. Otherwise omit folders and use
+   the selected list. If the list is unavailable, ask for folders.
+   The command checks each distinct root it can reach. Project wiring
+   needs the same trusted checkout. Scoped audits leave personal wiring
+   unchecked. Report unavailable checks separately even when every
+   completed check passes. For a listed audit, compare coverage counts
+   with the list. Review each root's audit results and permission
    records in its applicable instructions. Within the same cleanup,
    share each dated result with its owner. Reuse it while the root, scope,
    budget, installation and inputs match. Run affected checks after

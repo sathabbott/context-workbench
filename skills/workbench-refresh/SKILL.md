@@ -1,6 +1,6 @@
 ---
 name: workbench-refresh
-description: End a session or start fresh on one person's own work within a Context Workbench project. Save the state and log when asked to wrap up or start fresh, or when a conversation grows long or is compacted. Use this for "Pick up where we left off" in the new session. Use workbench-handoff when an existing assignment or continuing role moves to another chat or person, or workbench-help to explain pickup.
+description: End a session or start fresh on one person's own work within a Context Workbench project. Save the state and log when asked to wrap up or start fresh. If you notice a long or compacted conversation, offer to save and wait for agreement. Use this for "Pick up where we left off" in the new session. Use workbench-handoff when an existing assignment or continuing role moves to another chat or person, or workbench-help to explain pickup.
 ---
 
 # Refresh: save, start fresh, pick up
@@ -13,9 +13,10 @@ If “start fresh” could mean moving an assigned role or redirecting work or
 results that still go to the old chat, ask which the user means. Use
 [handoff](../workbench-handoff/SKILL.md) if either applies.
 
-Installed paths here are for a personal installation. In a project, use the copies its
-instructions name and add `--within <project folder>` to every helper (see
-[project installation](../workbench-setup/SKILL.md#personal-and-project-installations)).
+With a personal installation, use `~/.agents/context-workbench`.
+With a project installation, use that project’s installed copy and pass
+`--within <project folder>` to each context script. See
+[project installation](../workbench-setup/SKILL.md#personal-and-project-installations).
 
 ## Save (before stopping or starting fresh)
 
@@ -28,17 +29,21 @@ anything you can't confirm.
 1. **Find the context root** (the always-loaded rules say how). If there is
    none, say so, say where things stand in the conversation instead, and
    offer the `workbench-setup` skill; never create context files unasked.
-2. **Find the task's state file**: the one the index (`context/README.md`)
-   points to for this work. Reread it just before editing; other sessions
-   may be working. If the task section has a pending handoff, leave its
-   named owner, stop and saved version in place. Report the pause. Stop
-   here for that task and continue only for other work you're authorized
-   to save. The publisher handles any change to the transfer through
-   [handoff](../workbench-handoff/SKILL.md).
-   If the work has no state file yet, create the area's
-   `state.md` from `~/.agents/context-workbench/templates/header.md`, with a
-   row in the index. If the topic has no log, create `logs/<topic>.md` from
-   `~/.agents/context-workbench/templates/log.md`.
+2. **Find the task's state file** in the index (`context/README.md`).
+   Follow the project’s writer assignments for state and logs. Give
+   updates you don’t own to the assigned writer. If that writer is
+   unavailable, ask the user who should record them. Reread the file
+   just before editing. If the task section has a pending handoff, leave
+   its named owner, stop and saved version in place. Report the pause.
+   Stop here for that task and continue only for other work you're
+   authorized to save. The publisher handles any change to the transfer
+   through [handoff](../workbench-handoff/SKILL.md).
+   If the work has no state file yet, create the area’s `state.md`
+   from the selected installation’s `templates/header.md`. Add an
+   index row. If `AGENTS.md` lacks a link to the new state file, add it
+   only when authorized. Otherwise report the missing link. Keep the
+   startup pointer intact. If the topic has no log, create
+   `logs/<topic>.md` from that installation’s `templates/log.md`.
 3. **Record anything settled that isn't written down yet**, where it
    belongs: a decision and its reason in the state file (or the decisions
    file the index lists), a result in the task's section with a pointer to
@@ -57,8 +62,10 @@ anything you can't confirm.
    - open questions, and what to read before continuing.
 
    If the task is finished, say so and relabel its heading
-   (`## Done: <task> (YYYY-MM-DD)`). Say what is true now; don't append
-   dated updates. Update the file's `as-of`.
+   (`## Done: <task> (YYYY-MM-DD)`). Keep existing links working.
+   If the old heading is linked, keep its anchor above the new heading.
+   Say what is true now and keep dated updates out. Update the file's
+   `as-of`.
 5. **Log the session** in `logs/<topic>.md`: the date, what changed,
    decisions and where they are recorded, open questions. One entry per
    session: if this session already started one, add to it; otherwise

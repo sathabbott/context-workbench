@@ -67,31 +67,38 @@ To withdraw a transfer, recover its notice or confirm delivery, follow
 
 Use shareable labels in project files. Carry private identifiers, paths and
 grant details only through an appropriate route. See [chat roles, where to return and when to archive](../../chat-planning.md).
-The installed reference is at `~/.agents/context-workbench/chat-planning.md`
-with a personal installation; in a project, use the installed copy its instructions name
-(helpers there take `--within <project folder>`; see
-[project installation](../workbench-setup/SKILL.md#personal-and-project-installations)).
+With a personal installation, use
+`~/.agents/context-workbench/chat-planning.md`. With a
+[project installation](../workbench-setup/SKILL.md#personal-and-project-installations),
+use the project’s copy and pass `--within <project folder>` to each
+context script.
 For an interrupted switch or a running job, see [what to check before continuing](exceptions.md).
 
 ## Hand over a fit
 
+Here the fit chat takes over the **whole fit**. The person running the
+analysis still chooses the background. To transfer just the count,
+see [Hand over the four-bin check](../../tutorial/README.md#hand-over-the-four-bin-check).
 **Before** · In `context/state.md` under *Fit*
 
-> Owner: count chat. Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending.
+> Owner: count chat. Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending. After the switch, check the fit range and ask the user to choose the background.
 >
 > Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat.
 
 **Paste in the fit chat**
 
-> Take over the toy spectrum fit after the switch. Read *Fit* (fit r2) in `context/state.md` and check the saved four-bin count against `data/spectrum.csv`. Count chat is the owner and publisher. The fit and background choice are pending. No interrupted actions. First check the fit range and ask me to choose a background.
+> Take over the toy spectrum fit after the switch. Read *Fit* (fit r2) in `context/state.md` and check the saved four-bin count against `data/spectrum.csv`. Count chat is the owner and publisher. The fit and background choice are pending. No interrupted actions. Stay read-only and acknowledge this attempt. Wait until you’ve read back the recorded switch before checking the fit range and asking me to choose a background.
 
-**Bring back this reply and confirm which chat sent it**
+**Example only. Bring back the fit chat’s actual reply and confirm which chat sent it.**
 
 > Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat. I checked the four bins and found 1,930 events. The fit and background choice are pending. I'll check the fit range and ask about the background after I read back the switch.
 
+Count chat verifies the recipient and rechecks the evidence and routes in
+[step 3](#pause-confirm-switch) before recording the switch.
+
 **After** · In the same *Fit* section
 
-> Owner: fit chat (transfer 1 complete). Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending.
+> Owner: fit chat (transfer 1 complete). Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending. After the switch, check the fit range and ask the user to choose the background.
 
 Count chat reads this back and logs `Transfer 1, fit r2 moved from count chat to fit chat (context/state.md#fit)` once. Fit chat opens the state file and checks the new owner and cleared pending line before it starts.
 
