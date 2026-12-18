@@ -927,12 +927,9 @@ class Root:
         target = adoption_target()
         st = lstat(self.agents)
         if st is None:
-            if self.standard is None:
-                message = (f"missing. Restore AGENTS.md with '{self.marker_example()}' "
-                           "and its original 'standard:' field on the first line.")
-            else:
-                message = f"missing; a context root's AGENTS.md starts with '{self.marker_example()}'"
-            self.report.problem(self.agents, message)
+            self.report.problem(self.agents, "missing. Restore the original AGENTS.md and any paired "
+                                "WORKBENCH.md together. Keep the marker in its original file and preserve "
+                                "the standard and version fields.")
             return
         if not stat.S_ISREG(st.st_mode):
             self.report.problem(self.agents, "not a regular file (a symlink is never followed)")

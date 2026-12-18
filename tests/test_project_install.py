@@ -743,7 +743,7 @@ with patch.object(os, "replace", interrupt_pointer):
     def test_preflight_conflicts_do_not_write(self):
         override = self.project / "AGENTS.override.md"
         override.write_text("# Override\n")
-        self.assertIn("merge the required contents", self.install("--standalone", code=2)[1])
+        self.assertIn("override present. Merge the required contents", self.install("--standalone", code=2)[1])
         self.assertEqual(list(self.project.iterdir()), [override])
         override.unlink()
         anchor = self.project / ANCHOR

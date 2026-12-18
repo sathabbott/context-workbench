@@ -221,7 +221,8 @@ class WorkbenchFileTests(Base):
     def test_missing_index_and_hidden_pointer(self):
         override = os.path.join(self.root, "AGENTS.override.md")
         self.write(override, "override\n")
-        self.assertError(self.run_bin("context-root", self.root), "override")
+        self.assertError(self.run_bin("context-root", self.root),
+                         "AGENTS.override.md is present beside the Workbench pointer")
         os.unlink(override)
         os.unlink(os.path.join(self.root, "context", "README.md"))
         self.assertError(self.run_bin("context-root", self.root), "index")
@@ -491,7 +492,8 @@ class LintTests(Base):
         out = self.assertProblems(self.lint(agents), f"the first line must start with '{dot}'")
         self.assertNotIn(repo + " ·", out)
         os.remove(agents)
-        out = self.assertProblems(self.lint(agents), f"missing; a context root's AGENTS.md starts with '{dot}'")
+        out = self.assertProblems(self.lint(agents), "Restore the original AGENTS.md and any paired "
+                                  "WORKBENCH.md together. Keep the marker in its original file")
         self.assertNotIn(repo + " ·", out)
 
     def test_dot_marker_in_a_linked_worktree_top(self):
@@ -2595,7 +2597,7 @@ class InstallTests(Base):
         self.assertError(self.install("--check-upgrade", root), "keep verified")
         self.write(path, first + "\n")
         self.write(os.path.join(root, "AGENTS.override.md"), "hides the root\n")
-        self.assertError(self.install("--check-upgrade", root), "hides")
+        self.assertError(self.install("--check-upgrade", root), "Resolve the override before preview")
         self.write(path, first.replace(STANDARD, ".agents/context-workbench/standard.md") + "\n")
         self.assertError(self.install("--check-upgrade", root), "project installation")
         self.assertFalse(os.path.exists(self.codex_md))
@@ -2657,7 +2659,7 @@ class InstallTests(Base):
         edited = "## Before\n\n" + block.replace("read the required", "read altered") + "\n## After\n"
         self.write(self.codex_md, edited)
         for args in ((), ("--check",), ("--uninstall",)):
-            self.assertError(self.install(*args), "edited block")
+            self.assertError(self.install(*args), "edited block. Stop and back up the whole file")
             self.assertEqual(self.read(self.codex_md), edited)
 
     def test_refreshes_rc4_pointer_in_place_for_both_clients(self):
@@ -2763,7 +2765,8 @@ class InstallTests(Base):
         code, out, err = self.install("--check")
         self.assertEqual((code, err), (1, ""))
         for fragment in ("local changes (stray.txt)", "~/.claude/skills/workbench-setup: missing (run install)",
-                         "~/.claude/CLAUDE.md: missing or outdated Workbench pointer", "AGENTS.override.md exists"):
+                         "~/.claude/CLAUDE.md: missing or outdated Workbench pointer",
+                         "AGENTS.override.md exists. Check which Codex instructions are active"):
             self.assertIn(fragment, out)
 
     def test_installed_skill_and_rules_are_found(self):
@@ -2877,8 +2880,9 @@ class InstallTests(Base):
         self.assertEqual(self.install("--check"), (0, "", ""))
 
     def test_override_file_is_reported(self):
-        self.write(os.path.join(self.home, ".codex", "AGENTS.override.md"), "x\n")
-        self.assertError(self.install(), "hides the Workbench pointer")
+        for content in ("", "x\n"):
+            self.write(os.path.join(self.home, ".codex", "AGENTS.override.md"), content)
+            self.assertError(self.install(), "AGENTS.override.md exists. Resolve the override before installing")
         self.assertFalse(os.path.exists(self.claude_md))
 
     def test_usage_and_modes(self):
