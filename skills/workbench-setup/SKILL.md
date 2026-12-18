@@ -241,3 +241,10 @@ Only when the user asks for one. First decide with the user which kind
    verified release. Start from the version or legacy number the root kept,
    or from the changelog baseline if it had neither. Use the migration as
    evidence. Tell the user what moved.
+7. **Check registration.** If the approved list is enabled and the
+   migrated root is missing, run `context-init` with the same list and
+   scope. It can create missing files, so check that the migration plan
+   covers them first. Read the registration result and lint any changes.
+   An existing entry needs no write. If registration was disabled,
+   denied or unavailable, keep the migration and report the omission.
+   Never switch lists or hand-edit one after a denial.
