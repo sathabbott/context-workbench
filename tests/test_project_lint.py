@@ -84,8 +84,9 @@ class ProjectLintTests(Base):
         agents.unlink()
         out = self.assertProblems(self.run_local(source, "context-lint", cwd=project),
                                   "see standard.md, The header")
-        self.assertIn(f"{agents}: missing. Restore AGENTS.md with 'Context root: {project}' "
-                      "and its original 'standard:' field on the first line.", out.splitlines())
+        self.assertIn(f"{agents}: missing. Restore the original AGENTS.md and any paired WORKBENCH.md "
+                      "together. Keep the marker in its original file and preserve the standard and version fields.",
+                      out.splitlines())
         self.assertNotIn(PROJECT_STANDARD, out)  # also rules out the personal path
         agents.mkdir()
         self.assertProblems(self.run_local(source, "context-lint", cwd=project),

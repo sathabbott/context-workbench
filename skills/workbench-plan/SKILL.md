@@ -21,10 +21,11 @@ description: Draft and save a plan for a task, including how to split work acros
 For readiness and unattended preparation, follow
 [Get a task ready](#get-a-task-ready-to-run-while-the-user-is-away).
 
-Installed paths below are for a personal installation. In a project, use the copies its
-instructions name and add `--within <project folder>` to every helper (see
-[project installation](../workbench-setup/SKILL.md#personal-and-project-installations));
-a plan never widens what the agent or the user has authorized.
+Installed paths below are for a personal installation. With a project
+installation, use the copies its instructions name and pass
+`--within <project folder>` to each context script. See
+[project installation](../workbench-setup/SKILL.md#personal-and-project-installations).
+A plan gives no extra authority.
 
 Use [workbench-handoff](../workbench-handoff/SKILL.md) to move an existing
 assignment, and [workbench-refresh](../workbench-refresh/SKILL.md) to resume
@@ -161,9 +162,11 @@ create a context root.
 
 In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks).
 
-1. If the area has no `state.md` yet, create it from
-   `~/.agents/context-workbench/templates/header.md` and add a row for it in
-   `context/README.md`.
+1. If the area has no `state.md` yet, create it from the selected
+   installation’s `templates/header.md` and add an index row. If
+   `AGENTS.md` lacks a link to the new state file, add it only when
+   authorized. Otherwise report the missing link. Keep the Workbench
+   startup pointer intact.
 2. Reread the state file. Update the task's current section.
    Include the goal, scope, completion check, owner, steps
    (`[ ]` or `[x]`), next action, open questions, risks and what to read.
@@ -184,42 +187,50 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
    next reader can tell what is done, what waits and who acts next.
 3. Note where to find the plan in the topic log, updating this session's
    entry under the project's log ownership rules. For a new log use
-   `~/.agents/context-workbench/templates/log.md` at `logs/<topic>.md`.
-4. Lint the absolute paths you changed:
-   `~/.agents/context-workbench/bin/context-lint <absolute paths>`. No
-   output means clean.
+   the selected installation’s `templates/log.md` at `logs/<topic>.md`.
+4. Run the selected installation’s `bin/context-lint` on all absolute
+   paths you changed. Keep the project scope and any
+   [custom budget](../../scripts.md#whats-the-size-budget). Require no
+   output and exit 0. Report a failed check before claiming the plan
+   is ready.
 
 After saving an agreed readiness step, give one start sentence for the
-new chat. Tell it first to read the actual project-relative state file
-at the saved task heading, and to stop and report before opening any
-input if that file or heading is missing or unreadable. Put the path and
-heading in the sentence. Name the agreed step and its exact output
-paths, and require verifying the outputs against every requirement and
-check in the saved section. If the user specified an exact output list,
-check the paths the step created, including temporary helpers, and verify
-that only the requested work files remain. Name the step owner, the
-shared-record writer and any holds. Once checks pass, have the assigned
-writer tick the step, update the next action and log the verified result
-under the project's rules. If the chat owns only the step, it gives
-the writer the checked result and paths. On failure leave the step open
-and report what failed. Confirm what the next reader will find. Finish with the agreed stop. With no context root,
-give the start sentence after agreement with a copyable brief of the
-inputs, checks, outputs and stop; that sentence tells the new chat to
-work from the brief instead of a state file and to report the verified
-result in chat. End the turn unless the user also explicitly asked to
-start.
+new chat. End this turn unless the user also explicitly asked you to start.
+
+- **With a context root**
+  - Include the actual project-relative state path and heading. Tell the
+    new chat to read that section after the required startup checks and
+    stop before opening inputs if the file or heading is missing or unreadable.
+  - Name the step, recorded owner or `Owner: unassigned`, shared-record
+    writer, holds, exact output paths and agreed stop. Require
+    [pickup](../../standard.md#start-a-planned-step) before work.
+  - Require the new chat to verify every saved requirement and check.
+    For an exact output list, account for all paths created, including
+    temporary helpers. Verify that only the requested work files remain.
+  - If a check fails, leave the step open and report the failure. On
+    success, a chat that owns only the step gives the writer the checked
+    result and paths. The assigned writer ticks the step, updates the
+    next action and logs the verified result under the project’s rules.
+    Confirm what the next reader will find. Finish at the agreed stop.
+- **Without a context root**
+  - After agreement give a copyable brief with inputs, checks, outputs
+    and stop. Tell the new chat in the start sentence to use that brief
+    and report the verified result in chat.
 
 ## While the work goes on
 
-- On first assignment, you can start after asking the named coordinator
-  to record pickup. Wait for the record before overlapping edits or
-  irreversible actions. For a [transfer](../workbench-handoff/SKILL.md#pause-confirm-switch),
-  wait for the publisher's switch and read it back before acting.
+- For an [unassigned step](../../standard.md#start-a-planned-step),
+  record your pickup or ask the named coordinator to record it. You may
+  then start authorized work. Wait for the record before overlapping edits
+  or irreversible actions. For a
+  [transfer](../workbench-handoff/SKILL.md#pause-confirm-switch), wait for
+  the publisher's switch and read it back before acting.
 - Tick steps as they finish and record decisions as they are made.
   Send updates to the coordinator if the plan assigns them the record.
 - When the plan changes, edit the affected part of the current section to
   say what is true now. Record the change and its reason in the log.
-- When the task is done, say so in the section and relabel its heading (for
-  example `## Done: fit the signal peak (2026-11-12)`), keeping its content
-  as dated history. To move finished sections out of a crowded state file,
-  use the `workbench-maintain` skill.
+- When the task is done, say so in the section and relabel its heading
+  (for example `## Done: fit the signal peak (2026-11-12)`), keeping its
+  content as dated history. If the old heading is linked, keep its anchor
+  above the new heading. To move finished sections out of a crowded state
+  file, use the `workbench-maintain` skill.

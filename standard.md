@@ -10,8 +10,9 @@ be able to tell what you decided, what you checked and what’s next.
     To see the file format, read [Principles](#principles),
     [Layout](#layout) and [Headers and the index](#headers-and-the-index).
 - **Checking a particular rule?**
-  - The tools load [shorter instructions](templates/WORKBENCH.md) that point back
-    here. [The scripts](scripts.md) describe what each check can verify.
+  - The [shorter instructions](templates/WORKBENCH.md) tell the agent when
+    to consult this standard. A [pointer](#which-instructions-go-in-the-root)
+    tells the agent which file to open. [Scripts](scripts.md) describes the checks.
 
 | To find out how to… | Go to |
 |---|---|
@@ -21,7 +22,7 @@ be able to tell what you decided, what you checked and what’s next.
 | Record current work or add a log entry | [State, logs and tasks](#state-logs-and-tasks) |
 | Move a task to a different chat | [Transfer a task](#transfer-a-task) |
 | Verify a relayed decision | [Decisions carried between chats](#decisions-carried-between-chats) |
-| Record a standing grant or retire rules | [Standing permissions and finished work](#standing-permissions-and-finished-work) |
+| Record a standing grant or retire rules | [Standing permissions](#standing-permissions-and-finished-work) and [Finished work](#finished-work) |
 | Keep a source, checkout or snapshot of instructions | [Other people's material](#other-peoples-material) and [Frozen instruction copies](#frozen-instruction-copies) |
 | Check or split files near Codex's size limit | [The size budget](#the-size-budget) |
 | Find what an update installed and what a project needs to do | [What the Workbench installs](#what-the-workbench-installs) and [Project upgrades and verification](#project-upgrades-and-verification) |
@@ -34,25 +35,28 @@ be able to tell what you decided, what you checked and what’s next.
    as they’re settled. Keep them apart from guesses. After compaction
    or a handoff, reread the relevant state file. A chat summary
    can miss a change.
-2. **Read in layers.** Start with the always-loaded rules and pointers.
-   Read the whole index in one go, then a file’s seven-line header
-   and just the section you need. Follow it to the original source
-   when you need that too.
+2. **Read in layers.** Follow the [startup checks](#how-an-agent-finds-the-root)
+   in order. Read the whole index, in parts if needed. For other context
+   files and logs, request the seven-line header first. Wait for it
+   before requesting the section you need. Follow links to the original
+   source when you need it.
 3. **Keep one copy of each fact.** Point to it. Copies drift apart.
 4. **Say how far to trust a file.** Its header gives the `status`,
    `as-of` date and `superseded-by` field.
-5. **Keep state and history separate.** Rewrite the state file as things
-   change. Append entries to a log. Keep dated “UPDATE” paragraphs out
-   of state files and `AGENTS.md`.
+5. **Keep state and history separate.** Reread the state file just before
+   editing it. Update only your section as things change. Append entries
+   to a log. Keep dated “UPDATE” paragraphs out of state files and `AGENTS.md`.
 6. **Keep the rules together.** `AGENTS.md` holds rules, prohibitions,
    privacy, standing permissions and pointers. Project state belongs
    in the state file. A prohibition or permission still in force must
    be in the instructions the agent loads. When the user retires
-   finished work’s rules, a [short prohibition](#standing-permissions-and-finished-work)
+   finished work’s rules, a [short prohibition](#finished-work)
    takes their place.
-7. **Check each change while it’s fresh.** The agent runs lint right
-   after the change. A clean check exits 0 and prints nothing. There
-   are no hooks to run it automatically.
+7. **Check each change while it’s fresh.** After editing context files, logs or
+   [covered instruction files](templates/WORKBENCH.md), run `context-lint`.
+   Pass the absolute paths that changed, including old paths after moves
+   and deletions. A clean check exits 0 and prints nothing. Workbench
+   installs no hook to do this for you.
 
 ## Layout
 
@@ -67,8 +71,9 @@ It owns its context, decisions and logs. Choose its type by who should
 see those records. A project is the work you do and may span folders.
 
 - **Workspace context root**
-  - A plain folder outside Git. It keeps context, decisions, logs and
-    notes private. It can contain workspace and repository context roots.
+  - Choose a plain folder outside Git for private context, decisions, logs
+    and notes. Check who can read the folder on this machine. It can contain
+    workspace and repository context roots.
 - **Repository context root**
   - The top of a Git repository. Track its context and instructions and
     share them with collaborators. It cannot contain another context root.
@@ -90,22 +95,23 @@ folder. The same ownership rules apply.
 ### Workspace context root
 
 Use a plain folder for private context, local paths and private rules.
-It can hold smaller workspaces and Git repositories.
+It can hold smaller workspaces and Git repositories. In this example,
+`analysis/` is a repository with its own tracked `AGENTS.md`.
 
 ```
-my-project/               # workspace context root · personal installation
-  AGENTS.md               # project rules and Workbench pointer
-  WORKBENCH.md            # first line names the root
-  CLAUDE.md               # "@AGENTS.md", plus anything only Claude needs
+my-project/
+  AGENTS.md
+  WORKBENCH.md
+  CLAUDE.md
   context/
-    README.md             # the index
-    <area>/               # state.md, topic files, subfolders
-      reference/          # reasoning and evidence; decisions win where they differ
-      old/                # history
+    README.md
+    <area>/
+      reference/
+      old/
     old/
-  logs/<topic>.md         # session logs, newest last
-  notes/                  # your private writing: never in a repository
-  analysis/ ...           # repositories, each with its own tracked AGENTS.md
+  logs/<topic>.md
+  notes/
+  analysis/ ...
 ```
 
 <a id="shared-repository"></a>
@@ -116,17 +122,22 @@ Use the top of a Git repository when the context belongs with the code.
 Keep the tracked files suitable for everyone with access.
 
 ```
-my-repo/                  # repository context root · personal installation
-  AGENTS.md               # project rules and Workbench pointer
-  WORKBENCH.md            # first line: "Context root: . · standard: …"
+my-repo/
+  AGENTS.md
+  WORKBENCH.md
   CLAUDE.md
   context/README.md ...
   logs/<topic>.md
 ```
 
-Use the same folder names in every project. Both kinds of root have
-`context/` and `logs/`. Only a workspace context root has `notes/`. Keep private
-writing outside the repository.
+Both layouts use `AGENTS.md` for project rules and the Workbench pointer.
+The first line of `WORKBENCH.md` names the root. Use `.` in a repository.
+`CLAUDE.md` imports `@AGENTS.md` and adds any Claude-only instructions.
+
+Use `context/README.md` to index state and topic files, including evidence
+in `reference/` and history in `old/`. Decisions take precedence over
+reference material. Append session entries to `logs/`, newest last.
+Keep private writing in the workspace’s `notes/`, outside Git.
 
 ### Which folder owns the task?
 
@@ -138,15 +149,13 @@ Say you keep private notes in `my-project/`. Your collaborators clone
 | The shared analysis | The ones inside `analysis/` |
 | The workspace context root | The ones in `my-project/` |
 
-The workspace’s restrictions still apply inside the repository.
-A collaborator who clones the repository gets only what you tracked.
+Each file belongs to its nearest context root. The rules, prohibitions and
+privacy limits of all enclosing workspaces still apply. A collaborator who
+clones `analysis/` gets only what you tracked.
 
-- **A workspace context root can hold other roots**
-  - It can hold another workspace context root or a Git repository with its own
-    root. Initialize them in either order. Keep child roots outside each
-    root's `context/`, `logs/` and `notes/`. A repository context root cannot hold
-    another root. Each file belongs to the nearest root above it. The
-    enclosing workspaces' rules, prohibitions and privacy still apply.
+Initialize the workspace and its child roots in either order. Keep
+children outside each root’s `context/`, `logs/` and `notes/`. A workspace
+context root can contain child roots.
 
 ### Home as a workspace context root
 
@@ -183,10 +192,14 @@ The ordinary workspace rules apply with these limits.
 
 ### Which instructions go in the root?
 
-The first line of `WORKBENCH.md` names the root and the standard.
-Before migration only, look in `AGENTS.md` if there is no pointer or
-managed sibling. A broken pair always stops work. Never move it to `CLAUDE.md`. Here’s an
-example for a workspace context root with a personal installation.
+The *marker* is the first line of `WORKBENCH.md`. It names the root and the
+standard. The *pointer* in `AGENTS.md` tells the agent to read the sibling
+`WORKBENCH.md`. Before migration, use an inline marker in `AGENTS.md` only
+if both the pointer and managed `WORKBENCH.md` are absent. Stop on a broken
+pair. Keep the marker out of `CLAUDE.md`.
+
+Suppose you verified v0.5.2 in a workspace with a personal installation.
+Use your workspace’s absolute path in place of `<absolute path>`.
 
 ```text
 Context root: <absolute path> · standard: ~/.agents/context-workbench/standard.md · verified v0.5.2
@@ -228,16 +241,7 @@ Keep the project's own rules in `AGENTS.md`.
     `CLAUDE.md` can therefore keep the repository’s `AGENTS.md` from
     loading. That’s why each root needs its own import.
 
-You can ask for a plan in chat before a project has a root. The
-context-file rules start when it has one. An agent creates `context/`
-only when you ask.
-
-A draft or a question about readiness stays in chat. Asking an agent to
-[prepare work to run while you’re away](getting-started.md#when-work-spans-sessions)
-saves the plan where safe, even if nothing can run. Read-only limits
-still apply. Outside a root, use an existing plan or established output
-folder for the work. Ask where to save if neither is clear. Saving the
-plan leaves the work stopped.
+An agent creates `context/` only when you ask.
 
 ## How an agent finds the root
 
@@ -263,47 +267,60 @@ tool can load from the folder you choose.
     for a personal installation. Each project keeps its own pointer.
     [How Codex chooses instruction files](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
-1. **Select the source.** A project's marked rules block selects its
-   project Workbench for all Workbench operations, even when personal
-   instructions name the personal installation. From a Git subdirectory,
-   resolve `.agents/context-workbench` relative to the directory of the
-   project's instructions. Personal and parent restrictions still apply.
-   Check for the installation without executing it. Confirm [project
-   placement](#project-placement-and-filesystem-scope) before running
-   even the version check with a project installation.
-   If you confirm the installation is absent, recommend and offer setup.
-   Continue ordinary work under available instructions without Workbench.
-   A broken link or denied check cannot establish absence. Never
-   switch installations or bypass required rules, placement or a denial.
-2. **Find the task's root.** Run the selected source's `bin/context-root`
-   once per root. Pass the **absolute path** of the folder holding the
-   task's files. A child root owns its own state and logs even when the
-   enclosing root's instructions are loaded.
-   For a project installation pass `--within DIR` with the physical path
-   of the project instructions' directory. Keep the absolute path it
-   prints. A linked worktree outside any
-   root can resolve to the root of its main checkout when the necessary
-   metadata and checkout are available. A failed lookup stops work that
-   needs the root.
-3. **Read enclosing workspace instructions.** In a personal installation,
-   look up enclosing roots from the selected root's parent, or from the
-   parent of its main checkout for a repository context root. Repeat for each
-   enclosing workspace. In a project installation, use the confirmed
-   permitted parent source described below. Read the applicable rules from
-   outermost to innermost. Use `AGENTS.override.md` where present, and read
-   the selected root’s `AGENTS.md` and its required `WORKBENCH.md`. A
-   child may add restrictions. Every applicable parent restriction still
-   applies. If a required source is unavailable, report it and pause work
+1. **Select the installation.** Follow each applicable pointer first.
+   At a context root, use the `standard:` field in its
+   [marker](#which-instructions-go-in-the-root). A project's managed
+   rules can select the project installation before it has a root.
+   Project installation takes precedence over the home pointer.
+   Personal and parent restrictions still apply.
+   - Inspect only the selected installation before running it. For a
+     project installation run `pwd -P` alone first. Resolve
+     `.agents/context-workbench` from the physical folder holding the
+     project instructions, even from a subfolder. Confirm
+     [placement](#project-placement-and-filesystem-scope) and read
+     the applicable parent rules before running local software.
+   - If you confirm the installation is absent, recommend and offer
+     setup. Continue ordinary work under available instructions. If
+     present, confirm a regular `templates/WORKBENCH.md` before running
+     the tools. Stop if support is uncertain.
+     A broken link or denied check cannot establish absence. Never
+     switch installations or bypass a required check or restriction.
+2. **Find the task’s root.** Run the selected `bin/context-root` once per
+   root by absolute path with the absolute path of the task folder. A child
+   root owns its own state and logs even when the enclosing root’s
+   instructions are loaded. For a project installation pass
+   `--within DIR` with the physical path of the project instructions’
+   directory. Keep the absolute path it prints. A linked worktree
+   outside any root can resolve to the root of its main checkout
+   when the necessary metadata and checkout are available. Stop on
+   failure or a missing declared root. Success with no output and no
+   declared root means there’s no root to check.
+3. **Read enclosing workspace instructions.** With a personal
+   installation, always run `context-root` again on the root’s parent.
+   For a repository context root use the parent of the main checkout.
+   Repeat for each enclosing root until the command succeeds with no
+   output. With a project installation, use the confirmed permitted
+   parent source described below. Read the applicable rules from
+   outermost to innermost. Use `AGENTS.override.md` where applicable and
+   read the selected root’s `AGENTS.md` and required `WORKBENCH.md`.
+   Child restrictions can add to the applicable parent restrictions.
+   If a required source is unavailable, report it and pause work
    that needs it.
 4. **Repository instructions.** Before working in a repository whose
    instructions it doesn't have, the agent reads that repository's
    `AGENTS.override.md` if there is one, otherwise its `AGENTS.md`.
-5. **Compare versions.** With Workbench in place, follow
-   [Project upgrades and verification](#project-upgrades-and-verification)
-   once per task root per session, after mandatory holds and ownership
-   checks. Wait for each required result before the next step. Never
-   request task data, even a CSV header, before or alongside a required
-   placement or version check. If a required check is missing, pending,
+   At a root with a Workbench pointer, even an empty
+   `AGENTS.override.md` beside it stops Workbench discovery.
+   Preserve any required rules and resolve the conflict with the owner.
+   For a task root, read the whole index. Request the assignment file’s
+   seven-line header alone and wait for it before requesting the
+   relevant section. Check ownership, holds and pending transfers.
+5. **Compare versions.** For a root with Workbench in place, run the
+   selected installer’s `--version` command alone by absolute path.
+   Follow [Project upgrades and verification](#project-upgrades-and-verification)
+   once per task root per session. Wait for each required result before
+   the next step. Request task data, even a CSV header, only after the
+   required placement and version checks finish. If a required check is missing, pending,
    failed, denied or inconclusive, stop those reads and report it.
    Do not offer to skip it.
    Recheck if the checkout or marker changes and for deferred edits.
@@ -312,13 +329,16 @@ tool can load from the folder you choose.
 
 ### Project placement and filesystem scope
 
-- Before project setup, confirm whether parent rules apply to this location.
-  Use `--standalone` if none apply or `--parent-rules RELPATH` to point to
-  a readable file inside the project with the current applicable rules.
-  The confirmation records the real project path, the Workbench source and
-  the parent rules basis. A workspace context root keeps it in its private
-  `WORKBENCH.md`. A Git checkout keeps it in the ignored
-  `.agents/context-workbench-local.md`.
+- **Confirm placement before project setup**
+  - Check which parent rules apply here. Choose `--standalone` only if
+    none apply. Otherwise pass `--parent-rules RELPATH` with the
+    project-relative path to a readable, self-contained file of current
+    rules inside the project. Use a path without `..`. A copied
+    Workbench pointer cannot establish the parent rules.
+  - *Placement* records the project’s physical path, the Workbench
+    checkout and your parent rules choice. A workspace context root
+    keeps it in its private `WORKBENCH.md`. A Git checkout keeps it in
+    the ignored `.agents/context-workbench-local.md`.
 - Confirm placement separately for every fresh clone, linked worktree or
   move, including when the repository's `.` marker is still correct. A
   missing or mismatched record leaves parent-dependent operations
@@ -350,13 +370,16 @@ Every Markdown file in `context/` and `logs/` starts with exactly
 seven lines. The five keys can appear in any order. Pick one value
 for each key.
 
-```
+Say you’ve just recorded the fit range. Adapt the topic and reading
+instructions to your file. Use the actual date and time zone of your check.
+
+```text
 ---
-status: active | reference | history
-topic: one line: what the file holds
-as-of: YYYY-MM-DD · <time zone> · <what was checked, optional>
-read-when: when an agent should read it
-superseded-by: — | <where to look instead>
+status: active
+topic: fit range and background choice for the peak fit
+as-of: 2026-12-17 · UTC
+read-when: before fitting the peak
+superseded-by: —
 ---
 ```
 
@@ -384,8 +407,9 @@ editor highlights them as YAML.
     can have no successor.
   - Separate paths with commas and no spaces. They’re relative to
     `context/` or start with `~/`. You can include `#section`.
-    Lint checks paths inside the root’s `context/` and `logs/`.
-    A value with a space counts as a description.
+    Lint checks that paths inside this root’s `context/` and `logs/`
+    exist. Check the section yourself. A space anywhere in the value
+    makes it a description.
 
 Other files in `context/`, such as data and scripts, need only index
 coverage. The Markdown template is `templates/header.md`.
@@ -401,9 +425,10 @@ These notes add no header fields or work on existing files.
 `context/README.md` has the same header, a line pointing to this standard,
 and one table per area (template: `templates/index.md`).
 
-- The first cell of each row is a path relative to `context/`, alone (in
-  backticks or bare): a file, or a folder ending in `/` that covers
-  everything below it. The other cells are free.
+- Start each table row with `|`. Put one path relative to `context/`
+  in the first cell, bare or in backticks. Use a file name or a
+  folder ending in `/` to cover everything below it. The path can’t
+  contain spaces or `.` or `..` components. The other cells are free.
 - Every file in `context/` except `README.md` itself must be covered, by its
   own row or a folder's. (`.DS_Store` files are ignored.)
 - An `## Old names` section (the heading may continue, like "Old names
@@ -440,6 +465,16 @@ and one table per area (template: `templates/index.md`).
 
 ### Start a planned step
 
+You can ask for a plan in chat before a project has a root. The
+context-file rules start when it has one.
+
+A draft or a question about readiness stays in chat. Asking an agent to
+[prepare work to run while you’re away](getting-started.md#when-work-spans-sessions)
+saves the plan where safe, even if nothing can run. Read-only limits
+still apply. If the project has no root, use an existing plan or
+established output folder for the work. Ask where to save if neither is clear. Saving the
+plan leaves the work stopped.
+
 A task can have an owner even when one step says `Owner: unassigned`.
 Use that label for a step another chat will do. Tell one chat to start
 it. This accepts just that step. An unanswered choice still holds up
@@ -460,21 +495,30 @@ the work that needs it.
 
 ### Transfer a task
 
-1. **Name a publisher and record the pause.** Name one publisher for the
-   task's ownership record. The publisher records the pending transfer in
-   the task section with a fresh label for that attempt. The outgoing owner
-   stays named and stops work on that scope. Every session honors the stop,
-   including a fresh session, until the publisher records the switch or a
-   withdrawal.
-2. **Get the intended recipient's acknowledgment.** The intended recipient
-   checks the saved version and acknowledges it, including the attempt
-   label in their reply.
-3. **Verify the evidence and switch.** The publisher verifies the evidence
-   after the acknowledgment, then changes the owner and clears the pending
-   transfer in one edit. Include the attempt label in the record of the
-   switch.
-4. **Read back the switch.** The recipient reads that edit before acting.
-   After a switch, changing the owner again needs a new decision.
+Use [Pause, confirm, switch](skills/workbench-handoff/SKILL.md#pause-confirm-switch)
+for the full procedure. The *publisher* is the one person or chat who
+edits the ownership record.
+
+1. **Record the pause.** The publisher records the pending transfer in
+   the task section with a fresh attempt label. The outgoing owner stays
+   named and stops work on that scope. Every session honors the stop,
+   including a fresh session, until the publisher records the switch
+   or a withdrawal.
+2. **Get the intended recipient’s acknowledgment.** The recipient stays
+   read-only and checks the saved result against its source. They quote
+   the pending line with its attempt label and confirm the saved version,
+   scope, holds and next action.
+3. **Verify the evidence and switch.** Confirm who actually replied.
+   A forwarded reply or matching label alone leaves the transfer pending.
+   The publisher rechecks the evidence and any routes still sending work
+   to the old owner just before editing. If anything relevant changed,
+   update the pending record and get a fresh reply.
+   Otherwise change the owner and clear the pending transfer in one edit.
+   Keep the attempt label beside the new owner.
+4. **Read back the switch.** The publisher reads back the change, logs it
+   once and passes it on. The recipient reads the edit in the state file
+   before acting. After a switch, changing the owner again needs a new
+   decision.
 
 A withdrawal before the switch invalidates the acknowledgment and keeps
 other holds in place. A notice given to the user to forward stays pending
@@ -504,13 +548,14 @@ global instructions:
 
 ## Standing permissions and finished work
 
-**Standing permissions.** A standing permission (a *grant*) is one the user
-gives beyond the request at hand: "you may force-push to this repository",
-"send results to the group's folder without asking". It goes in `AGENTS.md`
-in the user's words, with its scope and conditions, the date it was given,
-and the date or event that ends it ("until the paper is submitted"), or
-*indefinitely* when the user explicitly confirms that. An agent never
-chooses the ending for the user.
+A *standing permission* (or *grant*) covers more than the current request.
+For example, the user might say “You may send results to the group’s folder
+until the paper is submitted.”
+
+Record a project grant in `AGENTS.md` in the user’s words. Keep its scope,
+conditions, grant date and ending. Keep global grants in global
+instructions and private text out of tracked files. The user chooses the end
+date or event, or explicitly confirms that the grant runs *indefinitely*.
 
 - An agent records a permission only when the user gave it, and never
   creates or widens one. If it isn't clear that the user gave it, or what
@@ -525,8 +570,10 @@ chooses the ending for the user.
   a line of its own, as plain text (not in backticks or a quote):
   `Permission duration: indefinite; user-confirmed: YYYY-MM-DD`.
   The line records that the user confirmed; it doesn't prove it.
-  `context-lint --audit` lists every such line, so these permissions are
-  reviewed now and then.
+  A whole-root `context-lint --audit` reports these markers in that root’s
+  `AGENTS.md`. For a global instruction file, use the
+  [single-file permission check](scripts.md#context-lint---audit-permissions-absolute_instruction_file)
+  separately, within your permitted scope. Review the grants each marker covers.
 - If the original grant date is unknown, say so. Use the real date of the
   user's confirmation on the marker. One marker may cover several named
   grants when the user explicitly confirmed, on that date, that all of
@@ -554,17 +601,10 @@ limit remains, say so plainly; suggest a change to the tool's settings only
 when the tool supports one, and never make it without the user's approval.
 Don't write a standing permission to work around a limit.
 
-**Finished work.** When a piece of work is finished (a campaign, a release,
-a migration), the user can retire the rules that applied only to it. A
-short prohibition in `AGENTS.md` takes their place, for example:
+### Finished work
 
-```markdown
-## Finished work
-
-- The 2025 campaign is finished: do nothing for it without a new request
-  from the user, and read its record before acting on one. Its retired
-  rules are in `context/campaign-2025/record.md`.
-```
+When a campaign, release or migration ends, the user can retire rules
+that applied only to that work.
 
 - Only the rules the user retires move out. Privacy rules and prohibitions
   that still apply stay in `AGENTS.md`.
@@ -573,8 +613,18 @@ short prohibition in `AGENTS.md` takes their place, for example:
   anywhere in `AGENTS.md`, needs the user's approval.
 - The record grants nothing. Its old permissions don't come back, and a new
   request covers only what it asks for.
-- Where the work ended and its results belong in its state file; the
-  prohibition only marks the boundary.
+- Keep the results and stopping point in the state file. The short
+  prohibition in `AGENTS.md` marks the boundary.
+
+Suppose the user retired the rules for the 2025 campaign.
+
+```markdown
+## Finished work
+
+- The 2025 campaign is finished: do nothing for it without a new request
+  from the user, and read its record before acting on one. Its retired
+  rules are in `context/campaign-2025/record.md`.
+```
 
 ## Other people's material
 
@@ -635,20 +685,22 @@ honor AGENTS.override.md precedence.
 - Listing a checkout changes the lint only. Codex still loads, and may cut
   off, its instructions; `context-lint --audit` reports chains over the
   budget. Listing doesn't make its files editable.
-- A listed checkout that carries its own context root is a root of its own
-  (the nearest root wins). A session started inside it follows the
-  checkout's own `AGENTS.md` and never sees your list or the sentence above,
-  and the lint checks edits there under the checkout's root. Start sessions
-  for it from your workspace, and don't let agents update its context or
-  logs.
+- **The checkout has its own context root**
+  - Its own lint checks edits there. The
+    [parent rules](#how-an-agent-finds-the-root) still apply. With a project
+    installation, use the confirmed in-project parent rules and the
+    restrictions already loaded. Start from your workspace and keep the
+    checkout’s context and logs untouched.
 
 ## Frozen instruction copies
 
 Rarely, a workspace keeps an old `AGENTS.md` or `AGENTS.override.md` as a
-record (a snapshot taken before a change). Save new snapshots under another
-name. For one that must keep its name, list it in the root's `AGENTS.md` with
-the SHA256 of its bytes; the lint then holds it to that hash instead of the
-size budget:
+record. Save new snapshots under another name. For a snapshot that must
+keep its name, first [check which files qualify](scripts.md#how-frozen-copies-are-checked).
+Home checks leave these files unchecked. In an ordinary workspace, list
+the relative path and the SHA256 hash of the file’s bytes in the root’s
+`AGENTS.md`. Lint checks the hash instead of the size. Replace the example
+path and hash with your own.
 
 ```markdown
 ## Frozen instruction copies
@@ -662,13 +714,14 @@ are saved under a non-instruction name, never `AGENTS.md` or
 
 | File | SHA256 | Note |
 |---|---|---|
-| `outputs/run-7/AGENTS.md` | `<64 hexadecimal digits>` | Snapshot before the 2026-09-29 change. |
+| `outputs/run-7/AGENTS.md` | `<64 lowercase hexadecimal digits>` | Snapshot before the 2026-09-29 change. |
 ```
 
-A listed copy lies below the root, outside `context/`, `logs/`, `notes/` and
-every Git checkout; a repository context root can't have any. A missing file, a bad
-row, a duplicate or a changed hash is a problem. The exact rules are in
-[scripts.md](scripts.md).
+A listed copy lies below the root, outside `context/`, `logs/`, `notes/`
+and every Git checkout. A repository context root can't have any. A
+missing file, a bad row, a duplicate or a changed hash is a problem.
+Even [linting one changed file](scripts.md#what-can-lint-read) can read
+all eligible snapshots in that root.
 
 ## The size budget
 
@@ -676,10 +729,9 @@ Every Markdown file in `context/` and `logs/`, and every set of instruction
 files Codex loads together, stays within Codex's `project_doc_max_bytes`.
 
 - **Why**
-  - Codex silently cuts off its loaded instructions at that size. For
-    context files, the limit keeps each read small. It doesn't promise a file
-    fits in one tool read; when a read comes back truncated, read the rest in
-    parts.
+  - Once Codex reaches its project instruction limit, some instructions
+    may be missing. For context files the same budget keeps each read
+    small. If a tool truncates a read, get the rest in parts.
 - **The value**
   - Both installation modes use [Codex’s default](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
     of 32,768 bytes (32 KiB). Workbench doesn't read your Codex settings.
@@ -687,19 +739,27 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
     for the upgrade preview, installation, lint and audit. Pass
     `--budget-bytes N` on each call.
 - **What counts**
-  - Each Markdown file in `context/` and `logs/`, history
-    included. And each set of instruction files Codex loads together, added
-    up: in a plain folder, just that folder's file; in a repository, the
-    first nonempty file (`AGENTS.override.md` before `AGENTS.md`) of every folder from
-    the repository's top down to the working folder. A nested repository
-    starts its own set; separate branches are never added together. Data files
-    don't count, nor do third-party checkouts or matching frozen copies.
-- The lint fails anything over the budget; `--audit` lists what is over 75%
-  of it.
+  - Check each Markdown file in `context/` and `logs/` separately,
+    including history.
+  - For project instructions, Workbench counts the first nonempty
+    `AGENTS.override.md` or `AGENTS.md` in each folder. In a plain folder
+    count only that folder’s file. In Git, add the files from the
+    repository top down to the working folder. A nested repository
+    starts a new count. Never add branches together.
+  - Data files, listed third-party checkouts and matching frozen copies
+    are exempt from the size limit. The agent reads `WORKBENCH.md`
+    separately, outside Codex’s automatic instruction limit.
+- **When to split**
+  - Above the limit, lint fails. Above 75% and up to the limit,
+    `--audit` suggests a split.
 - **How to split**
   - Split a topic file by topic in the same area. Give each new file a
     header and index coverage, and list the old name under *Old names*.
-  - For a log, move the oldest entries to `context/old/<topic>-log-<YYYY-MM>.md`.
+  - For a log, move the oldest entries verbatim to
+    `context/old/<topic>-log-<YYYY-MM>.md`. Use the month of the newest
+    entry moved. Give the archive a `status: history` header and index
+    coverage. [Roll over a long log](skills/workbench-maintain/SKILL.md#roll-over-a-long-log)
+    covers the move and the entry to append.
   - For an `AGENTS.md`, move procedures and background into context files.
     Keep rules, prohibitions, privacy, standing permissions in force, and
     pointers in the instructions. A prohibition in force keeps its own line
@@ -712,13 +772,16 @@ The Workbench runs from the checkout selected at setup. Use
 installer, scaffold and check scripts from a terminal. [Getting started](getting-started.md)
 
 - **Personal installation (default)**
-  - Run `./install` in the checkout you chose. Both tools use your
-    personal setup. `~/.agents/context-workbench` is the checkout
-    or a link to it.
+  - `~/.agents/context-workbench` is the checkout or a link to it.
+    [Personal setup](getting-started.md#3-install-step-by-step) configures
+    each tool whose settings directory exists. If the installer skips a
+    tool you want, start that tool once, then repeat installation and its
+    check.
 - **Project installation**
-  - Run `./install --project DIR` in the checkout you chose. Both
-    tools use the project’s setup. The project’s
-    `.agents/context-workbench` is the checkout or a link to it.
+  - [Install inside one project](getting-started.md#install-inside-one-project)
+    shows how to choose the applicable parent rules on the first install.
+    The project installer sets up both tools. `.agents/context-workbench`
+    is the checkout or a link to it.
   - The link is relative when the checkout is inside the project.
     If you share a checkout outside the project, make sure the agent
     has permission to read its files and run its scripts.
@@ -726,7 +789,7 @@ installer, scaffold and check scripts from a terminal. [Getting started](getting
 What changes in each case?
 
 - **The rules**
-  - Both personal clients point to [one file](templates/WORKBENCH.md)
+  - Each configured personal client points to [one file](templates/WORKBENCH.md)
     in the checkout. Project wiring puts the managed rules in the
     project's own `WORKBENCH.md` and its pointer in `AGENTS.md`.
     Keep `@AGENTS.md` in the project's `CLAUDE.md`. Check the wiring
@@ -766,74 +829,92 @@ file supplied as extra guidance for a Workbench procedure follows the same
 rule as a personal skill. Already-loaded instructions and ordinary project
 inputs keep their existing scope.
 
-Before a task calls for a personal lookup, the agent asks the project
-installer for that user's effective directories. It reads only within
-those directories under the tool's current permissions. An empty or
-unverifiable choice means project skills only. Project skills take
-precedence. When looking up a name across several selections, check
-each eligible directory for that name before opening a match. If several
-match, ask the user privately which one to use. A refusal that interrupts
-this check leaves the unresolved step blocked. Keep names, paths and
-contents private. Reading a skill permits no code execution.
-A selected directory can be outside the project. It never becomes a
-`--within` root for a script.
-
-Check selected directories in their saved order. Use a separate tool
-call for one path in one selected directory. List directories without
-recursion. Keep errors visible and wait for the full result. Continue
-only after a successful lookup or a clear file-not-found result.
-Never batch personal lookups, run them in parallel or combine them with
-project checks. Skip known exclusions and links or references that
-leave the selection. An access denial, an approval requirement or an
-unclassifiable error ends personal lookup for the session, even when
-the command reports success.
-Report what was unavailable and unchecked privately. Never retry or seek
-wider access. When reporting an access denial, name any steps it blocks.
-In that report, do not suggest changing permissions, trying the lookup
-again or using another source for the missing guidance.
-Continue independently permitted checks with their original
-scope and exit status. A required project input that is unavailable blocks
-its step and dependents. The same applies to a required personal skill or
-guidance file when lookup is off or unavailable. Never recreate unavailable guidance
-from its name, startup description or memory.
-[Project wiring](scripts.md#project-wiring)
+- **Check your selection**
+  - Before a personal lookup, use the project installer’s
+    [personal skill settings](scripts.md#personal-skill-settings) to check
+    that user’s effective directories. Read only within those directories
+    under the tool’s current permissions. An empty or unverifiable choice
+    means project skills only. Project skills take precedence.
+- **Check one path at a time**
+  - When looking up a name across several selections, check each eligible
+    directory for that name before opening a match. If several match, ask
+    the user privately which one to use. A refusal that interrupts this
+    check leaves the unresolved step blocked. Keep names, paths and
+    contents private. Reading a skill permits no code execution. A
+    selected directory can be outside the project. It never becomes a
+    `--within` root for a script.
+  - Check selected directories in their saved order. Make a separate tool
+    call for one path in one selected directory. List directories without
+    recursion. Keep errors visible and wait for the full result. Continue
+    only after a successful lookup or a clear file-not-found result.
+    Never batch personal lookups, run them in parallel or combine them
+    with project checks. Skip known exclusions and links or references
+    that leave the selection.
+- **Stop personal lookup for the session**
+  - An access denial, an approval requirement or an unclassifiable error
+    ends personal lookup for the session, even when the command reports
+    success. Report what was unavailable and unchecked privately. Never
+    retry or seek wider access. For a denial, report any steps it blocks.
+    Keep alternatives such as another source, another attempt or a change
+    in permissions out of that report.
+- **Continue only independent work**
+  - Keep independently permitted checks within their original scope and
+    report their exit status. An unavailable required project input blocks
+    its step and dependents. The same applies to a required personal skill
+    or guidance file when lookup is off or unavailable. Never recreate
+    unavailable guidance from its name, startup description or memory.
 
 ### What travels with a clone
 
-In Git, track portable project instructions. Keep the local placement
-record, user-specific skill settings, checkout or source link, and generated
-skill links ignored. The
-installer can add narrow ignore entries for its standard paths. For a
-custom internal checkout, set up an applicable ignore rule or local Git
-exclude first. Keep private checkout paths out of tracked files.
+In Git, track portable project instructions. Keep local placement,
+personal skill and roots-list settings, the local checkout or source
+link and generated skill links ignored. If you choose a
+[private list](scripts.md#the-list-of-known-roots) inside Git, keep the
+list file ignored and untracked too. The installer can add narrow ignore
+entries for its standard paths. For a custom internal checkout, set up an
+applicable ignore rule or local Git exclude first. Keep private checkout
+paths out of tracked files.
 
-To [update a shared checkout](README.md#update), preview every affected
-project before the first installer refresh. Run install and its check
-for each project that uses the checkout. If either file is tracked or the managed
-rules block differs from the selected checkout, use a matching checkout or
-update the block explicitly through the project's review process. To stop
-using project wiring on this machine, uninstall the local links and
-Git placement record. Uninstall preserves tracked instructions and
-initialized pairs, including plain-workspace placement.
-To switch the whole project to personal wiring, review removal of the
-tracked block and restore the personal standard field. Keep the checkout,
-context and version field. [Project wiring](scripts.md#project-wiring)
+- **Update a shared checkout**
+  - [Preview every affected project](README.md#update) before the first
+    installer refresh. If a refresh changes the instruction pair when
+    either file is tracked, replaces managed rules or converts an inline
+    root or managed block, use a matching checkout or review the exact
+    change first. Add `--update-rules` only to the approved installation
+    that needs it. Run the installer and its check for every project
+    using the checkout.
+- **Stop using this project installation locally**
+  - [Project uninstall](scripts.md#project-wiring) removes the generated
+    links and local Git placement record. It clears your personal skill
+    selection. It keeps tracked and initialized instruction pairs,
+    including placement in an initialized plain workspace. Uninstall
+    alone leaves such a root configured for project tools.
+- **Switch a root to personal installation**
+  - Agree on the switch with the owner. Back up both instruction files
+    and preserve stricter rules. In `WORKBENCH.md`, remove the managed
+    project block and any plain-workspace placement record. Restore
+    `standard: ~/.agents/context-workbench/standard.md` and use only the
+    *Personal installation* steps from `templates/root-WORKBENCH.md`.
+    Keep the pointer, shared checks, owner’s rules, version field,
+    checkout and context. Check the personal installation, lint the
+    whole root and confirm startup in each required client.
 
 ### Private lists and preferences
 
-Personal setup can register a root in the private known-roots list.
-You can save a different list for each installation and account.
-Scoped setup and audit use a list only when you explicitly select a
-permitted private file. A named audit bypasses the list. Each entry in the
-list is a path to check, so it grants neither permission to inspect a
-folder nor trust in the code inside it. [The list of known roots](scripts.md#the-list-of-known-roots)
+By default, personal `context-init` tries to register an ordinary project’s
+absolute path in a private list. Use `--roots-file` to
+[choose another list or turn registration off](scripts.md#the-list-of-known-roots).
+A saved choice applies to that installation and account. Scoped setup and
+audit use a list only if you select a permitted private file. An audit with
+named folders bypasses the list. Each entry is a path to check. It gives
+no permission to inspect the folder or trust the code inside it.
 
-Your own rules and skills are your **personal layer**: they add to the
-shared rules. You may choose another value when the standard names a
-configurable default, such as your time zone or how chats receive decisions. Keep them in your own
-`~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` (outside the Workbench's
-managed blocks) and your own skill folders. [Make it yours](make-it-yours.md)
-shows where each piece goes, with worked examples.
+Your own rules and skills add to the shared rules. You can set your time
+zone or choose [how chats receive decisions](#decisions-carried-between-chats)
+where the standard offers a choice. Keep personal rules outside the
+Workbench blocks in your tools’ global instruction files.
+[Where things go](make-it-yours.md#where-things-go) shows which files and
+skill folders to use, including when you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`.
 
 <a id="changes-and-adoption"></a>
 
@@ -844,23 +925,31 @@ records the latest Workbench release the project has been verified
 against. The installation and project structure passed checks at that
 point. It makes no claim about the accuracy of the files or any
 collaborator’s installation.
-Keep the template’s *Workbench version* section in the project’s own
-`WORKBENCH.md` so it works even without installed skills.
+In the project’s `WORKBENCH.md`, keep the *Workbench version* section from
+`templates/root-WORKBENCH.md`, with only the selected installation’s steps
+and all shared checks. Preserve the owner’s stricter rules. The version
+check works even without installed skills.
 
 - **Compatibility**
-  - Compare the major and minor numbers with the selected installation’s
-    [project upgrade target](versioning.md). Stop project work on an
-    older installed minor and offer to update it. For a newer minor,
-    offer the owner [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
-    Continue work independent of the upgrade. No change of major is defined.
-- **Same minor**
-  - If either version is a release candidate, explicitly
-    [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release)
-    before advancing the record. Keep candidate markers private.
-  - For final releases, compare patches numerically. An
-    older patch is compatible. Recommend an optional update here or in
-    another thread and let the user keep it. Continue work either way.
-    Matching versions need no action. On a newer patch automatically
+  - Compare the recorded major and minor with the selected installation’s
+    [Project upgrade target](versioning.md#1-check-your-workbench). Stop on
+    an unknown major or a malformed or conflicting field. Keep the line
+    for the owner. Stop project work on an older installed minor and offer
+    to update it. For a newer minor, offer the owner
+    [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
+    Continue independent work while awaiting approval.
+  - Use a reliable target only for minor compatibility if `Checkout` is
+    a trial, dirty or unknown. Keep the field.
+- **Same minor with `verified` and an exact `Checkout`**
+  - A match needs no action. Keep release candidates private. If either
+    version is a candidate, [check candidate order](versioning.md#2-check-your-project).
+    Stop for an earlier checkout. With a later checkout, continue
+    independent work while the owner approves verification and the agent
+    rechecks the upgrade checklist. Never advance automatically.
+  - Between finals, compare patches numerically. For an older installed
+    patch, recommend updating. Ask once, even for read-only work, whether
+    to update here, update in another chat or keep it. Continue work either
+    way. For a newer patch automatically
     [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
     No migration or separate log entry is needed for a patch.
 - **Before an upgrade**
@@ -875,9 +964,13 @@ Keep the template’s *Workbench version* section in the project’s own
     Verify moves against the backup and approved diff. Check links,
     lint and sizes before resuming.
 - **Recording**
-  - Require a clean, exact, trusted release, a passing installation
-    check and plain lint of the entire root. Advance only on success
-    within the assignment and the project’s editing and review rules.
+  - Follow [Verify a release](skills/workbench-maintain/SKILL.md#verify-a-release)
+    before editing the marker. For a clean, exact checkout, confirm the
+    release with the installation owner or matching evidence from the
+    trusted remote and release announcement. Private candidates require
+    the owner’s confirmation of the tag and commit. Require a passing
+    installation check and plain lint of the whole root. Respect the
+    assignment and the project’s editing and review rules.
     Defer edits during read-only work. After any deferral, repeat the
     version, installation and whole-root checks before the final version
     check and edit. A trial cannot verify a release.
@@ -891,27 +984,31 @@ Keep the template’s *Workbench version* section in the project’s own
     For existing projects or stale setup output, follow the released
     [checklists](CHANGELOG.md) before verifying. Legacy `version` and
     `change` fields record prior steps only. With no record start at
-    the baseline. Audit reports older, missing and legacy records.
+    the baseline. A root audit flags missing and legacy records and older
+    minors. Compare [versions within the same minor](versioning.md#2-check-your-project)
+    yourself.
     Preserve and resolve malformed or conflicting fields with the owner.
 
 ## Not part of the standard
 
-- **Hooks**
-  - Agents run the lint right after each change; nothing runs it for them.
-- **A bootstrap file at each repository's top**
-  - The only untracked file
-    that could do it in a repository that tracks an `AGENTS.md` is an
-    `AGENTS.override.md`, which would replace the tracked file. One global rule
-    and `context-root` cover every repository and worktree instead.
+<a id="a-bootstrap-file-at-each-repositorys-top"></a>
+
+- **An extra startup file in each repository**
+  - Workbench uses the [selected installation and root instructions](#how-an-agent-finds-the-root).
+    Adding `AGENTS.override.md` beside a root pointer stops discovery.
+    A project installation needs its own confirmed placement in each
+    clone or worktree.
 - **Locks**
-  - In a workspace, worktrees don't isolate the shared context:
-    edits to the same shared file must not overlap. Rereading and targeted
-    edits reduce conflicts; they don't prevent them. In a repository context root each
-    branch carries its own copy, so state files and logs merge like code;
-    entries appended to a log on two branches conflict at the end of the file
-    (a `.gitattributes` line `logs/*.md merge=union` keeps both; leave the
-    log's `as-of` alone when appending, or union keeps both header lines and
-    the lint fails it).
+  - **Shared workspace**
+    - Worktrees share the workspace’s context. Edits to the same shared
+      file must never overlap. Reread the file and edit only your
+      section. Those steps reduce conflicts and provide no lock.
+  - **Repository context root**
+    - Each branch carries its own state and logs. Two appends can conflict
+      at the end of a log. If you use `logs/*.md merge=union` in
+      `.gitattributes`, leave the log’s `as-of` alone when appending.
+      Check that both entries survived in the right order and that only
+      one seven-line header remains. Lint checks the header.
 - **General permission rules**
   - Both tools have their own rules for sensitive reads and documents that grant
     permissions. Project privacy rules and

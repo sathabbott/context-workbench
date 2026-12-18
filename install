@@ -437,8 +437,9 @@ def personal_block(path, text, *, remove=False):
         current = normalized == block_text("\n")
         digest = hashlib.sha256(normalized.encode()).hexdigest()
         if not current and digest != PREVIOUS_GLOBAL and (path != codex_md() or digest not in LEGACY_GLOBAL):
-            raise InstallError(f"{show(path)}: unrecognized or edited block, review it before migration. "
-                               "Back up user text and use the matching older installer to remove its wiring.")
+            raise InstallError(f"{show(path)}: unrecognized or edited block. Stop and back up the whole file. "
+                               "See Check or remove a personal installation in scripts.md before restoring "
+                               "the block or removing older wiring.")
         if not remove and (current or digest == PREVIOUS_GLOBAL):
             prefix = text[:where[0]]
             import_lines(prefix, path)
@@ -529,7 +530,7 @@ def install(args):
     check_location()
     found = tools()
     if "codex" in found and os.path.lexists(codex_override()):
-        raise InstallError(f"{show(codex_override())} hides the Workbench pointer")
+        raise InstallError(f"{show(codex_override())} exists. Resolve the override before installing Workbench.")
     if args.check_upgrade is not None:
         return personal_preview(args.check_upgrade, found, args.budget_bytes)
     steps = plan_install(found, args.budget_bytes)
@@ -589,7 +590,7 @@ def check():
             if personal_block(path, text)[0] != text:
                 findings.append(f"{show(path)}: missing or outdated Workbench pointer (run install)")
     if "codex" in found and os.path.lexists(codex_override()):
-        findings.append(f"{show(codex_override())} exists, so Codex ignores {show(codex_md())}")
+        findings.append(f"{show(codex_override())} exists. Check which Codex instructions are active.")
     for item in findings:
         print(item)
     return 1 if findings else 0
@@ -875,7 +876,7 @@ def personal_preview(folder, found, budget):
     if source.uses_project_instructions(root) or os.path.lexists(boundary.checked(os.path.join(root, source.RECORD))):
         raise InstallError(f"{show(root)}: confirm placement and use its project installation")
     if os.path.lexists(os.path.join(root, "AGENTS.override.md")):
-        raise InstallError(f"{show(root)}: AGENTS.override.md hides AGENTS.md")
+        raise InstallError(f"{show(root)}: AGENTS.override.md is present. Resolve the override before preview.")
     old = read(path) or ""
     repository = os.path.lexists(os.path.join(root, ".git")) and not workbench_git.empty_git_mount(root, boundary)
     changing = []
@@ -1166,8 +1167,8 @@ class ProjectInstall:
 
         override = self.path("AGENTS.override.md")
         if self.inspect(override) is not None:
-            raise InstallError(f"{override}: hides {agents}; merge the required contents into AGENTS.md, "
-                               "then have the owner move the override aside and rerun install")
+            raise InstallError(f"{override}: override present. Merge the required contents into AGENTS.md, "
+                               "then have the owner move the override aside and rerun install.")
         basis = source.validate_basis(self.root, standalone=self.args.standalone, parent_rules=self.args.parent_rules,
                                       source=HERE, scope=self.scope)
         if source_state == "absent":

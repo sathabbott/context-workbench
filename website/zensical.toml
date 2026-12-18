@@ -3,6 +3,7 @@ site_name = "Context Workbench"
 site_description = "Agentic tools made easy. Your coding agent manages project knowledge and helps keep old details from bloating its context, so you can just start building."
 site_url = "https://sathabbott.github.io/context-workbench/"
 extra_css = ["reading.css"]
+extra_javascript = ["reading.js"]
 nav = [
   { "Start here" = [
     { "Overview" = "README.md" },
@@ -15,9 +16,9 @@ nav = [
     { "Models and efforts" = "models-and-efforts.md" },
   ] },
   { "Reference" = [
-    { "The standard" = "standard.md" },
-    { "Scripts" = "scripts.md" },
     { "Versions" = "versioning.md" },
+    { "Scripts" = "scripts.md" },
+    { "The standard" = "standard.md" },
     { "Changelog" = "CHANGELOG.md" },
   ] },
   { "Project" = [

@@ -340,7 +340,7 @@ def instruction_path(folder, *, writing=False):
         if slot is None or not stat.S_ISREG(slot.st_mode):
             raise ScopeError(f"{sibling}: missing or not a regular file")
         if _lstat(folder / "AGENTS.override.md") is not None:
-            raise ScopeError(f"{agents}: AGENTS.override.md hides the Workbench pointer")
+            raise ScopeError(f"{agents}: AGENTS.override.md is present beside the Workbench pointer.")
         body = sibling.read_text(encoding="utf-8")
         root, project = validate_pair(folder, text, body)
         if plain_basis_range(body) and (not project or _lstat(folder / ".git") is not None):

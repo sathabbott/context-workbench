@@ -16,65 +16,60 @@ without installing anything.
 
 ## 1. What the tools are, and what the Workbench adds
 
-**Claude Code** (from Anthropic) and **Codex** (from OpenAI) are AI coding
-*agents*. They do the same kind of job.
+**Claude Code** (from Anthropic) and **Codex** (from OpenAI) are AI
+coding *agents*. In a terminal or desktop app, you tell one what you want
+in plain language. It can read and edit your files and run commands,
+asking permission according to your settings.
 
-- You start one in a project folder, in a terminal or its desktop app, and
-  talk to it in plain language.
-- It reads and edits your files and runs commands, asking your permission
-  depending on its settings.
-- Each keeps its own settings (`~/.claude` and `~/.codex`) and needs its
-  own account.
-- You can use either, or both on the same project.
+- **Pick either tool**
+  - Use whichever you have access to. You can use both on the same
+    project. Their default settings folders are `~/.claude` and `~/.codex`.
+- **Before opening a folder**
+  - Check that you trust it and may use its contents with that service.
+    Unsure? [Use a practice folder](tutorial/README.md#session-0-make-the-folder).
 
-A *session* (also called a *chat*) is one conversation with an agent. This
-guide uses both words.
+A *session* or *chat* is one conversation with an agent. In a new chat
+or another tool, how do you find yesterday’s decisions? Even one long
+chat can lose details when the tool summarizes earlier messages.
 
-When you open a fresh chat or switch tools, you need a way to find
-yesterday's decisions. Even in one long conversation, the tool can
-summarise earlier messages to make room, and details can get lost.
-
-**The Workbench keeps that record in your project.** The agent maintains
-a set of plain *context files*. You can open them in any text editor.
+**Workbench keeps that record in your project.** The agent maintains
+plain *context files* you can open in any text editor.
 
 - **What rules did I set?**
   - `AGENTS.md` says what’s private and what the agent may do.
-    Claude Code reads it through `CLAUDE.md`.
+    Claude Code reads it through `CLAUDE.md`. A *pointer* in `AGENTS.md`
+    sends the agent to `WORKBENCH.md` for startup rules and the project’s version.
 - **What’s next?**
-  - `context/README.md` is the index. Follow it to the *state file* for
-    your task, for example `context/analysis/state.md`. That’s where the
-    agent records decisions, what’s finished and what’s still open.
+  - Follow the index, `context/README.md`, to your task’s *state file*,
+    for example `context/analysis/state.md`. It lists decisions,
+    finished work and open questions.
 - **What happened last time?**
   - Look in `logs/`. The newest entry is at the end.
 
-The folder containing `context/README.md` is your *context root*.
+Your *context root* is the project folder containing that Workbench index.
+If the index is `my-analysis/context/README.md`, open `my-analysis`.
 
-- A *skill* is a set of instructions the agent can load for a
-  particular job, such as saving a plan.
-- A script called `context-lint` checks that the files are in order.
-  We’ll call that check *lint*. You can still get a perfectly
-  formatted wrong answer. That’s why we’ll check a result ourselves.
+A *skill* gives the agent instructions for one job, such as saving a plan.
+The `context-lint` script checks that the files are in order. We’ll call
+that check *lint*. You can still get a perfectly formatted wrong answer.
+That’s why we’ll check a result ourselves.
 
 ## 2. Before you start
 
-- **Already see Workbench instructions in the project?**
-  - [Check what came with the project](#join-an-existing-project)
-    before choosing an installation.
-- **On another machine?**
-  - Run the checks where your agent will work.
-    [Compare the remote terminal with the agent session](#set-up-the-workbench-on-a-remote-linux-host).
+Already see Workbench instructions? [Check what came with the project](#join-an-existing-project)
+before choosing an installation. Working remotely?
+[Check the machine where the agent runs](#set-up-the-workbench-on-a-remote-linux-host).
 
-1. **Use macOS or Linux, with Git.** Run `git --version` and check that
-   it prints a version. Make sure you can access the Workbench repository
-   on GitHub with your own authorized account if access is restricted.
-2. **Check for Python 3.9.25 or later** as `python3`. Run this in your terminal.
+1. **Use macOS or Linux with Git.** Check that `git --version` prints a
+   version and that you can access the Workbench repository on GitHub.
+2. **Check for Python 3.9.25 or later.** Run this in your terminal.
 
    ```bash
    python3 --version
    ```
 
-   If you use Codex, check the Python its commands will find too. Codex
-   normally runs them in a *login shell*, which reads its own startup files.
+   For Codex, try a *login shell* too. It reads its own startup files.
+   Step 4 tells you what the agent actually gets.
 
    ```bash
    "$SHELL" -lc 'python3 --version'
@@ -82,37 +77,36 @@ The folder containing `context/README.md` is your *context root*.
 
    Use a maintained Python for a new setup.
    [Python 3.9.25](https://www.python.org/downloads/release/python-3925/)
-   works on older systems, but Python 3.9 no longer gets security fixes.
-
-   **Each check must show Python 3.9.25 or later.** The versions can
-   differ. If your Mac shows `Python 3.9.6`, that’s older than 3.9.25.
-   See [Python and login shells](#python-and-login-shells) if a check fails.
-
-3. **Install Claude Code, Codex, or both** using each tool's own
-   instructions. Sign in and **start each tool once**. That creates its
-   settings folder (`~/.claude` or `~/.codex` by default). The personal
-   installer uses those folders to detect the tools you use. The project
-   installer wires both tools inside the project folder.
-
-4. **Check Python in the agent’s session.**
-   - If the agent needs Python inside the project, start in that folder.
-     For the tutorial, [make the practice folder](tutorial/README.md#session-0-make-the-folder)
-     first. Then [prepare Python there](tutorial/README.md#prepare-python-inside-the-project).
-   - Ask the agent to run `python3 --version` in the project folder.
-     Check that it sees 3.9.25 or later too.
+   works on older systems, but 3.9 no longer gets security fixes.
+   Versions can differ. **Each must be at least 3.9.25.** On a Mac,
+   `3.9.6` is older. [Fix a failed check](#python-and-login-shells) first.
+3. **Set up one agent.**
+   - Follow the instructions for [Claude Code](https://code.claude.com/docs/en/quickstart),
+     [Codex in a terminal](https://learn.chatgpt.com/docs/codex/cli)
+     or [Codex on the desktop](https://learn.chatgpt.com/docs/quickstart).
+   - Choose a trusted folder. For practice, [make the tutorial folder first](tutorial/README.md#session-0-make-the-folder).
+     In a terminal, change to it and run `claude` or `codex`. In an app,
+     open that folder. Check the full path before trusting it.
+   - Sign in and start each tool you’ll use once. The personal installer
+     looks for its settings folder. A project install connects both tools.
+4. **Check Python in each agent’s session.** If you need
+   [Python inside the project](tutorial/README.md#prepare-python-inside-the-project),
+   prepare it there first. Ask the agent to run `python3 --version` in that
+   folder. [Fix a failure or a version below 3.9.25](#python-and-login-shells)
+   before installing.
 
 ## 3. Install, step by step
 
-The *checkout* is the copy of the Workbench that supplies the scripts and
-skills. Choose **one** setup based on where your agent can run them.
+The *checkout* is the copy of Workbench that supplies the scripts and skills.
+Choose **one** installation by what the agent can access. With either you can
+[keep project files private or share them in Git](#set-up-a-project).
 
-- **Personal installation**
-  - For projects where the agent can use your home folder, continue
-    below. You install once and choose which projects get context files.
-- **Project installation**
-  - To keep setup inside one folder, [install in that project](#install-inside-one-project).
-    You can do this for a workspace context root or a repository context root.
-- **I’ve already picked a location**
+- **The agent can use your home folder**
+  - [Install once for your account](#step-1-clone-the-workbench).
+    You choose which projects get context files.
+- **You want setup confined to one folder**
+  - [Install inside that project](#install-inside-one-project).
+- **You’ve chosen a different location**
   - [Use your own checkout](#custom-setup-from-your-terminal), including
     one shared by several projects.
 
@@ -124,31 +118,33 @@ Run this as one command, even if it wraps across several lines.
 git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
 ```
 
-- **What to look for**
-  - You should see
-    `Cloning into '…/.agents/context-workbench'...`. The install script
-    uses this folder for the default personal setup.
-- **If the clone fails**
-  - If the folder already exists or Git can't
-    access the repository, see [Install messages](#install-messages).
+- **Did the clone finish?**
+  - `Cloning into …` tells you Git started. In Bash or Zsh, run `echo $?`
+    immediately afterward for the *exit status*, the number Git returned.
+    Stop on an error or a number other than 0. [Check the message](#install-messages)
+    before using that folder.
+  - [Check the copy you cloned](#choose-a-workbench-release). For a new project
+    the trusted default branch is fine. Choose a specific release there if needed.
 - **Later on**
-  - Keep your own rules and skills in [your settings](make-it-yours.md), outside this folder.
+  - Keep your own rules and skills in [your settings](make-it-yours.md),
+    outside this folder.
 
 ### Step 2. Install the rules and skills
 
-This step affects every project where you use the tools it finds.
+This changes your account settings for each tool the installer finds.
+Projects with their own installation still use their own Workbench.
 
 - **Claude Code**
-  - The installer adds a pointer to `~/.claude/CLAUDE.md`.
+  - The installer adds a marked pointer to `~/.claude/CLAUDE.md` and links
+    skills under `~/.claude/skills/`. Both follow `CLAUDE_CONFIG_DIR` if set.
 - **Codex**
-  - It writes a marked block into `~/.codex/AGENTS.md`.
-- **Both**
-  - It links the skills. Your own instructions outside the additions
-    stay in place. If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, the
-    installer uses those settings folders.
+  - The pointer goes in `~/.codex/AGENTS.md` or `AGENTS.md` under `CODEX_HOME`.
+    Skill links still go in `~/.agents/skills/`.
 
-Run the install script on one line with no spaces. Keep the hyphen
-even if the command wraps there.
+Use absolute paths for either setting. Keep your own instructions outside
+the marked blocks. [Using a different Codex size limit?](#install-messages)
+
+Run this as one word, including the hyphen.
 
 ```bash
 ~/.agents/context-workbench/install
@@ -156,10 +152,11 @@ even if the command wraps there.
 
 Look for a line for each change. If it skips a tool you use, start that
 tool once and run install again. You can leave an unused tool skipped.
-If installation stops, see [Install messages](#install-messages).
+If installation stops, [check the message](#install-messages) before step 3.
+A Codex `AGENTS.override.md` can stop setup for both tools.
 
 <details>
-<summary>See example install output for both tools</summary>
+<summary>Example output for a first installation with both tools and default folders</summary>
 
 ```
 linked ~/.claude/skills/workbench-check
@@ -182,8 +179,8 @@ added the rules block in ~/.claude/CLAUDE.md
 added the rules block in ~/.codex/AGENTS.md
 ```
 
-With one tool, you see that tool's lines plus a `skipped …` line for the
-other.
+With one tool, look for its changes and a `skipped` line for the other.
+A repeat install lists changes or says `nothing to do: already installed`.
 
 </details>
 
@@ -195,120 +192,93 @@ Run this on one line with a single space after `install`.
 ~/.agents/context-workbench/install --check
 ```
 
-Did you get your prompt back with no message? In Bash or Zsh, type
-`echo $?` immediately after the check. That shows its *exit status*,
-the number the command returned.
+Did you get your prompt back with no message? In Bash or Zsh type
+`echo $?` immediately after the check.
 
 - **No output from the check and status 0**
-  - The check passed for the tools the installer found. If it skipped
-    one you need, go back to [Step 2](#step-2-install-the-rules-and-skills).
+  - The check passed for the tools the installer found. If step 2 skipped
+    one you need, start it and [repeat installation](#step-2-install-the-rules-and-skills)
+    and the check.
 - **A message or another number**
   - [Find the installer message](#install-messages) before continuing.
 
 ### Step 4. Start a fresh local session
 
-Open a folder you trust in the app, or change to that folder in your
-terminal and run `claude` or `codex`. A fresh session picks up the new
-rules. If prompted to trust a folder, check the full path before you
-confirm.
-
-Not sure which model or effort to choose in the picker? Start with [the
-setting for your plan](models-and-efforts.md#1-find-your-starting-setting).
-
-To set a preference across projects, you can [add your own instructions
-and try them in a fresh chat](make-it-yours.md#choose-your-defaults).
+Open the trusted folder in your app or run `claude` or `codex` there
+so the new rules load. [Choose a model and effort](models-and-efforts.md#1-find-your-starting-setting)
+or [set preferences across projects](make-it-yours.md#choose-your-defaults).
 
 <details>
 <summary>Optional check that your agent can see the Workbench</summary>
 
-Ask in the new chat.
-
-> Do you have the Context Workbench rules loaded, and which workbench skills
+> Do you have the Context Workbench rules loaded? Which Workbench skills
 > can you use?
 
-Look for `workbench-setup`, `workbench-plan` and `workbench-help` among
-the skills it names. If it can't find the rules or skills, see
-[Session and project questions](#session-and-project-questions).
+Look for `workbench-setup`, `workbench-plan` and `workbench-help`.
+To ask for one by name, try `/workbench-help Where do my rough notes go?`
+in Claude Code or `$workbench-help Where do my rough notes go?` in Codex.
+
+A listed name tells you the tool recognizes the skill. If you have more
+than one copy, [check which file it actually opened](#session-and-project-questions).
 
 </details>
 
-### Optional home context
-
-With a **personal installation**, you can make your home folder
-(`~/`) a *workspace context root*. It can keep a decision that applies
-across projects, such as how you label plots. A project still owns
-its figures, decisions and logs. **Skip this if you only need project
-records.** Installation alone sets up the tools without creating a home context root.
-
-1. **Decide whether the extra responsibility is worth it.**
-   - A damaged home can pause work in nested projects and in folders
-     without their own context root. Claude Code may ask about importing
-     home instructions. Opening all of home can give a client access to
-     unrelated files. Prefer a narrowly scoped session. Workbench limits
-     its checks, not the client's own access.
-2. **Check the proposed paths with your agent.**
-   - Ask whether a dotfile manager or external Git directory controls
-     them. Stop for Git, syncing or sharing of home or those paths,
-     symlinks, existing files, conflicting homes or uncertain access.
-     An unrelated synced folder elsewhere is fine. Review parent rules,
-     any project installation placements and the [local tools that can
-     reach home](scripts.md#home-checks). Never search home.
-3. **Review the exact changes before approving.**
-   - Ask for the personal home procedure in `workbench-setup`. It adds
-     `~/WORKBENCH.md`, `~/AGENTS.md`, `~/CLAUDE.md`, `~/context/`,
-     `~/logs/` and `~/notes/`. Global client preferences and permissions
-     stay where they are. No existing material is imported.
-   - Avoid concurrent edits and new client sessions until activation
-     finishes. Verify the installation and the context root separately.
-     Reopen both clients you use. Decide whether to register home only
-     after verification. [If setup stops](#personal-home-setup-stopped)
+<a id="7-where-to-go-next"></a>
 
 ### Choose what to do next
 
-- [Try the tutorial](tutorial/README.md#session-0-make-the-folder) if you’d like a practice run.
-- [Start your own project](#4-your-first-project) if you already have a folder in mind.
-- [Pick up your work](#when-work-spans-sessions) if the project already has a Workbench notebook.
+- [Try the tutorial](tutorial/README.md#session-0-make-the-folder) for a practice run.
+- [Set up your project](#set-up-a-project). Unsure where? Start in a plain folder outside Git.
+- [Plan a move](#migrate-an-existing-project) if you have notes or instructions to keep.
+- [Join a project](#join-an-existing-project) someone shared with you.
+- [Pick up your work](#when-work-spans-sessions) if this copy already has a Workbench index, `context/README.md`.
+
+[Look up the rules and file layout](standard.md). With a personal installation
+you can also [keep cross-project decisions at home](#optional-home-context).
+Skip this for project work.
 
 ## 4. Your first project
 
-**Installing the Workbench and setting up a project are two different
-steps.** Installation tells the tool where to find the rules and skills.
-Setup creates a *context root*, the folder that owns a notebook and its
-logs. Either installation can serve [both kinds of context root](standard.md#layout).
+**Installation connects the tools. Setup creates the project’s index
+and logs folder.** Either installation works with
+[both kinds of context root](standard.md#layout).
 
 ### Join an existing project
 
-Someone sent you a repository. Clone it and open `AGENTS.md` at the top.
-Follow its pointer to `WORKBENCH.md` for the `Context root:` line. Older
-projects use the first line of `AGENTS.md` only if there is no pointer or
-managed sibling. Look for `context/README.md`.
-Only tracked files came with your clone.
+Open `AGENTS.md` at the top of the trusted clone. Follow its pointer
+to the startup instructions in `WORKBENCH.md`. Find the `Context root:`
+line there. Use an older first line in `AGENTS.md` only if there’s
+neither a pointer nor separate Workbench instructions. Look for
+`context/README.md`. Only tracked files came with the clone.
 
-1. **Check how this project uses the Workbench.**
-   - **The selected installation is absent**
-     - The agent can help you install it. You can keep doing ordinary
-       work that needs no Workbench under the available project rules.
-       An access error or missing required instructions still stop the
-       work that depends on them.
-   - **You see “Workbench installed in this project”**
-     - [Confirm the local setup](#install-inside-one-project) in this
-       clone, even if you use a personal install elsewhere. Keep the
-       tracked files. **Skip `context-init`** for an existing root.
-   - **The `standard:` field on the first line starts with `~/.agents/`**
-     - [Check your personal installation](README.md#check). If you don’t
-       have one, [check the prerequisites](#2-before-you-start) and
-       [install it](#step-1-clone-the-workbench).
-   - **You have the selected installation**
-     - For a paired project, first confirm the trusted checkout has a
-       regular `templates/WORKBENCH.md`. Stop if missing. Then run
-       `./install --version` in that checkout and [compare both lines](versioning.md#2-check-your-project).
-       If the installed minor is older, stop work and let the agent
-       [update your installation](README.md#update). Keep the project’s
-       record even if older tools reject it.
-   - **The instructions or index are missing, damaged or disagree**
-     - Ask the project owner which setup belongs here before running
-       project code. A file called `context/README.md` alone might
-       just be someone’s documentation.
+1. **Read the `standard:` field first.**
+   - **Missing or conflicting instructions or index?**
+     - Stop and ask the owner. The index alone might be ordinary
+       documentation. Never use an old first line to bypass a broken pointer.
+   - **`.agents/context-workbench/standard.md`**
+     - Use the project installation, even if you have a personal copy.
+       A fresh clone lacks *placement*, the private record of the folder,
+       Workbench checkout and parent rules. [Connect this clone](#install-inside-one-project)
+       without creating a root. If already connected, check placement
+       and read any named rules first.
+   - **`~/.agents/context-workbench/standard.md`**
+     - Use your personal installation. If absent, [check prerequisites](#2-before-you-start)
+       and [install it](#step-1-clone-the-workbench).
+   - **Selected copy confirmed absent?**
+     - Ask for help installing it. Under the available rules, independent
+       work can continue. Respect holds and known incompatibilities.
+       A broken link or denied read doesn’t establish absence.
+
+   <a id="compare-the-selected-installation"></a>
+   **Compare the selected installation** before pickup. Confirm the trusted
+   checkout has a regular `templates/WORKBENCH.md`. Stop if it’s missing.
+   Follow startup checks, including ownership and holds. Have the agent run
+   the selected installer by absolute path with `--version` alone. To check
+   manually, run `./install --version` by itself in that checkout.
+   [Compare both lines](versioning.md#2-check-your-project). Older minor?
+   Stop work, keep the project record and [update with the owner](README.md#update).
+   [Check the installation](README.md#check) in its original mode.
+   Stop on failed checks.
 2. **Check the saved work.** <a id="check-the-saved-work"></a>
    Open a fresh chat at the top of the clone. Use the branch or
    worktree that holds the work you need. Ask
@@ -316,42 +286,36 @@ Only tracked files came with your clone.
    > What’s finished, what’s next and where are the decisions recorded?
    > Show me which files you used. Leave the files alone.
 
-3. **Compare the answer with the saved work.** Follow the index to the
-   task’s state file. If the chat can’t find it, [check which folder
-   and installation it used](#session-and-project-questions).
+3. **Check the answer.** Follow `context/README.md` to your task’s state
+   file. Nothing listed yet? Ask the owner where to start. If the agent
+   missed a listed file, [check the folder and installation](#session-and-project-questions).
 
-You’re ready for [the daily routine](#5-the-daily-routine). Skip the
-instructions for creating a new root.
+Continue with [the daily routine](#5-the-daily-routine). Skip new root setup.
 
 ### Set up a project
 
-Already have notes, logs or instructions to keep? [Start with an
-inventory](#migrate-an-existing-project). If you created the files in
-your terminal, go straight to step 3.
+Already ran `context-init` successfully for this new root? Keep its output
+and go to step 3. Otherwise, if you have notes, logs or instructions,
+[start with an inventory](#migrate-an-existing-project).
 
-1. **Choose the folder that will hold the context.** This is your
-   *context root*.
-   - **Workspace context root**
-     - Choose a plain folder. It can be inside another workspace context root. Stay
-       outside Git checkouts and the workspace's `context/`, `logs/` and
-       `notes/`. The enclosing workspace's rules, prohibitions and privacy
-       still apply. If you need a new folder, run
-       `mkdir ~/my-analysis` or use your own folder name. Keep context and
-       personal notes here on your machine. You can put your project
-       repositories inside the workspace. If you're unsure which kind to
-       use, choose this one.
-   - **Repository context root**
-     - Choose the top folder of a Git repository,
-       where `.git` lives. If you're starting from an empty folder, run
-       `git init` there first. Its context files are meant to be committed
-       and shared with everyone who can read the repository. Keep anything
-       private in a workspace outside the checkout.
-   - For either option, keep raw data in your project's approved storage.
-     Give the agent access only to data you're authorized to use with its
-     service.
-2. **Open that folder in a fresh agent session.** In a terminal, change to
-   the folder and run `claude` or `codex`. In a desktop app, open the
-   folder directly. Give your agent the prompt for the folder you chose.
+1. **Choose where to keep the records.**
+   - **Workspace context root for private work**
+     - Unsure? Choose a plain folder outside Git, for example
+       `mkdir ~/my-analysis`. If it exists, check what’s in it first.
+     - You can keep repositories inside it or nest it in another workspace.
+       Stay outside the enclosing workspace’s `context/`, `logs/` and
+       `notes/`. Its rules and privacy limits still apply.
+   - **Repository context root for work shared through Git**
+     - Choose the top of a Git repository, where `.git` lives. To start
+       one, check that the empty folder is outside any checkout before
+       running `git init`. Everyone who can read the repository can read
+       committed context. Keep private material outside it.
+   - Keep raw data in approved storage. Only give the agent data you may
+     use with its service.
+   - Personal setup normally adds the full path to your private list,
+     `~/.agents/context-workbench-roots.txt`. [Change the list or turn it off](#choose-a-private-list-of-known-roots)
+     before setup if you prefer. Project registration defaults to off.
+2. **Open that folder in a fresh chat.** Use the prompt for your choice.
 
    **Workspace context root**
 
@@ -361,161 +325,95 @@ your terminal, go straight to step 3.
 
    > Set up context files for this project. Use this Git repository as the context root so its context can be shared with collaborators who can read it.
 
-   - Look for confirmation of the folder and the kind of root you chose.
-   - If the agent asks to read or run an installed file, check the
-     [path or command before approving](#session-and-project-questions).
-   - If it finds project notes, logs or substantial agent instructions,
-     follow [Migrate an existing project](#migrate-an-existing-project).
-3. **Fill in `AGENTS.md` with your agent.** Tell it what the project is,
-   what rules it should follow, and what is private and where it must stay.
-   Both tools read these rules when you start a session.
-   - Review *Workbench version* with the agent. Agree on recording the
-     first [version field](versioning.md#2-check-your-project) and
-     whether the agent may advance it automatically after patch checks.
-     You can ask for proposed edits only. The task’s file limits and
-     your project’s review rules still apply.
+   - Confirm the folder and kind of root. [Check paths and commands](#session-and-project-questions)
+     before approving. If the agent finds substantial instructions or
+     project records, [plan a migration](#migrate-an-existing-project).
+   - Keep the successful `context-init` output, including `context root:`,
+     `created:` and `to do:`. Check `known roots:` separately for registration.
+3. **Fill in `AGENTS.md` with your agent.** Explain the project, rules and
+   what’s private. Review *Workbench version* in `WORKBENCH.md`.
+   Approve the first [version entry](versioning.md#2-check-your-project)
+   separately from automatic updates after future patch checks.
+   You can request proposals only. File limits and project review still apply.
 4. **Check the result.**
-   - Look for `AGENTS.md`, `WORKBENCH.md`, `CLAUDE.md`, `context/README.md` and `logs/` in
-     the root, plus `notes/` in a workspace context root.
-   - Ask the agent to lint the project. Expect no output and exit 0.
-   - Look for the [verified release](versioning.md) at the end of the
-     first line of `WORKBENCH.md` after the checks pass. For example, a
-     clean `Checkout: v0.5.2` gives ` · verified v0.5.2`. An untagged
-     trial leaves the release unrecorded. If the folder already held
-     work, complete the applicable upgrade steps first.
+   - Look for `AGENTS.md`, `WORKBENCH.md`, `CLAUDE.md`, `context/README.md`
+     and `logs/`, plus `notes/` in a private workspace.
+   - **Check the installation and lint the whole project**
+     - Use `Fresh setup:` only if this root’s successful setup created
+       both instruction files and the target still matches. Otherwise
+       [check the upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do) first.
+     - Ask the agent to [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
+       The installation check and lint should finish silently with exit 0.
+   - **Check the end of line one in `WORKBENCH.md`**
+     - After verification, for example, a clean `Checkout: v0.5.2` gives
+       ` · verified v0.5.2`. Your version number may differ. Check that the recorded version matches the `Checkout` version you verified.
+     - Still blank? A trial can’t verify a release. The installation owner
+       may need to confirm the release in this checkout and the project owner
+       must approve the first entry. Ask what’s missing.
+       [Restart verification](skills/workbench-maintain/SKILL.md#verify-a-release) after a wait.
 
 ### Migrate an existing project
 
-Open the folder with your existing notes, logs or agent instructions in a
-fresh session. Ask your agent to take stock first.
+In a fresh chat agree which folders and records the agent may inspect.
+Keep private notes closed. If you need a project installation, agree
+on the plan before installing anything.
 
-> Inventory this project's existing notes, logs and agent instructions.
-> Propose a migration plan for Context Workbench and show it to me for review
-> before changing any files.
+> Inventory this project’s existing notes, logs and agent instructions
+> within the scope we agreed. Show me a migration plan for Context
+> Workbench before changing any files.
 
-- Look for an inventory of the files you already use and a proposal for
-  where the rules, notes and logs should go.
-- Check that the plan keeps private material in a workspace outside any
-  checkout.
-- Your files should still be in place while you review the plan.
-- Agree on the plan with the agent before it starts moving files.
-- When the migration is complete, check the session log for the move
-  and the first line of `WORKBENCH.md` for the [verified release](versioning.md).
-  The checkout you used for verification supplies the full patch number.
-  Someone else can keep working on an earlier patch in the same minor.
+- **Before moving anything**
+  - Review where each record will go. Keep private material outside Git
+    and current rules and permissions in `AGENTS.md`. Approve the moves
+    and [registration choice](#choose-a-private-list-of-known-roots) first.
+- **After the move**
+  - Check moved links and the session log. Ask the agent to
+    [finish the applicable upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
+    Keep the old version until verification succeeds. Check `WORKBENCH.md`
+    and ask about skipped registration separately.
 
 ## 5. The daily routine
 
-Open the project folder you set up (the workspace folder itself for a private
-workspace). Suppose you’re in the tutorial folder, looking at `data/spectrum.csv`,
-a table of event counts. What would you like to do with it?
-
-| I want to… | Try asking… |
-|---|---|
-| Understand the file | “Why are there only 80 rows when we generated 21,500 events? Show me how you know.” |
-| Check it myself | “Give me a command to add up the counts. I’ll run it.” |
-| Try a small piece first | “Try just the four rows with lower edges (`mass_low`) from 110 through 113. Show me their counts and the sum, then stop.” |
-| Leave something for tomorrow | “Save which input we checked, how we checked it and what I still need to decide.” |
-
-If the answer is all you need, you can stop there.
-
-### Pick up a checked result in a fresh chat
-
-Say you’re about to fit a peak. You want to check how many events are in the
-input, and you still need to choose a *background model* to describe the events
-under the peak. If you come back tomorrow, can you tell what you checked
-and what’s still up to you?
-
-- **Just reading?**
-  - [See the data](tutorial/README.md#the-spectrum) and follow the checks below.
-- **Trying it yourself?**
-  - Use the practice folder with the [Session 2 plan](tutorial/README.md#session-2-plan-the-analysis)
-    saved and the choice still open. If you’re starting out, [run the
-    tutorial](tutorial/README.md) through Session 2.
-  - Already decided? [Make a new practice folder](tutorial/README.md#start-another-attempt)
-    for Sessions 1 and 2. Keep your finished work.
-
-1. **Check the input.** Ask
-
-   > How many data rows are in `data/spectrum.csv`, and what’s the sum
-   > of the `count` column? Leave the fit for later.
-
-   Each row covers one mass interval (a *bin*). Run this in the practice
-   folder to skip the header and add the third column yourself.
-
-   ```bash
-   awk -F, 'NR > 1 { events += $3 } END { print NR - 1, events }' data/spectrum.csv
-   ```
-
-   Look for `80 21500`. That’s 80 bins holding 21,500 events.
-
-2. **Leave a record.** Ask
-
-   > Record the CSV path, how we got the total and the result in the fit’s
-   > state file. Leave the background model open.
-
-   Follow `context/README.md` to the state file. Check the fit section
-   for the filename, how you counted, both numbers and the open choice.
-
-3. **Open a fresh chat in the same folder.** Leave the answer out of
-   your question. That’s the fun part.
-
-   > Which input did we check for the fit, where can I verify the total,
-   > and what do I still need to decide?
-
-   Check the answer against the CSV and the saved fit section. The
-   agent should find the `count` column and leave the model choice to
-   you. If it gives an old answer, point it to the fit section and
-   ask it to check again.
-
-Ran the count in a side chat? Ask, “Give me a note to paste into the fit
-chat with what you checked and what I decided to leave open.” Paste it
-there, ask that chat to record it, and check the fit section. You still
-own the fit. [Try a second opinion](tutorial/README.md#plan-a-second-opinion)
-or [continue the fit](tutorial/README.md#session-3-decide-do-the-work-record).
+Open the project folder you set up. For a private workspace, open the
+workspace folder itself.
 
 ### When work spans sessions
 
-1. **Find out where things stand.** To check progress before you act,
-   ask in a fresh session.
+1. **Find out where things stand.** No saved task yet? Try “Show me one
+   input I could check. Leave the files alone.” Otherwise ask in a fresh chat.
 
    > Tell me where things stand and what comes next. Wait for me before
    > starting work or changing files.
 
-   Compare the reply with the relevant state file listed in
-   `context/README.md`. If the reply names the wrong task, give the chat
-   the task name.
-2. **Plan before a big piece of work.** Tell the agent what you want to
-   accomplish, then ask for a draft.
-
-   > Use the workbench-plan skill. Show me a draft and wait for my reply.
-
-   - Look for the draft in chat.
-   - Check the chat's tool activity and the state, log and work files for
-     signs of an early start.
-   - The agent may skip the announcement that it will wait.
-   - If it starts early, ask it to stop and report what it ran or changed.
-   - When you agree on the steps, ask it to save them.
-   - Tell it explicitly when to begin.
-3. **Work and write down decisions as you go.** You can always say
-   “Record that decision.” Check that it appears in the state or decisions
-   file. The agent should lint changed context files. Ask it to run the
-   lint if it skips the check, or to fix any problems the lint reports.
-4. **Save before you stop or start fresh.** Ask in the session doing the
-   work.
+   Compare the reply with the state file listed in `context/README.md`.
+   If the agent picked the wrong task, give it the task name.
+2. **Record decisions as you go.** You can say “Record that decision.”
+   Check the state or decisions file. If the agent skipped lint, ask it
+   to run the check and fix problems its change caused. Review unrelated
+   findings separately.
+3. **Save before you stop.** Ask the chat doing the work.
 
    > Update the state file and the log before we stop.
 
    The `workbench-refresh` skill tells the agent what to save and how to
-   give you a pickup prompt. Open the state file and check that it names
-   the next step or says the task is done. You can then end a terminal
-   session with `/quit`.
-5. **Pick up in the same project.** When you return, start a fresh session
-   at the context root. If the agent saved state in a worktree or on a
-   branch, open the project from that worktree or checkout on that
-   branch. Use the pickup prompt it gave you, or ask “Pick up where we
-   left off on …” with the task name. Check that it reports the saved
-   state and next step before it continues.
+   give you a pickup prompt. Check that the state file names the next
+   step or says the task is done. You can end a terminal chat with `/quit`.
+4. **Pick up in the same project.** Open a fresh chat at the context root
+   on the branch or in the worktree where you saved the task. Use the
+   pickup prompt or ask “Where did we leave off on …?” with the task name.
+   Check the answer before continuing. If another chat owns it or a
+   transfer is pending, [check the handoff](standard.md#transfer-a-task).
+
+#### Optional planning and work across chats
+
+For a big piece of work, tell the agent what you’d like to accomplish.
+
+> Use the workbench-plan skill. Show me a draft and wait for my reply.
+
+Look for the draft in chat. Check the tool activity, state, log and
+work files. The agent may skip saying it will wait. If it starts early,
+ask it to stop and report what it ran or changed. Once you agree, ask
+it to save the steps. Tell it explicitly when to begin.
 
 | You want to… | Say… |
 |---|---|
@@ -540,127 +438,180 @@ or [continue the fit](tutorial/README.md#session-3-decide-do-the-work-record).
 
 [Practise these choices](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
 
+### Pick up a checked result in a fresh chat
+
+Say you’re about to fit a peak. You want to check how many events are in the
+input. You still need a *background model* to estimate how many events
+under the peak come from other processes. If you come back tomorrow, can you tell what you checked
+and what’s still up to you?
+
+**Optional practice.** [Session 1](tutorial/README.md#session-1-set-up-the-project)
+creates and protects `data/spectrum.csv`, a table of counts.
+[Just reading? See the data.](tutorial/README.md#the-spectrum) Try one question
+about that file.
+
+| I want to… | Try asking… |
+|---|---|
+| Understand the file | “Why are there only 80 rows when we generated 21,500 events? Show me how you know.” |
+| Check it myself | “Give me a command to add up the counts. I’ll run it.” |
+| Try a small piece first | “Try just the four rows with lower edges (`mass_low`) from 110 through 113. Show me their counts and the sum, then stop.” |
+| Leave something for tomorrow | “Save which input we checked, how we checked it and what I still need to decide.” |
+
+If the answer is all you need, you can stop there.
+
+For the full pickup, use the practice folder with the
+[Session 2 plan](tutorial/README.md#session-2-plan-the-analysis) saved and
+the background choice open. Already decided?
+[Start another attempt](tutorial/README.md#start-another-attempt) for
+Sessions 1 and 2. Keep your finished work.
+
+1. **Check the input.** Ask
+
+   > How many data rows are in `data/spectrum.csv`, and what’s the sum
+   > of the `count` column? Leave the fit for later.
+
+   Each row covers one mass interval (a *bin*). In a terminal in the
+   practice folder, skip the header and add the third column yourself.
+
+   ```bash
+   awk -F, 'NR > 1 { events += $3 } END { print NR - 1, events }' data/spectrum.csv
+   ```
+
+   Look for `80 21500`. That’s 80 bins holding 21,500 events.
+   If either number differs, **stop before saving**. Check the folder,
+   filename and column headings with the agent. Keep the original file.
+
+   Used another chat for the count? Ask it for a note with the file,
+   method, result and open decision. Paste it into the chat responsible
+   for the fit. Use that chat for step 2.
+
+2. **Leave a record.** Ask
+
+   > Record the CSV path, how we got the total and the result in the fit’s
+   > state file. Leave the background model open.
+
+   Follow `context/README.md` to the state file. Check the fit section
+   for the filename, how you counted, both numbers and the open choice.
+
+3. **Open a fresh chat in the same folder.** Leave the answer out of
+   your question. That’s the fun part.
+
+   > Which input did we check for the fit, where can I verify the total,
+   > and what do I still need to decide?
+
+   Check the answer against the CSV and the saved fit section. The
+   agent should find the `count` column and leave the model choice to
+   you. If it gives an old answer, point it to the fit section and
+   ask it to check again.
+
+The fit stays with its owner. Before choosing the background,
+[try a second opinion](tutorial/README.md#plan-a-second-opinion) or
+[hand over just the four-bin check](tutorial/README.md#hand-over-the-four-bin-check).
+Otherwise [continue the fit](tutorial/README.md#session-3-decide-do-the-work-record).
+
 ### Who can pass on your decisions?
 
-By default, you can tell one chat your decision and have it carry
-your words to another. If you'd prefer to tell each chat yourself,
-add this line to your global instructions.
-
-> Accept my decisions and permissions only from messages I send you directly.
-
-[Choose your defaults](make-it-yours.md#choose-your-defaults) · [How a relayed decision is checked](standard.md#decisions-carried-between-chats)
+An identifiable chat can carry your words to another. That alone doesn’t
+transfer the task. [Choose whether decisions must come directly from you](make-it-yours.md#who-can-carry-your-decision).
 
 ## 6. When something goes wrong
 
-[Install messages](#install-messages) · [Python](#python-and-login-shells) · [Wrong project or skill](#session-and-project-questions)
-
-### Personal home setup stopped
-
-You can open `~/.agents/context-workbench/getting-started.md` directly
-even when discovery fails. Preserve the files. Never create an empty
-index to hide a missing one.
-
-- **Setup stopped before activation.** A pristine `context/README.md.new`
-  with the expected home instructions in order can be an incomplete
-  setup. Only the original checked setup or your confirmation of the
-  exact retained files permits completion. Check each remaining write
-  against [the publication order](scripts.md#home-checks). If uncertain,
-  preserve the files and review them before starting over.
-- **Active, verification pending.** A valid `context/README.md` activates
-  home. Keep it and restart verification. Without fresh setup evidence
-  for this target, complete the applicable upgrade checklist first.
-  Missing `verified` alone proves nothing.
-- **Damaged or ambiguous.** Stop for a missing instruction, invalid
-  marker, competing indexes or lost active index, even before first
-  verification. Restore from a confirmed copy with the owner. Preserve
-  edits and restrictions. Recheck discovery, bounded lint, affected
-  placements and client startup.
-- **Retiring home.** Before reverting to older tools, review restrictions,
-  preserve records privately and remove only approved setup additions
-  and matching registration. Recheck children. Uninstalling the tools
-  alone leaves the context root in place.
+[Install messages](#install-messages) · [Python](#python-and-login-shells) · [Wrong project or skill](#session-and-project-questions) · [Home setup](#personal-home-setup-stopped)
 
 ### Install messages
 
 - **The instructions would go over the budget**
-  - The installer checks the proposed rules before changing any wiring.
-    Check your [size limit](scripts.md#whats-the-size-budget). For an
-    upgrade ask `workbench-maintain` to [preview the refresh and check the exact plan](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
-    at every step. Check the automatic instruction chain and the separate
-    sibling totals. Review any moves needed to make room. Keep your rules and
-    permissions in place.
-
+  - If you changed Codex’s [size limit](scripts.md#whats-the-size-budget),
+    pass `--budget-bytes N` with your limit in bytes on a writing install,
+    upgrade preview, lint and audit. Leave it off `--check` and `--version`.
+  - Before refreshing, ask `workbench-maintain` to [check each step](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade).
+    In a project preview, `Refresh` determines whether the proposed
+    instructions fit. Check the automatic instruction chain, separate
+    `WORKBENCH.md` and any changing personal Codex file separately.
+    Review moves together. Keep rules and permissions in place.
 - **A project install or check failed**
-  - Read the error before continuing. Check the selected checkout and
-    the project's local placement. If the managed rules differ, use
-    a matching checkout or review the change with the project owner.
-    Use `--update-rules` only on the intentional install step.
-  - Once the problem is resolved, run `./install --project "$project"`
-    and `./install --project "$project" --check` from that checkout with
-    the original `--within` flags. Confirm the check exits 0 with no output.
-    The home-folder commands below are for personal installs.
-
+  - Check the message, selected checkout and placement. For a partial
+    write, compare with the approved plan and backups first.
+  - **Rules or layout differ?**
+    - Stop before retrying. [Joining](#join-an-existing-project)? Use a
+      matching checkout. For an approved conversion [follow Update](README.md#update).
+      Keep `--update-rules` off checks and previews.
+  - **First install stopped before saving placement?**
+    - [Repeat project installation](#install-inside-one-project) with the same
+      checkout and `--standalone` or `--parent-rules` choice. Leave that choice
+      off the check. Keep the approved `--within` options on both.
+  - **Placement already saved?**
+    - Set `project` to the physical project path. Once fixed, run
+      `./install --project "$project"` then `./install --project "$project" --check`
+      in the selected checkout. Keep the original `--within` options on both.
+      Expect a silent check and status 0.
 - **Git says the clone folder already exists**
-  - From your terminal, check what is there.
+  - Keep it intact. For personal setup use `src="$HOME/.agents/context-workbench"`.
+    For a project use the `src` you chose. Check the physical location
+    with the owner. Stop on a broken or unexpected link.
+  - Check the top folder, trusted remote, [chosen commit](#choose-a-workbench-release)
+    and local work. Stop at the first error or mismatch.
 
     ```bash
-    git -C ~/.agents/context-workbench rev-parse --show-toplevel
-    git -C ~/.agents/context-workbench remote get-url origin
-    git -C ~/.agents/context-workbench status --short
+    git -C "$src" rev-parse --show-toplevel
+    git -C "$src" remote get-url origin
+    git -C "$src" rev-parse HEAD
+    git -C "$src" status --porcelain --untracked-files=all
+    git -C "$src" status --short --ignored
     ```
 
-  - Check that the first command names the install folder itself,
-    the second names the Workbench repository and the third succeeds
-    without printing anything. Then continue at
-    [Step 2](#step-2-install-the-rules-and-skills).
-  - If the Workbench clone has local edits,
-    [inspect and save them](README.md#recover-from-local-changes-in-the-installed-copy).
-  - If it’s an incomplete download or a different folder, inspect
-    it and move it aside before trying again. Ask whoever shared the
-    Workbench with you if you’re unsure.
-- **Git can't access the repository**
-  - Check that the account you're using for Git has access to the Workbench repository, then retry Step 1.
+  - The first status check should be silent. Inspect ignored files in
+    the second. [Save local work](README.md#recover-from-local-changes-in-the-installed-copy)
+    before switching. For an older installation use [Update](README.md#update).
+    For an unused matching copy resume your install step. Unsure who
+    owns it? Ask before moving it.
+- **Git can’t access the repository**
+  - Check the address, network and any required account access. Retry
+    the clone only when the destination is free.
 - **`skipped Claude Code` or `skipped Codex`**
-  - The settings folder for that tool is missing. Start the tool once and rerun install if you use it.
-- **A message starting with `install:`**
-  - Install stopped. Use the
-    message to find the problem. Install checks for obstacles before making
-    changes. If it stopped while applying changes, any changes it already
-    printed took effect. Fix the named problem, rerun install, then check
-    with `~/.agents/context-workbench/install --check`.
-  - If neither tool's settings folder exists, start the tool you plan to
-    use, then rerun install.
-  - If you already have a skill with the same name as a Workbench skill,
-    move or rename yours, then rerun install.
+  - Start the missing tool once if you use it. Rerun install and check.
+- **A personal `AGENTS.override.md` exists**
+  - When the installer detects Codex, even an empty override stops setup
+    for both tools. [Preserve your rules](make-it-yours.md) and review the
+    file with its owner before moving it aside. Then [install](#step-2-install-the-rules-and-skills)
+    and [check](#step-3-check-the-installation) again.
+- **Unrecognized or edited personal block**
+  - Stop and back up the whole file. [Identify the block and recover it](scripts.md#check-or-remove-a-personal-installation)
+    before retrying.
+- **A personal instruction file is a symbolic link**
+  - Even a check can stop here. Confirm the link’s destination with its
+    owner before changing anything.
+- **Another personal setup error starting with `install:`**
+  - Read the message. Changes printed before the stop took effect. Check
+    them before retrying. If neither settings folder exists, start the
+    tool you plan to use. For a skill name conflict, move or rename your
+    own skill first. Once resolved, rerun the same install and check.
 - **`nothing to do: already installed`**
-  - You can rerun install as often as you like.
+  - No changes were needed. Check the installation.
 - **`env: invalid option -- 'S'`**
-  - Some older Linux versions show this error. Run
-    `python3 ~/.agents/context-workbench/install` and check with
-    `python3 ~/.agents/context-workbench/install --check`. Ask your agent
-    to run the Workbench's scripts with `python3` too. You can put that in
-    your [personal rules](make-it-yours.md).
+  - On systems without `env -S`, put `python3 -IB` before the same
+    script and arguments, for example `python3 -IB ~/.agents/context-workbench/install --check`.
+    Keep project paths and scope for a project installation.
+  - `context-audit` launches other scripts directly. If they fail, report
+    the audit as unavailable and ask your site for a supported environment.
 
 ### Python and login shells
 
 Run the [Python checks](#2-before-you-start) first.
 
 - **The terminal check fails**
-  - Install or select a newer Python, then check again. On a Mac,
-    you can get Python from python.org or Homebrew.
-- **The terminal check passes and the Codex check fails**
-  - Check where your shell sets the `PATH` for the newer Python. Run `echo "$SHELL"`
-    to see which shell you use. If your Python setup lives only in
-    `~/.zshrc` or `~/.bashrc`, add the relevant setup to your login profile
-    too. For zsh this is usually `~/.zprofile`. Bash reads the first
-    available one of `~/.bash_profile`, `~/.bash_login` and `~/.profile`.
-    If you use a conda initialization block for this Python, include the
-    whole block from `# >>> conda initialize >>>` to
-    `# <<< conda initialize <<<`.
+  - Install or select a newer Python. On a Mac, try python.org or Homebrew.
+- **The terminal passes but the login shell or agent uses another Python**
+  - Check `echo "$SHELL"` and where you set `PATH`. If setup lives only in
+    `~/.zshrc` or `~/.bashrc`, check your login profile before editing.
+    Zsh usually reads `~/.zprofile`. Bash reads the first available file
+    among `~/.bash_profile`, `~/.bash_login` and `~/.profile`.
+  - For site-managed Python or conda use the site’s startup instructions.
+    Avoid initializing twice. For an app check the environment that launches it.
 
-Open a new terminal and repeat the checks. Once they pass, open a fresh
-agent session. If a check still fails, ask whoever shared the Workbench
-with you.
+Repeat the checks in a new terminal. Ask a fresh agent session to run
+`python3 --version` again. Still seeing an older version? Ask whoever
+shared Workbench with you.
 
 ### Session and project questions
 
@@ -675,10 +626,10 @@ with you.
   - [Check your installation](README.md#check). In a project installation,
     run the check from the project folder with any original `--within` flags.
 - **Something in the project looks wrong or out of date**
-  - Ask the agent to
-    "check this project's context files". The `workbench-check` skill reports
-    broken links, stale or oversized files and install problems. Read the
-    findings and ask for any repairs you want made.
+  - **Files and links** · “Use `workbench-check` to check this project’s context files.”
+  - **Installation** · “Check the Workbench installation for this project too.”
+  - **Decisions** · “Review the content of this project’s context files. Which instructions or decisions look out of date?”
+  - Ask for a report first. Choose repairs after reading it.
 - **The agent doesn't use the skill you expected**
   - **With a project installation**
     - A personal copy can have the same name. For example, Claude
@@ -707,134 +658,215 @@ with you.
     path shown is your workspace's `AGENTS.md` before you allow the import.
     For workspace work, start sessions in the workspace folder itself.
 - **Codex ignores the rules**
-  - A nonempty global `AGENTS.override.md`
-    takes precedence over `AGENTS.md`. The install check flags that path
-    even if the override is empty. See how to
-    [keep your personal instructions](make-it-yours.md) if you move the
-    override aside.
+  - A nonempty global `AGENTS.override.md` takes precedence over `AGENTS.md`.
+    If Codex is detected, the personal installer stops even for an empty
+    override. [Preserve your rules and check installation](#install-messages).
+    For a project override, [review project rules](scripts.md#project-wiring)
+    with the owner.
 - **A Workbench script says `needs Python 3.9.25 or later`**
   - If you see this when your agent runs the script, compare the Python
     versions in the agent session and your terminal. Follow
     [Python and login shells](#python-and-login-shells).
 - **Not sure where something belongs, or how something works?**
-  - Ask the
-    agent "Where should this go?" or "How does the Workbench work?" The
-    `workbench-help` skill answers from the standard.
+  - Ask “Where should this go?” or “How does the Workbench work?”
+    The `workbench-help` skill answers from the standard.
 - **Still stuck?**
   - Ask whoever shared the Workbench with you. If you have access,
     you can also [open an issue](CONTRIBUTING.md).
+    Use a small example with made-up paths. Leave private data and
+    project details out of public issues.
 
-## 7. Where to go next
+### Personal home setup stopped
 
-- [Try the tutorial](tutorial/README.md) for a small made-up analysis
-  across several sessions, then [use the same routine in your project](#4-your-first-project).
-- [Pick a model and effort](models-and-efforts.md) that fits your plan.
-- [Make it yours](make-it-yours.md) by adding your own rules and skills.
-- [Look up a rule in the standard](standard.md). Start with *Principles*,
-  *Layout* and *Headers and the index*.
-- [Update the Workbench](README.md#update) when there's a new version.
+You can open `~/.agents/context-workbench/getting-started.md` directly
+even when discovery fails. Preserve the files. Never create an empty
+index to hide a missing one.
+
+- **Setup stopped before activation**
+  - A pristine `context/README.md.new` with the expected home instructions
+    in order can indicate incomplete setup. The staged index alone is
+    ambiguous. Don’t rerun ordinary setup to repair it.
+  - Only the original checked setup or your confirmation of the exact
+    retained files permits completion. Check every remaining write against
+    [the publication order](scripts.md#home-checks). If uncertain, preserve
+    and review the files before starting over.
+- **Active, verification pending**
+  - A valid `context/README.md` activates home. Keep it and restart
+    verification. Without fresh setup evidence for this target, complete
+    the applicable upgrade checklist first. Missing `verified` alone proves nothing.
+- **Damaged or ambiguous**
+  - Stop for missing instructions, an invalid marker, competing indexes
+    or a lost active index, even before first verification. Restore from
+    a confirmed copy with the owner. Preserve edits and restrictions.
+    Recheck discovery, bounded lint, affected placements and client startup.
+- **Retiring home**
+  - Before reverting to older tools, review restrictions, preserve records
+    privately and remove only approved additions and matching registration.
+    Recheck children. Uninstalling alone leaves the context root in place.
 
 ## Other ways to install
 
+### Choose a Workbench release
+
+- **Check the copy you just cloned**
+  - Open a terminal in the Workbench folder. Check that
+    `git rev-parse --show-toplevel` names that folder and
+    `git remote get-url origin` names the trusted repository. Read the
+    full *commit ID* (the exact revision) with `git rev-parse HEAD`.
+    For v0.5 or later confirm `templates/WORKBENCH.md` is a regular file.
+    Stop on any failure or unexpected result.
+  - For a new project you can use the trusted default branch, `main`.
+    Return to your install step. A commit past a release can support
+    ordinary work but can’t verify a release.
+- **You need a particular release**
+  - Use the release agreed with the project owner. A *tag* names it.
+    Get the tag and full commit ID from the maintainer. If the installation
+    owner confirms the release in this checkout and the commit matches,
+    return to the install step. Stop on a conflict.
+  - To check the announcement yourself, follow just
+    [Verify the release on main](tester-migration.md#verify-the-release-on-main).
+    Keep that terminal open. Continue only after `Verified` with the
+    expected tag and commit. Already at that commit? Return to setup.
+  - To select it in a **new, unused clone** with Git 2.23 or later,
+    [check for local work](README.md#update) first. Stop on changes.
+    Run `git switch --detach --no-overwrite-ignore "$commit"`. Stop on
+    failure. Confirm `git rev-parse HEAD` matches, repeat the clean status
+    and template checks. This pins the copy at one commit. Agree on
+    any later switch with the owner.
+- **Already in use or a check failed?**
+  - Preserve the copy and [check with the owner](#install-messages).
+    Don’t switch an existing installation here.
+
+Return to the original terminal and folder. Keep the paths and scope
+you set there. Before recording a release, check `Checkout` with
+`./install --version` by itself in the selected Workbench checkout.
+
 ### Install inside one project
 
-Use this route when your agent can only work in one folder or you want
-setup to stay there. The installer connects both tools in this project.
-It adds rules to `WORKBENCH.md` and the pointer to `AGENTS.md`. The
-project's `CLAUDE.md` uses `@AGENTS.md` to load those instructions.
-The installer links skills in `.agents/skills/` and `.claude/skills/`.
+This keeps setup inside one project and connects both tools. The
+installer adds rules to `WORKBENCH.md`, a pointer to `AGENTS.md` and
+an `@AGENTS.md` import in `CLAUDE.md`. It links skills under
+`.agents/skills/` and `.claude/skills/`. In Git it can also edit
+`.gitignore`. Review the proposed changes and the result. Keep the
+Workbench checkout, skill links and private settings out of commits.
 
-Workbench procedures start with project skills only. If you have a
-personal skill with the same name, [check which copy loaded](#session-and-project-questions).
+- **Joining a project with a Workbench index?**
+  - [Read the instructions first](#join-an-existing-project). Agree on
+    a matching release. Use steps 1–4 only. Don’t convert instructions
+    or run `context-init` here.
+- **Starting a new root?**
+  - [Choose a private folder or shared repository](#set-up-a-project).
+    For a new repository run `git init` at the chosen top level before
+    setup. Follow all six steps.
+- **Already installed here?**
+  - [Check that installation](README.md#check). To change versions
+    [use Update](README.md#update).
 
-1. **Start in the project’s own terminal.**
-   - **Tutorial or new workspace context root**
-     - Use a fresh plain folder on your project disk. Run
-       `git rev-parse --show-toplevel`. Expect “not a git repository”.
-       If you get a path, move to a fresh folder outside that checkout.
-   - **Existing Git project**
-     - Start at the top of the checkout. For a linked worktree, check
-       which [additional Git directories](scripts.md#project-wiring)
-       are needed. Repeat the approved `--within` options on the installer,
-       its check and the project scripts in the steps below.
-   - **Notes or instructions to keep**
-     - [Agree on a migration](#migrate-an-existing-project) before
-       creating files. If the project already uses the Workbench,
-       keep the existing root.
+Workbench procedures start with project skills only. If a personal skill
+has the same name, [check which copy loaded](#session-and-project-questions).
+
+1. **Start in the project’s terminal.**
+   - **Tutorial or new private workspace**
+     - In a fresh plain folder, run `git rev-parse --show-toplevel`.
+       Expect “not a git repository”. If you get a path, choose a folder
+       outside that checkout. For other failures, stop and check Git access.
+   - **Git project**
+     - Start at the top of the checkout. A *linked worktree* is another
+       working folder for the same repository. In a permitted terminal,
+       `git rev-parse --absolute-git-dir` and
+       `git rev-parse --path-format=absolute --git-common-dir` identify
+       its own Git directory and the shared one.
+       [Check access to both](scripts.md#project-wiring). Stop if a
+       command fails or a needed directory is outside your access.
+     - Repeat only approved extra `--within DIR` options on project install,
+       check and each context script, even in a new shell. For scripts
+       keep `--within "$project"` too. Run `--version` alone.
+   - **Existing notes or instructions**
+     - [Agree on a migration](#migrate-an-existing-project) before writing.
+       Keep any existing Workbench root.
    - **Remote session**
      - [Check access on that machine](#set-up-the-workbench-on-a-remote-linux-host) first.
-2. **Choose which parent rules apply before you install.**
-   - Use the `--standalone` example only if no enclosing workspace rules apply.
-   - Otherwise make the current rules available in a permitted file
-     inside the project. Replace `--standalone` with
-     `--parent-rules "relative/path/to/rules.md"`. Keep private rules
-     out of tracked files. If you’re unsure, check with the owner first.
-3. **Get the Workbench.** Run this in the project folder. If you already
-   have a checkout at this location, run just the two assignments and
-   verify the checkout before continuing.
+2. **Choose the parent rules.** Workbench saves *placement* for this copy,
+   including the physical project path, checkout and choice of parent rules.
+   Look in `WORKBENCH.md` in a plain folder or the ignored
+   `.agents/context-workbench-local.md` in Git.
+   - Use `--standalone` only when no enclosing workspace rules apply.
+   - Otherwise use `--parent-rules "relative/path/to/rules.md"` instead.
+     Supply the current rules in a nonempty regular file inside this
+     project. A copied pointer, symbolic link or path containing `..`
+     won’t work. Keep private copies ignored and untracked. Unsure? Ask the owner.
+3. **Get Workbench.** Set both paths in the project folder.
 
    ```bash
    project="$(pwd -P)"
    src="$project/.agents/context-workbench"
    ```
 
+   If the destination is occupied, [check the source or link](#install-messages)
+   and any saved placement with the owner. Stop on a mismatch.
+   Only for a free destination, run
+
    ```bash
    git clone https://github.com/sathabbott/context-workbench.git "$src"
    ```
 
-   **Stop if the clone fails.** [Check the message](#install-messages)
-   before running an installer from that folder.
-
-4. **Install and check it.** Keep using the same terminal. Make the
-   substitution from step 2 if you have parent rules.
+   **Stop if the clone fails.** [Check the copy](#choose-a-workbench-release)
+   in `"$src"` before running its installer. Use the agreed release for
+   an existing project. Return to the project terminal with `project` and
+   `src` still set.
+4. **Install and check.** Apply step 2’s choice, any extra scope and
+   [your Codex size limit](#install-messages).
+   - **Joining a shared root**
+     - Keep the shared instructions. Stop if setup wants to change them.
+       A fresh clone without saved placement can’t preview a conversion.
+       Use a matching checkout or ask the owner to [preview the update](README.md#update)
+       in an established installation. Don’t add `--update-rules` here.
+   - **Adding Workbench for the first time**
+     - Will setup change the pair when either file is tracked, replace
+       managed rules or convert an inline block? Review `AGENTS.md` and
+       `WORKBENCH.md` together with the owner. Only for an approved change,
+       add `--update-rules` to install. Leave it off the check.
 
    ```bash
    "$src/install" --project "$project" --standalone &&
      "$src/install" --project "$project" --check
    ```
 
-   If setup would edit tracked instructions, review the change with
-   the owner. Add `--update-rules` to the install command only after
-   approval. Keep `AGENTS.md` and `WORKBENCH.md` together in review.
-
-   The installer lists the files it connected. The check should finish
-   silently with exit 0. If it fails, [stop here](#install-messages).
-5. **Create files only for a new root.**
-   - **Already has Workbench context**
-     - [Check that a new chat can find it](#check-the-saved-work).
-       Skip the commands below.
-   - **New root**
-     - Run the following when you’re ready to create it. In a migration,
-       wait for the agreed point in the plan.
+   The installer lists changes. The check should finish silently with
+   exit 0. [Stop on failure](#install-messages). **Joining?**
+   [Compare the selected installation](#compare-the-selected-installation)
+   before reading saved work. Skip steps 5–6.
+5. **Create files only for a new root.** For a migration wait until the
+   agreed step. Registration is off unless you selected a list. Keep the
+   same scope and your custom limit on lint.
 
    ```bash
    "$src/bin/context-init" --within "$project" "$project" &&
      "$src/bin/context-lint" --within "$project" "$project"
    ```
 
-   Read the `to do:` lines from setup. Lint should finish silently with
-   exit 0. You can still have something left to do.
-   - **You see “Fresh setup”**
-     - In step 6, paste the `context root:` and `to do: Fresh setup:`
-       lines from this project’s successful setup into the chat.
-     - Lost the output or changed the upgrade target? Ask the agent to
-       check the [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
-       Reuse steps it can confirm you’ve completed.
-   - **You see “Existing work”**
-     - Even a `.venv` folder you made for this project counts as
-       earlier work. Keep your Python environment. In the fresh chat
-       in step 6, fill in the project details and then finish the
-       [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do)
-       before recording the version.
+   Keep the successful setup output. `created:` can include starter
+   files the installer left for `context-init` to fill in. Read every
+   `to do:` and the separate registration result. Expect silent lint
+   and exit 0. On failure stop and preserve the files. If the plan needs
+   manual edits, finish the approved edits and lint again before verification.
 
-6. **Open a fresh chat in this folder.** If you’re in the tutorial,
+   - **`Fresh setup:`**
+     - Paste `context root:`, `created:` and `to do: Fresh setup:` from
+       this run into the chat in step 6.
+   - **`Existing work:`, missing output or a changed upgrade target**
+     - Even a `.venv` folder counts as earlier work. Keep it. In step 6
+       [check outstanding upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do)
+       with the owner. Reuse steps you can confirm. Do this if neither
+       label appears too.
+6. **Open a fresh chat in this folder.** For the tutorial,
    [start Session 1](tutorial/README.md#session-1-set-up-the-project).
-   Otherwise, tell the agent your project’s purpose, rules and what’s
-   private. Ask it to fill in `AGENTS.md` and lint the saved edit.
-   Review the *Workbench version* section before approving updates
-   to the [version field](versioning.md#2-check-your-project). For a
-   new root, ask the agent to verify the release.
-   You can also check that edit yourself from the project folder in a new shell.
+   Otherwise [follow steps 3 and 4 of Set up a project](#set-up-a-project)
+   to finish `AGENTS.md`, decide on the first version entry and future
+   patches, and verify the whole project.
+
+   For a separate check of just `AGENTS.md` in the project folder,
+   repeat any approved extra `--within` options and custom lint budget.
 
    ```bash
    .agents/context-workbench/bin/context-lint --within "$(pwd -P)" "$(pwd -P)/AGENTS.md"
@@ -849,13 +881,13 @@ personal skill with the same name, [check which copy loaded](#session-and-projec
 
 ### Set up the Workbench on a remote Linux host
 
-The agent on a remote machine can have different access from your shell
-on that same machine. Check both before choosing an installation.
+The agent can have different access from your shell on the same machine.
 
 #### 1. Check which machine and Python your agent uses
 
-Open the intended project in your remote terminal. Run these commands there,
-then ask the agent to run them from the session you plan to use.
+In the remote terminal, open a trusted folder and
+[start your agent there](#2-before-you-start).
+Run these commands in the terminal and ask the agent to run them too.
 
 ```sh
 hostname -s
@@ -864,115 +896,95 @@ command -v python3
 python3 --version
 ```
 
-- **Check the host and folder**
-
-  - Look for your remote host and the physical path of the project you
-    opened. The physical path can differ from the path you typed if a
-    directory is a symlink.
-
+- **Compare host and folder**
+  - A symbolic link can make the physical path differ from what you
+    typed. Wrong host or physical path? Stop and reconnect before setup.
 - **Check Python in both places**
-
-  - Workbench needs Python **3.9.25 or later** for personal and project
-    installations. If the remote host starts with an older `python3`,
-    choose a Python environment your site provides.
-  - If your site gives you a directory containing its newer `python3`,
-    put that directory first on `PATH` before starting the client from
-    the remote terminal.
+  - Both need `python3` at 3.9.25 or later. For an older version use
+    your site’s environment. If the site gives you a directory containing
+    `python3`, replace the example path below before starting the client.
 
     ```sh
     export PATH="/path/to/your/site/python/bin:$PATH"
     python3 --version
     ```
 
-  - Replace the example path with the one your site gives you. For a
-    client opened from an editor or app, use the remote environment that
-    starts that client. Open a fresh session and repeat the check there.
-  - If the agent can only run programs inside the project, see
+  - For an editor or app, use the environment that starts the client.
+    Repeat the check in a fresh session. Limited to this folder?
     [Prepare Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
 
 #### 2. Choose a checkout the agent can use
 
-If you already have a Workbench checkout, give the agent its full path.
-Ask it to read `skills/workbench-check/SKILL.md` in that copy and run
-its `bin/context-lint --help` with the session’s usual permissions. A
-help message and exit 0 tell you that the script starts with that
-session’s Python.
+[Joining a project?](#join-an-existing-project) Follow its installation
+choice. Don’t probe another copy. For an installed project, check placement
+and parent rules first. For a new setup, give the agent only the full path
+of a trusted checkout it may use.
+
+Ask it to read `skills/workbench-check/SKILL.md` there and run
+`bin/context-lint --help` with its usual permissions. Help and exit 0
+show that the script starts with that Python. The installation and
+project still need checking.
 
 | What the session can use | Setup |
 |---|---|
-| Your personal checkout and user-level skills are available across projects | Use the [personal install](#step-1-clone-the-workbench). |
-| The project can use a specific checkout outside its own folder | Use [custom project setup](#custom-setup-from-your-terminal) with that checkout. If you share it across projects, repeat the access check and setup in each project. |
-| The session can use software only inside the project | Use [Install inside one project](#install-inside-one-project). Set up the checkout inside that folder, then check its script from the agent session. |
+| Your personal checkout and skills | [Check your installation](README.md#check) or [install it](#step-1-clone-the-workbench). |
+| A specific checkout outside the project | [Use that copy](#custom-setup-from-your-terminal). Check access and setup in each project. |
+| Only software inside the project | [Install inside it](#install-inside-one-project). Test the script from the agent session. |
 
-A refusal stops the affected step. When choosing a new setup, use the
-project-local route if that’s where you have access. Test it in a fresh
-session. Getting a command to work in your terminal tells you only
-what the terminal can do.
+A refusal stops the affected step. For a new setup choose a permitted
+location. Test it in a fresh session. A successful terminal check tells
+you only what the terminal can do.
 
 #### 3. Check the installation from a fresh session
 
-If you’ve installed the Workbench and still need context files,
-[set up your project](#set-up-a-project) before checking its root.
+Need project files? [Set up the project](#set-up-a-project) first.
 
-- **Check rules and skills**
-
-  - Ask which Workbench rules are active and which file provides
-    `workbench-check`. Look for the checkout you chose. If the skill is
-    missing, check which folder the client opened and whether it can read
-    the skill file from there.
-
-- **Check the project**
-
-  - Ask the agent to find the context root and run lint. The context root
-    is the folder that holds this project's `context/README.md`. Check
-    that the reported root is where you keep the project notes. Lint
-    should finish silently with exit 0.
-
-- **Check the wiring**
-
-  - Run the installer check for your installation mode. If the agent
-    reports that Git tracking and ignore checks are unavailable in a
-    managed session, run the same installer check in the remote terminal
-    where you set up the Workbench. Keep that result separate from the
-    agent's lint result. See [Project wiring](scripts.md#project-wiring).
-  - An audit without a folder also needs to verify that a saved project
-    list is ignored and untracked. If the session cannot see Git metadata
-    and reports the list as unavailable, name the project folder to audit
-    it directly. For example, in a project installation run this from
-    the project folder.
+- **Rules and skills**
+  - Ask which rules are active and which file provides `workbench-check`.
+    Confirm the chosen checkout. If the skill is missing, check the open
+    folder and permission to read that file.
+- **Project files**
+  - Ask the agent to find the root and run lint. Check that the folder
+    contains the intended `context/README.md`. Expect silent success and exit 0.
+- **Installation**
+  - [Run the installation check](README.md#check). If the agent can’t check
+    Git tracking and ignores, run that same check in the permitted remote
+    terminal. Report it separately from lint. [Project wiring](scripts.md#project-wiring)
+- **Several projects**
+  - An audit using a list needs an enabled private list. In Git, its
+    protection must be checkable. If unavailable, audit a named project
+    from a permitted session instead. For a project installation, run
+    this in the project folder with approved extra `--within` options
+    and any custom budget.
 
     ```bash
     ./.agents/context-workbench/bin/context-audit --within "$(pwd -P)" "$(pwd -P)"
     ```
 
-    This skips the list lookup. If the named repository also needs Git
-    to verify its placement, run the named check in the remote terminal.
-    Run the command without the folder argument there to check the list.
+    This skips the list. If checking placement needs Git, use the remote
+    terminal. To [check the list itself](#choose-a-private-list-of-known-roots)
+    omit only the final folder argument. Keep the scope.
 
 ### Custom setup from your terminal
 
-Use the checkout you chose for the project. You can do this without a
-setup conversation. The agent uses the same scripts.
+Already installed and checked? Keep `src` and `project` and go to step 3.
+For existing notes, [agree on a migration](#migrate-an-existing-project)
+first. For a shared project [check its installation choice](#join-an-existing-project).
 
-1. **Confirm the project and its parent rules.** From the project folder,
-   set `src` to the checkout’s absolute path. This example assumes an
-   existing clone at `tools/Workbench copy`. Inside a Git project, ignore
-   a custom checkout before setup, for example in a regular clone’s
-   private `.git/info/exclude`.
-
-   ```bash
-   project="$(pwd -P)"
-   src="$project/tools/Workbench copy"
-   ```
-
-   - Use `--standalone` below only when no enclosing workspace rules
-     apply. Otherwise use `--parent-rules "relative/path/to/rules.md"`
-     for a permitted copy of those rules in the project.
-   - For a shared checkout, check that the agent can read and run it
-     in each project. With project-only access, keep the checkout
-     inside the project.
-2. **Install and check.** If the project is already installed and checked,
-   keep your original `project` and `src` and skip this step.
+1. **Confirm the project and checkout.** In the project folder, set
+   `project="$(pwd -P)"` and `src` to your chosen checkout’s absolute path.
+   For example, only for a copy in `tools/Workbench copy` use
+   `src="$project/tools/Workbench copy"`.
+   - In Git, ignore that copy before setup, for example in a regular
+     clone’s private `.git/info/exclude`. [Check your chosen release](#choose-a-workbench-release).
+   - [Follow the same parent rules and scope choices](#install-inside-one-project).
+     Replace `--standalone` when parent rules apply. Keep approved extra
+     `--within` options on both installer calls and all context scripts.
+     Check access in every project using a shared copy. With project-only
+     access, keep the checkout inside the project.
+2. **Install and check.** Apply the [rules review and budget](#install-inside-one-project)
+   before writing. For an existing shared root stop if setup would change
+   instructions. Use a matching checkout or the owner’s upgrade route.
 
    ```bash
    "$src/install" --project "$project" --standalone &&
@@ -980,86 +992,148 @@ setup conversation. The agent uses the same scripts.
    ```
 
    Expect the check to finish silently with exit 0. Stop at any error.
-3. **Create the context files only if you need a new root.** If
-   you already have a root, [check the saved work](#check-the-saved-work).
-   For a migration, [agree on the inventory and plan first](#migrate-an-existing-project).
+3. **Create files only for a new root.** Existing root?
+   [Compare the selected installation](#compare-the-selected-installation)
+   and stop here. For a migration wait for the agreed step. Use the
+   installed link so any saved list belongs to this project, even with
+   extra scope.
 
    ```bash
-   "$src/bin/context-init" --within "$project" "$project"
+   "$project/.agents/context-workbench/bin/context-init" --within "$project" "$project"
    ```
 
-   Read the printed to-do list. Fill in the purpose, rules and privacy
-   limits in `AGENTS.md`. Preserve existing instructions and the
-   `@AGENTS.md` line in `CLAUDE.md`. Keep the `context root:` and
-   `to do: Fresh setup:` lines from this project’s successful setup.
-   If you don’t have both, ask the agent to check the [upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do)
-   and reuse any it can confirm.
-4. **Verify the result.**
+   Stop on failure. Read each `to do:`. Complete `AGENTS.md` with the
+   project purpose, rules and privacy limits. Keep existing instructions
+   and `@AGENTS.md` in `CLAUDE.md`. Keep `context root:`, `created:` and
+   `to do: Fresh setup:`. If any are missing, [check upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
+4. **Verify the result.** Keep approved extra scope on both commands
+   and any custom budget on lint only.
 
    ```bash
    "$src/install" --project "$project" --check &&
-     (cd "$project" && "$src/bin/context-lint" --within "$project")
+     "$project/.agents/context-workbench/bin/context-lint" --within "$project" "$project"
    ```
 
-   Both checks should finish silently with exit 0. Ask a fresh chat
-   which project rules it loaded and which file provides the setup skill.
-   Paste the two lines if you have them. Review *Workbench version*
-   with the agent and ask it to [verify the release](versioning.md#2-check-your-project).
-   Expect your checkout’s `skills/workbench-setup/SKILL.md`.
+   Expect no output and exit 0 from both. Stop on failure. Ask a fresh
+   chat which project rules it loaded and which setup skill it opened.
+   Expect your checkout’s `skills/workbench-setup/SKILL.md`. Give it the
+   successful setup output and [review the first version decision](#set-up-a-project).
 
 #### A personal installation at another path
 
 - **New installation**
   - Clone at your chosen location. Set `src` to its absolute path.
-    Inspect `~/.agents/context-workbench` before making a link. Only
-    if that name is free, run
+    [Check the copy and release](#choose-a-workbench-release). Inspect
+    `~/.agents/context-workbench`. A broken link still occupies the name.
+    Only if it’s free, run
 
     ```bash
     mkdir -p "$HOME/.agents" &&
       ln -s "$src" "$HOME/.agents/context-workbench"
     ```
 
-  - Run `"$src/install"` and `"$src/install" --check`. Keep the link so
-    existing header paths and the personal roots list keep working.
+  - Run `"$src/install"` and then `"$src/install" --check`. Stop on failure.
+    Expect no output and status 0 from the check. Keep the link so the
+    personal instructions resolve. The default private list stays in `~/.agents/`.
 - **Moving an installation**
-  - Verify that its Git status is clean, move the checkout yourself
-    and make the link at the old path. Then rerun install and check.
+  - Confirm who uses this copy and where the links point. Stop if the
+    move would break another project’s installation. [Check for local work](README.md#recover-from-local-changes-in-the-installed-copy).
+    After an agreed move, confirm `~/.agents/context-workbench` points to the
+    new copy. Keep the list and any custom choice. Rerun the same install and check.
 
 #### A new clone, worktree or move
 
-[Complete project setup](#install-inside-one-project) in each new clone
-or worktree, including the choice of parent rules. Confirm that choice
-again if you move the project or someone sets up an enclosing workspace
-later. In a moved plain folder, correct the absolute `Context root:` path
-on line one. Keep the [version field](versioning.md#2-check-your-project). Update a registered path in your
-private list from a permitted session. [Update or remove project wiring](scripts.md#project-wiring)
+- **New clone or worktree**
+  - [Join the project](#join-an-existing-project) in its recorded mode.
+    Keep `Context root: .` in Git.
+- **Moved plain folder**
+  - Confirm the physical path and correct only the path on line one of
+    `WORKBENCH.md` with the owner. Keep `standard:` and the version field.
+    For an inline layout, [check the move procedure](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+    before editing.
+- **Project installation**
+  - [Reconfirm placement and parent rules](#install-inside-one-project)
+    for every new copy, move or change of enclosing workspace. Pause
+    Workbench until confirmed. [Check project wiring](scripts.md#project-wiring).
+
+Recheck the installation and lint the root. If registered, update your
+private list in a permitted session.
 
 ## Optional settings
 
+### Optional home context
+
+With a **personal installation**, you can make your home folder
+(`~/`) a *workspace context root*. It can keep a decision that applies
+across projects, such as how you label plots. A project still owns
+its figures, decisions and logs. **Skip this if you only need project
+records.** Installation alone sets up the tools without creating a home context root.
+
+1. **Decide whether the extra responsibility is worth it.**
+   - A damaged home can pause work in nested projects and in folders
+     without their own context root. Claude Code may ask about importing
+     home instructions. Opening all of home can give a client access to
+     unrelated files. Prefer a narrowly scoped session. Workbench limits
+     its checks, not the client's own access.
+2. **Check the proposed paths with your agent.**
+   - Ask whether a dotfile manager or external Git directory controls
+     them. Stop for Git, syncing or sharing of home or those paths,
+     symlinks, existing files, conflicting homes or uncertain access.
+     An unrelated synced folder elsewhere is fine. Review parent rules,
+     any project installation placements and the [local tools that can
+     reach home](scripts.md#home-checks). Never search home.
+3. **Review the exact changes before approving.**
+   - Ask for the personal home procedure in `workbench-setup`. It adds
+     `~/WORKBENCH.md`, `~/AGENTS.md`, `~/CLAUDE.md`, `~/context/`,
+     `~/logs/` and `~/notes/`. Global client preferences and permissions
+     stay where they are. No existing material is imported.
+   - Avoid concurrent edits and new client sessions until activation finishes.
+     Verify the installation and the context root separately.
+   - Keep the `context root:` and `Fresh setup:` lines. Approve the first
+     version separately.
+     Reopen each client you use. Decide whether to register home only
+     after verification. [If setup stops](#personal-home-setup-stopped)
+
 ### Choose a private list of known roots
 
-Use this if you want an audit to find several project folders from one private
-list. Personal setup keeps its existing list. Project setup leaves the list off
-until you choose a permitted private file. For either installation, use
-a regular file outside home’s notes folder, with no other hard links.
-Use the real path through real folders. A symlink anywhere along the
-path prevents registration and audit, even if you skip home setup.
+A list lets an *audit* check several projects at once. Personal setup
+normally registers roots in `~/.agents/context-workbench-roots.txt`.
+Project registration defaults to off. Saving a different path neither
+moves entries nor fills the list.
 
-In the Workbench checkout, pick the command you need. For a project
-installation, set `project` to the project’s absolute path and add
-`--project "$project"` and any original `--within` options to each command.
+Use a regular private file outside `~/notes/` with no other hard links.
+A symbolic link anywhere in the path prevents registration and audit
+even if you skip home setup. In Git, keep the list ignored and untracked.
+In project mode the list and folders must be within approved scope.
 
-- **See the current choice**
-  - `./install --show-roots-file`
-  - For a personal installation at a custom checkout, this also suggests
-    a private file beside it.
-- **Save a list path**
-  - `./install --roots-file "/absolute/path/to/roots.txt"`
-  - The old list stays where it is.
-- **Turn the list off**
-  - `./install --roots-file none`
-- **Restore the default**
-  - `./install --reset-roots-file`
+In the Workbench checkout, choose a command. For a project installation
+set `project` to the physical project path. Add `--project "$project"`
+and any original `--within` options to each installer command.
+
+| What to do | Command |
+|---|---|
+| See the current choice | `./install --show-roots-file` |
+| Save a list path | `./install --roots-file "/absolute/path/to/roots.txt"` |
+| Turn the list off | `./install --roots-file none` |
+| Restore the default | `./install --reset-roots-file` |
+
+A custom personal checkout can suggest a private file beside it.
+
+1. **Check entries privately.** Keep existing entries. With the owner’s
+   approval for the list and path, put one physical path per line from
+   `pwd -P` in each root. A literal `~/` won’t work. Never edit around
+   a denied registration.
+2. **Audit without naming folders.** Include your custom lint budget.
+   - Personal · `~/.agents/context-workbench/bin/context-audit`
+   - Project · `"$project/.agents/context-workbench/bin/context-audit" --within "$project"`
+     with approved extra scope. Use this installed path even for a custom
+     source. With several `--within` paths a direct call from the source
+     can’t identify the saved list.
+3. **Compare with your list.** Check `All-roots coverage`, unavailable
+   checks and blocked entries. Two entries may reach the same root.
+   Complete coverage can still include findings. [Read the exit codes](scripts.md#context-audit-folder).
+   List unavailable? [Name only folders you can check](#3-check-the-installation-from-a-fresh-session)
+   and report the gap.
 
 [How the list of known roots works](scripts.md#the-list-of-known-roots)
 
@@ -1074,8 +1148,15 @@ options if you used any.
 
 - **View your directories**
   - `"$src/install" --project "$project" --show-personal-skills`
-  - An empty list (`[]`) means project skills only.
+  - `[]` means project skills only for now. With `personal skill settings unavailable`,
+    the saved choice couldn’t be checked, even with exit 0. Keep settings
+    intact. Report the gap privately. A denial stops personal lookup.
 - **Replace your list with one directory**
+  - Choose the actual folder containing skill folders. In the
+    [linked skill example](make-it-yours.md#using-your-skills-in-a-project-installation)
+    that’s the full path to `my-tools`, containing `usage-check/`.
+    Select only directories you want searched. Workbench won’t follow
+    a link from `.agents/skills/` outside your selection.
   - `"$src/install" --project "$project" --personal-skill-dir "/absolute/path/to/my-skills"`
   - To choose several directories, repeat `--personal-skill-dir` in one
     command. The installer saves the paths without opening them.
@@ -1094,21 +1175,27 @@ personal paths in private settings or chat.
 
 ### Set up another agent
 
-Use the agent's own settings to load the Workbench rules and skills. The
-installer configures Codex and Claude Code. In a Kilo CLI trial the rules
-and skills loaded, and the saved files passed the tutorial checks for
-Sessions 1 and 2. Sessions 3–5 are unverified.
+The installer configures Claude Code and Codex. We’ve tested both.
+In an earlier Kilo CLI trial the rules and skills loaded and the saved
+files matched the tutorial checks through Session 2. This was a check
+of the files. Sessions 3–5 remain unverified for Kilo.
 
 1. **Find where the agent loads rules and skills.** Look in its setup guide,
    or ask the agent which startup instruction file and skill directories it
    uses for this account and project.
-2. **Choose an accessible location.** Put the Workbench checkout where the
-   session can read its files and run its scripts. Point the agent's startup
-   instructions at the checkout's `templates/WORKBENCH.md`. Use the agent's supported
-   method to make the checkout's `skills/` directory available at user
-   scope. Follow its documented method for linking or registering skills.
+2. **Use the installation the project selects.**
+   - **Personal** · Keep the [personal path](#a-personal-installation-at-another-path).
+     Check project instructions first. Only when personal rules apply
+     should the tool read `~/.agents/context-workbench/templates/WORKBENCH.md`
+     and use personal skills.
+   - **Project** · Follow the project’s `AGENTS.md` and `WORKBENCH.md`.
+     Keep placement, scope and skill rules. Don’t register this copy
+     across your account.
+   - Follow the tool’s instructions. If it can’t respect these limits,
+     stop before opening project data.
 3. **Check from a fresh session.** Open it in the project you want to work
    on. Ask it to use `workbench-help`, show which skill file it read and
    find the project’s context root. If you normally start in a child folder,
    open the check there. Compare the reported paths with the checkout and the
    folder that holds your project’s `context/README.md`.
+   Confirm the selected checkout, permissions and version before relying on it.
