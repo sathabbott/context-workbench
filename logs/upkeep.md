@@ -103,7 +103,8 @@ its then-current adoption was recorded as `change 3`.
   repository. [AGENTS.md](../AGENTS.md) keeps the project rules and
   points to [WORKBENCH.md](../WORKBENCH.md) for the version checks.
 - Replaced `version v0.4.0` with `verified v0.5.0` and moved the marker
-  to `WORKBENCH.md`. The installer check on the exact v0.5.0 release,
+  to `WORKBENCH.md`.
+- On December 17, 2026, the installer check on the exact v0.5.0 release,
   repository lint and fresh Codex and Claude Code startup checks passed.
 - Kept `Context root: .` so the same files work in other clones.
   The Claude import and installation mode are unchanged.
