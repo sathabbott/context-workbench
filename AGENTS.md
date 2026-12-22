@@ -1,4 +1,9 @@
-Context root: . · standard: ~/.agents/context-workbench/standard.md · version v0.4.0
+## Context Workbench
+
+Read and follow [WORKBENCH.md](WORKBENCH.md) in a separate tool call.
+Wait for the full result before requesting any task data. Never combine
+these reads or run them in parallel. If you cannot read the file, stop
+and report it. After compaction, read it again before continuing.
 
 # Context Workbench: instructions for agents
 
@@ -22,6 +27,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `chat-planning.md` | Choose chat roles, return findings and close an assignment. |
 | `models-and-efforts.md` | Starting model and effort by plan, the four presets, settings by chat role, your own preset. |
 | `standard.md` | The standard: the reference for people and agents. |
+| `WORKBENCH.md` | This repository's root, version checks and verified release. |
 | `templates/WORKBENCH.md` | Shared Workbench rules. `rules.md` keeps the old Claude import working. |
 | `project-rules.md` | The extra rules `./install --project` adds to a project's `WORKBENCH.md`. |
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
@@ -51,7 +57,8 @@ scripts, templates and skills that support it. The project follows its own stand
 - Tracked files hold only shareable content: no personal paths, machine
   names, private project names or email addresses. Check the diff and the
   commit metadata before every push.
-- This file's first line says `Context root: .`: never replace the `.`
-  with an absolute path, which would be private and wrong on other clones.
+- The first line of `WORKBENCH.md` uses `Context root: .`. Never replace
+  the dot with an absolute path, which would be private and wrong on other
+  clones.
 - Lint this repository with its own `bin/context-lint` (it reads this
   checkout's CHANGELOG), not the installed copy.
