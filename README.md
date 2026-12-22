@@ -1,4 +1,4 @@
-# <img src="website/mark.svg" width="32" height="32" align="absmiddle" alt=""> Context Workbench
+# <img src="website/mark.svg" id="context-workbench" width="32" height="32" align="absmiddle" alt=""> Context Workbench
 
 Agentic tools made easy. With Context Workbench, your coding *agent*
 (a tool like Claude Code or Codex that reads and edits your files)
