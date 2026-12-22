@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-17 · America/Chicago · v0.5.0 release context review
+as-of: 2026-12-22 · America/Chicago · repository instructions for v0.5
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -96,3 +96,12 @@ its then-current adoption was recorded as `change 3`.
   [OpenAI's AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
   It remains 32 KiB (32,768 bytes), matching
   `DEFAULT_BUDGET` in [workbench_scope.py](../bin/workbench_scope.py).
+
+## 2026-12-22 · America/Chicago · Repository instructions for v0.5
+
+- Applied the [v0.5 checklist](../CHANGELOG.md#upgrade-to-v05) to this
+  repository. [AGENTS.md](../AGENTS.md) keeps the project rules and
+  points to [WORKBENCH.md](../WORKBENCH.md) for the version checks.
+- Kept `Context root: .` so the same files work in other clones.
+  The Claude import, installation mode and project upgrade target
+  are unchanged.
