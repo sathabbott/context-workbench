@@ -2226,7 +2226,9 @@ class InitCheckpointTests(Base):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""), out + err)
         text = self.read(os.path.join(root, "WORKBENCH.md"))
-        self.assertIn("### Personal installation", text)
+        personal = text.split("### Personal installation")[1].split("### Required checks")[0]
+        self.assertRegex(" ".join(personal.split()),
+                         r"Step 1 · .*read `~/\.agents/context-workbench/templates/WORKBENCH\.md` in full.*Step 2a")
         self.assertIn("~/.agents/context-workbench/bin/context-root", text)
         self.assertIn('bin/context-root "<absolute parent of the root>"', text)
         self.assertIn("successful empty result before step 3", text)

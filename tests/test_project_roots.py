@@ -228,6 +228,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             self.assertIn('--within "$project"', version)
             self.assertNotIn("~/.agents/", version)
             self.assertNotIn("### Personal installation", version)
+            self.assertNotIn("Step 1 ·", version)
             self.assertIn("### Required checks", version)
             text = " ".join(version.split())
             self.assertRegex(text,

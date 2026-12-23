@@ -7,6 +7,37 @@ A minor release requires a project upgrade. A patch can advance the
 [verified release](versioning.md) without an upgrade. The oldest entry
 includes the *baseline* for projects with no record of completed steps.
 
+## Unreleased
+
+### Read the shared rules at startup
+
+With a personal installation, the rules for skills, roles and context
+files are in the installed `templates/WORKBENCH.md`. A project’s
+`WORKBENCH.md` only asked the agent to confirm that file exists, so a
+chat could finish startup without reading it. Step 1 under *Personal
+installation* now asks for the read. Project installations already
+carry these rules and need no change.
+
+### Upgrade steps
+
+1. **Each root with a personal installation**
+   - Copy the *Step 1* lines from `templates/root-WORKBENCH.md` to the
+     same place in the root’s `WORKBENCH.md`. Keep the owner’s stricter rules.
+2. **[Home](getting-started.md#optional-home-context), if you set it up**
+   - Update it in the same sitting as the tools. The tools require home’s
+     `WORKBENCH.md` to match their template exactly. Until it does,
+     startup checks stop for every personal project that reaches home.
+     1. Pause other sessions. Before switching the tools,
+        [check sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
+        and back up home’s `WORKBENCH.md`.
+     2. Switch the tools, then copy the *Step 1* lines exactly.
+     3. Run `context-root`, `context-lint` and `install --check-upgrade`
+        on home before resuming.
+   - To go back, restore home’s earlier file together with the earlier tools.
+3. **Fresh chat**
+   - In each client you use, check that a new chat reads the installed
+     file before project data.
+
 ## v0.5.0 (2026-12-17)
 
 ### Optional home context
