@@ -10,10 +10,20 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
 
 ## Making a change
 
-1. **Work on a task branch.** Never commit directly to `main`. Agree on
-   the problem you want to solve and what can wait. Would anyone need
-   to update an existing project? Check the [release rules](#releases)
-   even if you haven’t picked a release yet.
+1. **Choose a base for your task branch.** Agree on the problem you
+   want to solve and what can wait. The *base* is the branch you start
+   from and ask to merge back into. Never commit directly to `main` or
+   `dev`.
+
+   - **Choose `main` for changes compatible with the current release**
+     - A guide correction or a new test can go here between releases.
+       Merging a guide correction can [publish it right away](#publishing-on-github-pages).
+   - **Choose `dev` for changes that may require a project upgrade**
+     - For example, use `dev` if existing projects would have to
+       update their instructions. Check the [release rules](#releases)
+       if you’re unsure.
+     - Keep `dev` working and testable across releases. Leave unfinished
+       experiments on their task branches.
 2. **Keep it shareable.** Before each push, check the diff and commit metadata for
    personal paths, machine names, private project names and email addresses.
 3. **[Check your change](#which-checks-do-i-need).** Run the commands
@@ -22,12 +32,23 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
    change, or a fresh agent session, the requirements, diff and results
    for the commit you want reviewed. Address the findings or explain
    why you disagree.
-5. **Return the reviewed change to the maintainer.** Explain what
-   changes for users, why and what they need to do. Include any
-   trade-offs and checks you couldn’t run. If you have access, you can
-   open a pull request. The maintainer merges once the reviewer agrees and
-   the applicable checks pass. For guide or site changes,
-   [check what will publish](#publishing-on-github-pages) before merging.
+5. **Open a pull request against your base.** If you don’t have access,
+   send the change to the maintainer to open it. Explain what changes
+   and why. Give the last release, the expected [release impact](#releases)
+   and any action existing projects need to take. Include trade-offs
+   and checks you couldn’t run.
+6. **Get approval to merge.** Wait for independent review and the
+   applicable local and GitHub checks to pass. The maintainer approves
+   the exact revision in a separate decision. For changes going to
+   `main`, [check what will publish](#publishing-on-github-pages) before
+   asking for approval.
+7. **Verify the merge.** Check that all the files on the merged commit
+   match the merge result GitHub tested. Confirm that **Tests** passes
+   on the merged commit too. If the merge publishes guides, check the
+   deployment and the changed pages.
+
+The maintainer periodically merges `main` into `dev`. Use the same
+review, checks, approval and verification for that pull request.
 
 ### Which checks do I need?
 
@@ -80,7 +101,10 @@ the maintainer. Then use all the sections below that apply.
     Before tagging, the checkout can still show the previous tag plus
     commits. The project upgrade target should already be correct.
 
-GitHub runs the full suite and lint on Linux and macOS for pull requests.
+GitHub’s **Tests** workflow runs the full suite and lint on Linux and
+macOS for pull requests and every push to `main`, `dev` or `testers`,
+including merges. To check what runs on a push, look at
+`.github/workflows/tests.yml` on the branch you pushed to.
 
 ### What if I revise it?
 
@@ -119,6 +143,8 @@ files in the checkout you’re reviewing.
 The optional site build needs Python 3.11 or later. From the top of
 your checkout, put the build tools and the preview in a temporary folder.
 The `doctest` step checks how the build script handles lists and quotes.
+It prints nothing when it passes. A failure stops the command sequence
+before the site build.
 
 ```bash
 preview="$(mktemp -d)" &&
@@ -137,19 +163,20 @@ folder for each build.
 
 ### Publishing on GitHub Pages
 
-**Merging a guide change can publish it immediately.** On pull requests
-and pushes to `main`, a change to a top-level Markdown file,
-`tutorial/README.md`, `tutorial/spectrum.svg`, anything under
-`website/` or the workflow itself triggers the build. Editing a skill
-alone won’t trigger it.
+**Merging a guide change into `main` can publish it immediately.**
+On pull requests and on pushes to `main`, a change to a top-level
+Markdown file, `tutorial/README.md`, `tutorial/spectrum.svg`, anything
+under `website/` or the workflow itself triggers the build. Editing a
+skill alone won’t trigger it.
 
-On a matching pull request, the
-[Reader guides workflow](https://github.com/sathabbott/context-workbench/blob/main/.github/workflows/pages.yml)
-builds the site without publishing it. On a matching push to public
-`main` with publication enabled, it deploys after its own build
-passes, independently of the script tests.
-Check the preview before merging. Afterward, confirm the deployment
-used the intended commit and check the changed pages or assets on the
+The [Reader guides workflow](https://github.com/sathabbott/context-workbench/blob/main/.github/workflows/pages.yml)
+builds the site on matching pull requests. It deploys only from public
+`main` with publication enabled, after a matching push or a manual run.
+Deployment requires a passing site build and runs independently of the
+script tests.
+
+Check the preview before merging. After a deployment, confirm it used
+the intended commit and check the changed pages or assets on the
 [live site](https://sathabbott.github.io/context-workbench/).
 
 For initial publication, get the maintainer’s approval. The maintainer
@@ -173,6 +200,10 @@ It leaves the published site in place.
 
 ## Releases
 
+Give the expected impact even if the release number is still open.
+Use `none` for changes confined to this repository’s own workflow or
+tests. They don’t need a Workbench release.
+
 - **Major**
   - Stays at zero before 1.0. The rule for later major versions is open.
 - **Minor**
@@ -184,6 +215,19 @@ It leaves the published site in place.
     is required. Successful verification can advance the recorded patch.
 
 [Compare the checkout and the project’s verified release](versioning.md).
+
+### Preparing a release branch
+
+1. Once the maintainer chooses what to release, create a temporary
+   release branch from the reviewed source. Use `main` for compatible
+   work that can ship as a patch. Use reviewed `dev` work for a minor
+   that requires project changes. Carry forward compatible changes
+   already on `main`.
+2. Open the release pull request into `main`. Verify the full release
+   tree and its checks. Ask the maintainer to approve the merge.
+3. Verify the merged commit and any guide deployment. Get separate
+   approval to [push the tag](#public-tags) and to update any live
+   installation.
 
 ### Writing a release entry
 
