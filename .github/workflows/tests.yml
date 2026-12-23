@@ -1,4 +1,5 @@
-# Run tests and lint on Linux and macOS for pull requests and after merges.
+# Run tests and lint on Linux and macOS for pull requests and all pushes
+# to the branches listed below, including merges.
 name: Tests
 
 on:
