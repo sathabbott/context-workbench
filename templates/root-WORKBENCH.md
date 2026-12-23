@@ -22,7 +22,7 @@ the tools' own project files or another checkout.
 Use only `~/.agents/context-workbench` in your home directory. Never
 look for project tools. Only absence at this home path counts.
 
-- Step 1 · Once you confirm the file, read
+- Step 1 · Once check 1 below confirms the file, read
   `~/.agents/context-workbench/templates/WORKBENCH.md` in full in a
   separate call, unless you already have since startup or compaction.
   It holds the shared rules for skills, roles and context files.
