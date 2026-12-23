@@ -2470,7 +2470,8 @@ class InstallTests(Base):
         shutil.copytree(os.path.join(AGENTS, "skills"), os.path.join(self.agents, "skills"))
         self.git(self.agents, "init", "-q")
         self.git(self.agents, "add", "-A")
-        self.git(self.agents, "commit", "-q", "-m", "clone")
+        # Detached maintenance from this commit can change .git while a test copies it.
+        self.git(self.agents, "-c", "maintenance.auto=false", "commit", "-q", "-m", "clone")
         os.makedirs(os.path.join(self.home, ".claude"), exist_ok=True)
         self.claude_md = os.path.join(self.home, ".claude", "CLAUDE.md")
         self.codex_md = os.path.join(self.home, ".codex", "AGENTS.md")
