@@ -64,8 +64,10 @@ specified the setting before using anything else.
     Claude Code and run `claude --version` in your terminal to check yours.
   - To update, run `claude update`. If you installed with Homebrew,
     WinGet or a Linux package manager, [use its own command](https://code.claude.com/docs/en/setup#update-claude-code).
-    The stable release can be about a week behind.
-  - New enough and still showing an older model? Your provider or
+    The stable release can be about a week behind, so you may need to
+    wait or switch to the latest channel.
+  - Start Claude Code again and check `/model`. If your version is new
+    enough and you still see an older model, your provider or
     organization may not offer 5.6 yet.
   - If you’re free to choose, you can keep working with the older model
     at the same effort.
