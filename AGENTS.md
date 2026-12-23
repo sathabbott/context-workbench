@@ -38,7 +38,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `website/`, `.github/workflows/pages.yml` | [Build and preview the reader guides](CONTRIBUTING.md#preview-the-guides) from their Markdown. |
-| `.github/workflows/tests.yml` | Runs the tests and the lint on Linux and macOS for every pull request. |
+| `.github/workflows/tests.yml` | Runs [tests and lint](CONTRIBUTING.md#which-checks-do-i-need) on Linux and macOS for pull requests and pushes to `main`, `dev` and `testers`. Check each branch’s copy. |
 | `versioning.md` | Compare the verified release, installed checkout and project upgrade target. |
 | `tester-migration.md` | Keep local work and switch from `testers` to `main`. |
 | `CHANGELOG.md` | Release notes and project upgrade steps, newest first, down to the baseline. |
@@ -47,9 +47,10 @@ scripts, templates and skills that support it. The project follows its own stand
 ## Rules
 
 - Pre-release (0.x): no compatibility promises. Anything may be rewritten.
-- Changes follow [CONTRIBUTING.md](CONTRIBUTING.md): a task branch and an
-  independent review before merging; changes to the standard's rules or
-  behaviour start as a proposal.
+- [Start a task branch](CONTRIBUTING.md#making-a-change) from `main` or
+  `dev` and open a pull request against the same branch. Both require
+  independent review, passing checks and maintainer approval before
+  merging. Changes to the standard's rules or behaviour start as a proposal.
 - Workbench scripts need Python 3.9.25 or later and use only the standard library.
   The optional site build has its own requirements and needs Python 3.11 or later.
 - Check tool behaviour (Claude Code, Codex) against their current

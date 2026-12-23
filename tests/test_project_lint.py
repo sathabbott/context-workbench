@@ -60,11 +60,14 @@ class ProjectLintTests(Base):
 
     def test_child_index_cites_its_own_standard(self):
         child_standard = self.path("project", "child", PROJECT_STANDARD)
-        for mode, standard, expected in (("project", PROJECT_STANDARD, child_standard),
-                                         ("personal", STANDARD, STANDARD),
-                                         ("unknown", "other/standard.md", "standard.md")):
-            with self.subTest(standard=standard):
-                parent = self.make_root(self.path(mode))
+        for folder, displayed_parent, standard, expected in (
+            ("project", self.path("project"), PROJECT_STANDARD, child_standard),
+            ("home/project", "~/project", PROJECT_STANDARD, f"~/project/child/{PROJECT_STANDARD}"),
+            ("personal", self.path("personal"), STANDARD, STANDARD),
+            ("unknown", self.path("unknown"), "other/standard.md", "standard.md"),
+        ):
+            with self.subTest(folder=folder, standard=standard):
+                parent = self.make_root(self.path(folder))
                 source = self.local(parent) if standard == STANDARD else self.agents
                 child = Path(parent, "child")
                 # The parent checks the marker and index, even without a working child installation.
@@ -73,7 +76,8 @@ class ProjectLintTests(Base):
                 index = child / "context/README.md"
                 self.write(index, "Missing header\n")
                 self.assertProblems(self.run_local(source, "context-lint", cwd=parent),
-                                    f"{index}: child context root: no header", f"see {expected}, The header")
+                                    f"{displayed_parent}/child/context/README.md: child context root: no header",
+                                    f"see {expected}, The header")
 
     def test_scoped_diagnostics_without_regular_root_instructions(self):
         project = self.make_root()

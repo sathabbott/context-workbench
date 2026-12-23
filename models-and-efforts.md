@@ -13,7 +13,10 @@ in [step 3](#3-start-with-one-chat-and-one-check), you can stop.
 
 These are Workbench suggestions. We haven’t measured them on student
 tasks. We checked the Codex guides for GPT-6.3 Astra and Persistent
-mode on December 15, 2026. Your choices depend on your plan and
+mode on December 15, 2026, and the Claude guides for Opus 5.6 and
+Sonnet 5.6 on December 22. We kept the efforts we suggested for 5.5
+and haven’t retested them on 5.6, where the same level can use a
+different amount of reasoning. Your choices depend on your plan and
 workspace. [Check what your tool offers](#2-set-it-in-your-tool) and
 ask if you’re unsure what’s included.
 
@@ -27,9 +30,9 @@ in Codex, leave that one alone.
 |---|---|---|
 | ChatGPT Free or Go | Codex desktop | GPT-6 Luna / High |
 | ChatGPT Plus or Pro | Codex | GPT-6.2 Sol / Medium |
-| Claude Pro, Max or Ultra | Claude Code | Sonnet 5.5 / Medium |
+| Claude Pro, Max or Ultra | Claude Code | Sonnet 5.6 / Medium |
 | School, lab or employer | Codex | GPT-6.2 Sol / Medium |
-| School, lab or employer | Claude Code | Sonnet 5.5 / Medium |
+| School, lab or employer | Claude Code | Sonnet 5.6 / Medium |
 
 - **Just a free Claude login?**
   - You’ll need [access to Claude Code](https://code.claude.com/docs/en/quickstart).
@@ -54,9 +57,20 @@ specified the setting before using anything else.
     open Advanced to choose a specific model.
 - **Claude Code**
   - In the terminal type `/model sonnet`, then `/effort medium`.
-    Check what `/model` shows. Some cloud providers use an earlier
-    Sonnet for that command. If you started on Opus, switching to
+    Check what `/model` shows. If you started on Opus, switching to
     Sonnet can stretch your allowance.
+- **Claude Code shows an older Sonnet or Opus?**
+  - Sonnet 5.6 and Opus 5.6 need Claude Code 2.1.354 or later. Exit
+    Claude Code and run `claude --version` in your terminal to check yours.
+  - To update, run `claude update`. If you installed with Homebrew,
+    WinGet or a Linux package manager, [use its own command](https://code.claude.com/docs/en/setup#update-claude-code).
+    The stable release can be about a week behind, so you may need to
+    wait or switch to the latest channel.
+  - Start Claude Code again and check `/model`. If your version is new
+    enough and you still see an older model, your provider or
+    organization may not offer 5.6 yet.
+  - If you’re free to choose, you can keep working with the older model
+    at the same effort.
 
 For our suggestions, check the selected model and effort before you
 start. If the effort is missing, use the nearest supported one. If the
@@ -102,9 +116,9 @@ credits. [Check what your plan covers](#overkill-when-you-have-allowance-to-spar
 
 | Preset | Codex | Claude Code |
 |---|---|---|
-| Standard | GPT-6.2 Sol / Medium | Sonnet 5.5 / Medium |
-| [Intensive](#intensive-when-one-check-still-fails) | GPT-6.2 Sol / High | Sonnet 5.5 / High |
-| [Deep Dive](#deep-dive-when-a-question-needs-its-own-investigation) | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
+| Standard | GPT-6.2 Sol / Medium | Sonnet 5.6 / Medium |
+| [Intensive](#intensive-when-one-check-still-fails) | GPT-6.2 Sol / High | Sonnet 5.6 / High |
+| [Deep Dive](#deep-dive-when-a-question-needs-its-own-investigation) | GPT-6.2 Sol / Extra high | Opus 5.6 / High |
 | [Overkill](#overkill-when-you-have-allowance-to-spare) | GPT-6.3 Astra / High | Fable 5.2 / High |
 
 - **Only Luna on your plan?**
@@ -151,7 +165,7 @@ choosing it.
 - **Max or Ultra**
   - Up to 50% of your weekly allowance can go to Fable.
 - **Fable unavailable or billed separately?**
-  - Use Opus 5.5 / High if it’s included, or stay on your starting setting.
+  - Use Opus 5.6 / High if it’s included, or stay on your starting setting.
 
 ### Optional · Persistent mode in Codex
 
@@ -201,7 +215,7 @@ alternatives below only when you’re free to choose and your plan includes them
 2. **Check your access.** [Check the Fable limits](#overkill-when-you-have-allowance-to-spare)
    before using a Claude Code setting that calls for Fable.
    - **Fable unavailable or billed separately?**
-     - Use Opus 5.5 / High for planning and Opus 5.5 / Extra high for
+     - Use Opus 5.6 / High for planning and Opus 5.6 / Extra high for
        review wherever the table calls for Fable.
    - **Only Luna available?**
      - Keep it at High for all roles and give each chat one piece you can check.
@@ -225,10 +239,10 @@ A chat that only coordinates can use the same setting in all three tables.
 
 | Role | Codex | Claude Code |
 |---|---|---|
-| `[plan]` | GPT-6.2 Sol / Extra high | Opus 5.5 / Medium |
-| `[lead]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
-| `[impl]` | GPT-6.2 Sol / Medium | Sonnet 5.5 / Medium |
-| `[review]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
+| `[plan]` | GPT-6.2 Sol / Extra high | Opus 5.6 / Medium |
+| `[lead]` | GPT-6.2 Sol / High | Sonnet 5.6 / High |
+| `[impl]` | GPT-6.2 Sol / Medium | Sonnet 5.6 / Medium |
+| `[review]` | GPT-6.2 Sol / High | Sonnet 5.6 / High |
 | `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
 ### Deep Dive by role
@@ -239,9 +253,9 @@ It may cost extra.
 | Role | Codex | Claude Code |
 |---|---|---|
 | `[plan]` | GPT-6.3 Astra / High | Fable 5.2 / High |
-| `[lead]` | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
-| `[impl]` | GPT-6.2 Sol / High | Sonnet 5.5 / High |
-| `[review]` | GPT-6.3 Astra / Medium | Opus 5.5 / Extra high |
+| `[lead]` | GPT-6.2 Sol / Extra high | Opus 5.6 / High |
+| `[impl]` | GPT-6.2 Sol / High | Sonnet 5.6 / High |
+| `[review]` | GPT-6.3 Astra / Medium | Opus 5.6 / Extra high |
 | `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
 ### Overkill by role
@@ -251,8 +265,8 @@ Fable may cost extra. [Check the cost and alternatives before choosing it](#opti
 | Role | Codex | Claude Code |
 |---|---|---|
 | `[plan]` | GPT-6.3 Astra / Extra high | Fable 5.2 / Extra high |
-| `[lead]` | GPT-6.3 Astra / Medium | Opus 5.5 / Extra high |
-| `[impl]` | GPT-6.2 Sol / Extra high | Opus 5.5 / High |
+| `[lead]` | GPT-6.3 Astra / Medium | Opus 5.6 / Extra high |
+| `[impl]` | GPT-6.2 Sol / Extra high | Opus 5.6 / High |
 | `[review]` | GPT-6.3 Astra / High | Fable 5.2 / High |
 | `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
@@ -269,8 +283,9 @@ Skip this section until you often choose the same settings for the same roles.
    [check the file and installation](make-it-yours.md#two-layers).
 
 The Workbench developer used this example in November 2026. It assumes
-Fable access and uses an earlier Astra model. Copy the rule and fill in
-your own settings from the tables above. Check your plan before choosing Fable.
+Fable access and uses earlier Astra, Opus and Sonnet models. Copy the
+rule and fill in your own settings from the tables above. Check your
+plan before choosing Fable.
 
 ```markdown
 ## My preset for chat roles
