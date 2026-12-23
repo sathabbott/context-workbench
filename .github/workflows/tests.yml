@@ -1,5 +1,5 @@
-# Runs the test suite and this repository's own lint on Linux and macOS,
-# for every pull request and for pushes to the branches people install from.
+# Run tests and lint on Linux and macOS for pull requests and all pushes
+# to the branches listed below, including merges.
 name: Tests
 
 on:
