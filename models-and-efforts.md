@@ -15,7 +15,8 @@ These are Workbench suggestions. We haven’t measured them on student
 tasks. We checked the Codex guides for GPT-6.3 Astra and Persistent
 mode on December 15, 2026, and the Claude guides for Opus 5.6 and
 Sonnet 5.6 on December 22. We kept the efforts we suggested for 5.5
-and haven’t retested them on 5.6. Your choices depend on your plan and
+and haven’t retested them on 5.6, where the same level can use a
+different amount of reasoning. Your choices depend on your plan and
 workspace. [Check what your tool offers](#2-set-it-in-your-tool) and
 ask if you’re unsure what’s included.
 
@@ -59,10 +60,15 @@ specified the setting before using anything else.
     Check what `/model` shows. If you started on Opus, switching to
     Sonnet can stretch your allowance.
 - **Claude Code shows an older Sonnet or Opus?**
-  - Sonnet 5.6 and Opus 5.6 need Claude Code 2.1.354 or later. In a
-    terminal, run `claude update` and start a new session.
-  - Still older? Your provider or organization may not offer 5.6 yet.
-    If you’re free to choose, use the version you have at the same effort.
+  - Sonnet 5.6 and Opus 5.6 need Claude Code 2.1.354 or later. Exit
+    Claude Code and run `claude --version` in your terminal to check yours.
+  - To update, run `claude update`. If you installed with Homebrew,
+    WinGet or a Linux package manager, [use its own command](https://code.claude.com/docs/en/setup#update-claude-code).
+    The stable release can be about a week behind.
+  - New enough and still showing an older model? Your provider or
+    organization may not offer 5.6 yet.
+  - If you’re free to choose, you can keep working with the older model
+    at the same effort.
 
 For our suggestions, check the selected model and effort before you
 start. If the effort is missing, use the nearest supported one. If the
