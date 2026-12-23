@@ -1976,31 +1976,16 @@ class ChangelogTests(Base):
         self.assertEqual((code, err), (0, ""))
         self.assertIn(f"upgrade target v0.{self.latest + 1}.0", out)
 
-    def test_unusable(self):
-        release = "## v0.4.0 (2026-10-09)"
-        cases = {
-            "missing": None,
-            "no release": changelog("## Note: only a note"),
-            "missing minor": changelog("## v0.6.0 (2026-10-09)", release),
-            "patch without minor": changelog("## v0.5.1 (2026-10-09)", release),
-            "a repeat": changelog(release, release),
-            "oldest first": changelog(release, "## v0.5.0 (2026-10-09)"),
-            "baseline missing": changelog("## v0.5.0 (2026-10-09)"),
-            "after the baseline": changelog(release, "## v0.3.0 (2026-10-09)"),
-            "a leading zero": changelog("## v0.05.0 (2026-10-09)", release),
-            "capital V": changelog("## V0.5.0 (2026-10-09)", release),
-            "no version prefix": changelog("## 0.5.0 (2026-10-09)", release),
-            "an impossible date": changelog("## v0.4.0 (2026-02-30)"),
-            "an old numbered heading": changelog("## Change 5: obsolete (2026-10-09)", release),
-            "too many digits": changelog(f"## v0.{'9' * 5000}.0 (2026-10-09)", release),
-            "an indented malformed heading": changelog("   ## v0.5.0(2026-10-09)", release),
-        }
-        for name, text in cases.items():
-            with self.subTest(name):
-                self.unusable(text)
-                shutil.rmtree(self.path("proj"))
-                shutil.rmtree(self.path("fresh"))
-                shutil.copy(os.path.join(AGENTS, "CHANGELOG.md"), self.changelog)
+    def test_missing_changelog(self):
+        self.unusable(None)
+
+    # Keep representative parser failures here. test_install_version.py
+    # exercises the full set of malformed changelogs.
+    def test_patch_without_minor(self):
+        self.unusable(changelog("## v0.5.1 (2026-10-09)", "## v0.4.0 (2026-10-09)"))
+
+    def test_malformed_release_heading(self):
+        self.unusable(changelog("## v0.05.0 (2026-10-09)", "## v0.4.0 (2026-10-09)"))
 
 
 class ShippedChangelogTests(Base):
