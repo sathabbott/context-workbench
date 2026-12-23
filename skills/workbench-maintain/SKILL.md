@@ -124,8 +124,12 @@ skill) crowd a state file, or the user asks to tidy it after a task is
 done:
 
 1. Find links to the section and identify decisions and holds still
-   in force. Ask if a hold is unclear. Label the finished section before
-   copying if needed (for example `## Done: fit the signal peak (2026-11-12)`).
+   in force. Ask if a hold is unclear. Before any edit, run
+   `context-lint --audit <root>` and note the links already broken. Reuse
+   a matching audit from [Comprehensive cleanup](#comprehensive-cleanup)
+   if available. Stop if the audit is incomplete. Then label the finished
+   section before copying if needed, for example
+   `## Done: fit the signal peak (2026-11-12)`.
 2. **Copy first.** Look for the section in the destination under
    `context/<area>/old/` (`status: history`). If absent, copy it verbatim,
    adjusting only relative link targets. Write the copy **on its own**.
@@ -142,8 +146,8 @@ done:
    Preserve incoming links. For past logs and other links you can't
    edit, keep the old anchors on the pointer.
 5. **Wait for the state and index edits to succeed.** Read back the
-   result and audit the root for broken links. Distinguish any links
-   the move broke from those already broken.
+   result and rerun the same audit. Compare its broken links with the
+   baseline to find any links the move broke.
 6. **Log last.** Record the completed move in the upkeep log. Never
    send this entry in the same response or patch as the state or
    index edits. Lint every changed path.
