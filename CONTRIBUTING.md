@@ -186,6 +186,44 @@ to `true` and runs **Reader guides** on `main`.
 Removing the variable stops future deployments.
 It leaves the published site in place.
 
+#### Updating the publishing dependencies
+
+**Reader guides** checks the SHA-256 digest of every wheel it installs.
+`website/requirements-pages.txt` records one reviewed wheel per package
+for Ubuntu 24.04 x86-64 with CPython 3.14. The Python patch version and
+pip itself can still change. Local previews use `website/requirements.txt`.
+
+1. If you change a direct dependency, edit `website/requirements.txt`
+   first. Recheck the publishing list when a dependency, runner,
+   architecture or Python version changes.
+2. On the publishing target, download wheels into a new temporary folder.
+   Use a fresh virtual environment with the target Python and resolve
+   from PyPI.
+
+   ```bash
+   wheels="$(mktemp -d)" &&
+   python -m pip download --no-cache-dir --index-url https://pypi.org/simple \
+     --only-binary=:all: -r website/requirements.txt --dest "$wheels" &&
+   python -m pip hash "$wheels"/*.whl
+   ```
+
+3. Compare the resolved package names and versions with the previous list.
+   For each wheel, check the filename for the target and match its
+   SHA-256 digest to the digest in PyPI's download details. Record each
+   exact package pin and digest in `website/requirements-pages.txt` and
+   remove entries for packages no longer needed. Keep the direct pins
+   in the same order as `website/requirements.txt`.
+4. In a fresh virtual environment on the publishing target, run the same
+   install as the workflow, then run the doctest and build. If pip reports
+   a missing wheel or a digest mismatch, stop and check the selected file
+   before updating the list. Review the dependency changes and confirm
+   that **Reader guides** passes on the pull request.
+
+   ```bash
+   python -m pip install --require-hashes --only-binary=:all: \
+     -r website/requirements-pages.txt
+   ```
+
 ## Changing the standard
 
 1. **Write down the proposal.** What changes? Why? What must existing

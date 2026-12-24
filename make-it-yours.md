@@ -49,7 +49,16 @@ Keep personal paths out of tracked files.
 
 ## Choose your defaults
 
+Want to see the steps in one calculation? Ask in the chat. Want to
+see them across projects? Put that preference in your tool’s *global
+instructions*. [Claude Code](https://code.claude.com/docs/en/memory)
+and [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+read those instructions when you start a session. A preference guides
+the reply. It doesn’t give the agent permission to do more.
+
 ### 1. Pick one or two preferences
+
+Try one in a chat first. Here are a few you can copy or change.
 
 - Start with the smallest change that meets my goal. If it needs something
   more complicated, explain the cost and the simpler option.
@@ -63,16 +72,24 @@ Keep personal paths out of tracked files.
 
 ### 2. Put them beside the Workbench rules
 
-Open the [global file for your tool](#where-things-go). If you use both
-tools, edit both files. Leave the Workbench block intact, including both
-markers. Add your own heading and preferences on new lines after
-`<!-- END context-workbench -->`. [Check the installation](#two-layers)
-before trying the rule.
+Open the [global file for your tool](#where-things-go). Want the same
+preference in both tools? Edit both files. Add a heading and your rule
+on new lines. If you have a Workbench block, leave both markers and
+everything between them intact. Put your lines after
+`<!-- END context-workbench -->`.
+
+```markdown
+## My preferences
+
+- Show the steps when a calculation helps.
+```
+
+[Check the installation](#two-layers) before trying the rule.
 
 ### 3. See if your agent notices
 
-If you added “Show the steps when a calculation helps,” ask this in
-a fresh chat.
+Start a new session. If you added “Show the steps when a calculation
+helps,” try this question in a fresh chat.
 
 > Four of my 20 events pass the cut. What fraction passed?
 
@@ -81,6 +98,9 @@ ask the chat to show its work this time. That’s what makes this a useful
 test. No calculation? Check that you edited the
 [file your tool uses](#where-things-go) and try a fresh chat. One answer
 alone can’t tell you which instructions the tool read.
+
+Too much detail? Change just that line to “Show the steps when I ask”
+or remove it. Start another session and try the same question.
 
 ### Who can carry your decision?
 

@@ -14,11 +14,18 @@ in [step 3](#3-start-with-one-chat-and-one-check), you can stop.
 These are Workbench suggestions. We haven’t measured them on student
 tasks. We checked the Codex guides for GPT-6.3 Astra and Persistent
 mode on December 15, 2026, and the Claude guides for Opus 5.6 and
-Sonnet 5.6 on December 22. We kept the efforts we suggested for 5.5
-and haven’t retested them on 5.6, where the same level can use a
-different amount of reasoning. Your choices depend on your plan and
-workspace. [Check what your tool offers](#2-set-it-in-your-tool) and
-ask if you’re unsure what’s included.
+Sonnet 5.6 on December 22.
+
+On December 23, 2026, we tried five combinations of model and effort
+in Claude Code using Opus 5.6 and Sonnet 5.6. All five answers were
+correct. Only two met every requirement. In the three tasks with an
+assigned role, the agent didn’t open the instructions for that role.
+
+We kept the same effort settings. The tasks differed, so we can’t tell
+whether changing the effort would have helped. The same effort level
+can also give you a different amount of reasoning on 5.6 than on 5.5.
+[Check what your tool offers](#2-set-it-in-your-tool) and ask if you’re
+unsure what your plan and workspace include.
 
 ## 1. Find your starting setting
 
