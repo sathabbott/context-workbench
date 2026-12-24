@@ -377,17 +377,22 @@ on the plan before installing anything.
 Open the project folder you set up. For a private workspace, open the
 workspace folder itself.
 
-- **Does your project restrict which commands you can run?**
-  - In your first message, give the full path to your working folder
-    with any links resolved. Mention any shell restrictions. If you
-    have to run Git through a project script, give its path too.
-    The agent may need it just to find the right checkout.
-  - Resuming a task? Before checking the version, the agent still needs
-    to read the saved assignment and check who owns it and what’s on hold.
+### When work spans sessions
+
+<details>
+<summary>Command restrictions? Mention them in your first message.</summary>
+
+- **Help the agent find your project.**
+  - Give the full path to the working folder with any links resolved.
+    Mention shell restrictions. If you have to run Git through a project
+    script, give its path too.
+- **Resuming a task?**
+  - Before checking the version, the agent needs to read the saved
+    assignment and check who owns it and what’s on hold.
   - If a required check is denied, have the agent report what’s blocked
     and stop the work that depends on it. Don’t try another route.
 
-### When work spans sessions
+</details>
 
 1. **Find out where things stand.** No saved task yet? Try “Show me one
    input I could check. Leave the files alone.” Otherwise ask in a fresh chat.
