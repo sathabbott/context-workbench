@@ -461,8 +461,9 @@ creates and protects `data/spectrum.csv`, a table of counts.
 
 - **Just want the column names?**
   - Once the [startup checks](#compare-the-selected-installation) pass
-    and you’re allowed to inspect the file, try this read-only command
-    in the practice folder. It needs no temporary file or shell variable.
+    and you’re allowed to inspect the file, run this read-only command
+    **as one line** in the practice folder. It needs no temporary file
+    or shell variable.
 
     ```bash
     head -n 1 data/spectrum.csv
