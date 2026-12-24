@@ -169,3 +169,29 @@ article.md-typeset {
     overscroll-behavior: contain;
   }
 }
+
+/* Keep the question, decision and next chat together on the short guides. */
+article:has(> h1:is(#context-workbench, #set-up-a-project, #use-your-own-work, #find-help)) {
+  line-height: 1.5;
+  --step-space: .65em;
+}
+.md-typeset:has(> h1:is(#context-workbench, #set-up-a-project, #use-your-own-work, #find-help)) h2 {
+  font: 700 1.12em/1.35 var(--md-text-font);
+  letter-spacing: -.015em;
+  padding: 0;
+  border: 0;
+  margin: 1.2em 0 .45em;
+}
+.md-typeset > :is(p, blockquote) { margin-block: var(--step-space, 1em); }
+[dir] .md-typeset > blockquote:has(strong:first-child) {
+  padding-block: .55em;
+  background: var(--tint);
+}
+.md-typeset details { margin-block: var(--step-space, 1.1em); }
+[dir] .md-typeset details > summary {
+  color: var(--accent);
+  padding-inline-start: 0;
+  cursor: pointer;
+}
+.md-typeset details > summary::before { display: none; }
+.md-typeset details > summary:focus-visible { outline: 2px solid var(--accent); }

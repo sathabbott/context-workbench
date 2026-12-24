@@ -1,22 +1,25 @@
 [project]
 site_name = "Context Workbench"
-site_description = "Agentic tools made easy. Your coding agent manages project knowledge and helps keep old details from bloating its context, so you can just start building."
+site_description = "Keep decisions in project files that Claude Code and Codex can read when you start a new chat."
 site_url = "https://sathabbott.github.io/context-workbench/"
 extra_css = ["reading.css"]
 extra_javascript = ["reading.js"]
 nav = [
-  { "Start here" = [
-    { "Overview" = "README.md" },
-    { "Getting started" = "getting-started.md" },
-    { "Tutorial" = "tutorial/README.md" },
+  { "First steps" = [
+    { "Start" = "README.md" },
+    { "Set up" = "setup.md" },
+    { "Use it" = "use-it.md" },
+    { "Help" = "help.md" },
   ] },
-  { "Using Workbench" = [
+  { "Optional guides" = [
+    { "Peak fit tutorial" = "tutorial/README.md" },
     { "Make it yours" = "make-it-yours.md" },
     { "Planning across chats" = "chat-planning.md" },
     { "Models and efforts" = "models-and-efforts.md" },
   ] },
   { "Reference" = [
-    { "Versions" = "versioning.md" },
+    { "Setup details" = "getting-started.md" },
+    { "Versions and updates" = "versioning.md" },
     { "Scripts" = "scripts.md" },
     { "The standard" = "standard.md" },
     { "Changelog" = "CHANGELOG.md" },
