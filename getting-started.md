@@ -377,6 +377,16 @@ on the plan before installing anything.
 Open the project folder you set up. For a private workspace, open the
 workspace folder itself.
 
+- **Does your project restrict which commands you can run?**
+  - In your first message, give the full path to your working folder
+    with any links resolved. Mention any shell restrictions. If you
+    have to run Git through a project script, give its path too.
+    The agent may need it just to find the right checkout.
+  - Resuming a task? Before checking the version, the agent still needs
+    to read the saved assignment and check who owns it and what’s on hold.
+  - If a required check is denied, have the agent report what’s blocked
+    and stop the work that depends on it. Don’t try another route.
+
 ### When work spans sessions
 
 1. **Find out where things stand.** No saved task yet? Try “Show me one
@@ -447,8 +457,22 @@ and what’s still up to you?
 
 **Optional practice.** [Session 1](tutorial/README.md#session-1-set-up-the-project)
 creates and protects `data/spectrum.csv`, a table of counts.
-[Just reading? See the data.](tutorial/README.md#the-spectrum) Try one question
-about that file.
+[Just reading? See the data.](tutorial/README.md#the-spectrum)
+
+- **Just want the column names?**
+  - Once the [startup checks](#compare-the-selected-installation) pass
+    and you’re allowed to inspect the file, try this read-only command
+    in the practice folder. It needs no temporary file or shell variable.
+
+    ```bash
+    head -n 1 data/spectrum.csv
+    ```
+
+  - Look for `mass_low,mass_high,count`. If the file is missing or the
+    headings differ, check the folder and filename before going on.
+    Leave the original file alone.
+
+Try one question about that file.
 
 | I want to… | Try asking… |
 |---|---|
