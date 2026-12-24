@@ -379,6 +379,22 @@ workspace folder itself.
 
 ### When work spans sessions
 
+<details>
+<summary>Command restrictions? Mention them in your first message.</summary>
+
+- **Help the agent find your project.**
+  - Give the full path to the working folder with any links resolved.
+    Mention shell restrictions. If you have to run Git through a project
+    script, give its path too.
+- **Resuming a task?**
+  - Before checking the version, the agent needs to read the saved
+    assignment and check who owns it and what’s on hold.
+- **Was a required check denied?**
+  - Have the agent report what’s blocked and stop the work that depends
+    on it. Don’t try another route.
+
+</details>
+
 1. **Find out where things stand.** No saved task yet? Try “Show me one
    input I could check. Leave the files alone.” Otherwise ask in a fresh chat.
 
@@ -447,8 +463,23 @@ and what’s still up to you?
 
 **Optional practice.** [Session 1](tutorial/README.md#session-1-set-up-the-project)
 creates and protects `data/spectrum.csv`, a table of counts.
-[Just reading? See the data.](tutorial/README.md#the-spectrum) Try one question
-about that file.
+[Just reading? See the data.](tutorial/README.md#the-spectrum)
+
+- **Just want the column names?**
+  - Once the [startup checks](#compare-the-selected-installation) pass
+    and you’re allowed to inspect the file, run this read-only command
+    **as one line** in the practice folder. It needs no temporary file
+    or shell variable.
+
+    ```bash
+    head -n 1 data/spectrum.csv
+    ```
+
+  - Look for `mass_low,mass_high,count`. If the file is missing or the
+    headings differ, check the folder and filename before going on.
+    Leave the original file alone.
+
+Try one question about that file.
 
 | I want to… | Try asking… |
 |---|---|
