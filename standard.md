@@ -282,9 +282,11 @@ tool can load from the folder you choose.
    - If you confirm the installation is absent, recommend and offer
      setup. Continue ordinary work under available instructions. If
      present, confirm a regular `templates/WORKBENCH.md` before running
-     the tools. Stop if support is uncertain.
-     A broken link or denied check cannot establish absence. Never
-     switch installations or bypass a required check or restriction.
+     the tools. Stop if support is uncertain. With a personal
+     installation, read that file in full too, unless you already have
+     since startup or compaction. A broken link or denied check cannot
+     establish absence. Never switch installations or bypass a required
+     check or restriction.
 2. **Find the task’s root.** Run the selected `bin/context-root` once per
    root by absolute path with the absolute path of the task folder. A child
    root owns its own state and logs even when the enclosing root’s
