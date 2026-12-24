@@ -1,37 +1,34 @@
 # Models and efforts
 
-Your coding assistant (Codex or Claude Code) asks you to choose two settings before you’ve had a chance to form an opinion about either.
+Pick a model and effort for one small task. Your *model* is the AI
+that answers you. *Effort* sets how much reasoning it can use.
+Higher effort can take longer and use more of your *allowance*
+(the use your plan includes before reset). These are Workbench
+suggestions. We haven’t measured them on student tasks.
 
-Use this page to pick a starting pair. Once you’ve checked the result
-in [step 3](#3-start-with-one-chat-and-one-check), you can stop.
+<details>
+<summary>What we checked in December 2026</summary>
 
-- Your *model* is the AI your coding assistant uses to answer you.
-- Your *allowance* is how much use your plan includes before the next reset.
-  [Running low?](#when-your-allowance-runs-low)
-- *Effort* sets how much reasoning the model can use. Higher effort can
-  take longer and use more of your allowance.
+- **December 15**
+  - We checked the Codex guides for GPT-6.3 Astra and Persistent mode.
+- **December 22**
+  - We checked the Claude guides for Opus 5.6 and Sonnet 5.6.
+- **December 23**
+  - We tried Sonnet 5.6 / Medium and High and Opus 5.6 / Medium,
+    High and Extra high on five different Claude Code tasks.
+  - All five answers were correct. Two tasks met every requirement.
+    The lead, planner and reviewer skipped their role instructions.
+  - We kept the suggested effort settings. The tasks differed, so
+    the checks don’t tell us whether changing effort would help.
+    The same level can use a different amount of reasoning on 5.6
+    than on 5.5.
 
-These are Workbench suggestions. We haven’t measured them on student
-tasks. We checked the Codex guides for GPT-6.3 Astra and Persistent
-mode on December 15, 2026, and the Claude guides for Opus 5.6 and
-Sonnet 5.6 on December 22.
-
-On December 23, 2026, we tried five combinations of model and effort
-in Claude Code using Opus 5.6 and Sonnet 5.6. All five answers were
-correct. Only two met every requirement. In the three tasks with an
-assigned role, the agent didn’t open the instructions for that role.
-
-We kept the same effort settings. The tasks differed, so we can’t tell
-whether changing the effort would have helped. The same effort level
-can also give you a different amount of reasoning on 5.6 than on 5.5.
-[Check what your tool offers](#2-set-it-in-your-tool) and ask if you’re
-unsure what your plan and workspace include.
+</details>
 
 ## 1. Find your starting setting
 
-Read **model / effort** as two choices. We call the starting pair for
-your access *Standard*. If you also see a speed control called Standard
-in Codex, leave that one alone.
+Read **model / effort** as two choices. We call your starting pair
+*Standard*. Leave the Codex speed control of that name alone.
 
 | Your access | Tool | Try first, if offered |
 |---|---|---|
@@ -41,85 +38,70 @@ in Codex, leave that one alone.
 | School, lab or employer | Codex | GPT-6.2 Sol / Medium |
 | School, lab or employer | Claude Code | Sonnet 5.6 / Medium |
 
-- **Just a free Claude login?**
-  - You’ll need [access to Claude Code](https://code.claude.com/docs/en/quickstart).
-    Check for a course-provided tool or [Codex on your ChatGPT plan](https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual).
-- **Only Luna available?**
-  - Give it one small change at a time.
-- **Your school or lab provides the tool**
-  - Check which models your administrator has enabled. If you have
-    an API key, check the budget with the person paying for it first.
+- **Free Claude login**
+  - Check [Claude Code access](https://code.claude.com/docs/en/quickstart),
+    a course-provided tool or [Codex on your ChatGPT plan](https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual).
+- **School, lab or employer access**
+  - Check what your administrator offers. If you use an API key,
+    check the budget with the person paying for it.
 
 ## 2. Set it in your tool
 
-**Required setting missing?** Pause that assignment and ask whoever
-specified the setting before using anything else.
+**Required setting missing?** Pause and ask whoever specified it
+before choosing a substitute. For a suggestion, choose the nearest
+supported effort or a model you know is included. Check your selected
+pair before starting.
 
 - **Codex terminal**
-  - Type `/model` to choose a model and effort. If you’re free to choose
-    and your plan includes 6.1 Sol instead of 6.2 Sol, try it at the same effort.
-- **Codex desktop app**
-  - Use the model and reasoning controls beneath the message box.
-    *Reasoning* is the effort setting. If you see a Power slider,
-    open Advanced to choose a specific model.
-- **Claude Code**
-  - In the terminal type `/model sonnet`, then `/effort medium`.
-    Check what `/model` shows. If you started on Opus, switching to
-    Sonnet can stretch your allowance.
-- **Claude Code shows an older Sonnet or Opus?**
-  - Sonnet 5.6 and Opus 5.6 need Claude Code 2.1.354 or later. Exit
-    Claude Code and run `claude --version` in your terminal to check yours.
-  - To update, run `claude update`. If you installed with Homebrew,
-    WinGet or a Linux package manager, [use its own command](https://code.claude.com/docs/en/setup#update-claude-code).
-    The stable release can be about a week behind, so you may need to
-    wait or switch to the latest channel.
-  - Start Claude Code again and check `/model`. If your version is new
-    enough and you still see an older model, your provider or
-    organization may not offer 5.6 yet.
-  - If you’re free to choose, you can keep working with the older model
-    at the same effort.
+  - Use `/model`. If you’re free to choose, try 6.1 Sol at the same
+    effort when it’s available and 6.2 Sol is missing.
+- **Codex desktop**
+  - Find the model and reasoning controls below the message box.
+    *Reasoning* is effort. If you see a Power slider, open Advanced
+    to choose a model.
+- **Claude Code terminal**
+  - Type `/model sonnet`, then `/effort medium`. Check `/model`.
+    If using Opus, switching to Sonnet can stretch your allowance.
 
-For our suggestions, check the selected model and effort before you
-start. If the effort is missing, use the nearest supported one. If the
-model is missing, use a model you know is included. Check first if
-you’re unsure.
+<details>
+<summary>Claude Code shows an older Sonnet or Opus</summary>
+
+1. Exit Claude Code and run `claude --version`. Sonnet 5.6 and Opus 5.6
+   need Claude Code 2.1.354 or later.
+2. Run `claude update` or [use your package manager](https://code.claude.com/docs/en/setup#update-claude-code)
+   if you installed with one. The stable channel can lag by about a
+   week. You may need to wait or switch to the latest channel.
+3. Start Claude Code again and check `/model`. If the version is new
+   enough and the model is still older, your provider or organization
+   may not offer 5.6 yet. Use the older model at the same effort if
+   you’re free to choose.
+
+</details>
 
 [Codex models and controls](https://learn.chatgpt.com/docs/models?surface=cli) · [Claude Code model and effort settings](https://code.claude.com/docs/en/model-config)
 
 ## 3. Start with one chat and one check
 
-A *chat* is one conversation with your assistant. A *check* is something
-you can run or look at to tell whether the result is right.
+A *chat* is one conversation. A *check* is something you can run
+or look at to see whether a result is right. Say you already have a
+saved peak fit and want a panel for the *residual*, observed minus
+fitted count in each bin.
 
-Say you’ve already fit a peak and saved the result. You’d like a panel
-under the plot showing the *residual* in each bin, the observed count
-minus the fitted count. We’ll use this example for the rest of the page.
-For your own first request, pick a small change to work you already have.
+> **You** · Add a residual panel using the saved fit. Keep the fit values
+> unchanged and show me one bin I can check.
 
-Adding a panel shouldn’t move the fit. Compare the new plot with your
-saved result.
-
-- Check the sign with a bin you can calculate. If you observed 12 events
-  and the fit predicts 10, the point should be at `12 − 10 = +2`. Check
-  that the points line up with their bins.
-- The fitted peak and width agree with the saved fit.
-
-If both checks pass, stay on Standard. If either check fails, give the
-chat the first bin or fitted value that disagrees.
+For 12 observed and 10 fitted, expect `12 − 10 = +2`. Check the
+bin alignment and compare the peak and width with the saved fit.
+If they match, stay on Standard. Otherwise report the first mismatch.
 
 ## When to spend more
 
-If Standard is working for you, skip this section.
+Skip this if Standard works. Our *presets* name pairs you set in the tool.
+Try Intensive for one failing check, Deep Dive for a new investigation,
+or Overkill for harder work if you have allowance to spare.
 
-Our *presets* are names for pairs of settings.
-[Set the model and effort yourself](#2-set-it-in-your-tool).
-
-Try *Intensive* if one check keeps failing. Use *Deep Dive* when the
-question needs its own investigation. Save *Overkill* for a hard problem
-when you have allowance to spare.
-
-**Check the cost before selecting Fable.** It can use separately billed
-credits. [Check what your plan covers](#overkill-when-you-have-allowance-to-spare).
+**Check the cost before choosing Fable.** It can use separately billed
+credits. [Check your plan](#overkill-when-you-have-allowance-to-spare).
 
 | Preset | Codex | Claude Code |
 |---|---|---|
@@ -128,119 +110,88 @@ credits. [Check what your plan covers](#overkill-when-you-have-allowance-to-spar
 | [Deep Dive](#deep-dive-when-a-question-needs-its-own-investigation) | GPT-6.2 Sol / Extra high | Opus 5.6 / High |
 | [Overkill](#overkill-when-you-have-allowance-to-spare) | GPT-6.3 Astra / High | Fable 5.2 / High |
 
-- **Only Luna on your plan?**
-  - Stay at GPT-6 Luna / High for every preset and take one piece at a time.
-- **Astra missing from your picker?**
-  - Check which choices your plan includes. For an assigned setting
-    ask before substituting another model.
+With only Luna, stay at GPT-6 Luna / High and work one small piece at
+a time. If Astra is missing, check your plan and ask before changing
+an assigned setting.
 
 ### Intensive, when one check still fails
 
-Suppose adding the residual panel appears to change the fitted width.
-
-1. Keep the saved fit as your reference.
-2. Set your current chat to **High** and ask it to find the first difference between the two runs.
-3. If you’re already at High or the cause is still unclear, draw the
-   plot twice from the same saved fit. Switch only the panel on and off.
-   Compare the width printed on each plot with the saved value.
-4. Return to Standard once you’ve verified the cause.
+If the residual panel appears to change the width, set the chat to
+High and ask for the first difference. If you’re already at High or
+the cause is unclear, draw both plots from the same saved fit, switching
+only the panel on and off. Compare both widths with the saved value.
+Return to Standard once you verify the cause.
 
 ### Deep Dive, when a question needs its own investigation
 
-Suppose two reasonable background models give different widths.
-Choose [Deep Dive](#when-to-spend-more) for one chat. In the Claude Code
-terminal, type `/model opus`, then `/effort high`. Check which model
-and effort you got. With Luna only, stay at High and ask for one fit at a time.
-
-1. Fit both backgrounds to the same data over the same range.
-2. Compare the change in width with the uncertainty on each width.
-3. Ask which assumptions could account for the change.
-
-Stop when you can make a decision, or when you can name the missing evidence to discuss with your supervisor. Then return to Standard.
+If two background models give different widths, compare fits on the same
+data and range. Check the change against the uncertainties and ask which
+assumptions could account for it. In the Claude Code terminal, use
+`/model opus`, then `/effort high`, and confirm the settings.
+With Luna, request one fit at a time. Return to Standard once you can
+decide or name the missing evidence for your supervisor.
 
 ### Overkill, when you have allowance to spare
 
-GPT-6.3 Astra and Fable 5.2 are optional choices for a demanding investigation. You can finish everything in this guide without them.
-
+Use Astra or Fable only if the investigation calls for it.
 We checked [Fable by plan](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan)
-on December 18, 2026. Check your own plan and remaining allowance before
-choosing it.
+on December 18, 2026. Check your own plan and allowance before selecting it.
 
 - **Claude Pro or a standard Team seat**
-  - **Fable uses separately billed credits**. If the picker says
-    “Requires usage credits”, using it costs extra.
+  - Fable uses separately billed credits. “Requires usage credits”
+    in the picker means extra cost.
 - **Max or Ultra**
   - Up to 50% of your weekly allowance can go to Fable.
-- **Fable unavailable or billed separately?**
-  - Use Opus 5.6 / High if it’s included, or stay on your starting setting.
+- **Fable unavailable or billed separately**
+  - Try Opus 5.6 / High if included, or stay on your starting setting.
 
 ### Optional · Persistent mode in Codex
 
-Skip this if you want to check each stage yourself. For a longer
-investigation, give the chat a clear stopping point. For example, ask
-it to trace the shift in the fitted width, test its explanation on
-the saved data and stop before changing the fit.
+Skip this if you want to check each stage yourself. Give longer work a
+stopping point, such as checking a width shift on saved data before
+editing the fit.
 
 - **Persistent**
-  - With GPT-6.3 Astra, the chat can keep checking results and trying
-    alternatives without waiting for another prompt. It can use much
-    more of your allowance. Our presets use fixed effort settings.
-  - In the desktop app, turn on Persistent mode in Settings → General.
-    Choose GPT-6.3 Astra, then the infinity button (∞) beside the
-    reasoning slider. Look for **Persistent** in the picker. Effort
-    is fixed while the mode is on.
+  - With GPT-6.3 Astra, Codex can keep checking and trying options
+    without another prompt. It can use much more allowance.
+  - In the desktop app, turn it on under Settings → General. Choose
+    GPT-6.3 Astra, then the infinity button (∞) beside the reasoning
+    slider. Look for **Persistent** in the picker. Effort is fixed
+    in this mode. Check the picker in each new chat, since Codex may
+    be unable to set Persistent for you.
 - **Ultra**
-  - Codex can split work among helpers called *subagents* that work in parallel.
+  - Codex can split work among *subagents*, helpers that work in
+    parallel.
 
-Keep the same permissions and stopping points in either mode. If you
-ask Codex to start another chat, it may be unable to set Persistent
-for you. Check the new chat’s picker before starting work.
+Keep the same permissions and stopping points in either mode.
 [Persistent mode](https://learn.chatgpt.com/docs/long-running-work) · [Ultra mode](https://learn.chatgpt.com/docs/models?surface=app)
 
 ## When your allowance runs low
 
-- **Allowance is tight**
-  - Keep your Standard setting and request one fit at a time. This holds on either tool.
-- **You hit a usage limit**
-  - Write down the check you were on and its last result, then resume after the reset.
+If allowance is tight, stay on Standard and ask for one fit at a time.
+At a usage limit, save the check and its last result. Resume after reset.
 
-## Optional: settings when you split the work
+<a id="optional-settings-when-you-split-the-work"></a>
 
-Skip this section until one chat isn’t enough. For a small change, your first chat can plan, do the work and check it on Standard.
+## Settings by role (optional)
 
-For a separate assignment, [choose the duties it needs](chat-planning.md#choose-roles-and-find-your-way-back).
-One chat can lead and coordinate. Keep independent review separate.
-Titles are optional.
+Skip this until one chat isn’t enough. [Choose the roles](chat-planning.md#choose-roles-and-find-your-way-back)
+by their main duty. Use `[impl]` for the chat changing the plot,
+even if it coordinates. Use `[lead]` for the chat that leads and
+coordinates. Keep `[review]` separate and
+[give it a brief](chat-planning.md#2-make-the-change-and-get-a-fresh-pair-of-eyes).
+A fresh reviewer can use the author’s model. You decide whether to accept the plot.
 
-If someone required a particular setting,
-[check with them before changing it](#2-set-it-in-your-tool). Use the
-alternatives below only when you’re free to choose and your plan includes them.
-
-1. **Choose one preset for the whole group.** Start with [Standard](#standard-by-role).
-   [Deep Dive](#deep-dive-by-role) and [Overkill](#overkill-by-role)
-   use more of your allowance. Intensive is for one chat with a failing check.
-2. **Check your access.** [Check the Fable limits](#overkill-when-you-have-allowance-to-spare)
-   before using a Claude Code setting that calls for Fable.
-   - **Fable unavailable or billed separately?**
-     - Use Opus 5.6 / High for planning and Opus 5.6 / Extra high for
-       review wherever the table calls for Fable.
-   - **Only Luna available?**
-     - Keep it at High for all roles and give each chat one piece you can check.
-3. **Find the main job and your tool.** Use `[impl]` for the chat changing
-   the plot, even if it also coordinates the review. Use `[review]` for
-   the independent check. For a chat that leads and coordinates, start
-   with `[lead]`. In the Claude Code terminal, `/effort xhigh` selects
-   Extra high where available.
-
-- **For the fit plot**
-  - Use the [fit-plot review brief](chat-planning.md#2-make-the-change-and-get-a-fresh-pair-of-eyes).
-    A fresh reviewer can use the author’s model. You decide whether to
-    accept the plot.
-
-We usually suggest spending more effort or using a different model for
-planning and review. On Standard in Codex, the planner and implementer
-both use Sol. Planning gets Extra high and implementation gets Medium.
-A chat that only coordinates can use the same setting in all three tables.
+1. Start with Standard for the group. Deep Dive and Overkill use
+   more allowance. Intensive covers one chat with a failing check.
+2. [Check Fable costs and limits](#overkill-when-you-have-allowance-to-spare).
+   Where the tables call for Fable, use Opus 5.6 / High for planning
+   and Opus 5.6 / Extra high for review if Fable is unavailable or billed
+   separately and you can choose. With only Luna, use High for all roles
+   and give each chat one piece you can check.
+3. Choose the row for each chat and your tool. In Claude Code,
+   `/effort xhigh` selects Extra high where available.
+   [Check before substituting a required setting](#2-set-it-in-your-tool).
 
 ### Standard by role
 
@@ -254,8 +205,7 @@ A chat that only coordinates can use the same setting in all three tables.
 
 ### Deep Dive by role
 
-**Before choosing Fable**, [check the cost and alternatives](#optional-settings-when-you-split-the-work).
-It may cost extra.
+Fable may cost extra. [Check cost and alternatives](#optional-settings-when-you-split-the-work).
 
 | Role | Codex | Claude Code |
 |---|---|---|
@@ -267,7 +217,7 @@ It may cost extra.
 
 ### Overkill by role
 
-Fable may cost extra. [Check the cost and alternatives before choosing it](#optional-settings-when-you-split-the-work).
+Fable may cost extra. [Check cost and alternatives](#optional-settings-when-you-split-the-work).
 
 | Role | Codex | Claude Code |
 |---|---|---|
@@ -277,22 +227,25 @@ Fable may cost extra. [Check the cost and alternatives before choosing it](#opti
 | `[review]` | GPT-6.3 Astra / High | Fable 5.2 / High |
 | `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 
-## Optional: your own preset
+<a id="optional-your-own-preset"></a>
 
-Skip this section until you often choose the same settings for the same roles.
+## Save your own preset (optional)
 
-1. Copy the role table closest to how you work and change the cells you want.
-2. Add the table to [the global file your tool uses](make-it-yours.md#where-things-go),
-   outside the Workbench block. Say when to use it and what to do if a
-   setting is missing.
-3. Ask a fresh chat which model and effort it would suggest for a review.
-   Compare its answer with your `[review]` row. If it differs,
-   [check the file and installation](make-it-yours.md#two-layers).
+1. Copy a role table to [your global instructions](make-it-yours.md#where-things-go)
+   outside the Workbench block. Pick settings your plan includes.
+2. Say when to use the table and what to do when a setting is missing.
+   Your rule takes precedence when the agent suggests or chooses
+   settings. Set the picker yourself for chats you open.
+3. Ask a fresh chat what it would suggest for a review. If the reply
+   differs from your `[review]` row, [check your installation](make-it-yours.md#two-layers).
 
-The Workbench developer used this example in November 2026. It assumes
-Fable access and uses earlier Astra, Opus and Sonnet models. Copy the
-rule and fill in your own settings from the tables above. Check your
-plan before choosing Fable.
+<details>
+<summary>November 2026 example with earlier models</summary>
+
+The Workbench developer kept implementation on Standard and chose
+different planning and review settings. This example assumed Fable
+access and includes an earlier Astra / Ultra setting. Copy the rule
+and fill it with settings from your plan.
 
 ```markdown
 ## My preset for chat roles
@@ -311,16 +264,7 @@ another setting.
 | Coordinate `[coord]` | GPT-6 Luna / High | Haiku 5.5 / High |
 ```
 
-- **She mixed presets**
-  - She kept the implementer on Standard and chose different settings
-    for planning and review. The old Astra / Ultra entry belongs to
-    this historical example.
-- **Your rule wins over the tables in this guide**
-  - Use your own preferences even if they differ from the examples.
-- **If a setting isn’t available**
-  - Her rule asks the assistant to say so instead of picking a substitute. That is stricter than the fallback in step 2.
-- **The rule applies when your assistant suggests or chooses settings**
-  - Set the picker yourself for chats you open, as in step 2.
+</details>
 
 ## Where these suggestions come from
 
