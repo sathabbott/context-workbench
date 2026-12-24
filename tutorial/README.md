@@ -194,9 +194,11 @@ Keep the assignments proposed. When the plot exists, try the [worked review](../
 
 ### Hand over the four-bin check
 
-Use the existing CSV and a chat in this folder. You still own the fit and the background choice. Only the count check changes hands.
+Only the count check changes hands. You still own the fit and background choice.
 
-1. **Give the first chat the count check.**
+**Transfer pending?** Keep the owner paused. Use the two named chats and the existing label. Resume at step 3, or step 4 if you have the recipient’s reply.
+
+1. **Give a chat in the practice folder the count check.**
 
    > **You** · Count the events in `data/spectrum.csv` with `mass_low` of 110, 111, 112 and 113 GeV. Save the preliminary count in its own task section. Own that check for now and leave independent verification open. Leave the fit alone.
 
@@ -206,14 +208,16 @@ Use the existing CSV and a chat in this folder. You still own the fit and the ba
 
    > **You** · Help me hand over just the count check to another chat in this tool. Be the publisher.
 
-   The *publisher* records the transfer. Check the pending line for the owner, intended recipient, scope, holds, stopping point, saved input and result version, and a fresh attempt label. Get the handoff note. If already pending, use its two chats and label. Resume at step 3 or 4 depending on whether you have the recipient’s reply.
+   The *publisher* records the transfer. Check the pending line for the owner, intended recipient, scope, holds, stopping point, saved input and result version, and a fresh attempt label. Get the handoff note.
 
 3. **Open the intended recipient chat in the same tool and folder.** Paste the note and ask for a read-only recount and acknowledgment. Check the total, pending line, label, version, scope, holds and next action against the saved section.
 4. **Bring the reply back to the publisher and confirm which chat sent it.** Ask it to [verify and record the switch](../chat-planning.md#pick-up-where-you-left-off-or-transfer-the-assignment). If relevant evidence changed, keep the pause and get a fresh acknowledgment. Look for the new owner, completed label, cleared pending line and one log entry. The recipient must read back the recorded switch before finishing. While pending, only the publisher can record the switch or an authorized withdrawal.
 
 ### Prepare one step to run while you're away
 
-You have the CSV, the open background choice and a [working `.venv` with plotting packages](#in-your-terminal). For a first run, both output paths below must be unused. If a run left a file behind, check what finished before continuing.
+You need the CSV, the open background choice and a [working `.venv` with plotting packages](#in-your-terminal). For a first run, both output paths must be unused.
+
+**Already saved the step?** Read its record. Use its start sentence at step 3 only if it’s unstarted, unassigned, still ready and free of holds or transfers. If someone tried it or either output exists, check what finished first.
 
 1. **Draft a bounded step.**
 
@@ -225,8 +229,10 @@ You have the CSV, the open background choice and a [working `.venv` with plottin
 
    > **You** · Save just that step and give me the start sentence.
 
-   Find the step via the state file and check `Owner: unassigned`. The start sentence should name the file and heading, outputs, checks, who updates the record and where to stop. Save without starting. Leave the step paused if held, owned by another chat or pending transfer.
-3. **Send the start sentence to one fresh chat when you’re ready.** It must stop before opening the CSV if it can’t read the assignment. When it finishes, check 80 bins and 21,500 events in the summary, and the plot’s axes and bin heights against the CSV, including near the peak. Look for only the two work files, no leftover helper script, verified completion and the background still open.
+   Find the step via the state file and check `Owner: unassigned`. The start sentence should name the file and heading, outputs, checks, who updates the record and where to stop. Keep it stopped until you’re ready.
+3. **Send the start sentence to one fresh chat when you’re ready.** It must [check the assignment](../standard.md#start-a-planned-step) and stop before opening the CSV if the step is missing, unreadable, held, in transfer or already taken.
+
+   Check 80 bins and 21,500 events in the summary. Compare the plot’s axes and bin heights with the CSV, including near the peak. Look for only the two work files, verified completion and the background still open.
 
 ## If your agent starts the fit early
 

@@ -13,14 +13,14 @@ owner and holds before the version.
 
 Required check denied? Stop dependent work. Don’t try another route.
 
-## 1. Check a plot after a bug fix
+## 1. Check a plot
 
 [Figure 3](README.md) combines samples A and B. You fixed the counting script.
 
 > **You** · Check the run log. Did we remake Figure 3 after the fix?
 > Leave files unchanged.
 
-**Agent** · The plot still uses the old count. Only A has both counts.
+**Agent** · No. Only A has old and new counts.
 
 <details>
 <summary>Earlier in this chat</summary>
@@ -43,9 +43,11 @@ Required check denied? Stop dependent work. Don’t try another route.
 
 **Agent** · Only A appears in `counts.csv`. You decide about B.
 
+Check A’s counts in the file. Look for B.
+
 ## Optional review
 
-Give a fresh chat the draft caption and comparison.
+Give a fresh chat the draft caption and counts.
 
 > **You** · Does `counts.csv` support “All samples checked”? Leave files unchanged.
 

@@ -50,8 +50,10 @@ the project folder containing the saved work.
 > `<assignment file>` under `<task heading>`. Stop before opening inputs
 > if the step is missing, held, in transfer or owned by someone else.
 >
-> Ask ◆ [impl] [coord] Update the peak-fit plot to record your pickup
-> before opening inputs. Ask me to relay it if needed. Keep the review read-only.
+> **◆ [impl] [coord] Update the peak-fit plot · return here**
+>
+> Ask that chat to record your pickup before opening inputs.
+> Ask me to relay it if needed. Keep the review read-only.
 >
 > Check `<script>`, `<plot>` and `<comparison>` against `<saved fit>`.
 > Verify observed minus fitted by bin, bin alignment, labels, units and

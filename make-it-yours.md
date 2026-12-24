@@ -16,11 +16,13 @@ guides the reply. It grants no access.
 Try one in chat first. If you often ask your agent to show its calculation,
 save that instruction for future chats.
 
-### 2. Put them beside the Workbench rules
+<a id="2-put-them-beside-the-workbench-rules"></a>
 
-Open the [global file for your tool](#where-things-go). Edit both if you
-want the same rule in both tools. Leave the Workbench block and its
-markers intact. Add your lines after `<!-- END context-workbench -->`.
+### 2. Save your rule
+
+Add a heading and your rule to the [global file for your tool](#where-things-go).
+For both tools, edit both files. If there’s a Workbench block, keep it
+and its markers intact and add your lines after `<!-- END context-workbench -->`.
 
 ```markdown
 ## My preferences
