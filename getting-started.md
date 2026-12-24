@@ -389,8 +389,9 @@ workspace folder itself.
 - **Resuming a task?**
   - Before checking the version, the agent needs to read the saved
     assignment and check who owns it and what’s on hold.
-  - If a required check is denied, have the agent report what’s blocked
-    and stop the work that depends on it. Don’t try another route.
+- **Was a required check denied?**
+  - Have the agent report what’s blocked and stop the work that depends
+    on it. Don’t try another route.
 
 </details>
 
