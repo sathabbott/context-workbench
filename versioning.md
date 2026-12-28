@@ -1,4 +1,8 @@
-# Workbench versions
+# Versions and updates
+
+[Check the installation](#check) · [Update](#update) · [Recover local changes](#recover-from-local-changes-in-the-installed-copy) · [Uninstall](#uninstall)
+
+<a id="workbench-versions"></a>
 
 Can you keep working with the Workbench you have? Check each *context
 root* (the folder with `context/README.md`) separately, including
@@ -61,7 +65,7 @@ Project upgrade target: v0.5.0
 
 Already have a single line like `v0.3.x · change N`? That’s the older
 v0.3 format. For a v0.5 project, stop project work, keep the marker
-and [update the selected installation](README.md#update).
+and [update the selected installation](#update).
 
 Otherwise check for success and both lines. Resolve any error or missing
 target before continuing. If `Checkout` doesn’t give an exact release,
@@ -122,7 +126,7 @@ Suppose your project says `· verified v0.5.2`.
 - **What if I decline the patch?**
   - Your version is compatible. You can also keep working while you
     decide. The project’s record never moves backward. If you accept,
-    the agent [updates the selected installation](README.md#update)
+    the agent [updates the selected installation](#update)
     and checks it with its owner’s approval.
 - **What changes after a successful check?**
   - The agent checks the installation and lints the entire project.
@@ -167,7 +171,7 @@ evidence is missing or out of date. Reuse steps you can confirm.
        announcement. Ask the maintainer for missing details. Stop on a
        conflict with the release or changelog.
    - **Need a different checkout version?**
-     - Follow [Update](README.md#update) through [Reinstall and check](README.md#reinstall-and-check).
+     - Follow [Update](#update) through [Reinstall and check](#reinstall-and-check).
        Check access before switching and preview the projects before
        refreshing. If the update pauses, resolve the problem there.
        After success, return here for the project steps.
@@ -192,7 +196,7 @@ evidence is missing or out of date. Reuse steps you can confirm.
      before continuing.
 3. **Check that installation is complete.**
    - Already reinstalled and checked this version? Continue to step 4.
-     If the installation still needs refreshing, [reinstall and check](README.md#reinstall-and-check)
+     If the installation still needs refreshing, [reinstall and check](#reinstall-and-check)
      in the same mode and scope after the preview. Stop on an error.
    - An approved project refresh can split the files. A personal install
      updates personal settings, so the project edit is separate.
@@ -228,7 +232,7 @@ before proposing any moves.
 | `v0.4.0` alone | An exact local *annotated tag*, the kind the maintainer puts on a release commit. |
 | `v0.5.0-rc.1` | First private *release candidate* for v0.5.0. The upgrade target is v0.5.0. |
 | `v0.4.0-2-g1a2b3c4` | A *trial*, two commits past the tag. You may be between releases or missing a tag. Use the target for the minor. |
-| A name ending in `-dirty` | [Inspect local changes](README.md#recover-from-local-changes-in-the-installed-copy) before updating. |
+| A name ending in `-dirty` | [Inspect local changes](#recover-from-local-changes-in-the-installed-copy) before updating. |
 | A short commit hash | No matching tag was reachable. This can happen in a shallow clone. |
 | `unknown` and a reason | Git couldn’t identify the checkout, for example in an archive. The target can still be available. |
 
@@ -247,3 +251,199 @@ recording anything.
 
 Workbench ignores lightweight tags and tags outside the changelog’s
 [release and candidate formats](CONTRIBUTING.md#writing-a-release-entry). [What the version check reads](scripts.md#version)
+
+## Check
+
+- **Did the installation work?**
+  - Personal install · Run `~/.agents/context-workbench/install --check`.
+  - Project install · From the top of the project, run
+    `./.agents/context-workbench/install --project "$(pwd -P)" --check`
+    with any original `--within` flags.
+  - Expect **no output and exit status 0**. [Troubleshoot install messages](getting-started.md#install-messages).
+- **Are the project files in order?**
+  - Ask `workbench-check` to check one folder or several. For regular
+    checks, [fill your private list and check coverage](getting-started.md#choose-a-private-list-of-known-roots).
+  - Running it yourself? [Check one project](scripts.md#two-checks-you-can-run-now)
+    or [audit several](scripts.md#context-audit-folder).
+- **Is the guidance still right?**
+  - Even a file edited today can name the wrong owner. Try “Use
+    `workbench-check` to review the content of this project’s context
+    files. Show me what needs attention. Leave the files unchanged.”
+- **Did you change Codex’s instruction limit?**
+  - The installer, lint and audit use 32 KiB in both modes. They don’t read
+    your Codex settings. [Pass your limit in bytes](scripts.md#whats-the-size-budget)
+    if it differs.
+- **Do I need to upgrade a project?**
+  - In the Workbench checkout run `./install --version` on its own.
+    [Compare both lines with the project’s verified release](#2-check-your-project).
+  - A file audit can flag a version problem. To record a release,
+    [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
+
+## Update
+
+Update once per *checkout*, the copy that supplies the Workbench scripts.
+Already installed and checked the agreed version?
+[Compare it with each project](#2-check-your-project).
+Paused partway through? [Check where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+
+1. **Find the copy you use.** Work in `~/.agents/context-workbench` or
+   the project’s `.agents/context-workbench`, following any link to the
+   actual folder. Check that `git rev-parse --show-toplevel` names that
+   copy. Inspect `git branch -vv` and `git remote -v` locally. Stop on any
+   unexpected folder, branch or remote. On `testers`?
+   [Follow the tester migration](tester-migration.md) instead.
+2. **Protect local work.** Check `git status` for an operation in progress.
+   Run `git status --porcelain --untracked-files=all`. Expect success
+   with no output. Also run `git status --short --ignored`. Inspect
+   ignored paths locally. [Save anything you need](#recover-from-local-changes-in-the-installed-copy)
+   outside Git before switching. Stop on any error, unfinished operation,
+   unsaved work or doubtful path.
+
+### Choose a release
+
+Confirm the owner’s choice, the trusted remote, everyone using this copy
+and all affected projects. Record the starting branch or detached state,
+`git rev-parse HEAD` result, installation mode and scope privately in the chat.
+Keep trials and pins in place. If Git is older than 2.20, stop and check
+with the maintainer before fetching tags.
+
+**Moving to v0.5 with the marker (`Context root:`) or Workbench rules
+still in `AGENTS.md`?** Do [step 1 of the move](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+before switching. Check access to both files on every required route.
+Stop on a conflict or failure.
+
+- **You want to record a release or accept a patch offer**
+  - Get the announced *tag* (release name) and full *commit ID* (exact
+    revision) from the maintainer. For a patch offer stay in the agreed
+    major and minor.
+  - With the trusted `origin`, follow only
+    [Verify the release on main](tester-migration.md#verify-the-release-on-main).
+    Continue only after `Verified` with that tag and commit. Come back here
+    with `commit` still set in the same terminal.
+- **You want every change on `main`**
+  - Include new minors only by agreement. A commit past a tag can support
+    ordinary work but can’t verify a release.
+  - On `main` tracking the trusted `origin/main`, run
+    `git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main`.
+    Stop on failure. Run `commit=$(git rev-parse --verify refs/remotes/origin/main)`.
+    Stop on failure. Review that commit with the owner.
+
+For either route, continue only on clean, unpinned `main` tracking the
+trusted `origin/main`. Check `git merge-base --is-ancestor HEAD "$commit"`.
+Only on exit 0, run `git merge --ff-only --no-overwrite-ignore "$commit"`.
+Stop if the merge fails. If you’re ahead, detached, on another branch
+or in a trial, agree on a separate switch with the owner. Never reset the checkout.
+
+### Confirm the checkout
+
+1. Compare `git rev-parse HEAD` with the full commit ID you selected.
+   Repeat the clean status checks above. For v0.5 or later, confirm
+   `templates/WORKBENCH.md` is a regular file here before running Workbench code.
+2. Run `./install --version` by itself. For a release, `Checkout` must
+   be the exact agreed tag. Check the [project upgrade target](#1-check-your-workbench)
+   separately. Stop on any mismatch. If you see a commit where you
+   expected a tag, [check for missing tags](#what-else-might-checkout-say).
+   An older commit may predate the first tag.
+
+### Preview each project
+
+1. For v0.5 check [path and list restrictions](CHANGELOG.md#optional-home-context)
+   even if you skip home setup. Ask your agent to use the selected
+   checkout’s `workbench-maintain` to [preview every affected project](scripts.md#preview-an-upgrade)
+   **before the first refresh**. Keep the original scope and any custom size limit.
+2. For a split, get the owner’s approval for the exact move and verify
+   backups before any refresh. Pause if the inputs changed. The project
+   installer makes the approved split. With a personal installation,
+   [move the project instructions separately](skills/workbench-maintain/SKILL.md#move-to-workbenchmd).
+3. Need more room? Review the proposed moves, pointers, backups and sizes
+   together. One approval covers the reorganization. Active rules and
+   permissions stay in place. If you decline or there’s no safe fit, keep
+   the originals and pause. The checkout may already have changed.
+   [Check what’s installed and where to resume](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+
+### Reinstall and check
+
+Repeat the clean checkout checks. For a split, recheck the approved files
+against the backup plan. Use the same settings folders. If you changed
+the [size limit](scripts.md#whats-the-size-budget), include `--budget-bytes N`
+on the install step only. **Stop at the first error.**
+
+- **Personal installation**
+  - Run `./install`, then `./install --check`.
+- **Project installation**
+  - Will the refresh change the instruction pair when either file is
+    tracked, replace managed rules or convert the old inline layout?
+    [Review the change first](getting-started.md#install-messages).
+    Add `--update-rules` only to the approved project install command.
+    Leave it off preview and check. Without approval, stop and use a matching copy.
+  - For each project, set `project` to its absolute path. Run
+    `./install --project "$project"` and `./install --project "$project" --check`
+    with the original `--within` flags on both.
+
+Expect **no output and status 0** from each installation check.
+Run `./install --version` separately and confirm both lines again.
+For a split, [finish the move and check the result](skills/workbench-maintain/SKILL.md#move-to-workbenchmd),
+including fresh client checks. Open a fresh session before relying on
+the new rules. [Carry your custom size limit into lint and audit](scripts.md#whats-the-size-budget).
+[Compare each project with the installed version](#2-check-your-project).
+
+If you used the prototype with `claude --plugin-dir`, start plain `claude`
+and ask for `workbench-plan` or `workbench-handoff`.
+
+### Recover from local changes in the installed copy
+
+Run these commands **inside the Workbench checkout** you are updating.
+Quote paths with spaces when you change folders, for example
+`cd "$project/tools/Workbench copy"`. Check that `git rev-parse --show-toplevel`
+names the Workbench checkout before going on.
+
+```bash
+git status --porcelain --untracked-files=all
+git status --short --ignored
+git diff
+git diff --cached
+```
+
+Check untracked and ignored files separately. Save what you need privately
+outside the checkout and check the copies.
+[Keep personal rules and skills in your settings](make-it-yours.md).
+Never stash private material or someone else’s work.
+
+For your own remaining changes you can also keep a local Git backup.
+It includes staged, unstaged and untracked files. It skips ignored files.
+Run the stash command only if there’s work to save.
+
+```bash
+git stash push --include-untracked -m "Save local Workbench changes"
+```
+
+Stop on failure. Check `git stash list` for your new entry. Ask the owner
+about local commits. A stash won’t move them. Resume only after you’ve
+protected ignored files and this command succeeds silently.
+
+```bash
+git status --porcelain --untracked-files=all
+```
+
+## Uninstall
+
+Your checkout, saved context, private list and list setting stay in place.
+[If the installer reports an edited instruction block, stop and preserve the file](getting-started.md#install-messages).
+
+- **One project**
+  - In the selected Workbench checkout, set `project` to the project’s
+    absolute path. Run `./install --project "$project" --uninstall`
+    with the original scope flags.
+  - Removal clears the project’s personal skill selection, generated
+    skill links, source link if present and Git placement record.
+    It removes a pair created only by the installer if it’s untracked
+    and unchanged. Tracked or initialized instructions stay, including
+    placement in a plain workspace.
+  - Claude imports and Git ignore rules stay too. Check whether `@AGENTS.md`
+    still has a file to read. [Review any further removal with the project owner](scripts.md#project-wiring).
+- **Personal installation**
+  - If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, set them as you did
+    at installation. Run `~/.agents/context-workbench/install --uninstall`.
+  - It removes the skill links and personal pointer blocks it added,
+    and an instruction file if nothing remains in it. Before removing
+    the checkout yourself, check whether another project still uses it.
