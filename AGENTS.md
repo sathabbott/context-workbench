@@ -47,10 +47,15 @@ scripts, templates and skills that support it. The project follows its own stand
 ## Rules
 
 - Pre-release (0.x): no compatibility promises. Anything may be rewritten.
-- [Start a task branch](CONTRIBUTING.md#making-a-change) from `main` or
-  `dev` and open a pull request against the same branch. Both require
-  independent review, passing checks and maintainer approval before
-  merging. Changes to the standard's rules or behaviour start as a proposal.
+- For new work, [start a task branch](CONTRIBUTING.md#making-a-change)
+  from `main` or `dev` and open a pull request against the same branch.
+  Both require independent review, passing checks and maintainer approval
+  before merging. Changes to the standard's rules or behaviour start
+  as a proposal.
+- After each update to `main`, the maintainer [syncs `dev`](CONTRIBUTING.md#keeping-dev-current).
+  Skip the second pull request and independent review only for a clean
+  merge of reviewed changes with passing checks and no edits. On conflict,
+  stop and ask the maintainer.
 - Workbench scripts need Python 3.9.25 or later and use only the standard library.
   The optional site build has its own requirements and needs Python 3.11 or later.
 - Check tool behaviour (Claude Code, Codex) against their current
