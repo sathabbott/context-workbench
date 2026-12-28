@@ -68,8 +68,8 @@ Stop and report any missing or failed check.
 4. **For every sync**, run the [applicable checks](#which-checks-do-i-need)
    on the combined files. After a conflict, follow the maintainer’s
    decision and get approval for the resolution even if they chose neither.
-5. Recheck both remote tips. If either moved, start over. Merge through
-   the pull request if required. Otherwise, push directly to `dev`.
+5. Recheck both remote tips. If either moved, start over. If a pull
+   request is required, use a merge commit. Otherwise, push directly to `dev`.
    Verify that the files on `dev` match what you checked locally and
    that **Tests** passes on that commit.
 
