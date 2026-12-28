@@ -61,6 +61,8 @@ Stop and report any missing or failed check.
 3. **On conflict, stop.** Before resolving it, ask the maintainer whether
    to open a pull request, get an independent review, both or neither.
    Consider batching updates only for conflicts that need either.
+   Follow the maintainer’s decision. The remaining steps apply only
+   to a clean merge.
 4. **If the merge needs no edits**, skip the second pull request and
    independent review. Run the [applicable checks](#which-checks-do-i-need)
    on the combined files.
