@@ -683,7 +683,7 @@ the command if the user chooses another time zone.
     for one run.
 - **Does the installer say `No module named 'workbench_roots'`?**
   - Check that you have the complete Workbench checkout. Keep any
-    [local changes](README.md#recover-from-local-changes-in-the-installed-copy)
+    [local changes](versioning.md#recover-from-local-changes-in-the-installed-copy)
     before restoring missing files. The module comes with the Workbench.
 - **Using a saved choice on another Linux node**
   - A new save can follow the same NFSv4 directory at the same path.
@@ -947,7 +947,7 @@ Keep the chosen checkout. Skip `context-init` for an existing root.
 - If an `AGENTS.override.md` blocks setup, merge the required
   instructions into `AGENTS.md` and have the owner move the override
   aside. Then rerun the installer.
-- **[Updating a shared checkout](README.md#update)?**
+- **[Updating a shared checkout](versioning.md#update)?**
   - [Preview each affected project](#preview-an-upgrade) before the
     first refresh. Run install and its check for each project using
     this checkout.
