@@ -1,551 +1,338 @@
-# Getting started with Context Workbench
+# Setup details
 
-By the end of this guide you’ll be able to close a chat, open a new one
-and check its answer to “Where did we leave off?” You’ll need a terminal
-to set up the Workbench. You can read the [example](#pick-up-a-checked-result-in-a-fresh-chat)
-without installing anything.
+For a new folder on your own machine, follow [Set up](setup.md).
+Already working here? [Use it](use-it.md).
 
-| Where are you starting? | Start here |
+<a id="getting-started-with-context-workbench"></a>
+<a id="7-where-to-go-next"></a>
+<a id="choose-what-to-do-next"></a>
+
+- **Existing project**
+  - [Join a project](#join-an-existing-project) · [Move existing records](#migrate-an-existing-project) · [Set up a shared repository](#set-up-a-project)
+- **Different installation**
+  - [One project](#install-inside-one-project) · [Remote Linux](#set-up-the-workbench-on-a-remote-linux-host) · [Custom path](#custom-setup-from-your-terminal)
+- **Trouble with setup**
+  - [Messages and fixes](#6-when-something-goes-wrong) · [Check your version](versioning.md)
+
+<a id="1-what-the-tools-are-and-what-the-workbench-adds"></a>
+
+## What’s in a project?
+
+Claude Code and Codex are coding *agents*. In a *chat*, you can ask
+an agent to read files, run commands and make edits within your permissions.
+A *skill* gives it instructions for one job. You can ask in plain language.
+
+Open the *context root*, the folder containing `context/README.md`.
+The agent uses that index to find a task, reads the file header and
+opens the relevant section. Both tools can use the same project files.
+
+| What you need | Where to look |
 |---|---|
-| I’ve never used a coding agent | [What the tools do](#1-what-the-tools-are-and-what-the-workbench-adds) |
-| I’m ready to install | [Check what you need](#2-before-you-start) or [just give me the commands](README.md#what-you-need) |
-| I cloned someone else’s project | [Join an existing project](#join-an-existing-project) |
-| I have my own notes and instructions | [Plan the move](#migrate-an-existing-project) |
-| I set this up last week. Now what? | [Pick up where I left off](#when-work-spans-sessions) |
-| I’m stuck | [Find the message or symptom](#6-when-something-goes-wrong) |
+| Project rules, privacy and permissions | `AGENTS.md`. Claude Code imports it through `CLAUDE.md`. |
+| Startup checks and project version | `WORKBENCH.md`, linked from `AGENTS.md` |
+| Decisions, owner and next step | The task’s *state file* listed in `context/README.md` |
+| Past work | `logs/`, newest entry last |
 
-## 1. What the tools are, and what the Workbench adds
+Workbench uses [fixed folder names and seven-line headers](standard.md#layout).
+After edits, the agent runs `context-lint` to check the structure.
+An agent can miss a step. Check important results against the files.
+Keep [personal settings](make-it-yours.md) outside the Workbench checkout.
 
-**Claude Code** (from Anthropic) and **Codex** (from OpenAI) are AI
-coding *agents*. In a terminal or desktop app, you tell one what you want
-in plain language. It can read and edit your files and run commands,
-asking permission according to your settings.
+<a id="2-before-you-start"></a>
 
-- **Pick either tool**
-  - Use whichever you have access to. You can use both on the same
-    project. Their default settings folders are `~/.claude` and `~/.codex`.
-- **Before opening a folder**
-  - Check that you trust it and may use its contents with that service.
-    Unsure? [Use a practice folder](tutorial/README.md#session-0-make-the-folder).
+## Before you start
 
-A *session* or *chat* is one conversation with an agent. In a new chat
-or another tool, how do you find yesterday’s decisions? Even one long
-chat can lose details when the tool summarizes earlier messages.
+[Joining a project](#join-an-existing-project)? Check which installation
+it uses first. [Remote session](#set-up-the-workbench-on-a-remote-linux-host)?
+Check the agent’s machine too.
 
-**Workbench keeps that record in your project.** The agent maintains
-plain *context files* you can open in any text editor.
+1. **Open a trusted folder on macOS or Linux.**
+   - For practice, [create an empty folder](tutorial/README.md#session-0-make-the-folder).
+     Confirm the full path and that you may use its files with the service.
+   - Check `git --version` and access to this repository on GitHub.
+2. **Start each agent you plan to use and sign in.**
+   - [Claude Code](https://code.claude.com/docs/en/quickstart) ·
+     [Codex in a terminal](https://learn.chatgpt.com/docs/codex/cli) ·
+     [Desktop](https://learn.chatgpt.com/docs/quickstart)
+   - In a terminal in that folder, run `claude` or `codex`.
+     In an app, open the folder. The personal installer looks for
+     the tools’ settings folders.
+3. **Check for Python 3.9.25 or later.**
+   - Run `python3 --version` in the terminal. For Codex also run
+     `"$SHELL" -lc 'python3 --version'` to check the *login shell*,
+     which reads its own startup files.
+   - Ask each agent to run `python3 --version` in the folder.
+     If needed, [prepare Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
+   - [Fix any failed or older check](#python-and-login-shells).
+     On a Mac, 3.9.6 is too old. For new setups choose a maintained
+     Python. [3.9.25](https://www.python.org/downloads/release/python-3925/)
+     still works, but 3.9 no longer gets security fixes.
 
-- **What rules did I set?**
-  - `AGENTS.md` says what’s private and what the agent may do.
-    Claude Code reads it through `CLAUDE.md`. A *pointer* in `AGENTS.md`
-    sends the agent to `WORKBENCH.md` for startup rules and the project’s version.
-- **What’s next?**
-  - Follow the index, `context/README.md`, to your task’s *state file*,
-    for example `context/analysis/state.md`. It lists decisions,
-    finished work and open questions.
-- **What happened last time?**
-  - Look in `logs/`. The newest entry is at the end.
+<a id="3-install-step-by-step"></a>
+<a id="step-1-clone-the-workbench"></a>
 
-Your *context root* is the project folder containing that Workbench index.
-If the index is `my-analysis/context/README.md`, open `my-analysis`.
+## Personal installation
 
-A *skill* gives the agent instructions for one job, such as saving a plan.
-The `context-lint` script checks that the files are in order. We’ll call
-that check *lint*. You can still get a perfectly formatted wrong answer.
-That’s why we’ll check a result ourselves.
+[Clone, verify and install](setup.md#1-install-once-per-account) once
+per account. The *checkout* is the copy that supplies Workbench scripts
+and skills. Projects that select a project installation use their own copy.
 
-## 2. Before you start
+<a id="step-2-install-the-rules-and-skills"></a>
 
-Already see Workbench instructions? [Check what came with the project](#join-an-existing-project)
-before choosing an installation. Working remotely?
-[Check the machine where the agent runs](#set-up-the-workbench-on-a-remote-linux-host).
+### What the installer changes
 
-1. **Use macOS or Linux with Git.** Check that `git --version` prints a
-   version and that you can access the Workbench repository on GitHub.
-2. **Check for Python 3.9.25 or later.** Run this in your terminal.
+| Tool | Instruction file | Skill links |
+|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
+| Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 
-   ```bash
-   python3 --version
-   ```
+Use absolute paths for custom settings. `CLAUDE_CONFIG_DIR` changes
+both Claude locations. `CODEX_HOME` changes the Codex instruction folder
+only. Keep personal instructions outside the marked blocks.
 
-   For Codex, try a *login shell* too. It reads its own startup files.
-   Step 4 tells you what the agent actually gets.
+<a id="step-3-check-the-installation"></a>
 
-   ```bash
-   "$SHELL" -lc 'python3 --version'
-   ```
+### Check the installation
 
-   Use a maintained Python for a new setup.
-   [Python 3.9.25](https://www.python.org/downloads/release/python-3925/)
-   works on older systems, but 3.9 no longer gets security fixes.
-   Versions can differ. **Each must be at least 3.9.25.** On a Mac,
-   `3.9.6` is older. [Fix a failed check](#python-and-login-shells) first.
-3. **Set up one agent.**
-   - Follow the instructions for [Claude Code](https://code.claude.com/docs/en/quickstart),
-     [Codex in a terminal](https://learn.chatgpt.com/docs/codex/cli)
-     or [Codex on the desktop](https://learn.chatgpt.com/docs/quickstart).
-   - Choose a trusted folder. For practice, [make the tutorial folder first](tutorial/README.md#session-0-make-the-folder).
-     In a terminal, change to it and run `claude` or `codex`. In an app,
-     open that folder. Check the full path before trusting it.
-   - Sign in and start each tool you’ll use once. The personal installer
-     looks for its settings folder. A project install connects both tools.
-4. **Check Python in each agent’s session.** If you need
-   [Python inside the project](tutorial/README.md#prepare-python-inside-the-project),
-   prepare it there first. Ask the agent to run `python3 --version` in that
-   folder. [Fix a failure or a version below 3.9.25](#python-and-login-shells)
-   before installing.
+The installer lists changes. If it skipped a tool you need, start that
+tool and repeat installation. [Resolve any error](#install-messages)
+before continuing. A Codex `AGENTS.override.md` can stop both tools.
 
-## 3. Install, step by step
+Run `~/.agents/context-workbench/install --check`. Expect no output
+and status 0. In Bash or Zsh, check with `echo $?` immediately.
+The result covers only the tools the installer found.
 
-The *checkout* is the copy of Workbench that supplies the scripts and skills.
-Choose **one** installation by what the agent can access. With either you can
-[keep project files private or share them in Git](#set-up-a-project).
+<a id="step-4-start-a-fresh-local-session"></a>
 
-- **The agent can use your home folder**
-  - [Install once for your account](#step-1-clone-the-workbench).
-    You choose which projects get context files.
-- **You want setup confined to one folder**
-  - [Install inside that project](#install-inside-one-project).
-- **You’ve chosen a different location**
-  - [Use your own checkout](#custom-setup-from-your-terminal), including
-    one shared by several projects.
+### Open a new chat
 
-### Step 1. Clone the Workbench
-
-Run this as one command, even if it wraps across several lines.
-
-```bash
-git clone https://github.com/sathabbott/context-workbench.git ~/.agents/context-workbench
-```
-
-- **Did the clone finish?**
-  - `Cloning into …` tells you Git started. In Bash or Zsh, run `echo $?`
-    immediately afterward for the *exit status*, the number Git returned.
-    Stop on an error or a number other than 0. [Check the message](#install-messages)
-    before using that folder.
-  - [Check the copy you cloned](#choose-a-workbench-release). For a new project
-    the trusted default branch is fine. Choose a specific release there if needed.
-- **Later on**
-  - Keep your own rules and skills in [your settings](make-it-yours.md),
-    outside this folder.
-
-### Step 2. Install the rules and skills
-
-This changes your account settings for each tool the installer finds.
-Projects with their own installation still use their own Workbench.
-
-- **Claude Code**
-  - The installer adds a marked pointer to `~/.claude/CLAUDE.md` and links
-    skills under `~/.claude/skills/`. Both follow `CLAUDE_CONFIG_DIR` if set.
-- **Codex**
-  - The pointer goes in `~/.codex/AGENTS.md` or `AGENTS.md` under `CODEX_HOME`.
-    Skill links still go in `~/.agents/skills/`.
-
-Use absolute paths for either setting. Keep your own instructions outside
-the marked blocks. [Using a different Codex size limit?](#install-messages)
-
-Run this as one word, including the hyphen.
-
-```bash
-~/.agents/context-workbench/install
-```
-
-Look for a line for each change. If it skips a tool you use, start that
-tool once and run install again. You can leave an unused tool skipped.
-If installation stops, [check the message](#install-messages) before step 3.
-A Codex `AGENTS.override.md` can stop setup for both tools.
+Open the trusted project folder again so the rules load.
 
 <details>
-<summary>Example output for a first installation with both tools and default folders</summary>
+<summary>Check what your agent can see</summary>
 
-```
-linked ~/.claude/skills/workbench-check
-linked ~/.claude/skills/workbench-handoff
-linked ~/.claude/skills/workbench-help
-linked ~/.claude/skills/workbench-maintain
-linked ~/.claude/skills/workbench-plan
-linked ~/.claude/skills/workbench-refresh
-linked ~/.claude/skills/workbench-roles
-linked ~/.claude/skills/workbench-setup
-linked ~/.agents/skills/workbench-check
-linked ~/.agents/skills/workbench-handoff
-linked ~/.agents/skills/workbench-help
-linked ~/.agents/skills/workbench-maintain
-linked ~/.agents/skills/workbench-plan
-linked ~/.agents/skills/workbench-refresh
-linked ~/.agents/skills/workbench-roles
-linked ~/.agents/skills/workbench-setup
-added the rules block in ~/.claude/CLAUDE.md
-added the rules block in ~/.codex/AGENTS.md
-```
-
-With one tool, look for its changes and a `skipped` line for the other.
-A repeat install lists changes or says `nothing to do: already installed`.
-
-</details>
-
-### Step 3. Check the installation
-
-Run this on one line with a single space after `install`.
-
-```bash
-~/.agents/context-workbench/install --check
-```
-
-Did you get your prompt back with no message? In Bash or Zsh type
-`echo $?` immediately after the check.
-
-- **No output from the check and status 0**
-  - The check passed for the tools the installer found. If step 2 skipped
-    one you need, start it and [repeat installation](#step-2-install-the-rules-and-skills)
-    and the check.
-- **A message or another number**
-  - [Find the installer message](#install-messages) before continuing.
-
-### Step 4. Start a fresh local session
-
-Open the trusted folder in your app or run `claude` or `codex` there
-so the new rules load. [Choose a model and effort](models-and-efforts.md#1-find-your-starting-setting)
-or [set preferences across projects](make-it-yours.md#choose-your-defaults).
-
-<details>
-<summary>Optional check that your agent can see the Workbench</summary>
-
-> Do you have the Context Workbench rules loaded? Which Workbench skills
-> can you use?
+> **You** · Which Workbench skills can you use here?
 
 Look for `workbench-setup`, `workbench-plan` and `workbench-help`.
-To ask for one by name, try `/workbench-help Where do my rough notes go?`
-in Claude Code or `$workbench-help Where do my rough notes go?` in Codex.
-
-A listed name tells you the tool recognizes the skill. If you have more
-than one copy, [check which file it actually opened](#session-and-project-questions).
+With multiple copies, [check which file opened](#session-and-project-questions).
 
 </details>
 
-<a id="7-where-to-go-next"></a>
+<a id="4-your-first-project"></a>
 
-### Choose what to do next
+## Your first project
 
-- [Try the tutorial](tutorial/README.md#session-0-make-the-folder) for a practice run.
-- [Set up your project](#set-up-a-project). Unsure where? Start in a plain folder outside Git.
-- [Plan a move](#migrate-an-existing-project) if you have notes or instructions to keep.
-- [Join a project](#join-an-existing-project) someone shared with you.
-- [Pick up your work](#when-work-spans-sessions) if this copy already has a Workbench index, `context/README.md`.
-
-[Look up the rules and file layout](standard.md). With a personal installation
-you can also [keep cross-project decisions at home](#optional-home-context).
-Skip this for project work.
-
-## 4. Your first project
-
-**Installation connects the tools. Setup creates the project’s index
-and logs folder.** Either installation works with
-[both kinds of context root](standard.md#layout).
+Installation connects the tools. Setup creates the project files.
+Either installation supports a [private workspace or shared repository](standard.md#layout).
 
 ### Join an existing project
 
-Open `AGENTS.md` at the top of the trusted clone. Follow its pointer
-to the startup instructions in `WORKBENCH.md`. Find the `Context root:`
-line there. Use an older first line in `AGENTS.md` only if there’s
-neither a pointer nor separate Workbench instructions. Look for
-`context/README.md`. Only tracked files came with the clone.
+In a trusted clone, open `AGENTS.md`. Follow its pointer to
+`WORKBENCH.md` and find the `Context root:` line. Only for an older
+layout with neither a pointer nor a separate file, check line one
+of `AGENTS.md`. Look for `context/README.md`. A clone includes only
+tracked files. Stop on missing or conflicting instructions or index.
 
-1. **Read the `standard:` field first.**
-   - **Missing or conflicting instructions or index?**
-     - Stop and ask the owner. The index alone might be ordinary
-       documentation. Never use an old first line to bypass a broken pointer.
+1. **Use the installation named in `standard:`.**
    - **`.agents/context-workbench/standard.md`**
-     - Use the project installation, even if you have a personal copy.
-       A fresh clone lacks *placement*, the private record of the folder,
-       Workbench checkout and parent rules. [Connect this clone](#install-inside-one-project)
-       without creating a root. If already connected, check placement
-       and read any named rules first.
+     - [Connect this clone](#install-inside-one-project) to the project
+       installation, even if you have a personal copy. A new clone lacks
+       *placement*, the private record of paths and parent rules. If
+       connected, verify placement and read the named rules first.
    - **`~/.agents/context-workbench/standard.md`**
-     - Use your personal installation. If absent, [check prerequisites](#2-before-you-start)
-       and [install it](#step-1-clone-the-workbench).
-   - **Selected copy confirmed absent?**
-     - Ask for help installing it. Under the available rules, independent
-       work can continue. Respect holds and known incompatibilities.
-       A broken link or denied read doesn’t establish absence.
+     - Use the personal installation. [Install it](setup.md#1-install-once-per-account)
+       if absent.
+   - **Selected tools confirmed absent**
+     - Ask for setup help. Independent work can continue under available
+       rules, holds and known incompatibilities. A denial or broken link
+       doesn’t prove absence.
 
    <a id="compare-the-selected-installation"></a>
-   **Compare the selected installation** before pickup. Confirm the trusted
-   checkout has a regular `templates/WORKBENCH.md`. Stop if it’s missing.
-   Follow startup checks, including ownership and holds. Have the agent run
-   the selected installer by absolute path with `--version` alone. To check
-   manually, run `./install --version` by itself in that checkout.
-   [Compare both lines](versioning.md#2-check-your-project). Older minor?
-   Stop work, keep the project record and [update with the owner](README.md#update).
-   [Check the installation](README.md#check) in its original mode.
-   Stop on failed checks.
+   **Compare the selected installation.** Confirm the checkout has a
+   regular `templates/WORKBENCH.md`. Follow startup checks including task
+   ownership and holds. Have the agent run the selected installer by
+   absolute path with `--version` alone. For a manual check, use
+   `./install --version` in that checkout. [Compare both lines](versioning.md#2-check-your-project).
+   Older installed minor? Stop project work. Keep the marker and
+   [update with the owner](versioning.md#update). [Check the installation](versioning.md#check)
+   in its original mode. Stop on failed checks.
 2. **Check the saved work.** <a id="check-the-saved-work"></a>
-   Open a fresh chat at the top of the clone. Use the branch or
-   worktree that holds the work you need. Ask
+   Open a new chat at the top of the clone on the branch or worktree
+   holding your task.
 
-   > What’s finished, what’s next and where are the decisions recorded?
-   > Show me which files you used. Leave the files alone.
+   > **You** · What’s finished and what’s next? Show me the files you
+   > used. Leave them unchanged.
 
-3. **Check the answer.** Follow `context/README.md` to your task’s state
-   file. Nothing listed yet? Ask the owner where to start. If the agent
-   missed a listed file, [check the folder and installation](#session-and-project-questions).
+3. **Check the answer.** Follow `context/README.md` to the task’s state
+   file. Missing task? Ask the owner. [Wrong answer?](#session-and-project-questions)
 
-Continue with [the daily routine](#5-the-daily-routine). Skip new root setup.
+[Start working](use-it.md). Skip new root setup.
 
 ### Set up a project
 
-Already ran `context-init` successfully for this new root? Keep its output
-and go to step 3. Otherwise, if you have notes, logs or instructions,
-[start with an inventory](#migrate-an-existing-project).
+Have the successful `context-init` output for this new root?
+Start at step 3. Existing notes or instructions? [Plan the move](#migrate-an-existing-project) first.
 
-1. **Choose where to keep the records.**
-   - **Workspace context root for private work**
-     - Unsure? Choose a plain folder outside Git, for example
-       `mkdir ~/my-analysis`. If it exists, check what’s in it first.
-     - You can keep repositories inside it or nest it in another workspace.
-       Stay outside the enclosing workspace’s `context/`, `logs/` and
-       `notes/`. Its rules and privacy limits still apply.
-   - **Repository context root for work shared through Git**
-     - Choose the top of a Git repository, where `.git` lives. To start
-       one, check that the empty folder is outside any checkout before
-       running `git init`. Everyone who can read the repository can read
-       committed context. Keep private material outside it.
-   - Keep raw data in approved storage. Only give the agent data you may
-     use with its service.
-   - Personal setup normally adds the full path to your private list,
-     `~/.agents/context-workbench-roots.txt`. [Change the list or turn it off](#choose-a-private-list-of-known-roots)
-     before setup if you prefer. Project registration defaults to off.
-2. **Open that folder in a fresh chat.** Use the prompt for your choice.
+1. **Choose a folder.**
+   - **Private workspace**
+     - Use a plain folder outside Git, for example `mkdir ~/my-analysis`.
+       Check any existing folder first. You can put repositories inside it.
+       Stay outside an enclosing workspace’s `context/`, `logs/` and
+       `notes/`. Its rules still apply.
+   - **Shared Git repository**
+     - Use the top of the checkout. To start one, confirm the empty
+       folder is outside Git, then run `git init`. Everyone who can read
+       the repository can read committed records.
+   - **Privacy**
+     - Keep raw data in approved storage. Share only files permitted
+       with the service. Personal setup normally registers the full
+       path on a [private list](#choose-a-private-list-of-known-roots).
+       Change that choice before setup. Project registration defaults to off.
+2. **Open a new chat there.** For a [private folder](setup.md#2-open-the-folder-in-a-new-chat)
+   use the workspace prompt. For a repository you want to share, ask
 
-   **Workspace context root**
+   > **You** · Use this Git repository as the context root.
+   > Set up project files I can share with collaborators.
 
-   > Set up context files for this project. Use this folder as a workspace context root.
-
-   **Repository context root**
-
-   > Set up context files for this project. Use this Git repository as the context root so its context can be shared with collaborators who can read it.
-
-   - Confirm the folder and kind of root. [Check paths and commands](#session-and-project-questions)
-     before approving. If the agent finds substantial instructions or
-     project records, [plan a migration](#migrate-an-existing-project).
-   - Keep the successful `context-init` output, including `context root:`,
-     `created:` and `to do:`. Check `known roots:` separately for registration.
-3. **Fill in `AGENTS.md` with your agent.** Explain the project, rules and
-   what’s private. Review *Workbench version* in `WORKBENCH.md`.
-   Approve the first [version entry](versioning.md#2-check-your-project)
-   separately from automatic updates after future patch checks.
-   You can request proposals only. File limits and project review still apply.
-4. **Check the result.**
+   Confirm the folder, type of root, [commands and paths](#session-and-project-questions).
+   If existing records turn up, plan a migration. Keep `context root:`,
+   `created:` and `to do:` from successful setup. Check registration
+   separately under `known roots:`.
+3. **Review the instructions.** Tell the agent the project’s purpose,
+   rules and privacy limits for `AGENTS.md`. Read *Workbench version*
+   in `WORKBENCH.md`. Approve the [first verified version](versioning.md#2-check-your-project)
+   separately from future automatic patch updates. You can ask for
+   proposals only. File limits and project review still apply.
+4. **Verify the result.**
    - Look for `AGENTS.md`, `WORKBENCH.md`, `CLAUDE.md`, `context/README.md`
      and `logs/`, plus `notes/` in a private workspace.
-   - **Check the installation and lint the whole project**
-     - Use `Fresh setup:` only if this root’s successful setup created
-       both instruction files and the target still matches. Otherwise
-       [check the upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do) first.
-     - Ask the agent to [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
-       The installation check and lint should finish silently with exit 0.
-   - **Check the end of line one in `WORKBENCH.md`**
-     - After verification, for example, a clean `Checkout: v0.5.2` gives
-       ` · verified v0.5.2`. Your version number may differ. Check that the recorded version matches the `Checkout` version you verified.
-     - Still blank? A trial can’t verify a release. The installation owner
-       may need to confirm the release in this checkout and the project owner
-       must approve the first entry. Ask what’s missing.
-       [Restart verification](skills/workbench-maintain/SKILL.md#verify-a-release) after a wait.
+   - Use `Fresh setup:` only if this successful setup created both
+     instruction files and the target still matches. Otherwise
+     [check upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
+   - Ask the agent to [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
+     Installation check and whole-project lint should finish silently
+     with status 0. Stop on failure.
+   - On line one of `WORKBENCH.md`, compare the verified version with
+     the exact `Checkout` release. A trial can’t verify a release.
+     If blank, ask what’s missing. The installation owner may need to
+     confirm the release. The project owner approves the first entry.
+     Restart verification after a wait.
 
 ### Migrate an existing project
 
-In a fresh chat agree which folders and records the agent may inspect.
-Keep private notes closed. If you need a project installation, agree
-on the plan before installing anything.
+Agree on which folders and records the agent may read. Keep private notes
+closed. Plan the move before installing inside the project.
 
-> Inventory this project’s existing notes, logs and agent instructions
-> within the scope we agreed. Show me a migration plan for Context
-> Workbench before changing any files.
+> **You** · List the existing records and instructions we agreed to check.
+> Show me where each would go. Wait before changing files.
 
-- **Before moving anything**
-  - Review where each record will go. Keep private material outside Git
-    and current rules and permissions in `AGENTS.md`. Approve the moves
-    and [registration choice](#choose-a-private-list-of-known-roots) first.
-- **After the move**
-  - Check moved links and the session log. Ask the agent to
-    [finish the applicable upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
-    Keep the old version until verification succeeds. Check `WORKBENCH.md`
-    and ask about skipped registration separately.
+- **Before moving**
+  - Keep private material outside Git. Keep current rules and
+    permissions in `AGENTS.md`. Approve the moves and [registration choice](#choose-a-private-list-of-known-roots).
+- **After moving**
+  - Check links, the session log and registration. Ask the agent to
+    [finish any upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do).
+    Keep the old version in `WORKBENCH.md` until verification succeeds.
 
-## 5. The daily routine
+<a id="5-the-daily-routine"></a>
 
-Open the project folder you set up. For a private workspace, open the
-workspace folder itself.
-
-### When work spans sessions
+## When work spans sessions
 
 <details>
 <summary>Command restrictions? Mention them in your first message.</summary>
 
-- **Help the agent find your project.**
-  - Give the full path to the working folder with any links resolved.
-    Mention shell restrictions. If you have to run Git through a project
-    script, give its path too.
-- **Resuming a task?**
-  - Before checking the version, the agent needs to read the saved
-    assignment and check who owns it and what’s on hold.
-- **Was a required check denied?**
-  - Have the agent report what’s blocked and stop the work that depends
-    on it. Don’t try another route.
+Give the full folder path with links resolved, any shell limits and the
+path to any required Git wrapper. The agent checks the saved assignment,
+owner and holds before checking the version.
 
 </details>
 
-1. **Find out where things stand.** No saved task yet? Try “Show me one
-   input I could check. Leave the files alone.” Otherwise ask in a fresh chat.
+If a required check is denied, stop the work that needs it.
+Don’t try another route.
 
-   > Tell me where things stand and what comes next. Wait for me before
-   > starting work or changing files.
+1. **Open the project where you saved the task.**
+   - Check the folder and branch. Ask where you left off on that task.
+     Compare the reply with the state file listed in `context/README.md`.
+2. **Record decisions as you go.**
+   - Check the changed file and lint result. Review unrelated findings separately.
+3. **Before closing the chat, ask it to update the state and log.**
+   - Look for a next step or completion. Use the pickup prompt from
+     `workbench-refresh` in a fresh chat. Another owner or pending transfer?
+     [Check the handoff](standard.md#transfer-a-task) before continuing.
 
-   Compare the reply with the state file listed in `context/README.md`.
-   If the agent picked the wrong task, give it the task name.
-2. **Record decisions as you go.** You can say “Record that decision.”
-   Check the state or decisions file. If the agent skipped lint, ask it
-   to run the check and fix problems its change caused. Review unrelated
-   findings separately.
-3. **Save before you stop.** Ask the chat doing the work.
+[See an example with a plot](use-it.md)
 
-   > Update the state file and the log before we stop.
+### Optional planning and work across chats
 
-   The `workbench-refresh` skill tells the agent what to save and how to
-   give you a pickup prompt. Check that the state file names the next
-   step or says the task is done. You can end a terminal chat with `/quit`.
-4. **Pick up in the same project.** Open a fresh chat at the context root
-   on the branch or in the worktree where you saved the task. Use the
-   pickup prompt or ask “Where did we leave off on …?” with the task name.
-   Check the answer before continuing. If another chat owns it or a
-   transfer is pending, [check the handoff](standard.md#transfer-a-task).
+- **Draft or readiness question**
+  - The agent should leave files alone. If it starts early, stop it and
+    check what ran or changed.
+- **Prepare a step to run while you’re away**
+  - This saves a plan where safe. Check what’s ready, what needs a
+    decision and who can help. Nothing should start yet.
+- **Start a saved step**
+  - Check the owner, outputs and stopping point. For `Owner: unassigned`,
+    send the start sentence to one chat. That approves only that step.
 
-#### Optional planning and work across chats
-
-For a big piece of work, tell the agent what you’d like to accomplish.
-
-> Use the workbench-plan skill. Show me a draft and wait for my reply.
-
-Look for the draft in chat. Check the tool activity, state, log and
-work files. The agent may skip saying it will wait. If it starts early,
-ask it to stop and report what it ran or changed. Once you agree, ask
-it to save the steps. Tell it explicitly when to begin.
-
-| You want to… | Say… |
-|---|---|
-| Plan future roles | “How should I split this work?” |
-| Transfer a task someone already owns | “Have another chat take over this task.” |
-| Find a step you can run later | “Which part is ready to run while I'm away?” |
-| Save a plan for later | “Prepare the count check to run while I’m away. Stop before starting.” |
-| Start a saved step | “Start the count check in the saved plan.” |
-
-- **You’re deciding what can run**
-  - A readiness question leaves your files alone. You can ask the
-    agent to save a step once you agree on it.
-- **You want the plan saved**
-  - Asking the agent to prepare work to run while you’re away
-    **saves the plan** where safe. Even if nothing can run, look for
-    what’s missing, who can help and which steps have to wait.
-- **You’re ready to start**
-  - Check the outputs, decisions and stopping point. For a step marked
-    `Owner: unassigned`, send the start sentence to one chat in the
-    project. That gives [just that step](standard.md#state-logs-and-tasks)
-    your go-ahead. Answer any open question the step depends on.
-
-[Practise these choices](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
+[Try these choices with the practice data](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
 
 ### Pick up a checked result in a fresh chat
 
-Say you’re about to fit a peak. You want to check how many events are in the
-input. You still need a *background model* to estimate how many events
-under the peak come from other processes. If you come back tomorrow, can you tell what you checked
-and what’s still up to you?
+Use the [practice spectrum](tutorial/README.md#session-1-set-up-the-project).
+You can check the input before deciding how to model the background
+under the peak.
 
-**Optional practice.** [Session 1](tutorial/README.md#session-1-set-up-the-project)
-creates and protects `data/spectrum.csv`, a table of counts.
-[Just reading? See the data.](tutorial/README.md#the-spectrum)
+**Just want the column names?** After [startup](#compare-the-selected-installation)
+and permission to read the file, run this **one line** in the practice folder.
 
-- **Just want the column names?**
-  - Once the [startup checks](#compare-the-selected-installation) pass
-    and you’re allowed to inspect the file, run this read-only command
-    **as one line** in the practice folder. It needs no temporary file
-    or shell variable.
+```bash
+head -n 1 data/spectrum.csv
+```
 
-    ```bash
-    head -n 1 data/spectrum.csv
-    ```
+Expect `mass_low,mass_high,count`. Stop on a missing file or different
+headings. Check the folder and filename. Leave the input alone.
 
-  - Look for `mass_low,mass_high,count`. If the file is missing or the
-    headings differ, check the folder and filename before going on.
-    Leave the original file alone.
+For the full exercise, use your [saved plan](tutorial/README.md#session-2-plan-the-analysis)
+with the background choice still open. Already decided?
+[Keep your fit and start another attempt](tutorial/README.md#start-another-attempt).
 
-Try one question about that file.
+1. **Check the count in the chat working on the fit.**
 
-| I want to… | Try asking… |
-|---|---|
-| Understand the file | “Why are there only 80 rows when we generated 21,500 events? Show me how you know.” |
-| Check it myself | “Give me a command to add up the counts. I’ll run it.” |
-| Try a small piece first | “Try just the four rows with lower edges (`mass_low`) from 110 through 113. Show me their counts and the sum, then stop.” |
-| Leave something for tomorrow | “Save which input we checked, how we checked it and what I still need to decide.” |
+   > **You** · How many rows are in `data/spectrum.csv`, excluding the header?
+   > Add up the counts. Leave the fit for later.
 
-If the answer is all you need, you can stop there.
-
-For the full pickup, use the practice folder with the
-[Session 2 plan](tutorial/README.md#session-2-plan-the-analysis) saved and
-the background choice open. Already decided?
-[Start another attempt](tutorial/README.md#start-another-attempt) for
-Sessions 1 and 2. Keep your finished work.
-
-1. **Check the input.** Ask
-
-   > How many data rows are in `data/spectrum.csv`, and what’s the sum
-   > of the `count` column? Leave the fit for later.
-
-   Each row covers one mass interval (a *bin*). In a terminal in the
-   practice folder, skip the header and add the third column yourself.
+   Check the third column yourself in the same folder.
 
    ```bash
    awk -F, 'NR > 1 { events += $3 } END { print NR - 1, events }' data/spectrum.csv
    ```
 
-   Look for `80 21500`. That’s 80 bins holding 21,500 events.
-   If either number differs, **stop before saving**. Check the folder,
-   filename and column headings with the agent. Keep the original file.
+   Expect `80 21500` for 80 mass intervals holding 21,500 events.
+   If either differs, stop before saving and check the input.
 
-   Used another chat for the count? Ask it for a note with the file,
-   method, result and open decision. Paste it into the chat responsible
-   for the fit. Use that chat for step 2.
+2. **Save what you checked.**
 
-2. **Leave a record.** Ask
+   > **You** · Record the file, method and both numbers in the fit’s state
+   > file. Leave the background model open.
 
-   > Record the CSV path, how we got the total and the result in the fit’s
-   > state file. Leave the background model open.
+   Follow `context/README.md` and check that record.
 
-   Follow `context/README.md` to the state file. Check the fit section
-   for the filename, how you counted, both numbers and the open choice.
+3. **Open a fresh chat in the same folder.**
 
-3. **Open a fresh chat in the same folder.** Leave the answer out of
-   your question. That’s the fun part.
+   > **You** · Which input did we check for the fit? Where can I verify
+   > the total? What’s left for me to decide?
 
-   > Which input did we check for the fit, where can I verify the total,
-   > and what do I still need to decide?
-
-   Check the answer against the CSV and the saved fit section. The
-   agent should find the `count` column and leave the model choice to
-   you. If it gives an old answer, point it to the fit section and
-   ask it to check again.
-
-The fit stays with its owner. Before choosing the background,
-[try a second opinion](tutorial/README.md#plan-a-second-opinion) or
-[hand over just the four-bin check](tutorial/README.md#hand-over-the-four-bin-check).
-Otherwise [continue the fit](tutorial/README.md#session-3-decide-do-the-work-record).
+   Check the reply against the file and saved plan. The fit stays with
+   its owner. [Continue with the background choice](tutorial/README.md#session-3-decide-do-the-work-record).
 
 ### Who can pass on your decisions?
 
 An identifiable chat can carry your words to another. That alone doesn’t
-transfer the task. [Choose whether decisions must come directly from you](make-it-yours.md#who-can-carry-your-decision).
+transfer the task. [Choose who can relay decisions](make-it-yours.md#who-can-carry-your-decision).
 
-## 6. When something goes wrong
+<a id="6-when-something-goes-wrong"></a>
+
+## When something goes wrong
 
 [Install messages](#install-messages) · [Python](#python-and-login-shells) · [Wrong project or skill](#session-and-project-questions) · [Home setup](#personal-home-setup-stopped)
 
@@ -565,7 +352,7 @@ transfer the task. [Choose whether decisions must come directly from you](make-i
     write, compare with the approved plan and backups first.
   - **Rules or layout differ?**
     - Stop before retrying. [Joining](#join-an-existing-project)? Use a
-      matching checkout. For an approved conversion [follow Update](README.md#update).
+      matching checkout. For an approved conversion [follow Update](versioning.md#update).
       Keep `--update-rules` off checks and previews.
   - **First install stopped before saving placement?**
     - [Repeat project installation](#install-inside-one-project) with the same
@@ -592,8 +379,8 @@ transfer the task. [Choose whether decisions must come directly from you](make-i
     ```
 
   - The first status check should be silent. Inspect ignored files in
-    the second. [Save local work](README.md#recover-from-local-changes-in-the-installed-copy)
-    before switching. For an older installation use [Update](README.md#update).
+    the second. [Save local work](versioning.md#recover-from-local-changes-in-the-installed-copy)
+    before switching. For an older installation use [Update](versioning.md#update).
     For an unused matching copy resume your install step. Unsure who
     owns it? Ask before moving it.
 - **Git can’t access the repository**
@@ -604,7 +391,7 @@ transfer the task. [Choose whether decisions must come directly from you](make-i
 - **A personal `AGENTS.override.md` exists**
   - When the installer detects Codex, even an empty override stops setup
     for both tools. [Preserve your rules](make-it-yours.md) and review the
-    file with its owner before moving it aside. Then [install](#step-2-install-the-rules-and-skills)
+    file with its owner before moving it aside. Then [install](setup.md#1-install-once-per-account)
     and [check](#step-3-check-the-installation) again.
 - **Unrecognized or edited personal block**
   - Stop and back up the whole file. [Identify the block and recover it](scripts.md#check-or-remove-a-personal-installation)
@@ -646,22 +433,21 @@ shared Workbench with you.
 
 ### Session and project questions
 
-- **You're back after a break**
-  - Open the folder and branch where you saved your work. [Ask where
-    things stand](#when-work-spans-sessions) and compare the answer with
-    the state file listed in `context/README.md`.
+If a required check is denied, stop dependent work. Don’t try another route.
+
 - **The agent doesn’t seem to know the project**
   - Check that it opened the folder and branch containing your work.
     Ask it to find `context/README.md` and follow the index to the
     state file for your task.
-  - [Check your installation](README.md#check). In a project installation,
+  - [Check your installation](versioning.md#check). In a project installation,
     run the check from the project folder with any original `--within` flags.
 - **Something in the project looks wrong or out of date**
   - **Files and links** · “Use `workbench-check` to check this project’s context files.”
   - **Installation** · “Check the Workbench installation for this project too.”
   - **Decisions** · “Review the content of this project’s context files. Which instructions or decisions look out of date?”
   - Ask for a report first. Choose repairs after reading it.
-- **The agent doesn't use the skill you expected**
+- **The agent skips the skill you expected**
+  - For example, you have a spectrum and want a draft fit plan.
   - **With a project installation**
     - A personal copy can have the same name. For example, Claude
       Code’s [slash command can select your personal skill](https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name)
@@ -669,8 +455,8 @@ shared Workbench with you.
     - Ask for the project file by path. Check the file the tool
       actually opened.
 
-      > Read `.agents/context-workbench/skills/workbench-plan/SKILL.md`
-      > in this project. Use it to draft a plan. Show me the plan and wait.
+      > **You** · Read `.agents/context-workbench/skills/workbench-plan/SKILL.md`
+      > here. Draft a plan to fit the spectrum and wait.
 
     - If the tool refuses the read, stop that step and any steps
       that need it. Check which project setup the owner intended.
@@ -759,7 +545,7 @@ index to hide a missing one.
     Keep that terminal open. Continue only after `Verified` with the
     expected tag and commit. Already at that commit? Return to setup.
   - To select it in a **new, unused clone** with Git 2.23 or later,
-    [check for local work](README.md#update) first. Stop on changes.
+    [check for local work](versioning.md#update) first. Stop on changes.
     Run `git switch --detach --no-overwrite-ignore "$commit"`. Stop on
     failure. Confirm `git rev-parse HEAD` matches, repeat the clean status
     and template checks. This pins the copy at one commit. Agree on
@@ -790,8 +576,8 @@ Workbench checkout, skill links and private settings out of commits.
     For a new repository run `git init` at the chosen top level before
     setup. Follow all six steps.
 - **Already installed here?**
-  - [Check that installation](README.md#check). To change versions
-    [use Update](README.md#update).
+  - [Check that installation](versioning.md#check). To change versions
+    [use Update](versioning.md#update).
 
 Workbench procedures start with project skills only. If a personal skill
 has the same name, [check which copy loaded](#session-and-project-questions).
@@ -850,7 +636,7 @@ has the same name, [check which copy loaded](#session-and-project-questions).
    - **Joining a shared root**
      - Keep the shared instructions. Stop if setup wants to change them.
        A fresh clone without saved placement can’t preview a conversion.
-       Use a matching checkout or ask the owner to [preview the update](README.md#update)
+       Use a matching checkout or ask the owner to [preview the update](versioning.md#update)
        in an established installation. Don’t add `--update-rules` here.
    - **Adding Workbench for the first time**
      - Will setup change the pair when either file is tracked, replace
@@ -891,7 +677,7 @@ has the same name, [check which copy loaded](#session-and-project-questions).
        with the owner. Reuse steps you can confirm. Do this if neither
        label appears too.
 6. **Open a fresh chat in this folder.** For the tutorial,
-   [start Session 1](tutorial/README.md#session-1-set-up-the-project).
+   [continue with the spectrum](tutorial/README.md#session-1-set-up-the-project).
    Otherwise [follow steps 3 and 4 of Set up a project](#set-up-a-project)
    to finish `AGENTS.md`, decide on the first version entry and future
    patches, and verify the whole project.
@@ -958,7 +744,7 @@ project still need checking.
 
 | What the session can use | Setup |
 |---|---|
-| Your personal checkout and skills | [Check your installation](README.md#check) or [install it](#step-1-clone-the-workbench). |
+| Your personal checkout and skills | [Check your installation](versioning.md#check) or [install it](setup.md#1-install-once-per-account). |
 | A specific checkout outside the project | [Use that copy](#custom-setup-from-your-terminal). Check access and setup in each project. |
 | Only software inside the project | [Install inside it](#install-inside-one-project). Test the script from the agent session. |
 
@@ -978,7 +764,7 @@ Need project files? [Set up the project](#set-up-a-project) first.
   - Ask the agent to find the root and run lint. Check that the folder
     contains the intended `context/README.md`. Expect silent success and exit 0.
 - **Installation**
-  - [Run the installation check](README.md#check). If the agent can’t check
+  - [Run the installation check](versioning.md#check). If the agent can’t check
     Git tracking and ignores, run that same check in the permitted remote
     terminal. Report it separately from lint. [Project wiring](scripts.md#project-wiring)
 - **Several projects**
@@ -1068,7 +854,7 @@ first. For a shared project [check its installation choice](#join-an-existing-pr
     personal instructions resolve. The default private list stays in `~/.agents/`.
 - **Moving an installation**
   - Confirm who uses this copy and where the links point. Stop if the
-    move would break another project’s installation. [Check for local work](README.md#recover-from-local-changes-in-the-installed-copy).
+    move would break another project’s installation. [Check for local work](versioning.md#recover-from-local-changes-in-the-installed-copy).
     After an agreed move, confirm `~/.agents/context-workbench` points to the
     new copy. Keep the list and any custom choice. Rerun the same install and check.
 
@@ -1208,8 +994,8 @@ personal paths in private settings or chat.
 
 The installer configures Claude Code and Codex. We’ve tested both.
 In an earlier Kilo CLI trial the rules and skills loaded and the saved
-files matched the tutorial checks through Session 2. This was a check
-of the files. Sessions 3–5 remain unverified for Kilo.
+files matched the earlier tutorial through the saved plan. Later
+steps and this revision remain unverified for Kilo.
 
 1. **Find where the agent loads rules and skills.** Look in its setup guide,
    or ask the agent which startup instruction file and skill directories it
