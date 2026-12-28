@@ -12,8 +12,8 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
 
 1. **Choose a base for your task branch.** Agree on the problem you
    want to solve and what can wait. The *base* is the branch you start
-   from and ask to merge back into. Never commit directly to `main` or
-   `dev`.
+   from and ask to merge back into. Never commit new work directly to
+   `main` or `dev`.
 
    - **Choose `main` for changes compatible with the current release**
      - A guide correction or a new test can go here between releases.
@@ -47,8 +47,26 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
    on the merged commit too. If the merge publishes guides, check the
    deployment and the changed pages.
 
-The maintainer periodically merges `main` into `dev`. Use the same
-review, checks, approval and verification for that pull request.
+### Keeping dev current
+
+After each update to `main`, the maintainer syncs `dev`. Any new edits
+and all merges into `main` follow the [usual process](#making-a-change).
+Stop and report any missing or failed check.
+
+1. Fetch both branches. If `dev` already contains the latest commit on
+   `main`, you’re done. Use the remote tips throughout.
+2. Confirm the incoming changes passed independent review and GitHub
+   checks. In a clean checkout at the `dev` tip, merge the `main` tip
+   locally. Never rebase or force-push.
+3. **On conflict, stop.** Before resolving it, ask the maintainer whether
+   to open a pull request, get an independent review, both or neither.
+   Consider batching updates only for conflicts that need either.
+4. **If the merge needs no edits**, skip the second pull request and
+   independent review. Run the [applicable checks](#which-checks-do-i-need)
+   on the combined files.
+5. Confirm merge approval and recheck both remote tips. If either moved,
+   start over. Push directly to `dev`. Verify that the pushed files match
+   what you checked locally and that **Tests** passes on that commit.
 
 ### Which checks do I need?
 
