@@ -90,6 +90,9 @@ Use absolute paths for custom settings. `CLAUDE_CONFIG_DIR` changes
 both Claude locations. `CODEX_HOME` changes the Codex instruction folder
 only. Keep personal instructions outside the marked blocks.
 
+If you enabled home, check the [backup and update](scripts.md#updating-home)
+before reinstalling. Installation never turns home on.
+
 <a id="step-3-check-the-installation"></a>
 
 ### Check the installation
@@ -490,19 +493,16 @@ index to hide a missing one.
     ordinary work but can’t verify a release.
 - **You need a particular release**
   - Use the release agreed with the project owner. A *tag* names it.
-    Get the tag and full commit ID from the maintainer. If the installation
-    owner confirms the release in this checkout and the commit matches,
-    return to the install step. Stop on a conflict.
-  - To check the announcement yourself, follow just
-    [Verify the release on main](tester-migration.md#verify-the-release-on-main).
-    Keep that terminal open. Continue only after `Verified` with the
-    expected tag and commit. Already at that commit? Return to setup.
+    Reuse the installation owner’s confirmation of the tag and commit
+    here, or [verify the release on main](tester-migration.md#verify-the-release-on-main).
+    Stop on any missing or conflicting evidence. Keep that terminal open.
+    Already at that commit? Return to setup.
   - To select it in a **new, unused clone** with Git 2.23 or later,
     [check for local work](versioning.md#update) first. Stop on changes.
     Run `git switch --detach --no-overwrite-ignore "$commit"`. Stop on
     failure. Confirm `git rev-parse HEAD` matches, repeat the clean status
-    and template checks. This pins the copy at one commit. Agree on
-    any later switch with the owner.
+    and template checks. This leaves the checkout detached at that release.
+    Record any instruction to keep it there.
 - **Already in use or a check failed?**
   - Preserve the copy and [check with the owner](#install-messages).
     Don’t switch an existing installation here.

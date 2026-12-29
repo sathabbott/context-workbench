@@ -657,6 +657,14 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project, ".agents/context-workbench")
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         self.assert_done(self.local_command(source, "bin/context-init", project))
+        chain = self.assert_done(self.local_command(source, "bin/context-root", "--chain", "--within", project, project))
+        self.assertTrue(chain.startswith(f"Placement: standalone\nRoot: {project}\n"), chain)
+        self.assertNotIn(self.home, chain)
+        preview = self.assert_done(self.local_command(source, "bin/context-audit",
+                                                      "--check-upgrade", "--within", project, project))
+        self.assertIn("Guidance: current project startup", preview)
+        self.assertNotIn("Home:", preview)
+        self.assertNotIn(self.home, preview)
         for rel in ("install", "bin/context-root", "bin/context-lint"):
             with (source / rel).open("w") as stream:
                 stream.write("#!/bin/sh\necho unexpected checkout execution\nexit 9\n")
@@ -671,6 +679,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertNotIn("unexpected checkout execution", out + err)
         self.assertIn("Entries blocked before root resolution: 1", out)
         self.assertIn("Installation checks: 0 completed, 1 unavailable", out)
+        for args in [(project,), ("--roots-file", inventory)]:
+            code, out, err = self.run_bin("context-audit", "--check-upgrade", *args)
+            self.assertEqual(code, 2, out + err)
+            self.assertNotIn("unexpected checkout execution", out + err)
+            self.assertIn("configured Workbench", out + err)
 
 
     def test_scoped_audit_does_not_report_an_excluded_checkout_path(self):

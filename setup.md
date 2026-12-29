@@ -12,6 +12,7 @@ Create an empty folder outside Git. Open only trusted folders you may share.
 ## 1. Install once per account
 
 Installed and checked? [Skip to 2](#2-open-the-folder-in-a-new-chat).
+Already use an older copy? [Update it in place](versioning.md#update).
 
 On macOS or Linux with home folder access, open the folder in
 [Claude Code or Codex](getting-started.md#2-before-you-start) and sign in.

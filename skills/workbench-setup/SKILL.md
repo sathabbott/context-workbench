@@ -160,8 +160,9 @@ Only when the user asks for one. First decide with the user which kind
    its printed marker and installer steps with the owner. In personal
    mode, if init left AGENTS.md alone, review the pair with the
    owner. Use the matching AGENTS template for the pointer and
-   root-WORKBENCH.md for the sibling. Keep only the matching installation
-   section and all shared checks. Preserve the original marker
+   `templates/root-WORKBENCH.md` for the sibling. Project installations
+   use `templates/project-WORKBENCH.md` and the managed rules instead.
+   Preserve the original marker
    and field if present. For existing roots follow the migration in
    [workbench-maintain](../workbench-maintain/SKILL.md#move-to-workbenchmd).
    If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only

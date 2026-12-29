@@ -166,10 +166,9 @@ evidence is missing or out of date. Reuse steps you can confirm.
 
 1. **Choose the release once.**
    - **Already using the agreed release?**
-     - Keep that checkout. Confirm the release with the installation owner
-       or match its tag and full commit ID to the trusted remote and
-       announcement. Ask the maintainer for missing details. Stop on a
-       conflict with the release or changelog.
+     - Keep that checkout. Reuse the installation owner’s confirmation
+       or [check the public release](tester-migration.md#verify-the-release-on-main).
+       Stop on a conflict with the release or changelog.
    - **Need a different checkout version?**
      - Follow [Update](#update) through [Reinstall and check](#reinstall-and-check).
        Check access before switching and preview the projects before
@@ -240,11 +239,10 @@ A trial, dirty checkout or unknown version can’t establish a release.
 A reliable target still tells you which minor applies. Keep the version field.
 If the target is absent or conflicts with the tag, resolve that first.
 
-**Expected a different tag?** For a public release, confirm the full
-commit ID and tag with the maintainer. Keep private candidate tags local.
+**Expected a different tag?** Keep private candidate tags local.
 For a release on `main` from a trusted `origin`, [verify just that
 release](tester-migration.md#verify-the-release-on-main). Stop unless
-you see `Verified` with the expected tag and commit. Stay on your
+the checks pass for the expected tag and commit. Stay on your
 current checkout and rerun `./install --version` by itself. If you use
 another remote or the result still surprises you, ask the owner before
 recording anything.
@@ -281,6 +279,12 @@ Workbench ignores lightweight tags and tags outside the changelog’s
 
 ## Update
 
+> Update Workbench to the latest release.
+
+**Still on v0.5?** Give the agent the [one-time guide](upgrade-v0.6.md)
+with that request. From v0.6 on it can find the incoming procedure
+itself. Use the ordinary installer in place. Keep existing settings.
+
 Update once per *checkout*, the copy that supplies the Workbench scripts.
 Already installed and checked the agreed version?
 [Compare it with each project](#2-check-your-project).
@@ -301,42 +305,45 @@ Paused partway through? [Check where to resume](skills/workbench-maintain/SKILL.
 
 ### Choose a release
 
-Confirm the owner’s choice, the trusted remote, everyone using this copy
-and all affected projects. Record the starting branch or detached state,
-`git rev-parse HEAD` result, installation mode and scope privately in the chat.
-Keep trials and pins in place. If Git is older than 2.20, stop and check
-with the maintainer before fetching tags.
+Confirm who owns the copy and which projects use it. Pause other users.
+Record the starting branch or detached state, `git rev-parse HEAD`,
+installation mode, settings and scope privately. Respect holds, pins
+and trials. An exact release detached during setup can be ordinary.
+If it is unclear why this copy is detached, ask before changing it.
 
-**Moving from v0.5 to v0.6?** Before switching, follow the incoming
-release’s [automated audit checklist](scripts.md#automated-audits) for
-shared jobs and each project. Otherwise you can miss upgrade reminders.
+- **A public release** · [Verify the release on main](tester-migration.md#verify-the-release-on-main).
+  Stay within the agreed minor for a patch. Keep the exact `commit`.
+- **Every change on `main`, only if requested** · On `main` tracking the
+  trusted `origin/main`, run `git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main`.
+  Use `git rev-parse --verify refs/remotes/origin/main` to set `commit`.
+  Get agreement on any new minor. A commit past a tag can support
+  ordinary work but can’t verify a release.
 
-**Moving to v0.5 with the marker (`Context root:`) or Workbench rules
-still in `AGENTS.md`?** Do [step 1 of the move](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
-before switching. Check access to both files on every required route.
-Stop on a conflict or failure.
+**Read before switching.** From the trusted checkout read the incoming
+procedure, including *Update the installation*, and the checklists.
 
-- **You want to record a release or accept a patch offer**
-  - Get the announced *tag* (release name) and full *commit ID* (exact
-    revision) from the maintainer. For a patch offer stay in the agreed
-    major and minor.
-  - With the trusted `origin`, follow only
-    [Verify the release on main](tester-migration.md#verify-the-release-on-main).
-    Continue only after `Verified` with that tag and commit. Come back here
-    with `commit` still set in the same terminal.
-- **You want every change on `main`**
-  - Include new minors only by agreement. A commit past a tag can support
-    ordinary work but can’t verify a release.
-  - On `main` tracking the trusted `origin/main`, run
-    `git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main`.
-    Stop on failure. Run `commit=$(git rev-parse --verify refs/remotes/origin/main)`.
-    Stop on failure. Review that commit with the owner.
+```bash
+git show "$commit:skills/workbench-maintain/SKILL.md"
+git show "$commit:CHANGELOG.md"
+```
 
-For either route, continue only on clean, unpinned `main` tracking the
-trusted `origin/main`. Check `git merge-base --is-ancestor HEAD "$commit"`.
-Only on exit 0, run `git merge --ff-only --no-overwrite-ignore "$commit"`.
-Stop if the merge fails. If you’re ahead, detached, on another branch
-or in a trial, agree on a separate switch with the owner. Never reset the checkout.
+Read linked steps the same way at `commit`. For [v0.5 to v0.6](upgrade-v0.6.md)
+include the guide and [caller checklist](scripts.md#automated-audits).
+If the marker is still in `AGENTS.md`, check access for the
+[move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+before switching. Stop on any failure, conflict or missing instruction.
+
+**Switch once.** Recheck authority, the starting commit and local work.
+Require `git merge-base --is-ancestor HEAD "$commit"` to succeed. If
+already there, go straight to confirmation. Otherwise use the agreed route.
+
+- On clean, unpinned `main` tracking `origin/main`, run
+  `git merge --ff-only --no-overwrite-ignore "$commit"`.
+- On a clean detached release with confirmed permission to update
+  in place, use `git switch --detach --no-overwrite-ignore "$commit"`
+  with Git 2.23 or later.
+- For any other branch, a trial, a failed check or an unclear choice,
+  stop and agree on a separate plan. Never reset the checkout.
 
 ### Confirm the checkout
 
@@ -351,7 +358,7 @@ or in a trial, agree on a separate switch with the owner. Never reset the checko
 
 ### Preview each project
 
-1. For v0.5 check [path and list restrictions](CHANGELOG.md#optional-home-context)
+1. From v0.5 on check [path and list restrictions](CHANGELOG.md#optional-home-context)
    even if you skip home setup. Ask your agent to use the selected
    checkout’s `workbench-maintain` to [preview every affected project](scripts.md#preview-an-upgrade)
    **before the first refresh**. Keep the original scope and any custom size limit.
@@ -373,7 +380,8 @@ the [size limit](scripts.md#whats-the-size-budget), include `--budget-bytes N`
 on the install step only. **Stop at the first error.**
 
 - **Personal installation**
-  - Run `./install`, then `./install --check`.
+  - Confirm any [enabled home change](scripts.md#updating-home) first.
+    Run `./install`, then `./install --check`. Keep the backup path private.
 - **Project installation**
   - Will the refresh change the instruction pair when either file is
     tracked, replace managed rules or convert the old inline layout?

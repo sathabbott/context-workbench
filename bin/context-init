@@ -49,7 +49,6 @@ import stat
 import tempfile
 
 INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-TEMPLATES = os.path.join(INSTALL_DIR, "templates")
 CHANGELOG = os.path.join(INSTALL_DIR, "CHANGELOG.md")
 LINT = os.path.join(INSTALL_DIR, "bin", "context-lint")
 STANDARD = "~/.agents/context-workbench/standard.md"
@@ -62,7 +61,7 @@ UPGRADE = 'use "Upgrade a project" in workbench-maintain before recording a veri
 sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isolated Python
 try:
     from workbench_scope import POINTER, SIBLING, instruction_path, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, has_context_header, project_block, read_git_basis, validate_basis
-    from workbench_scope import root_template, is_home, HOME_HELP
+    from workbench_scope import root_template, instruction_source, is_home, HOME_HELP
     from workbench_git import GitMetadata
     from workbench_roots import ROOTS_LIST, checked_list, configured_roots_file
     import workbench_changelog
@@ -149,10 +148,7 @@ def installation_only(path, project, source, alias, basis_record):
 
 
 def fill(template, values):
-    with open(os.path.join(TEMPLATES, template), encoding="utf-8") as f:
-        text = f.read()
-    if template == "root-WORKBENCH.md":
-        text = root_template(text, project=values["STANDARD"] == PROJECT_STANDARD)
+    text = instruction_source(INSTALL_DIR, "templates/" + template)
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
     return text
@@ -639,7 +635,7 @@ def main(argv):
 
     files = (
         ("context/README.md", "index.md"),
-        (SIBLING, "root-WORKBENCH.md"),
+        (SIBLING, root_template(project)),
         ("AGENTS.md", "repo-AGENTS.md" if repository else "root-AGENTS.md"),
         ("CLAUDE.md", "root-CLAUDE.md"),
     )
@@ -692,10 +688,8 @@ def main(argv):
                             f"    {marker}\n  then run project install with the same placement and "
                             "--update-rules to create the pair")
             else:
-                mode = "Project" if project else "Personal"
-                todo.append(f"Create WORKBENCH.md from templates/root-WORKBENCH.md and add the pointer in AGENTS.md. First line:\n    {marker}\n"
-                            f"  without a version field: {UPGRADE}\n"
-                            f"  Keep only the {mode} installation section and all shared checks.")
+                todo.append(f"Create WORKBENCH.md from templates/{root_template(project)} and add the pointer in AGENTS.md. First line:\n    {marker}\n"
+                            f"  without a version field: {UPGRADE}")
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if fresh:

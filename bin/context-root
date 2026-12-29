@@ -1,5 +1,9 @@
 #!/usr/bin/env -S python3 -IB
-"""context-root [--within DIR]... [dir]: print the context root holding dir.
+"""context-root [--chain] [--within DIR]... [dir]: print the context root holding dir.
+
+--chain checks the entire chain before printing it, outermost first.
+Read each named file separately. A project installation stops at its
+confirmed parent rules. Without --chain only the nearest root is printed.
 
 dir defaults to the working directory. The root is the first folder, walking
 up from dir (dir included), holding a context/README.md whose first line is
@@ -37,7 +41,7 @@ try:
     from workbench_scope import is_home, home_state, reject_home_notes
     from workbench_git import git_directory, main_worktree as scoped_main_worktree, repository_top
     from workbench_scope import (Scope, ScopeError, instruction_path, context_marker, has_context_header,
-                                 uses_project_instructions, validate_basis, validate_read_basis)
+                                 uses_project_instructions, validate_basis, read_placement)
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_git", "workbench_scope"}:
         raise
@@ -82,6 +86,8 @@ def first_link(path):
 
 def is_root(d):
     if is_home(d):
+        if SCOPE is not None:
+            raise RootError("scoped discovery cannot inspect home")
         return home_state(d) in ("pending", "verified")
     context = os.path.join(d, "context")
     st = lstat_or_none(context)
@@ -180,7 +186,7 @@ def main(argv):
     if argv in (["-h"], ["--help"]):
         print(__doc__.strip())
         return
-    within, dirs = [], []
+    within, dirs, chain = [], [], False
     args = iter(argv)
     for arg in args:
         if arg == "--within":
@@ -188,12 +194,14 @@ def main(argv):
             if value is None:
                 raise RootError("--within needs an absolute directory")
             within.append(value)
+        elif arg == "--chain" and not chain:
+            chain = True
         elif arg.startswith("-"):
-            raise RootError("usage: context-root [--within DIR]... [dir]")
+            raise RootError("usage: context-root [--chain] [--within DIR]... [dir]")
         else:
             dirs.append(arg)
     if len(dirs) > 1:
-        raise RootError("usage: context-root [--within DIR]... [dir]")
+        raise RootError("usage: context-root [--chain] [--within DIR]... [dir]")
     d = os.path.abspath(dirs[0]) if dirs else os.getcwd()
     selected = Scope.for_script(within, __file__, target=d)
     SCOPE = selected if selected.dirs else None
@@ -205,16 +213,83 @@ def main(argv):
     st = lstat_or_none(d)
     if st is None or not stat.S_ISDIR(st.st_mode):
         raise RootError(f"{d}: not a directory")
-    root = source_owner(d) or walk_up(d)
-    if root is None or is_home(root):
-        primary = main_worktree(d, required=root is not None)
-        if primary is not None:
-            root = walk_up(os.path.abspath(primary)) or root
+    if chain:
+        result = instruction_chain(d)
+        if result:
+            print(result)
+        return
+    root = discover(d)
     if root is not None:
         validate_project(root)
         print(root)
     elif SCOPE is not None:
         validate_basis(SCOPE.boundary(d), source=SOURCE, scope=SCOPE)
+
+
+def discover(d):
+    root = source_owner(d) or walk_up(d)
+    if root is None or is_home(root):
+        primary = main_worktree(d, required=root is not None)
+        if primary is not None:
+            root = walk_up(os.path.abspath(primary)) or root
+    return root
+
+
+def instruction_chain(d):
+    """Use the same parent a second discovery call would use for each root."""
+    sections = []
+    seen = set()
+    while True:
+        if d.splitlines() != [d]:
+            raise RootError("a chain path must fit on one line")
+        root = discover(d)
+        if root is None:
+            if SCOPE is not None:
+                boundary = SCOPE.boundary(d)
+                basis = validate_basis(boundary, source=SOURCE, scope=SCOPE)
+                sections.append(parent_rules(boundary, basis))
+            break
+        if root in seen or root.splitlines() != [root]:
+            raise RootError("repeated or multiline context root in chain")
+        seen.add(root)
+        basis = validate_project(root)
+        marker = instruction_path(root)
+        override = os.path.join(root, "AGENTS.override.md")
+        agent = override if lstat_or_none(override) else os.path.join(root, "AGENTS.md")
+        files = [agent] if marker.name == "AGENTS.md" else [agent, str(marker)]
+        label = "Home" if is_home(root) else "Root"
+        lines = [f"{label}: {root}"]
+        if label == "Home" and sections:
+            lines.append("Skip the home index body, topics and logs.")
+        for path in files:
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                raise RootError(f"{path}: expected regular instructions")
+            with open(path, "rb") as stream:
+                if not stream.read(1):
+                    raise RootError(f"{path}: empty instructions")
+            lines.append(f"Read: {path}")
+        sections.append("\n".join(lines))
+        if basis is not None:
+            sections.append(parent_rules(root, basis))
+            break
+        if SCOPE is not None and root == SCOPE.boundary(root):
+            sections.append(parent_rules(root, validate_basis(root, source=SOURCE, scope=SCOPE)))
+            break
+        primary = None
+        if lstat_or_none(os.path.join(root, ".git")):
+            primary = main_worktree(root, required=True)
+        d = os.path.dirname(primary or root)
+        if d == root:
+            break
+        if SCOPE is not None:
+            SCOPE.checked(d)
+    if sections:
+        return "\n".join(reversed(sections)) + "\nGlobal and nested repository rules are separate."
+    return ""
+
+
+def parent_rules(root, basis):
+    return "Placement: standalone" if basis == "standalone" else f"Parent rules: {os.path.join(root, basis)}"
 
 
 def source_owner(d):
@@ -231,7 +306,7 @@ def validate_project(root):
     if SCOPE is not None:
         git_directory(root, SCOPE)
     if uses_project_instructions(root):
-        validate_read_basis(root, SOURCE, SCOPE)
+        return read_placement(root, SOURCE, SCOPE)[1]
 
 
 if __name__ == "__main__":

@@ -2,7 +2,9 @@
 """Check the project folders you name. With no folders, check the roots on
 your selected private list. Personal setup normally uses
 ~/.agents/context-workbench-roots.txt. A project installation starts without a list.
-Home checks exclude children and global wiring. Check those separately.
+Home audits exclude children and global wiring. Check those separately.
+--check-upgrade previews selected roots and applicable wiring instead of
+auditing. Pending actions can give 0, blockers give 1 and incomplete checks 2.
 For folder and list audits, exit 0 means no findings or advisories only
 (see the last line), 1 means violations and 2 means an incomplete check,
 including a missing root. Read upgrade reminders even on success.
@@ -95,13 +97,36 @@ def trusted_project(root, scope):
     return True
 
 
-def unavailable_project(root, error):
-    print(f"Local lint unavailable ({error})")
+def unavailable_project(root, error, label):
+    print(f"{label} unavailable ({error})")
     print(f"Workbench installation for {str(root)!r} unavailable; "
           "run the audit explicitly from the project's trusted Workbench")
 
 
-def audit(folders, scope, budget, listed=False):
+def preview_upgrade(root, project, scope_args, budget_args):
+    """A list authorizes data selection only. Never execute a listed checkout."""
+    if not project and scope_args:
+        print("Preview unavailable (personal wiring needs access to the tool homes)")
+        return 2
+    installer = BIN.parent / "install"
+    for option in ("--compatibility", "--check-upgrade"):
+        args = ["--project", root, option, *scope_args] if project else [option, root]
+        if option == "--check-upgrade":
+            args.extend(budget_args)
+        code, output = check([installer, *args])
+        if output:
+            print(output.removesuffix("\n"))
+        if code:
+            if code == 1 and option == "--compatibility":
+                print("Version stop. Resolve it before previewing instructions and wiring for this root.")
+            return code
+        if not output:
+            print(f"Preview unavailable (no {option} result)")
+            return 2
+    return 0
+
+
+def audit(folders, scope, budget, listed=False, preview=False):
     root_results = {}
     wiring_results = []
     status = 0
@@ -112,7 +137,8 @@ def audit(folders, scope, budget, listed=False):
     advisories = False
     scope_args = [part for directory in scope.dirs for part in ("--within", directory)]
     budget_args = ["--budget-bytes", str(budget)]
-    label = "Scoped lint" if scope.dirs else "Lint"
+    label = "Upgrade preview" if preview else "Scoped lint" if scope.dirs else "Lint"
+    local = "Upgrade preview" if preview else "Local lint"
     print(f"{label} budget: {budget:,} bytes")
     for number, folder in enumerate(folders, 1):
         folder = Path(folder) if listed else Path(os.path.expanduser(folder)).absolute()
@@ -128,14 +154,16 @@ def audit(folders, scope, budget, listed=False):
             continue
         print(f"\nProject folder {str(folder)!r}", flush=True)
         try:
+            if preview and scope.dirs and is_home(folder):
+                raise ScopeError("home outside project preview")
             if is_home(folder) and home_state(folder) == "incomplete":
                 raise ScopeError(f"incomplete home setup. {HOME_HELP}")
             direct_project = trusted_project(folder, scope)
         except (ScopeError, OSError, UnicodeError) as error:
             if is_home(folder):
-                print(f"Local lint unavailable ({error})")
+                print(f"{local} unavailable ({error})")
             else:
-                unavailable_project(folder, error)
+                unavailable_project(folder, error, local)
                 wiring_results.append(2)
             blocked_before_resolution += 1
             status = 2
@@ -144,7 +172,7 @@ def audit(folders, scope, budget, listed=False):
         discovery_args = scope_args or (["--within", str(folder)] if direct_project else [])
         code, output = check([BIN / "context-root", *discovery_args, folder], allow_findings=False)
         if code != 0:
-            if direct_project:
+            if direct_project and not preview:
                 wiring_results.append(audit_install(folder, discovery_args))
             blocked_before_resolution += 1
             status = 2
@@ -157,7 +185,7 @@ def audit(folders, scope, budget, listed=False):
                 root = Path(output.removesuffix("\n"))
             else:
                 print("No context root found")
-                if direct_project:
+                if direct_project and not preview:
                     wiring_results.append(audit_install(folder, discovery_args))
                 status = 2
                 unchecked += 1
@@ -184,7 +212,7 @@ def audit(folders, scope, budget, listed=False):
         try:
             project = direct_project if root == folder else trusted_project(root, scope)
         except (ScopeError, OSError, UnicodeError) as error:
-            unavailable_project(root, error)
+            unavailable_project(root, error, local)
             root_results[key] = 2
             wiring_results.append(2)
             status = 2
@@ -192,6 +220,13 @@ def audit(folders, scope, budget, listed=False):
             continue
         print(f"Checking root {str(root)!r}", flush=True)
         project_scope = scope_args or (["--within", str(root)] if project else [])
+        if preview:
+            code = preview_upgrade(root, project, project_scope, budget_args)
+            root_results[key] = code
+            if code == 2:
+                unchecked += 1
+            status = max(status, code)
+            continue
         code, output = check([BIN / "context-lint", "--audit", *project_scope, *budget_args, root])
         if output:
             print(output.removesuffix("\n"))
@@ -235,10 +270,14 @@ def audit(folders, scope, budget, listed=False):
               f"{unavailable_roots} unavailable")
         if blocked_before_resolution:
             print(f"Entries blocked before root resolution: {blocked_before_resolution}")
-        print(f"Installation checks: {len(wiring_results) - unavailable_wiring} completed, "
-              f"{unavailable_wiring} unavailable")
+        if not preview:
+            print(f"Installation checks: {len(wiring_results) - unavailable_wiring} completed, "
+                  f"{unavailable_wiring} unavailable")
     status = max([status, *wiring_results])
-    if status == 0:
+    if preview:
+        result = ("complete", "blocked", "incomplete")[status]
+        print(f"Upgrade preview: {result}. Selected roots only. Review actions before making changes.")
+    elif status == 0:
         print("Audit result: advisories only" if advisories else "Audit result: no findings")
     return status
 
@@ -347,10 +386,14 @@ def main():
     parser.add_argument("--budget-bytes", metavar="N", type=int, default=DEFAULT_BUDGET,
                         help="positive lint budget in bytes for either installation (default: %(default)s)")
     parser.add_argument("--memory", metavar="MEMORY", help="check this memory directory without reading its contents")
+    parser.add_argument("--check-upgrade", action="store_true",
+                        help="preview selected roots and applicable wiring without changes or a lint audit")
     parser.add_argument("--original-project", metavar="PROJECT", help="verified original project folder for --memory")
     args = parser.parse_args()
     if args.budget_bytes <= 0:
         parser.error("--budget-bytes must be positive")
+    if args.check_upgrade and (args.memory is not None or args.original_project is not None):
+        parser.error("--check-upgrade cannot check memory")
     scope = Scope.for_script(args.within, sys.argv[0])
     if args.memory is not None and not args.folders:
         return memory_location(args.memory, args.original_project, scope)
@@ -363,7 +406,8 @@ def main():
                 print(f"All-roots coverage unavailable (known-roots list disabled; saved choice unavailable: {error})")
                 return 2
             folders = known_roots(chosen, scope)
-        return audit(folders, scope, args.budget_bytes, listed=not args.folders) if folders else 2
+        return audit(folders, scope, args.budget_bytes, listed=not args.folders,
+                     preview=args.check_upgrade) if folders else 2
     parser.error("pass project folders (none: the known roots), or use --memory with an optional --original-project")
 
 

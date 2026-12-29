@@ -305,6 +305,12 @@ tests. They don’t need a Workbench release.
    already on `main`.
 2. Open the release pull request into `main`. Verify the full release
    tree and its checks. Ask the maintainer to approve the merge.
+   Use a two-parent merge commit. Put `Context Workbench vMAJOR.MINOR.PATCH`
+   on one line by itself in the **body**, substituting the final version
+   from the changelog. Reserve that line for releases. Check the final
+   message, including any copied pull request text. Never squash or rebase
+   a release. A corrected release merge before tagging supersedes an
+   earlier notice for the same version.
 3. Verify the merged commit and any guide deployment. Get separate
    approval to [push the tag](#public-tags) and to update any live
    installation.
@@ -316,7 +322,8 @@ tests. They don’t need a Workbench release.
     Keep released instructions as written. Collect proposed steps under
     one free-text `## Unreleased` heading. When preparing the release,
     remove draft-only notes and replace the heading with a dated release
-    heading. That’s when the upgrade target can change.
+    heading. That’s when the upgrade target can change. Keep the released
+    entry as the first level-two heading, before any fenced code.
 - **How to format the heading**
   - The scripts read level-two release headings outside code fences.
     Use `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. Only the newest entry may
@@ -367,6 +374,15 @@ Use an annotated Git tag named `vMAJOR.MINOR.PATCH` on the approved
 commit on `main`. Use one release tag per commit. The maintainer
 approves each tag push separately.
 Use Git tags only. Do not publish GitHub Releases.
+
+From v0.6 on, use the exact notice as the annotation subject. Set `tag`
+to the final version and `commit` to the verified release merge. Create
+the local tag with `git tag -a "$tag" "$commit" -m "Context Workbench $tag"`.
+Fetch `main` from the trusted remote. **Before any push**, run the
+[notice check](tester-migration.md#verify-the-release-on-main) against
+this local tag, skipping the tag fetch. Require the expected commit.
+After the separately approved push, repeat the whole check from a
+different clean checkout, including the remote tag. Stop on any mismatch.
 
 **Keep published tags fixed.** People who fetched the original tag
 can keep it even after updating their checkout. A guide correction,

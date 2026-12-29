@@ -19,6 +19,8 @@ with your actual paths.
 | [Install, check or remove Workbench](#install---check----uninstall) | `./install` |
 | [Preview an upgrade with a personal installation](#preview-an-upgrade) | `./install --check-upgrade ROOT` |
 | [Preview an upgrade with a project installation](#preview-an-upgrade) | `./install --project DIR --check-upgrade` |
+| [Preview selected projects](#preview-an-upgrade) | `context-audit --check-upgrade [FOLDER...]` |
+| [Compare a project with the tools](#version) | `./install --compatibility ROOT` |
 | [Find the checkout release and upgrade target](#version) | `./install --version` |
 
 ## How to read the result
@@ -50,7 +52,8 @@ failed before continuing.
 - **`./install`**
   - 0 means it finished. A clean `--check` is silent. A 1 means
     `--check` found something to fix or `--check-upgrade` found an
-    instruction set that would exceed the limit.
+    instruction set that would exceed the limit. With `--compatibility`,
+    1 means stop project work.
   - With `--version`, read both lines even on success. A 0 means
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
@@ -195,6 +198,15 @@ start in your working directory.
 Use the real path. On macOS, `/tmp` is a symlink. `pwd -P` prints the
 physical path. Run `context-root --help` or `context-root -h` on its own
 for help on standard output and exit 0. An invalid call exits 2.
+
+**Need all enclosing roots?** Add `--chain`. The command checks the full
+route before printing it, outermost first. Each `Root` or `Home` is followed
+by the instruction paths to read separately. A child skips home’s index
+body, topics and logs. For a Git root the next search starts above its
+main checkout. For a project installation first confirm placement and
+parent rules, then keep `--within`. The chain stops at the confirmed
+boundary. Read any other applicable instructions separately. An error
+returns 2 with no partial chain.
 
 - **Which folder wins?**
   - The search starts in `dir` and works upward. It looks for
@@ -781,10 +793,25 @@ Confirm permission to list names, read instructions and inspect link
 destinations first. If any required part is unavailable, stop before
 writing. Keep the original settings and [size limit](#whats-the-size-budget).
 
+**Several roots** · Run `bin/context-audit --check-upgrade` from the
+trusted installation. Name the folders or use its [private list](#the-list-of-known-roots).
+It checks each resolved root once. Compare coverage with the projects
+you expect. A listed path never selects a different executable. For
+other installations repeat from their trusted checkout. Keep the project
+scope. A scoped run can’t check personal wiring.
+
+Read the version action, guidance, wiring and size results separately.
+0 means the requested previews finished. Pending edits or reviews can
+remain. 1 means a version or size blocker. 2 means incomplete coverage
+and takes precedence. Resolve any stop before refreshing. Run the
+[regular audit](#context-audit-folder) separately.
+
 - **Personal installation**
   - Set `root` to the project’s absolute path. Run
-    `./install --check-upgrade "$root"`. The refresh leaves that
-    project’s instructions alone. The preview reports a change to
+    `./install --check-upgrade "$root"`. Every personal preview includes
+    the [home action](#updating-home), even when you name a different
+    root. The installer leaves other projects’ instructions alone.
+    The preview reports a change to
     the personal Codex file separately. If that file alone would
     exceed the limit, pause and ask its owner. Moving project
     instructions can’t help. If the personal file would also
@@ -917,6 +944,34 @@ the same folder, there is one link per skill.
   - A later failure leaves the changes already printed in place.
     Fix the problem and rerun the command. Running it twice is fine.
 
+#### Updating home
+
+Personal installation, check and preview inspect home’s instruction
+paths and index for signs of setup. They check the expected directories
+and, for interrupted setup, the staged index and empty folders. They
+never walk home or read notes. They never activate or finish setup.
+Project installs skip this check.
+
+| Home alone | `--check` | Either preview |
+|---|---|---|
+| Absent, safely incomplete or current | 0 | 0, no change |
+| Supported older text in an active home | 1 | 0, backup and edit pending |
+| Damaged, ambiguous or unreadable | 2 | 2, resolve first |
+
+Other findings still count. Only `./install` makes the edit. With one
+writer and permission for the file, it saves the original to a new
+private `~/.agents/WORKBENCH.*.bak`, verifies it and prints the path.
+It replaces only the exact generated prefix in `~/WORKBENCH.md`,
+preserving line one, line endings and appended text. A pending first
+verification stays pending. An edited prefix needs manual review.
+Use the [transition guide](upgrade-v0.6.md) even if already switched.
+
+The installer rechecks the file and backup just before an atomic
+replacement. A concurrent write can still race that last check. Keep
+other writers paused. If a later wiring step fails, the home edit can
+already be complete. Check the files and any later edits before
+retrying. Keep the verified backup for manual recovery.
+
 #### Check or remove a personal installation
 
 **`unrecognized or edited block`?** Stop and back up the entire
@@ -1047,6 +1102,15 @@ installation, `--check` and uninstallation.
   Linux or macOS. Personal paths stay out of shared files, logs and check output.
 
 ### Version
+
+After placement, instruction reads, ownership and holds, use
+`./install --compatibility ROOT` for a personal root. For a project
+installation use `./install --project DIR --compatibility` with the
+original `--within` flags. The command reads the marker and shows the
+two version lines plus a [version action](standard.md#project-upgrades-and-verification).
+0 allows independent work within existing limits. 1 means stop for a
+known incompatibility. 2 means the check failed. This neither checks
+the rest of the installation nor approves a change. No network or writes.
 
 `./install --version` shows the checkout and project upgrade target
 without editing the files. Here’s an example from the older v0.4.0 release.

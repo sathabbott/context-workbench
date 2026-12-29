@@ -261,7 +261,7 @@ class ContextRootTests(Base):
         for flag in ("-h", "--help"):
             code, out, err = self.run_bin("context-root", flag)
             self.assertEqual((code, err), (0, ""))
-            self.assertIn("context-root [--within DIR]", out)
+            self.assertIn("context-root [--chain] [--within DIR]", out)
         for args in (("--unknown",), ("--help", "."), (".", "-h"), (".", ".")):
             self.assertError(self.run_bin("context-root", *args), "usage:")
 
@@ -1872,7 +1872,6 @@ class InitTests(Base):
         self.assertEqual(self.read(os.path.join(root, "AGENTS.md")), "# My rules\n")
         self.assertEqual(self.read(os.path.join(root, "CLAUDE.md")), "Claude notes\n")
         self.assertIn("to do: Create WORKBENCH.md from templates/root-WORKBENCH.md and add the pointer in AGENTS.md. First line:", out)
-        self.assertIn("Keep only the Personal installation section and all shared checks.", out)
         self.assertIn("to do: CLAUDE.md exists", out)
         readme = os.path.join(root, "context", "README.md")
         before = self.read(readme)
@@ -2354,15 +2353,18 @@ class InitCheckpointTests(Base):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""), out + err)
         text = self.read(os.path.join(root, "WORKBENCH.md"))
-        personal = text.split("### Personal installation")[1].split("### Required checks")[0]
-        self.assertRegex(" ".join(personal.split()),
-                         r"Step 1 · .*read `~/\.agents/context-workbench/templates/WORKBENCH\.md` in full.*Step 2a")
-        self.assertIn("~/.agents/context-workbench/bin/context-root", text)
-        self.assertIn('bin/context-root "<absolute parent of the root>"', text)
-        self.assertIn("successful empty result before step 3", text)
+        self.assertIn("`~/.agents/context-workbench/templates/WORKBENCH.md`", text)
+        self.assertIn("**Read that file in full**", text)
+        self.assertIn("again after compaction", text)
+        self.assertIn("If the section is missing, stop", text)
+        self.assertIn("With permission to edit", text)
+        self.assertNotIn("context-root", text)
+        shared = self.read(os.path.join(self.agents, "templates", "WORKBENCH.md"))
+        self.assertIn("## Personal startup\n", shared)
+        self.assertIn("context-root --chain", shared)
+        self.assertIn("install --compatibility", shared)
         self.assertNotIn("--within", text)
         self.assertNotIn("### Project installation", text)
-        self.assertIn("### Required checks", text)
 
     def test_fresh_and_existing_roots_can_find_the_right_procedure(self):
         """Instructions must survive a clone with no Workbench installed."""
@@ -2384,21 +2386,15 @@ class InitCheckpointTests(Base):
             guidance.append(instructions.split("## Workbench version\n")[1].split("\n## ")[0])
             # The collaborator may still have older rules. Check what travels
             # with the project, outside the installer-managed block.
-            self.assertIn("install --version", guidance[-1])
+            self.assertNotIn("install --version", guidance[-1])
             self.assertIn("task data", guidance[-1])
             self.assertIn("in parallel", guidance[-1])
             self.assertIn("denied", guidance[-1])
-            self.assertIn("workbench-maintain", guidance[-1])
-            text = " ".join(guidance[-1].split())
-            # A moved project can still permit a read while Workbench waits.
-            self.assertRegex(text,
-                             r"saved project path is confirmed stale.*pause Workbench"
-                             r".*Confirm and read current parent rules or confirm none apply"
-                             r".*permitted independent work proceed without Workbench commands or a version result")
-            # A final version query alone would miss a broken installation
-            # or a broken file elsewhere in the root after a deferral.
-            self.assertRegex(text,
-                             r"deferral.*install --version.*--check.*context-lint.*install --version")
+            self.assertIn("Offer setup", guidance[-1])
+            self.assertIn("Only confirmed absence", guidance[-1])
+            shared = self.read(os.path.join(self.agents, "templates", "WORKBENCH.md"))
+            self.assertIn("workbench-maintain", shared)
+            self.assertRegex(" ".join(shared.split()), r"deferral.*installer check.*full lint.*another version check")
             self.assertClean(self.lint(root))
         self.assertEqual(*guidance)
 
@@ -2571,7 +2567,7 @@ class InitCheckpointTests(Base):
 
 
 
-class InstallTests(Base):
+class InstallBase(Base):
     minors = (6, 5, 4)
     """install: links, the Claude import line and the Codex block, in a fake
     home, from a fake clone at ~/.agents/context-workbench."""
@@ -2599,6 +2595,8 @@ class InstallTests(Base):
                            text=True, env=self.env, cwd=self.tmp, timeout=60)
         return r.returncode, r.stdout, r.stderr
 
+
+class InstallTests(InstallBase):
     POINTER = "~/.agents/context-workbench/templates/WORKBENCH.md"
 
     def test_personal_preview_checks_planned_pair(self):
@@ -3253,6 +3251,7 @@ if __name__ == "__main__":
     from test_project_install import ProjectInstallTests
     from test_project_lint import ProjectLintTests
     from test_home import HomeTests
+    from test_upgrades import UpgradeTests, ReleaseTests
     from test_project_roots import ProjectRootTests
     from test_nested_roots import NestedRootTests
 

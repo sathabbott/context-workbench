@@ -9,46 +9,35 @@ includes the *baseline* for projects with no record of completed steps.
 
 ## Unreleased
 
-### Read the shared rules at startup
+### Shorter startup and in-place upgrades
 
-With a personal installation, the rules for skills, roles and context
-files are in the installed `templates/WORKBENCH.md`. A project’s
-`WORKBENCH.md` only asked the agent to confirm that file exists, so a
-chat could finish startup without reading it. Step 1 under *Personal
-installation* now asks for the read. Project installations already
-carry these rules and need no change.
+The personal installation now supplies the shared startup steps.
+`context-root --chain` finds enclosing roots in one call. The installer
+can compare versions, preview updates and back up and refresh recognized
+instructions at an enabled home. Project installations keep their
+scoped rules. Maintenance can move old index entries out of routine reads.
 
 ### Audit reminders can come with exit 0
 
-`context-lint --audit` and `context-audit` now return 0 with reminders,
+`context-lint --audit` and `context-audit` return 0 with reminders,
 1 for violations and 2 for incomplete checks. A missing root gives 2
 even when you name the folder. Plain lint, `--audit-permissions` and
 `--memory` keep their exit codes.
 
 ### Upgrade steps
 
-1. **Before switching tools, in either installation mode**
-   - [Update automated audits](scripts.md#automated-audits) for shared
-     jobs and each project. A job that watches only for 1 can miss
-     the reminder to upgrade this very project.
-2. **[Home](getting-started.md#optional-home-context), if you set it up**
-   - Update it in the same sitting as the tools. The tools require home’s
-     `WORKBENCH.md` to match their template exactly. Until it does,
-     startup checks stop for every personal project that reaches home.
-     1. Pause other sessions. Before switching the tools,
-        [check sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
-        and back up home’s `WORKBENCH.md`.
-     2. Switch the tools. Then copy the *Step 1* lines exactly from
-        `templates/root-WORKBENCH.md` to the same place in home’s file.
-     3. Run `context-root`, `context-lint` and `install --check-upgrade`
-        on home before resuming.
-   - To go back, restore home’s earlier file together with the earlier tools.
-3. **Each other root with a personal installation**
-   - After switching the tools, copy the same lines to the same place in
-     the root’s `WORKBENCH.md`. Keep the owner’s stricter rules.
-4. **Fresh chat**
-   - In each client you use, check that a new chat reads the installed
-     file before project data.
+Follow the [v0.5 to v0.6 guide](upgrade-v0.6.md) in the incoming release.
+
+1. **Before switching** · [Update automated audits](scripts.md#automated-audits)
+   for shared jobs and each project in either installation mode. Stop
+   other users of this installation. Agree on any enabled home edit.
+2. **Before refresh** · [Preview all affected roots](scripts.md#preview-an-upgrade).
+   Reinstall in place. Check the software and caller results.
+3. **Each adopting project** · Update collaborators first. Replace the
+   old personal startup section with the short one, keeping local rules.
+   The installer handles recognized home text. Leave project installation
+   guidance intact. In either mode, check fresh startup, audit reminders
+   and pickup before recording the verified release.
 
 ## v0.5.0 (2026-12-17)
 

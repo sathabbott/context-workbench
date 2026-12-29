@@ -594,7 +594,7 @@ with patch.object(os, "replace", interrupt_pointer):
         roles.rename(previous)
         rules = self.source / "templates/WORKBENCH.md"
         current = rules.read_bytes()
-        rules.write_text("# Previous rules\n")
+        rules.write_bytes(b"# Previous rules\n" + current)
         agent_file = self.project / "AGENTS.md"
         mine = b"# Project rules\nKeep the fit paused.\n"
         agent_file.write_bytes(mine)
@@ -628,8 +628,11 @@ with patch.object(os, "replace", interrupt_pointer):
         agents = agent_file.read_bytes()
         self.assertTrue(agents.endswith(mine))
         self.assertNotIn(b"# Previous rules", agents)
-        self.assertIn(current.replace(b"~/.agents/context-workbench/", b".agents/context-workbench/"),
-                      (self.project / "WORKBENCH.md").read_bytes())
+        from workbench_scope import project_block
+        installed = (self.project / "WORKBENCH.md").read_text()
+        self.assertEqual(installed, project_block(self.source) + "\n")
+        self.assertNotIn("## Personal startup", installed)
+        self.assertNotIn("# Previous rules", installed)
         self.assertNotIn(str(self.project).encode(), agents)
         self.assertIn("Parent rules: standalone", (self.project / RECORD).read_text())
         claude = (self.project / "CLAUDE.md").read_bytes()
