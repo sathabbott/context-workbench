@@ -14,8 +14,15 @@ includes the *baseline* for projects with no record of completed steps.
 The personal installation now supplies the shared startup steps.
 `context-root --chain` finds enclosing roots in one call. The installer
 can compare versions, preview updates and back up and refresh recognized
-instructions at an enabled home. Project installations keep their
-scoped rules. Maintenance can move old index entries out of routine reads.
+instructions at an enabled home. Maintenance can move old index entries
+out of routine reads.
+
+### Ending an assignment
+
+Both installations remind agents to record who received the result
+and check the current assignment before follow-ups. Promised rechecks
+stay open until completed or released. Saved plans put progress in the
+task record and keep the index useful after a step finishes.
 
 ### Audit reminders can come with exit 0
 
@@ -31,12 +38,16 @@ Follow the [v0.5 to v0.6 guide](upgrade-v0.6.md) in the incoming release.
 1. **Before switching** · [Update automated audits](scripts.md#automated-audits)
    for shared jobs and each project in either installation mode. Stop
    other users of this installation. Agree on any enabled home edit.
+   Check and back up each project installation on the matching version.
+   If one declines the required refresh, pause the shared switch.
 2. **Before refresh** · [Preview all affected roots](scripts.md#preview-an-upgrade).
+   For project installs [review the private diff](upgrade-v0.6.md#review-the-project-rules)
+   and protect custom text before replacing the managed block.
    Reinstall in place. Check the software and caller results.
 3. **Each adopting project** · Update collaborators first. Replace the
    old personal startup section with the short one, keeping local rules.
-   The installer handles recognized home text. Leave project installation
-   guidance intact. In either mode, check fresh startup, audit reminders
+   The installer handles recognized home text. Confirm the new reminder
+   and existing scoped checks in project installs. Check fresh startup, audit reminders
    and pickup before recording the verified release.
 
 ## v0.5.0 (2026-12-17)

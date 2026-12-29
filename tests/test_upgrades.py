@@ -17,6 +17,18 @@ STEP = """- Step 1 · Once check 1 below confirms the file, read
 """
 DEV = V05.replace("- Step 2a", STEP + "- Step 2a")
 HOME = scope.HOME_SCOPE + scope.HOME_GUIDANCE
+REMINDER = """**At the agreed stop or release** (`workbench-roles`), end that duty.
+Keep promised rechecks until done or released. The writer records once
+what ended, who received what and who’s next or “none”. If someone else
+must save or a save fails, give the user a note for the writer and warn
+that others may still send work.
+
+**Before sending or acting on a request between chats** (`workbench-handoff`),
+check the current assignment and latest decision for the recipient,
+revision, holds and agreed work. Route by request facts alone.
+Never ping a retired assignment. If unclear, hold and ask once.
+
+"""
 
 
 class UpgradeTests(suite["InstallBase"]):
@@ -288,11 +300,15 @@ class UpgradeTests(suite["InstallBase"]):
         for p in prefixes:
             self.assertEqual(scope.home_prefix(p + "Owner rules"), p)
             self.assertFalse(any(p.startswith(other) for other in prefixes if p != other))
-        # v0.5 generated project instructions and home activation evidence.
+        shared = (templates / "WORKBENCH.md").read_text()
+        project = scope.project_block(templates.parent)
+        for body in (shared, project):
+            self.assertEqual(body.count(REMINDER), 1)
+        # Only the common reminder changes the v0.5 project block.
         for body, digest in (
             ((templates / "project-WORKBENCH.md").read_text(),
              "7e3216207cb0787da07bc1790b41036f15cf08a087bb19afa3ff32b6bab25d12"),
-            (scope.project_block(templates.parent),
+            (project.replace(REMINDER, ""),
              "5bfd50ae4632a405b7b2ba2a932a66a5ea24275d6fa07399c9e1d67f0c3f52c9"),
             (scope.HOME_POINTER, "db6bff91ef32a5e92a664e710badc0840bfb3ee18c861dd7b0dc23aeb727bdca"),
             (scope.HOME_CLAUDE, "5a45970af056546f80bd7151e9df67a7d4b092a8f43b30a7ff2ed8cc1ca8c8cc"),
@@ -606,7 +622,8 @@ class ReleaseTests(suite["Base"]):
             ("tester-migration.md", ["Verify the release on main"]),
             ("scripts.md", ["Preview an upgrade", "Automated audits", "Updating home"]),
             (maintain, ["Update the installation", "If the upgrade pauses", "Verify a release", "Upgrade a project"]),
-            (guide, ["Adopt v0.6 in each project", "If you have already switched"]),
+            (guide, ["Before the switch", "Review the project rules", "Adopt v0.6 in each project",
+                     "If you have already switched"]),
         ):
             text = (root / file).read_text(encoding="utf-8")
             for heading in headings:

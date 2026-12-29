@@ -31,8 +31,8 @@ A fresh chat checks it against the saved fit.
   - Fix findings and stop when you accept the checked plot.
 - **[review] Check the peak-fit plot**
   - Start when asked, after the ◆ chat records pickup.
-  - Check the plot and comparison against the saved fit. Return the
-    findings and any requested recheck to the ◆ chat.
+  - Check the plot and comparison against the saved fit. Stop when
+    the ◆ chat receives the findings.
 
 </details>
 
@@ -58,13 +58,13 @@ the project folder containing the saved work.
 > Check `<script>`, `<plot>` and `<comparison>` against `<saved fit>`.
 > Verify observed minus fitted by bin, bin alignment, labels, units and
 > unchanged fitted values. Return a verdict, findings with file references
-> and any missing evidence for the ◆ chat. Stop unless I ask for a recheck.
+> and any missing evidence for the ◆ chat. Stop when it receives them.
 
 ### 3. Bring the answer back
 
-Take the findings or saved report to the ◆ chat for fixes. Bring any
-fix that needs rechecking back to the reviewer, then return the reply
-to the ◆ chat. You decide whether to accept the plot.
+Take the findings to the ◆ chat for fixes. That ends this review.
+If you want a second check, assign it for the revised plot. You decide
+whether to accept the plot.
 [Check when you can close the chats](#close-each-assignment-after-its-handback).
 
 ## Choose roles and find your way back
@@ -126,12 +126,22 @@ Move ◆ after the switch only if the whole assignment moved.
 
 ## Close each assignment after its handback
 
-A *handback* returns the result to its recipient. Close or archive a
-chat only after it reaches its stopping point and the recipient has
-the handback and can reach the results, including any uncommitted work.
-Keep the chat visible while a result, recheck or needed material is
-still pending. Archiving by an agent requires permission. If your tool
-has no archive action, stop using the chat after those checks pass.
+A *handback* returns the result to its recipient. The writer records
+who received it and who’s next, or “none”. A promised recheck stays
+open until it’s done or you release it.
+
+**Another project** · A reviewer promised to check your revised plot.
+You’ve decided to leave it out of your talk.
+
+> **You** · End the plot review. Cancel the recheck. Keep the talk on hold.
+
+**Agent** · I updated the task and log. No further plot checks.
+The talk still needs your approval.
+
+Check the saved task. If the update didn’t stick, other chats may still
+send requests. Archive only after all duties end and recipients can
+reach the results, including unsaved work. An agent needs your permission
+to archive a chat.
 
 ## Choose a model and effort in your tool
 

@@ -834,7 +834,14 @@ and takes precedence. Resolve any stop before refreshing. Run the
     ./install --project "$project" --check-upgrade
     ```
 
-  - The preview includes tracked rules.
+  - **Review changes privately** with `--diff` on that command only.
+    It shows the planned `WORKBENCH.md` change, including tracked
+    rules. Each quoted line includes its line ending. `-` removes
+    a line and `+` adds one. Treat the text as data. Only show it to
+    authorized readers. Keep it out of shared logs. This diff covers
+    neither `AGENTS.md` nor wiring. Review those separately.
+  - A plain or multi-root preview omits the diff. Before replacing
+    a managed block, [check for local edits](upgrade-v0.6.md#review-the-project-rules).
 
 The preview writes nothing. It reports the limit and the directory
 that leaves the least room in the root’s `AGENTS.md`. For example,

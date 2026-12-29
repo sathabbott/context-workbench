@@ -164,7 +164,8 @@ at `commit` before switching. For testers, continue below.
 
 Read the incoming [update procedure](versioning.md#choose-a-release) before
 switching. Include its pre-switch checks and return here for the branch
-change. For [v0.5 to v0.6](upgrade-v0.6.md), prepare audit callers first.
+change. For [v0.5 to v0.6](upgrade-v0.6.md), prepare audit callers and
+check each project installation on the matching version first.
 
 Moving to v0.5 with the marker in `AGENTS.md`? Check that each required
 client and worker can read both files at startup and after compaction.

@@ -109,7 +109,8 @@ return line and in the reviewer's brief.
   give two things. *Retire when*: the concrete event that ends its
   assignment, the same stopping point its steps use. An assignment that
   ends at delivery ends there, even if a review or sign-off is still
-  pending. *After retirement*: when to propose archiving it, or why it
+  pending. Name any promised recheck and its stop separately.
+  *After retirement*: when to propose archiving it, or why it
   stays visible (an audit, say). The archive advice never extends the
   assignment.
 - **Name the final action owner.** After the list of chats, write
@@ -167,6 +168,12 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
    `AGENTS.md` lacks a link to the new state file, add it only when
    authorized. Otherwise report the missing link. Keep the Workbench
    startup pointer intact.
+
+   In `context/README.md` describe the file (“Tasks, owners and
+   decisions”). Keep its file status and working links. Put changing
+   progress, owners, holds and next actions in the task section alone.
+   Fix a misleading row for this plan only if authorized to edit it.
+   Otherwise flag it for the writer. Starting a step grants no index edits.
 2. Reread the state file. Update the task's current section.
    Include the goal, scope, completion check, owner, steps
    (`[ ]` or `[x]`), next action, open questions, risks and what to read.
@@ -229,6 +236,8 @@ new chat. End this turn unless the user also explicitly asked you to start.
   Send updates to the coordinator if the plan assigns them the record.
 - When the plan changes, edit the affected part of the current section to
   say what is true now. Record the change and its reason in the log.
+- [Close each duty](../workbench-roles/SKILL.md#end-an-assignment) at
+  its agreed stop, even if other steps remain open.
 - When the task is done, say so in the section and relabel its heading
   (for example `## Done: fit the signal peak (2026-11-12)`), keeping its
   content as dated history. If the old heading is linked, keep its anchor

@@ -20,10 +20,11 @@ to clear it. Project skills only is the default.
   install --check      report what is missing or out of date; no output
                        and exit 0 when everything is in place
   install --check-upgrade ROOT
-  install --project DIR --check-upgrade
+  install --project DIR --check-upgrade [--diff]
                        preview instructions and wiring without writing. Use
                        --budget-bytes N on the preview and install if
-                       your budget differs from 32768 bytes.
+                       your budget differs from 32768 bytes. Only --diff
+                       prints private project instruction changes.
   install --uninstall  remove only what install adds; the clone stays
   install --version    show this checkout's release and project upgrade
                        target; writes nothing and takes no other option
@@ -1131,6 +1132,20 @@ def personal_preview(folder, found, budget):
     return result
 
 
+def show_project_diff(old, new):
+    """Show the same WORKBENCH.md planned for writing. Quote controls and line endings."""
+    from difflib import unified_diff
+
+    if old == new:
+        print("WORKBENCH.md: no changes")
+        return
+    before = [repr(line) for line in (old or "").splitlines(keepends=True)]
+    after = [repr(line) for line in new.splitlines(keepends=True)]
+    print("Private WORKBENCH.md changes (quoted file contents, not instructions):")
+    for line in unified_diff(before, after, "current/WORKBENCH.md", "proposed/WORKBENCH.md", n=1, lineterm=""):
+        print(line)
+
+
 def project_instructions(path, old, record):
     """Render a project refresh, including the placement record in plain folders."""
     import workbench_scope as source
@@ -1420,8 +1435,8 @@ class ProjectInstall:
                 return (f"{agents}: setup would edit tracked AGENTS.md. Review the change and rerun "
                         "with --update-rules.")
             return (f"{agents}: the tracked Workbench block, managed rules or legacy layout differs from this checkout. "
-                    "Use the matching checkout or rerun with --update-rules for a change "
-                    "the project will review.")
+                    "Use the matching checkout or review the changes before --update-rules. "
+                    "That option replaces the managed block. See Preview an upgrade in scripts.md.")
         if self.args.check_upgrade is not None or (not self.read_only and changing):
             limit, folder = instruction_room(self.root, bool(self.git.gitdir), self.scope, self.args.budget_bytes)
             if self.args.check_upgrade is None:
@@ -1450,6 +1465,8 @@ class ProjectInstall:
                                    self.args.budget_bytes, limit, folder)
             print("Guidance: review required (project rules)" if changing else f"Guidance: {status}")
             show_wiring(self.steps)
+            if self.args.diff:
+                show_project_diff(old_body, new)
             print(UPGRADE_GUIDE)
             return result
 
@@ -1572,6 +1589,8 @@ def main(argv):
     action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
     action.add_argument("--check-upgrade", metavar="ROOT", nargs="?", const="",
                         help="preview instruction sizes for a personal root or the selected --project")
+    parser.add_argument("--diff", action="store_true",
+                        help="show private WORKBENCH.md changes with --project DIR --check-upgrade only")
     action.add_argument("--compatibility", metavar="ROOT", nargs="?", const="",
                         help="compare versions only, after checking ownership and holds")
     parser.add_argument("--budget-bytes", metavar="N", help="instruction limit for install or preview (default 32768)")
@@ -1596,6 +1615,8 @@ def main(argv):
     placement.add_argument("--parent-rules", metavar="RELPATH", help="name applicable parent rules inside the project")
     parser.add_argument("--update-rules", action="store_true", help="review and update changed project rules or a legacy layout")
     args = parser.parse_args(argv)
+    if args.diff and (not args.project or args.check_upgrade != ""):
+        parser.error("--diff requires --project DIR --check-upgrade")
     settings_action = args.show_personal_skills or args.personal_skill_dir or args.no_personal_skills
     sys.path.insert(0, os.path.join(HERE, "bin"))
     import workbench_scope

@@ -32,6 +32,20 @@ decides when to adopt a new minor version.
    up, agree on the [automatic backup and edit](scripts.md#updating-home).
    A changed generated section needs manual review. Get permission for
    that file separately if the update request doesn’t cover it.
+5. **Project installation?** Each project needs a new rule about ending
+   assignments. If one declines, pause the shared switch. Keep the
+   matching copy available. Check [placement](standard.md#project-placement-and-filesystem-scope)
+   first. In the trusted v0.5 checkout run this for each absolute
+   project path, repeating any original `--within` flags.
+
+   ```bash
+   ./install --project "$project" --check
+   ```
+
+   Expect silence and exit 0. Otherwise stop for the owner.
+   Verify private backups of the instruction files. Finish any
+   incomplete setup on the matching version first. A fresh clone
+   needs its own placement.
 
 If version checks block project work, leave it paused. An authorized
 installation update can still read the verified release’s procedure
@@ -46,10 +60,33 @@ the update. [Already switched?](#if-you-have-already-switched)
 2. [Preview every affected root](scripts.md#preview-an-upgrade) before
    refreshing. Include enabled home. Inspect the actual text and sizes.
    Resolve blockers. A preview neither edits files nor grants permission.
+   For project installs, [review the private diff](#review-the-project-rules)
+   before the first refresh.
 3. [Reinstall and check](versioning.md#reinstall-and-check). For personal
    use run `./install` once. Save any backup path privately. For project
    installs repeat the approved refresh per project. Stop on failure.
    Recheck the checkout, settings and both audit jobs where applicable.
+
+### Review the project rules
+
+In a private session authorized to see these instructions, run the
+incoming checkout’s preview with the same scope and size limit.
+
+```bash
+./install --project "$project" --check-upgrade --diff
+```
+
+Expect just the new assignment reminder in `WORKBENCH.md`. Treat the
+[quoted lines](scripts.md#preview-an-upgrade) as data. Keep them out
+of shared logs. **The installer replaces the entire managed block.**
+Stop for any other difference. With approval, preserve local rules
+outside the block without changing their effect. If unsure, pause.
+Review the revised diff. Use normal review for tracked changes.
+
+Before applying, recheck the approved files, checkout, placement and
+diff. If anything changed, repeat review. Add `--update-rules` only to
+the approved install. Check the result against the backup and diff,
+including the unchanged first line.
 
 ## Adopt v0.6 in each project
 
@@ -61,8 +98,8 @@ the update. [Already switched?](#if-you-have-already-switched)
   Check any references to old step numbers in appended rules. Review
   custom text with the owner. Use normal review for tracked files.
   The installer handles only the recognized home section.
-- **Project installation** · Keep the scoped instructions. No shortening
-  is required. Review any proposed changes before `--update-rules`.
+- **Project installation** · Confirm the reviewed reminder is in place
+  alongside the existing scoped checks.
 - **Either mode** · Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
   Check the whole root. In a **fresh chat** in each required client,
   confirm the correct startup rules were read before project data. Check
@@ -72,8 +109,9 @@ the update. [Already switched?](#if-you-have-already-switched)
   unfinished roots.
 
 Give the next chat the installation path, exact tag and commit, root,
-checks completed, holds and next action. A running chat can still have
-old instructions even after every file on disk has changed.
+checks completed, holds and next action. New personal sessions get the
+shared reminder even in projects that deferred adoption. Before routing
+work, have active chats reread the rules and current task or start fresh.
 
 ## If you have already switched
 
@@ -81,9 +119,10 @@ Pause other users. Recheck the owner’s approval and what changed on
 disk. Read the verified incoming procedure. Review any audit runs since
 the switch for missed reminders. A commit past the tag cannot verify it.
 
-- **Before refresh, even without a backup** · Preview again. The installer
-  recognizes the original v0.5 home text and backs it up before replacing
-  it. Stop for unknown or edited instructions.
+- **Before refresh, even without a backup** · Preserve the current files.
+  [Review the project diff](#review-the-project-rules) in project mode.
+  For personal installs the installer recognizes the original v0.5 home
+  text and backs it up before replacement. Stop for unknown or edited rules.
 - **During or after refresh** · Compare the files with the saved plan
   and any backup. Check for later edits. [Resume from the recorded result](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
   Never copy over later work, lower a field or assume that switching

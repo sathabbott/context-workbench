@@ -328,7 +328,8 @@ git show "$commit:CHANGELOG.md"
 ```
 
 Read linked steps the same way at `commit`. For [v0.5 to v0.6](upgrade-v0.6.md)
-include the guide and [caller checklist](scripts.md#automated-audits).
+complete the guide’s [pre-switch checks](upgrade-v0.6.md#before-the-switch),
+including the [caller checklist](scripts.md#automated-audits).
 If the marker is still in `AGENTS.md`, check access for the
 [move to WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
 before switching. Stop on any failure, conflict or missing instruction.
@@ -386,6 +387,8 @@ on the install step only. **Stop at the first error.**
   - Will the refresh change the instruction pair when either file is
     tracked, replace managed rules or convert the old inline layout?
     [Review the change first](getting-started.md#install-messages).
+    Use the [private diff](scripts.md#preview-an-upgrade) to check
+    `WORKBENCH.md` for local edits the refresh would erase.
     Add `--update-rules` only to the approved project install command.
     Leave it off preview and check. Without approval, stop and use a matching copy.
   - For each project, set `project` to its absolute path. Run

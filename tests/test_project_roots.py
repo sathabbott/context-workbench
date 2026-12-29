@@ -123,6 +123,97 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertNotEqual(code, 0, out + err)
         self.assertIn("accessed forbidden registry", err)
 
+    def test_project_refresh_shows_private_changes_only_on_request(self):
+        from test_upgrades import REMINDER
+
+        for tracked in (False, True):
+            with self.subTest(tracked=tracked):
+                root = Path(self.path("tracked" if tracked else "plain"))
+                source = self.project_source(root)
+                if tracked:
+                    self.git(root, "init", "-q")
+                    self.write(root / ".git/info/exclude", "/tools/\n")
+                project = ("install", "--project", root)
+                preview = (*project, "--check-upgrade", "--within", root)
+                self.assert_done(self.local_command(source, *project, "--standalone"))
+                self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
+                self.record_verification(root)
+                body = root / "WORKBENCH.md"
+                pointer = (root / "AGENTS.md").read_bytes()
+                incoming = body.read_bytes() + b"\nKeep my local rule.\r\n"
+                previous = incoming.replace(REMINDER.encode(), b"")
+                self.assertNotEqual(incoming, previous)
+                body.write_bytes(previous)
+                if tracked:
+                    self.git(root, "add", "WORKBENCH.md", "AGENTS.md")
+                    self.git(root, "add", ".gitignore", "CLAUDE.md", "context")
+                    self.git(root, "commit", "-qm", "Before shared rules change")
+                    clone = Path(self.path("fresh"))
+                    self.git(root, "clone", "-q", str(root), str(clone))
+                    for action in (("--check-upgrade", "--diff"), ("--update-rules",)):
+                        self.assertError(self.local_command(source, "install", "--project", clone, *action),
+                                         "unconfirmed")
+                        self.assertFalse((clone / ".agents").exists())
+                        self.assertEqual(self.git(clone, "status", "--porcelain", "--ignored"), "")
+                self.assertEqual(self.local_command(source, *project, "--check")[0], 1)
+                self.assertError(self.local_command(source, *project), "--update-rules")
+                diff = self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assertIn("+++ proposed/WORKBENCH.md", diff)
+                added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
+                # Either adjacent blank line can be the common context.
+                self.assertEqual(len(added), len(REMINDER.splitlines()))
+                self.assertEqual([line for line in added if line != repr("\n")],
+                                 [repr(line) for line in REMINDER.splitlines(keepends=True) if line.strip()])
+                self.assertFalse(any(line.startswith("-") and not line.startswith("---") for line in diff.splitlines()))
+                self.assertEqual(body.read_bytes(), previous)
+
+                private = "Private override λ\n".encode()
+                edited = previous.replace(b"## Choosing", private + b"## Choosing", 1)
+                body.write_bytes(edited)
+                for command in (preview, ("bin/context-audit", "--check-upgrade", "--within", root, root)):
+                    summary = self.assert_done(self.local_command(source, *command))
+                    self.assertIn("review required (project rules)", summary)
+                    self.assertNotIn("Private override", summary)
+                diff = self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assertIn("-" + repr(private.decode()), diff)
+                self.assertEqual(body.read_bytes(), edited)
+                self.assertError(self.local_command(source, *project), "--update-rules")
+                self.assertEqual(body.read_bytes(), edited)
+
+                # The owner moved the local rule out. Review that input before applying.
+                body.write_bytes(previous + private)
+                self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assert_done(self.local_command(source, *project, "--update-rules"))
+                self.assertEqual(body.read_bytes(), incoming + private)
+                self.assertEqual((root / "AGENTS.md").read_bytes(), pointer)
+                self.assertClean(self.local_command(source, *project, "--check"))
+                repeat = self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assertIn("WORKBENCH.md: no changes", repeat)
+                self.assertNotIn("Private override", repeat)
+
+    def test_starter_requires_matching_rules(self):
+        from test_upgrades import REMINDER
+
+        root = Path(self.path("starter"))
+        source = self.project_source(root)
+        project = ("install", "--project", root)
+        init = ("bin/context-init", "--within", root, root)
+        self.assert_done(self.local_command(source, *project, "--standalone"))
+        body = root / "WORKBENCH.md"
+        current = body.read_bytes()
+        old = current.replace(REMINDER.encode(), b"")
+        self.assertNotEqual(current, old)
+        body.write_bytes(old)
+        before = set(root.iterdir())
+        self.assertError(self.local_command(source, *project, "--check-upgrade", "--diff"), "root")
+        self.assertError(self.local_command(source, *init), "unchanged project installation")
+        self.assertEqual(set(root.iterdir()), before)
+        self.assertEqual(body.read_bytes(), old)
+        self.assert_done(self.local_command(source, *project, "--update-rules"))
+        self.assertEqual(body.read_bytes(), current)
+        self.assert_done(self.local_command(source, *init))
+        self.assertClean(self.local_command(source, *project, "--check"))
+
     def test_scaffold_is_independent_of_install_order(self):
         for git in (False, True):
             with self.subTest(git=git):

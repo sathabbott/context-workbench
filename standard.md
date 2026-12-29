@@ -437,6 +437,8 @@ and one table per area (template: `templates/index.md`).
   contain spaces or `.` or `..` components. The other cells are free.
 - Every file in `context/` except `README.md` itself must be covered, by its
   own row or a folder's. (`.DS_Store` files are ignored.)
+- Describe the file and its status. Keep progress, holds and next steps
+  in the task section so the index stays accurate when the work changes.
 - An `## Old names` section (the heading may continue, like "Old names
   (before 2026-10-07)") maps old paths to new ones. The lint skips it, and
   skips fenced code blocks. During [maintenance](skills/workbench-maintain/SKILL.md#keep-the-index-short),
@@ -500,6 +502,14 @@ the work that needs it.
   - Stop on that step. Follow the [transfer procedure](#transfer-a-task)
     to change owners. A proposed title or a copy of the plan can't move
     an assignment.
+
+### End an assignment
+
+Stop that duty at the agreed event or on release. A promised recheck
+stays open until done or released. The [assigned writer](skills/workbench-roles/SKILL.md#end-an-assignment)
+records receipt and who’s next. If a release goes unsaved, warn the user
+that others may still send requests. [Check the current assignment](skills/workbench-handoff/SKILL.md#check-a-request)
+before sending or acting on a follow-up.
 
 ### Transfer a task
 
@@ -965,8 +975,10 @@ check works even without installed skills.
 - **Before an upgrade**
   - [Verify the release](tester-migration.md#verify-the-release-on-main)
     and read the procedure from that commit before switching. For
-    [v0.5 to v0.6](upgrade-v0.6.md) prepare audit callers first. For each
-    personal root, update collaborators before sharing short instructions.
+    [v0.5 to v0.6](upgrade-v0.6.md) prepare audit callers and check each
+    project installation before the switch. Review its managed block
+    before the refresh. Update collaborators before sharing shorter
+    instructions at a personal root.
     Separate the installation change, project adoption and fresh startup.
     Keep each project’s field until its own checks pass.
   - `workbench-maintain` [checks sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)

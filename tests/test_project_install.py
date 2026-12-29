@@ -472,6 +472,18 @@ with patch.object(os, "replace", interrupt_pointer):
         self.assertEqual(body.read_bytes(), competing)
         self.assertEqual(agents.read_bytes(), backup)
 
+    def test_private_diff_requires_one_read_only_project_preview(self):
+        for flags in ((), ("--check",), ("--compatibility",), ("--uninstall",),
+                      ("--check-upgrade", "--update-rules"), ("--check-upgrade", "--standalone"),
+                      ("--check-upgrade", self.home), ("--roots-file", "none")):
+            with self.subTest(flags=flags):
+                self.install("--diff", *flags, code=2)
+        result = subprocess.run([self.source / "install", "--check-upgrade", self.project, "--diff"],
+                                cwd=self.folder, env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--project", result.stderr)
+        self.assertEqual(list(self.project.iterdir()), [])
+
     def test_preview_of_plain_rules_counts_actual_line_endings(self):
         agents = self.project / "AGENTS.md"
         first = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md"
@@ -481,6 +493,17 @@ with patch.object(os, "replace", interrupt_pointer):
         self.install("--standalone", "--update-rules")
         before = agents.read_bytes()
         self.assertEqual(before.count(b"\r\n"), before.count(b"\n"))
+        body = self.project / "WORKBENCH.md"
+        original_body = body.read_bytes()
+        self.assertIn(b"\r\n", original_body)
+        edited = original_body.replace(b"## Choosing", b"Hidden\x1b[2J\r\n## Choosing", 1)
+        self.assertNotEqual(edited, original_body)
+        body.write_bytes(edited)
+        out, err = self.install("--check-upgrade", "--diff")
+        self.assertIn(r"-'Hidden\x1b[2J\r\n'", out)
+        self.assertNotIn("\x1b", out + err)
+        self.assertEqual(body.read_bytes(), edited)
+        body.write_bytes(original_body)
         with (self.source / "templates/WORKBENCH.md").open("a") as stream:
             stream.write("x\n")
         for pointer in (b"See context/details.md\n", b"See context/details.md\r\n"):

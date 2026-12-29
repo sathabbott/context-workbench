@@ -43,3 +43,37 @@ it within delegated authority.
 
 Technical acceptance stays with the assigned reviewer. The user keeps
 reserved choices.
+
+## End an assignment
+
+Stop at the agreed event or an authorized release, even if the chat
+stays open. Delivery means confirmed receipt. A promised recheck stays
+assigned until done or explicitly released. A later request needs a
+[current assignment](../workbench-handoff/SKILL.md#check-a-request).
+
+1. **Settle just that duty.** Release only its own holds within your
+   authority. Keep independent approvals, access limits, other duties
+   and running jobs with their controllers. Leave unfinished work
+   without an owner paused. If the whole chat retires, stop new work
+   and account for every duty. Even if the publisher retires, keep a
+   pending transfer, owner and pause intact. Ask the user to resolve
+   publisher authority. Only the authorized publisher can record a
+   verified switch or withdrawal.
+2. **Record it once.** The assigned writer updates the agreed task
+   section and topic log within scope. Correct stale directions, keep
+   history and link the dated result and revision. Distinguish who
+   wrote the record, who actually received the result (or delivery
+   unconfirmed) and who gets what next (or “none”). Keep open work and
+   holds explicit. Read back and lint. An unchanged repeat needs no edit.
+   Without a root use the agreed handback. Create nothing.
+3. **If another writer must save or a save fails**, honor the release
+   immediately. Withhold affected requests. Give the user a note for
+   the writer naming the duty, release, agreed file and branch, stale
+   directions, remaining holds and any partial save. Warn that others
+   may still send work. Ask who can repair it if unclear. Never retry
+   a denial. The authorized writer checks both files, repairs only the
+   missing parts and verifies the agreed copy before claiming it’s fixed.
+
+Keep results accessible. Use `[retired]` only if every duty ended and
+renaming is allowed. Archive separately, with permission, after checking
+receipt and access to all results.

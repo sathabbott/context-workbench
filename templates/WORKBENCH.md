@@ -23,6 +23,17 @@ then start. Use `workbench-refresh` for the same owner and
 `workbench-handoff` to make, verify or dispute a transfer. For assigned
 roles open `workbench-roles` and the relevant role files.
 
+**At the agreed stop or release** (`workbench-roles`), end that duty.
+Keep promised rechecks until done or released. The writer records once
+what ended, who received what and who’s next or “none”. If someone else
+must save or a save fails, give the user a note for the writer and warn
+that others may still send work.
+
+**Before sending or acting on a request between chats** (`workbench-handoff`),
+check the current assignment and latest decision for the recipient,
+revision, holds and agreed work. Route by request facts alone.
+Never ping a retired assignment. If unclear, hold and ask once.
+
 “Hold off on running the fit” allows a requested CSV header check.
 “Pause all work on the fit” pauses inspection too. If unclear, ask
 before reading. Ownership, transfers and required compatibility checks

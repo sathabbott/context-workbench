@@ -352,7 +352,9 @@ checkout or scope change. A size check grants no approval.
      that file.
    - Project · `"$project/.agents/context-workbench/install" --project "$project" --check-upgrade`
      with the original `--within` flags, even for tracked rules. Omit
-     `--update-rules` on the preview.
+     `--update-rules` on the preview. To review a replacement block,
+     use `--diff` privately on this single-project command. Confirm
+     permission for its contents. Never copy the diff into shared logs.
    - Use the owner’s [budget](../../standard.md#the-size-budget).
      If different from 32768, pass `--budget-bytes N` on the preview,
      the install step that writes, lint and audit. Leave it off
@@ -476,13 +478,15 @@ thread, keep the same limits. Use these first steps on every release.
    mismatch can pause project work while allowing the owner’s requested
    installation update. Never bypass a denial or a trust check.
 
-For [v0.5 to v0.6](../../upgrade-v0.6.md), prepare automated audit
-callers and approve any enabled home edit before switching. Check access
-for any [instruction split](#move-to-workbenchmd). Use the
+For [v0.5 to v0.6](../../upgrade-v0.6.md), prepare audit
+callers, confirm any home edit and check each project installation
+with its matching tools before switching. One refusal pauses a shared
+switch. Check access for any [instruction split](#move-to-workbenchmd). Use the
 [agreed switch](../../versioning.md#choose-a-release) once. Never pull
 past the release. Confirm checkout and placement. [Preview](#check-sizes-before-an-upgrade)
-all affected roots before the first refresh. Review tracked or customized
-changes, including any project `--update-rules`. [Reinstall and check](../../versioning.md#reinstall-and-check)
+all affected roots before the first refresh. [Review the project diff](../../upgrade-v0.6.md#review-the-project-rules)
+and protect local rules before any project `--update-rules`. Repeat
+review on change. [Reinstall and check](../../versioning.md#reinstall-and-check)
 in the original mode and scope. Never uninstall as an update step.
 Report software checks, outstanding project steps and stale chat
 instructions separately. Hand off to a fresh session with the verified
@@ -639,7 +643,8 @@ request or to finish authorized setup or migration.
    For v0.6 adoption, [review the startup section](../../upgrade-v0.6.md#adopt-v06-in-each-project)
    separately from line one. A personal root with the older section
    still needs the reviewed replacement. Preserve custom text and the
-   owner’s patch choice. Keep scoped project instructions. Check fresh
+   owner’s patch choice. Check the new reminder and retained scoped
+   checks in each project installation. Check fresh
    startup and audit reminders before recording either mode.
    Verification after a deferral still starts at step 1 of *Verify a release*.
    A `verified` or old `version` field identifies completed minor steps.
