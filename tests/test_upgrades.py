@@ -386,6 +386,36 @@ class UpgradeTests(suite["InstallBase"]):
                     self.assertClean(result)
         self.assertError(self.lint(plain / "file"), "main worktree unavailable before home fallback")
 
+    def test_submodule_inside_linked_worktree(self):
+        source = self.make_repo(self.path("source"), {"text": "x\n"})
+        main = self.make_repo(self.folder / "main", {"text": "y\n"})
+        linked, other = self.folder / "linked", self.folder / "other"
+        self.git(main, "-c", "protocol.file.allow=always", "submodule", "add", "-q", source, "sub")
+        self.git(main, "commit", "-qm", "Add submodule")
+        self.git(main, "worktree", "add", "-q", "--detach", linked)
+        self.git(linked, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "-q")
+        sub = linked / "sub"
+        self.git(sub, "worktree", "add", "-q", "--detach", other)
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", main)[0], 0)
+
+        def check(expected):
+            for folder in (sub, other):
+                code, out, err = self.run_bin("context-root", "--chain", folder)
+                self.assertEqual((code, err), (0, ""), out + err)
+                self.assertEqual([s for s in out.splitlines() if s.startswith(("Home:", "Root:"))],
+                                 expected)
+                self.assertNotIn(".git/", out)
+
+        for enabled in (False, True):
+            if enabled:
+                self.enable()
+            self.assertEqual(self.run_bin("context-root", sub), (0, f"{main}\n", ""))
+            check(([f"Home: {self.home}"] if enabled else []) + [f"Root: {main}"])
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", sub)[0], 0)
+        check([f"Home: {self.home}", f"Root: {main}", f"Root: {sub}"])
+        (Path(main) / "context" / "README.md").write_text("broken\n")
+        self.assertError(self.run_bin("context-root", "--chain", sub), "malformed context index")
+
     def test_version_actions(self):
         import workbench_changelog as changes
         for field, release, checkout, decision in (

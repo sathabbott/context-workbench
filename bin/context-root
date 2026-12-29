@@ -161,8 +161,6 @@ def main_worktree(d, *, required=False, chain=False):
             return None
         primary = scoped_main_worktree(top, SCOPE)
         return primary if primary != top else None
-    if not in_checkout(d):
-        return None  # an ordinary folder: no Git to ask
     listing = git(d, "worktree", "list", "--porcelain", "-z")
     first = [f for f in listing.split("\0\0", 1)[0].split("\0") if f]
     if not first or not first[0].startswith("worktree "):
@@ -247,10 +245,27 @@ def main(argv):
 
 def discover(d, *, chain=False):
     root = source_owner(d) or walk_up(d)
-    if root is None or is_home(root):
+    seen = set()
+    while root is None or is_home(root):
+        if SCOPE is None and not in_checkout(d):
+            break
         primary = main_worktree(d, required=root is not None, chain=chain)
         if primary is not None:
-            root = walk_up(os.path.abspath(primary)) or root
+            d = os.path.abspath(primary)
+            root = walk_up(d) or root
+            if root is not None and not is_home(root):
+                break
+        if not chain or SCOPE is not None:
+            break
+        # An unrooted submodule can be inside a linked worktree. We already
+        # checked its physical parents. Try the superproject's main checkout.
+        parent = git(d, "rev-parse", "--show-superproject-working-tree").removesuffix("\n")
+        if not parent:
+            break
+        if parent in seen or parent == d or os.path.commonpath((parent, d)) != parent:
+            raise RootError(f"unexpected Git superproject for {d}")
+        seen.add(parent)
+        d = parent
     return root
 
 
