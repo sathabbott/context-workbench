@@ -179,9 +179,10 @@ def write_if_unchanged(path, expected, text, *, guard=None):
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
-        if guard is not None:
-            guard()
-        else:
+            if guard is not None:
+                f.flush()
+                guard(f.fileno())
+        if guard is None:
             if os.path.exists(path):
                 mode = os.stat(path).st_mode & 0o7777
             else:
@@ -436,7 +437,7 @@ def home_file(path):
         return info, stream.read()
 
 
-def home_plan():
+def home_plan(*, read_only):
     """Inspect only a personal installation. Never activate or finish setup."""
     import workbench_scope as source
 
@@ -474,9 +475,10 @@ def home_plan():
         return private
 
     private = backup_folder()
-    writable(str(path))
-    if not os.access(parent, os.W_OK | os.X_OK):
-        raise InstallError("cannot write a private home backup in ~/.agents")
+    if not read_only:
+        writable(str(path))
+        if not os.access(parent, os.W_OK | os.X_OK):
+            raise InstallError("cannot write a private home backup in ~/.agents")
 
     def migrate():
         # Preflight all wiring first. A failed or interrupted attempt leaves
@@ -492,17 +494,28 @@ def home_plan():
 
         unchanged()
         fd, backup = tempfile.mkstemp(dir=parent, prefix="WORKBENCH.", suffix=".bak")
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(original.encode())
-            stream.flush()
-            os.fsync(stream.fileno())
-            saved = os.fstat(stream.fileno())
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(original.encode())
+                stream.flush()
+                os.fsync(stream.fileno())
+                saved = os.fstat(stream.fileno())
+        except OSError as error:
+            raise InstallError(f"{show(backup)}: unverified backup, do not use it. {error}") from error
 
-        def verify():
-            checked, contents = home_file(Path(backup))
+        def verify(replacement=None):
+            if replacement is not None:
+                # Keep group access on the same group when preserving the mode.
+                if info.st_mode & 0o070 and os.fstat(replacement).st_gid != info.st_gid:
+                    os.fchown(replacement, -1, info.st_gid)
+                os.fchmod(replacement, stat.S_IMODE(info.st_mode))
+            try:
+                checked, contents = home_file(Path(backup))
+            except (OSError, InstallError, UnicodeError) as error:
+                raise InstallError(f"{show(backup)}: unverified backup, do not use it. {error}") from error
             if (contents != original or not os.path.samestat(saved, checked)
                     or stat.S_IMODE(checked.st_mode) != 0o600):
-                raise InstallError(f"{backup}: backup verification failed; home file unchanged")
+                raise InstallError(f"{show(backup)}: unverified backup, do not use it. Home file unchanged")
             unchanged()
 
         verify()
@@ -560,13 +573,14 @@ def personal_block(path, text, *, remove=False):
     return (text if remove else append_section(text, block_text(nl))), bool(where or imports)
 
 
-def plan_install(found, budget):
+def plan_install(found, budget, *, read_only=False):
     """[(description, action)]; raises before anything changes."""
     steps = []
     for link, source in links(found):
         state = link_state(link, source)
         if state == "absent":
-            writable(link)
+            if not read_only:
+                writable(link)
             steps.append((f"linked {show(link)}", lambda link=link, source=source: (
                 os.makedirs(os.path.dirname(link), exist_ok=True), os.symlink(source, link))))
         elif state != "ours":
@@ -576,7 +590,8 @@ def plan_install(found, budget):
                                    "it), then rerun")
             raise InstallError(f"{show(link)} is {state}; fix that, then rerun")
     for link in stale_links([claude_skills(), codex_skills()]):
-        writable(link)
+        if not read_only:
+            writable(link)
         steps.append((f"removed {show(link)}, a link to a skill the Workbench no longer has",
                       lambda link=link: os.unlink(link)))
     for tool, path in (("claude", claude_md()), ("codex", codex_md())):
@@ -588,7 +603,8 @@ def plan_install(found, budget):
         if new != text:
             if tool == "codex" and budget is not None:
                 check_refresh(path, new, budget)
-            writable(path)
+            if not read_only:
+                writable(path)
             steps.append((f"{'updated' if updating else 'added'} the rules block in {show(path)}",
                           lambda path=path, original=original, new=new: write_if_unchanged(path, original, new)))
     return steps
@@ -636,7 +652,7 @@ def install(args):
     found = tools()
     if "codex" in found and os.path.lexists(codex_override()):
         raise InstallError(f"{show(codex_override())} exists. Resolve the override before installing Workbench.")
-    home, change = home_plan()
+    home, change = home_plan(read_only=args.check_upgrade is not None)
     if args.check_upgrade is not None:
         result = personal_preview(args.check_upgrade, found, args.budget_bytes)
         print(home)
@@ -681,7 +697,7 @@ def check():
     check_location()
     found = tools()
     findings = []
-    home, change = home_plan()
+    home, change = home_plan(read_only=True)
     if change:
         findings.append(f"{home} (review upgrade-v0.6.md, then run install)")
     changed = [line[3:] for line in git("status", "--porcelain", "--untracked-files=all").splitlines()]
@@ -1097,7 +1113,7 @@ def personal_preview(folder, found, budget):
         projected, body = split_instructions(path, old)
         source.validate_pair(root, projected, body)
     # Size errors are findings below. Keep preflight independent of the budget.
-    steps = plan_install(found, None)
+    steps = plan_install(found, None, read_only=True)
     status = guidance(original_body, home=source.is_home(root))
     result = upgrade_sizes(root, old, projected, body, repository, budget, limit, directory)
     if new != original:

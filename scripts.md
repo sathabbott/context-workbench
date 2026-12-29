@@ -203,7 +203,9 @@ for help on standard output and exit 0. An invalid call exits 2.
 route before printing it, outermost first. Each `Root` or `Home` is followed
 by the instruction paths to read separately. A child skips home’s index
 body, topics and logs. For a Git root the next search starts above its
-main checkout. For a project installation first confirm placement and
+main checkout. For a submodule use its checkout, never the metadata
+folder. If the main repository is bare, use the rooted worktree’s
+own parent. For a project installation first confirm placement and
 parent rules, then keep `--within`. The chain stops at the confirmed
 boundary. Read any other applicable instructions separately. An error
 returns 2 with no partial chain.
@@ -958,7 +960,8 @@ Project installs skip this check.
 | Supported older text in an active home | 1 | 0, backup and edit pending |
 | Damaged, ambiguous or unreadable | 2 | 2, resolve first |
 
-Other findings still count. Only `./install` makes the edit. With one
+Other findings still count. Checks and previews need read access.
+Only `./install` checks write access and makes the edit. With one
 writer and permission for the file, it saves the original to a new
 private `~/.agents/WORKBENCH.*.bak`, verifies it and prints the path.
 It replaces only the exact generated prefix in `~/WORKBENCH.md`,
@@ -970,7 +973,8 @@ The installer rechecks the file and backup just before an atomic
 replacement. A concurrent write can still race that last check. Keep
 other writers paused. If a later wiring step fails, the home edit can
 already be complete. Check the files and any later edits before
-retrying. Keep the verified backup for manual recovery.
+retrying. Keep the verified backup for manual recovery. A failed write
+can leave a partial backup. Use only a copy verified by the installer.
 
 #### Check or remove a personal installation
 

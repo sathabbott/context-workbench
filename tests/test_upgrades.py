@@ -48,6 +48,7 @@ class UpgradeTests(suite["InstallBase"]):
 
     def test_switch_then_install(self):
         old = self.enable(nl="\r\n", extra="\n# My rules\r\nKeep café.\n")
+        self.file.chmod(0o640)
         child = self.folder / "work"
         child.mkdir()
         self.assertEqual(self.run_bin("context-root", child), (0, self.home + "\n", ""))
@@ -65,11 +66,35 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertIn(backup.name, out)
         self.assertEqual(backup.read_bytes(), old)
         self.assertEqual(stat.S_IMODE(backup.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o640)
         self.assertEqual(self.file.read_bytes(), self.current.encode())
         self.assertClean(self.install("--check"))
         self.assertIn("already installed", self.install()[1])
         self.assertEqual(self.backups(), [backup])
         self.assertEqual(self.run_bin("context-root", child), (0, self.home + "\n", ""))
+
+    def test_read_only_home_and_pending_wiring(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can write through read-only permissions")
+        original = self.enable()
+        link = Path(self.codex_link)
+        link.unlink()
+        for path in (self.folder, self.storage, link.parent):
+            with self.subTest(path=path):
+                mode = stat.S_IMODE(path.stat().st_mode)
+                path.chmod(0o500)
+                try:
+                    self.assertProblems(self.install("--check"), "backup", "missing")
+                    code, out, err = self.install("--check-upgrade", self.home)
+                    self.assertEqual((code, err), (0, ""), out + err)
+                    self.assertIn("Home: installer can update", out)
+                    self.assertIn("Wiring: 1 planned", out)
+                    self.assertError(self.install(), "writ")
+                    self.assertFalse(self.backups())
+                    self.assertEqual(self.file.read_bytes(), original)
+                    self.assertFalse(link.is_symlink())
+                finally:
+                    path.chmod(mode)
 
     def test_preserve_pending_and_support_candidate(self):
         self.enable(version=None)
@@ -206,6 +231,18 @@ class UpgradeTests(suite["InstallBase"]):
             self.assertEqual(path.read_bytes(), body)
         self.assertEqual(self.file.read_text(), self.current)
 
+    def test_failed_write_identifies_unverified_backup(self):
+        old = self.enable()
+        self.installer.write_text(self.installer.read_text().replace(
+            "os.fsync(stream.fileno())", "raise OSError('out of space')"))
+        code, out, err = self.install()
+        self.assertEqual((code, out), (2, ""), out + err)
+        backup, = self.backups()
+        self.assertIn(backup.name, err)
+        self.assertIn("unverified", err)
+        self.assertIn("out of space", err)
+        self.assertEqual(self.file.read_bytes(), old)
+
     def test_edit_or_identical_replacement_before_write(self):
         old = self.enable()
         script = self.installer.read_text()
@@ -299,6 +336,21 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual(self.run_bin("context-root", root), (0, f"{root}\n", ""))
         self.assertError(self.run_bin("context-root", "--chain", root))
         self.assertError(self.run_bin("context-root", "--chain", "--chain", root))
+
+    def test_bare_main_with_enclosing_roots(self):
+        self.enable()
+        outer = self.make_root(self.folder / "parent")
+        seed = self.make_repo(self.path("source"), {"file": "text\n"})
+        bare = self.path("bare.git")
+        self.git(self.tmp, "clone", "-q", "--bare", seed, bare)
+        checkout = outer / "linked"
+        self.git(bare, "worktree", "add", "-q", checkout, "-b", "feature")
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", checkout)[0], 0)
+        self.assertEqual(self.run_bin("context-root", checkout), (0, f"{checkout}\n", ""))
+        code, out, err = self.run_bin("context-root", "--chain", checkout)
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertEqual([s for s in out.splitlines() if s.startswith(("Home:", "Root:"))],
+                         [f"Home: {self.home}", f"Root: {outer}", f"Root: {checkout}"])
 
     def test_version_actions(self):
         import workbench_changelog as changes

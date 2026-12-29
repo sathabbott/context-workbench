@@ -153,7 +153,7 @@ def git(cwd, *args):
     return r.stdout.decode("utf-8", "surrogateescape")
 
 
-def main_worktree(d, *, required=False):
+def main_worktree(d, *, required=False, for_parent=False):
     """The main worktree's path if d is in a linked worktree; otherwise None."""
     if SCOPE is not None:
         top = repository_top(d, SCOPE)
@@ -172,10 +172,23 @@ def main_worktree(d, *, required=False):
     reject_home_notes(path)
     if first_link(path):
         raise RootError(f"the main worktree {path} goes through a symlink; not followed")
-    if required and ("bare" in first[1:] or not os.path.isdir(path)):
-        raise RootError("main worktree unavailable before home fallback")
     if "bare" in first[1:] or not os.path.isdir(path):
+        if required:
+            raise RootError("main worktree unavailable before home fallback")
+        if for_parent and "bare" not in first[1:]:
+            raise RootError(f"main worktree unavailable for {d}")
         return None
+    if for_parent and path != top and lstat_or_none(os.path.join(path, ".git")) is None:
+        # Git can list the metadata directory for a submodule or separate
+        # Git directory. Never search its ancestors for instructions.
+        if git(d, "rev-parse", "--absolute-git-dir").removesuffix("\n") == path:
+            return None
+        checkout = git(path, "rev-parse", "--show-toplevel").removesuffix("\n")
+        reject_home_notes(checkout)
+        if (first_link(checkout) or not os.path.isdir(checkout)
+                or git(checkout, "rev-parse", "--absolute-git-dir").removesuffix("\n") != path):
+            raise RootError(f"main worktree unavailable for {d}")
+        path = checkout
     if os.path.realpath(path) == os.path.realpath(top):
         return None
     return path
@@ -277,7 +290,7 @@ def instruction_chain(d):
             break
         primary = None
         if lstat_or_none(os.path.join(root, ".git")):
-            primary = main_worktree(root, required=True)
+            primary = main_worktree(root, for_parent=True)
         d = os.path.dirname(primary or root)
         if d == root:
             break

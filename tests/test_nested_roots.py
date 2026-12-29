@@ -75,6 +75,26 @@ class NestedRootTests(Base):
         self.write(Path(outer, "context/README.md"), "damaged")
         self.assertError(self.run_bin("context-root", "--chain", rooted_worktree), "malformed")
 
+    def test_chain_in_submodule_uses_checkout_parent(self):
+        source = self.make_repo(self.path("source"), {"text": "x\n"})
+        outer = self.path("workspace")
+        top = self.make_repo(os.path.join(outer, "parent"), {"text": "y\n"})
+        self.git(top, "-c", "protocol.file.allow=always", "submodule", "add", "-q", source, "sub")
+        sub = os.path.join(top, "sub")
+        self.initialize(sub)
+        linked = self.path("linked")
+        self.git(sub, "worktree", "add", "-q", "--detach", linked)
+        self.initialize(linked)
+        for expected in ([sub], [outer, sub], [outer, linked]):
+            if expected == [outer, sub]:
+                self.initialize(outer)
+            code, out, err = self.run_bin("context-root", "--chain", expected[-1])
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertEqual([s[6:] for s in out.splitlines() if s.startswith("Root: ")], expected)
+            self.assertNotIn(".git/modules", out)
+        os.rename(sub, self.path("moved"))
+        self.assertError(self.run_bin("context-root", "--chain", linked))
+
     def test_missing_confirmed_parent_rules_block_scoped_work(self):
         project = Path(self.path("scoped"))
         source = self.project_source(project)
