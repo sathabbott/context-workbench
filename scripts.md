@@ -30,19 +30,19 @@ failed before continuing.
 
 - **`context-root`**
   - 0 with a path identifies the root. Silence with 0 means **no root**.
-- **`context-lint`, including both audit options**
-  - 0 means clean. Plain lint is silent. A 1 means problems, audit
-    findings or permission markers, depending on the option.
-  - A matching [frozen copy](#how-frozen-copies-are-checked) alone gives
-    0 in plain lint and 1 in audit. Keep it. A hash mismatch gives 1
-    in both. Check it against the original. Review each permission
-    marker with the grant it covers.
-- **`context-audit`**
-  - 0 means the checks passed. A 1 means findings or a named folder
-    with no root. A list entry without a root gives 2. Check that you
-    supplied the intended folder.
-  - With `--memory`, 0 means both folders exist. A 1 means the original
-    project is absent and its parent exists.
+- **`context-lint`**
+  - Plain lint is silent on 0. A 1 means a violation.
+  - With `--audit-permissions`, 0 means no markers. A 1 means review
+    the markers, including valid ones.
+- **`context-lint --audit` and `context-audit`**
+  - **0 can include reminders.** A matching [frozen copy](#how-frozen-copies-are-checked)
+    passes. A project can pass and still need an upgrade.
+  - 1 means a violation, such as a changed hash. Check the original.
+    A missing root gives 2 whether you named the folder or listed it.
+  - [Run audits from a script?](#automated-audits)
+- **`context-audit --memory`**
+  - 0 means both folders exist. A 1 means the original project is
+    absent and its parent exists.
 - **`context-init`**
   - 0 means the command finished. Read `created:`, `to do:` and
     `known roots:` when present. A project can still need edits,
@@ -167,8 +167,9 @@ Defer activation if unsure. Follow [the setup guide](getting-started.md#optional
 - **Lint and audit** · `context-lint "$HOME"` and `context-audit "$HOME"`
   - Home lint checks the three instructions and the context and log
     trees. Notes stay closed. Give other context roots separately.
-    Audit counts skipped home references without naming or probing the
-    destinations. A named or listed child resolving only to home is
+    Audit counts skipped home links and rows under *Third-party checkouts*
+    and *Frozen instruction copies*. It never probes those destinations
+    or checks those hashes. A named or listed child resolving only to home is
     unchecked even if home already passed. Check global client wiring
     separately with `~/.agents/context-workbench/install --check`.
 - **Optional registration after verification**
@@ -322,7 +323,7 @@ restoring either file.
   - Each row names one existing folder with a `.git` entry. Use a path
     relative to the root. Leave out `..` and the root itself.
 - **Frozen instruction copies**
-  - Lint checks this section once per root in every run.
+  - Outside [home](#home-checks), lint checks this section once per root in every run.
     [Check the list and hashes](#how-frozen-copies-are-checked)
 
 ### Where does lint stop?
@@ -390,25 +391,29 @@ SHA256 hash in 64 lowercase hexadecimal digits.
 ### Read the lint result
 
 - **Exit 0**
-  - No output. The requested checks passed.
+  - Silence means no findings. With `--audit`, output means advisories
+    only. For example, if a file uses over 75% of the size budget,
+    consider splitting it.
 - **Exit 1**
   - Plain lint prints up to ten `path: problem` lines, then
     `… N more`. Home paths start with `~/`. Fix findings your change
     introduced and rerun lint. Report unrelated findings to their
     owner. Use `--audit` to see all lines.
-  - An `audit:` size reminder over 75% gives you time to plan a
-    split. If plain lint finds a file or set of instructions over
-    budget, [make room](standard.md#the-size-budget) before continuing.
+  - If plain lint finds a file or set of instructions over budget,
+    [make room](standard.md#the-size-budget) before continuing.
 - **Exit 2**
   - Read the error on standard error. Common causes include a path
     with no root, unreadable files, an unusable changelog
     (a malformed release heading or missing baseline) or a failed Git
-    command inside a checkout. A crash is an error too.
+    command inside a checkout. A crash is an error too. Lint can stop
+    before printing any findings. Leave the result and upgrade status
+    unknown until you can complete the check.
 
 ### Audit findings
 
-`--audit` prints every finding in the selected scope. It adds
-reminders labelled `audit:`. Run it on the **whole root** to include
+On a completed check, `--audit` prints every finding in scope. Of the
+extra checks labelled `audit:`, only a **malformed permission marker**
+is a violation. The rest are advisories. Run it on the **whole root** to include
 permission markers in the root’s `AGENTS.md`. [Check a global
 instruction file separately](#context-lint---audit-permissions-absolute_instruction_file).
 Verify each claim against its source.
@@ -420,7 +425,7 @@ Verify each claim against its source.
     instruction sets over the budget in third-party checkouts, the
     repositories nested in them and the worktrees they cover.
 - **Frozen copies**
-  - Every listed frozen instruction copy whose hash matches.
+  - Each [checked copy](#how-frozen-copies-are-checked) whose hash matches.
 - **Verification**
   - Audit reports a missing field, an older minor or a legacy record.
     It can’t determine whether a fresh setup was interrupted. It never
@@ -473,6 +478,7 @@ Verify each claim against its source.
     targets under `notes/` (in any spelling the filesystem could take for
     it), targets reached through a symlink, and anchors in other files.
     Scoped audit also skips link targets outside the permitted directories.
+  - If it can’t list a directory, it skips the filename case comparison.
 - **How it reports a finding**
   - Control characters in messages are escaped.
   - A relative target doesn't exist or the system can't look up its name
@@ -482,8 +488,8 @@ Verify each claim against its source.
     `audit: line L: broken link (TARGET): PATH has no heading or anchor 'A'`
   - A target inside the root resolves only because file names ignore case.
     `audit: line L: broken link (TARGET): on disk it is PATH; the link works only where file names ignore case`
-  - A lookup that fails for another reason (such as permissions) is an
-    error naming the linking file and line. Plain lint skips link checks.
+  - If a required lookup fails, for example due to permissions, you get
+    an error naming the linking file and line. Plain lint skips link checks.
 
 After moving a file, open links in the moved text and follow existing
 links to its old headings. Check links from logs and history yourself,
@@ -499,7 +505,8 @@ and confirmation dates. Read the record at each marker to see which grants
 it covers and check each claim separately. Only the named file is checked
 for markers. The script can also read local instructions to determine its
 scope. It exits 0 with no markers, 1 with marker findings, or 2 if the file
-can’t be checked.
+can’t be checked. A valid marker alone gives **1 here** and **0 with
+`--audit`**. Review the grant in either case.
 
 ## `context-audit [FOLDER...]`
 
@@ -553,11 +560,43 @@ root and for the installation checks. Keep your [size limit](#whats-the-size-bud
     root and installation checks. It shows blocked entries separately
     when no root could be confirmed. Complete coverage can include
     findings. Read the exit status too.
-  - The command changes no files and preserves child diagnostics.
-    Exit 0 means every requested check passed. Exit 1 means there were
-    findings or a named folder had no root. Exit 2 means some check was
-    unavailable or a list entry went unchecked, even if other projects
-    passed.
+- **What finished?**
+  - The command changes no files. Read each root’s findings and the
+    separate installation results. An error in one leaves the other
+    completed reports available.
+  - On 0, read the last line. On 1, check for violations in both the
+    files and the installation. Any unavailable required check gives 2,
+    even alongside violations. Keep the diagnostics and resolve the gap.
+
+### Automated audits
+
+**Before switching from v0.5**, check every job that runs either audit.
+The installation owner checks shared jobs. With v0.5, reminders and
+named folders without a root can both give 1. A job watching only for 1
+will miss upgrade reminders after the switch.
+
+1. **Save the exit status, standard output and standard error separately**
+   on every run. Stop dependent work on 2, an unexpected status, any
+   standard error or 1 without standard output. Otherwise 1 means a
+   violation with the new commands.
+2. **On 0, check the output.** For `context-audit` use only the exact
+   last line. If it’s missing or unfamiliar, treat the result as unknown.
+   The v0.5 command has no such line.
+
+   | Result | `context-lint --audit` | `context-audit` |
+   |---|---|---|
+   | No findings | Silent | `Audit result: no findings` |
+   | Reminders | Findings | `Audit result: advisories only` |
+
+   Show the reminders. If your job requires a clean run, flag them too.
+3. **Do you track upgrades?** With either policy, compare each checked
+   root’s [version field with Project upgrade target](versioning.md#2-check-your-project)
+   on every run. If a root already has a reminder, a new upgrade won’t
+   change the last line of `context-audit`. Keep completed results even on 1
+   or 2. Leave unchecked projects marked unknown.
+4. **Before the switch**, record “callers updated” or “no callers” for
+   each project. Resolve gaps with the owner. Already switched? Check
+   for missed reminders before relying on the jobs.
 
 ## `context-audit --memory DIRECTORY [--original-project PROJECT]`
 

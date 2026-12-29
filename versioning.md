@@ -276,7 +276,7 @@ Workbench ignores lightweight tags and tags outside the changelog’s
 - **Do I need to upgrade a project?**
   - In the Workbench checkout run `./install --version` on its own.
     [Compare both lines with the project’s verified release](#2-check-your-project).
-  - A file audit can flag a version problem. To record a release,
+  - A file audit can flag an upgrade even on exit 0. To record a release,
     [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
 
 ## Update
@@ -306,6 +306,10 @@ and all affected projects. Record the starting branch or detached state,
 `git rev-parse HEAD` result, installation mode and scope privately in the chat.
 Keep trials and pins in place. If Git is older than 2.20, stop and check
 with the maintainer before fetching tags.
+
+**Moving from v0.5 to v0.6?** Before switching, follow the incoming
+release’s [automated audit checklist](scripts.md#automated-audits) for
+shared jobs and each project. Otherwise you can miss upgrade reminders.
 
 **Moving to v0.5 with the marker (`Context root:`) or Workbench rules
 still in `AGENTS.md`?** Do [step 1 of the move](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)

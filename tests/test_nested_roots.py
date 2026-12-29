@@ -173,7 +173,7 @@ class NestedRootTests(Base):
         self.assertClean(self.lint(os.path.join(repo, "src", "context")))
         agents = Path(outer, "AGENTS.md")
         agents.write_text(agents.read_text() + "\n[Missing app note](app/src/context/missing.md)\n")
-        self.assertProblems(self.lint("--audit", agents), "app/src/context/missing.md", "does not exist")
+        self.assertAdvisory(self.lint("--audit", agents), "app/src/context/missing.md", "does not exist")
 
     def test_missing_child_index_blocks_fallback_and_note_probes(self):
         for missing in ("index", "context directory"):

@@ -3,6 +3,9 @@
 your selected private list. Personal setup normally uses
 ~/.agents/context-workbench-roots.txt. A project installation starts without a list.
 Home checks exclude children and global wiring. Check those separately.
+For folder and list audits, exit 0 means no findings or advisories only
+(see the last line), 1 means violations and 2 means an incomplete check,
+including a missing root. Read upgrade reminders even on success.
 Use --memory to check one tool-memory location and its original project."""
 import sys
 
@@ -51,7 +54,7 @@ def check(command, allow_findings=True):
     else:
         reason = f"{name} exited {result.returncode}"
     if result.stdout:
-        print(output, end="")
+        print(output.removesuffix("\n"))
     print(f"Unavailable ({reason})")
     return 2, ""
 
@@ -66,8 +69,11 @@ def audit_install(project, scope_args):
         command = [BIN.parent / "install", "--project", project, "--check", *scope_args]
     code, output = check(command)
     if output:
-        print(output, end="")
-    if code == 0:
+        print(output.removesuffix("\n"))
+        if code == 0:
+            print("Unavailable (install --check produced output on success)")
+            return 2
+    elif code == 0:
         print("No installation findings")
     return code
 
@@ -102,6 +108,8 @@ def audit(folders, scope, budget, listed=False):
     unchecked = 0
     blocked_before_resolution = 0
     personal = False
+    home = False
+    advisories = False
     scope_args = [part for directory in scope.dirs for part in ("--within", directory)]
     budget_args = ["--budget-bytes", str(budget)]
     label = "Scoped lint" if scope.dirs else "Lint"
@@ -151,7 +159,7 @@ def audit(folders, scope, budget, listed=False):
                 print("No context root found")
                 if direct_project:
                     wiring_results.append(audit_install(folder, discovery_args))
-                status = max(status, 2 if listed else 1)
+                status = 2
                 unchecked += 1
                 continue
             if is_home(root) and root != folder:
@@ -186,16 +194,23 @@ def audit(folders, scope, budget, listed=False):
         project_scope = scope_args or (["--within", str(root)] if project else [])
         code, output = check([BIN / "context-lint", "--audit", *project_scope, *budget_args, root])
         if output:
-            print(output, end="")
-        if code == 0:
+            print(output.removesuffix("\n"))
+        if code == 0 and output:
+            advisories = True
+            print("Lint advisories only")
+        elif code == 0:
             print("No lint findings")
+        elif code == 1:
+            print("Lint violations found")
         root_results[key] = code
         if code == 2:
             unchecked += 1
         status = max(status, code)
         if project:
             wiring_results.append(audit_install(root, project_scope))
-        elif not is_home(root):
+        elif is_home(root):
+            home = True
+        else:
             personal = True
 
     if personal:
@@ -204,6 +219,8 @@ def audit(folders, scope, budget, listed=False):
             wiring_results.append(2)
         else:
             wiring_results.append(audit_install(None, []))
+    elif home:
+        print("Global wiring not checked. Run install --check separately.")
     if listed:
         unavailable_roots = sum(code == 2 for code in root_results.values())
         unavailable_wiring = wiring_results.count(2)
@@ -220,7 +237,10 @@ def audit(folders, scope, budget, listed=False):
             print(f"Entries blocked before root resolution: {blocked_before_resolution}")
         print(f"Installation checks: {len(wiring_results) - unavailable_wiring} completed, "
               f"{unavailable_wiring} unavailable")
-    return max([status, *wiring_results])
+    status = max([status, *wiring_results])
+    if status == 0:
+        print("Audit result: advisories only" if advisories else "Audit result: no findings")
+    return status
 
 
 def known_roots(chosen, scope):
@@ -352,4 +372,8 @@ if __name__ == "__main__":
         sys.exit(main())
     except (ScopeError, OSError) as error:
         print(f"context-audit: {error}", file=sys.stderr)
+        sys.exit(2)
+    except Exception as error:
+        # Unexpected exception text can contain a path outside the permitted scope.
+        print(f"context-audit: internal error: {type(error).__name__}", file=sys.stderr)
         sys.exit(2)

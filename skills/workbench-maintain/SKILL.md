@@ -35,6 +35,11 @@ for names, reads, hashes and link destinations the check may touch.
 Report omitted scope without exposing names. A partial check leaves
 any required whole-root verification pending.
 
+For every link baseline and follow-up, read `context-lint --audit`
+output on **both 0 and 1**. Compare the links even if both runs return 0.
+Report violations separately. Stop dependent work on [an incomplete
+check](../../scripts.md#automated-audits). Keep plain lint as a separate check.
+
 For a home workspace context root follow [home checks](../../scripts.md#home-checks)
 throughout this procedure, including searches, recovery and automatic
 verification. Never inventory home, follow excluded links, inspect notes,
@@ -436,7 +441,10 @@ the chat. Moving an inline root to v0.5? If the marker is still in
 `AGENTS.md`, start [Move to WORKBENCH.md](#move-to-workbenchmd) before
 switching. Start there too for any other upgrade that requires this split.
 For a patch, stay within the agreed minor. Inspect the fetched
-target before a fast-forward.
+target before a fast-forward. For the move from v0.5 to v0.6, follow the
+incoming [automated audit checklist](../../scripts.md#automated-audits)
+before switching. Check shared jobs and every affected project with
+their owners. If already switched, check for missed reminders.
 Never pull past the agreed release, replace a trial, reset local work
 or update another installation. Get review for tracked rules changes.
 Once the release is selected, [check sizes](#check-sizes-before-an-upgrade)

@@ -138,7 +138,7 @@ class HomeTests(suite["Base"]):
         with self.index.open("a") as f:
             f.write("\n## References\n\n[private](../unrelated/sensitive) [other](../notes/hidden)\n")
         self.assertClean(self.lint(self.home))
-        out = self.assertProblems(self.lint("--audit", self.home), "2 home references unchecked")
+        out = self.assertAdvisory(self.lint("--audit", self.home), "2 home references unchecked")
         self.assertNotIn("sensitive", out)
         (self.h / "context/out").symlink_to(self.tmp)
         self.assertProblems(self.lint(self.home), "symlink")
@@ -205,10 +205,23 @@ for fn in ('stat', 'lstat', 'scandir', 'listdir', 'open'):
         with self.index.open("a") as f:
             f.write("\n## References\n\n[x](../unrelated/other.md) [y](../nested/file) [n](../notes/file)\n")
         self.assertClean(self.lint(self.home))
-        self.assertProblems(self.lint("--audit", self.home), "3 home references unchecked")
-        code, out, err = self.run_bin("context-audit", self.home)
-        self.assertEqual((code, err), (1, ""), out + err)
-        self.assertIn("3 home references unchecked", out)
+        self.assertAdvisory(self.lint("--audit", self.home), "3 home references unchecked")
+        with (self.h / "AGENTS.md").open("a") as f:
+            f.write("\n## Frozen instruction copies\n\n| File | SHA256 | Note |\n|---|---|---|\n"
+                    f"| `nested/AGENTS.md` | `{'0' * 64}` | Private |\n")
+        install = Path(self.agents, "install")
+        install.write_text("#!/bin/sh\necho SENTINEL\nexit 1\n")
+        install.chmod(0o700)
+        listing = self.path("roots")
+        self.write(listing, self.home + "\n")
+        for args in ((self.home,), ("--roots-file", listing)):
+            code, out, err = self.run_bin("context-audit", *args)
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertIn("4 home references unchecked", out)
+            self.assertIn("Global wiring not checked. Run install --check separately.", out)
+            self.assertTrue(out.endswith("Audit result: advisories only\n"), out)
+            self.assertNotIn("SENTINEL", out)
+            self.assertNotIn("nested", out)
 
     def test_rename_collision_preserves_destination(self):
         init = Path(self.bin, "context-init")

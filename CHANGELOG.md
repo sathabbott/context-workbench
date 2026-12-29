@@ -18,9 +18,20 @@ chat could finish startup without reading it. Step 1 under *Personal
 installation* now asks for the read. Project installations already
 carry these rules and need no change.
 
+### Audit reminders can come with exit 0
+
+`context-lint --audit` and `context-audit` now return 0 with reminders,
+1 for violations and 2 for incomplete checks. A missing root gives 2
+even when you name the folder. Plain lint, `--audit-permissions` and
+`--memory` keep their exit codes.
+
 ### Upgrade steps
 
-1. **[Home](getting-started.md#optional-home-context) first, if you set it up**
+1. **Before switching tools, in either installation mode**
+   - [Update automated audits](scripts.md#automated-audits) for shared
+     jobs and each project. A job that watches only for 1 can miss
+     the reminder to upgrade this very project.
+2. **[Home](getting-started.md#optional-home-context), if you set it up**
    - Update it in the same sitting as the tools. The tools require home’s
      `WORKBENCH.md` to match their template exactly. Until it does,
      startup checks stop for every personal project that reaches home.
@@ -32,10 +43,10 @@ carry these rules and need no change.
      3. Run `context-root`, `context-lint` and `install --check-upgrade`
         on home before resuming.
    - To go back, restore home’s earlier file together with the earlier tools.
-2. **Each other root with a personal installation**
+3. **Each other root with a personal installation**
    - After switching the tools, copy the same lines to the same place in
      the root’s `WORKBENCH.md`. Keep the owner’s stricter rules.
-3. **Fresh chat**
+4. **Fresh chat**
    - In each client you use, check that a new chat reads the installed
      file before project data.
 

@@ -778,6 +778,7 @@ Need project files? [Set up the project](#set-up-a-project) first.
     ./.agents/context-workbench/bin/context-audit --within "$(pwd -P)" "$(pwd -P)"
     ```
 
+    Read the last line on exit 0. You may still need to upgrade a project.
     This skips the list. If checking placement needs Git, use the remote
     terminal. To [check the list itself](#choose-a-private-list-of-known-roots)
     omit only the final folder argument. Keep the scope.
@@ -948,7 +949,8 @@ A custom personal checkout can suggest a private file beside it.
      can’t identify the saved list.
 3. **Compare with your list.** Check `All-roots coverage`, unavailable
    checks and blocked entries. Two entries may reach the same root.
-   Complete coverage can still include findings. [Read the exit codes](scripts.md#context-audit-folder).
+   Complete coverage can include violations. On success, check for
+   [reminders](scripts.md#context-audit-folder) too.
    List unavailable? [Name only folders you can check](#3-check-the-installation-from-a-fresh-session)
    and report the gap.
 
