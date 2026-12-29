@@ -58,6 +58,8 @@ scripts, templates and skills that support it. The project follows its own stand
   On conflict, stop and ask the maintainer before resolving it. Get
   approval for the resolution. Always check the combined files locally
   and verify the resulting files and tests on `dev`.
+- After verifying a merge into `dev`, follow the
+  [issue closing steps](CONTRIBUTING.md#closing-issues-on-dev) for each issue it fully resolves.
 - Workbench scripts need Python 3.9.25 or later and use only the standard library.
   The optional site build has its own requirements and needs Python 3.11 or later.
 - Check tool behaviour (Claude Code, Codex) against their current
