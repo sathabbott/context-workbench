@@ -589,7 +589,7 @@ will miss upgrade reminders after the switch.
    That includes every successful v0.5 `context-audit` until you switch.
    Show reminders. Flag them too if your job requires a clean run.
    A [home-only audit](#home-checks) skips global wiring. If authorized,
-   check it separately with `install --check`.
+   check it separately with `~/.agents/context-workbench/install --check`.
 3. **Do you track upgrades?** With either policy, compare each checked
    root’s [version field with Project upgrade target](versioning.md#2-check-your-project)
    on every run. If a root already has a reminder, a new upgrade won’t

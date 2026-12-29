@@ -220,7 +220,7 @@ def audit(folders, scope, budget, listed=False):
         else:
             wiring_results.append(audit_install(None, []))
     elif home:
-        print("Global wiring not checked. Run install --check separately.")
+        print("Global wiring not checked. If authorized, run ~/.agents/context-workbench/install --check")
     if listed:
         unavailable_roots = sum(code == 2 for code in root_results.values())
         unavailable_wiring = wiring_results.count(2)

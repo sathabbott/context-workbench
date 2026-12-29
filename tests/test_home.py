@@ -233,7 +233,8 @@ for fn in ('stat', 'lstat', 'scandir', 'listdir', 'open'):
             code, out, err = self.run_bin("context-audit", *args)
             self.assertEqual((code, err), (0, ""), out + err)
             self.assertIn("4 home references unchecked", out)
-            self.assertIn("Global wiring not checked. Run install --check separately.", out)
+            self.assertIn("Global wiring not checked. If authorized, run ~/.agents/context-workbench/install --check\n",
+                          out)
             self.assertTrue(out.endswith("Audit result: advisories only\n"), out)
             self.assertNotIn("SENTINEL", out)
             self.assertNotIn("nested", out)
