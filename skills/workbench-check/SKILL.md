@@ -38,9 +38,11 @@ Wait for its output and exit status.
 - **Personal installation**
   - Use `~/.agents/context-workbench`.
 
-Use [Scripts](../../scripts.md) to interpret the result. Report exit 2
-as an incomplete check, with the error. Never call the project clean
-when part of the check is unavailable.
+For both [audits](../../scripts.md#automated-audits), read the report
+even on 0. Flag violations on 1. Treat 2, unexpected exits, errors on
+stderr or 1 without standard output as incomplete. Keep separate completed
+results. Leave a failed root’s findings and upgrade status unknown.
+
 - **One project or files only**
   - Use [Check one project](#check-one-project) for each requested project.
     For files only, skip the installation check. Keep the required
@@ -77,13 +79,13 @@ when part of the check is unavailable.
    separately.
 4. **Report coverage and outcome first.** Name the requested scope, which
    checks completed, and any unchecked paths or unavailable checks.
-   Use the [exit-code example](../../scripts.md#how-to-read-the-result).
+   Use the [exit codes](../../scripts.md#how-to-read-the-result).
    Count findings by action and keep the detailed locations available.
-   - **Problems** (lines without `audit:`). The project breaks the standard
-     here, and a plain `context-lint` fails. Say what each kind means and
-     the usual fix: a missing header or index row, a file over the size
-     budget, a wrong first line in `WORKBENCH.md` (legacy `AGENTS.md`), a symlink in `context/`.
-   - **Advisories** (`audit:` lines), grouped:
+   - **Violations** include plain lint problems such as missing headers,
+     invalid instructions, changed frozen copies or files over budget.
+     Explain each fix. The only `audit:` violation is `malformed permission marker`.
+     Review it with the user even if plain lint passed.
+   - **Advisories** include all other `audit:` findings.
      - *Broken links*: a link in `AGENTS.md`, `WORKBENCH.md` or a context file points to a
        file that doesn't exist, to a heading that isn't there, or to a name
        whose upper and lower case differ from the file's. Common causes: a
@@ -105,14 +107,14 @@ when part of the check is unavailable.
      - *Standing permissions*: use the marker lines to find their records
        in `AGENTS.md`. A marker can cover several explicitly named grants.
        A date alone gives no authority. List the covered grants and
-       report malformed markers, missing or
-       unclear endings, and missing evidence of the grant. Confirm any
-       correction with the user. A permission that ends at a date or
+       report missing or unclear endings and missing evidence of the
+       grant. Confirm any correction with the user. A permission that ends at a date or
        event needs no marker. For a named setting, see
        [Check a setting](settings-and-memory.md#check-a-setting).
      - *Verification*. Check the setup evidence. A missing field alone
        can’t distinguish fresh setup awaiting verification from an older
-       project that needs an upgrade. Report the applicable
+       project that needs an upgrade. Compare each checked root’s field
+       with **Project upgrade target** and report the applicable
        [next step](../../versioning.md#2-check-your-project). Keep checks
        read-only even when the local patch is newer.
      - *Third-party instruction size*: group locations when you can show
@@ -154,7 +156,9 @@ when part of the check is unavailable.
    needs the same trusted checkout. Scoped audits leave personal wiring
    unchecked. Report unavailable checks separately even when every
    completed check passes. For a listed audit, compare coverage counts
-   with the list. Review each root's audit results and permission
+   with the list. A missing root is unchecked in either mode. Apply the
+   [same reporting rules](#check-one-project) to each completed root,
+   including reminders on 0. Review each root's permission
    records in its applicable instructions. Within the same cleanup,
    share each dated result with its owner. Reuse it while the root, scope,
    budget, installation and inputs match. Run affected checks after

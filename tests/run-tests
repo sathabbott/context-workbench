@@ -107,6 +107,15 @@ class Base(unittest.TestCase):
         code, out, err = result
         self.assertEqual((code, out, err), (0, "", ""))
 
+    def assertAdvisory(self, result, *fragments):
+        """Require visible audit findings alongside success."""
+        code, out, err = result
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn("audit: ", out)
+        for fragment in fragments:
+            self.assertIn(fragment, out)
+        return out
+
     def assertProblems(self, result, *fragments):
         code, out, err = result
         self.assertEqual(code, 1, out + err)
@@ -181,7 +190,7 @@ class WorkbenchFileTests(Base):
         self.assertClean(self.lint(self.pointer, self.body))
         self.write(self.body, self.read(self.body) + "\n[Missing](missing.md)\n")
         for path in (self.pointer, self.body, self.root):
-            self.assertProblems(self.lint("--audit", path), "missing.md")
+            self.assertAdvisory(self.lint("--audit", path), "missing.md")
 
     def test_audit_checks_an_incoming_sibling_fragment(self):
         note = os.path.join(self.root, "context", "README.md")
@@ -194,7 +203,7 @@ class WorkbenchFileTests(Base):
         self.assertNotIn("checked-section", self.lint("--audit", self.root)[1])
 
         self.write(self.body, body)
-        self.assertProblems(self.lint("--audit", self.root), "WORKBENCH.md#checked-section",
+        self.assertAdvisory(self.lint("--audit", self.root), "WORKBENCH.md#checked-section",
                             "has no heading or anchor 'checked-section'")
         self.assertClean(self.lint(self.root))
 
@@ -544,7 +553,7 @@ class DefaultBudgetTests(Base):
         self.set_config("project_doc_max_bytes = 1000\n")
         self.write(state, exact)
         self.assertClean(self.lint(cwd=root))
-        self.assertProblems(self.lint("--audit", state), "over 75% of the budget (32768)")
+        self.assertAdvisory(self.lint("--audit", state), "over 75% of the budget (32768)")
         self.write(state, exact + "x")
         self.assertProblems(self.lint(state), "32769 bytes, over the budget (32768)",
                             f"see {STANDARD}, The size budget")
@@ -702,7 +711,7 @@ class ThirdPartyTests(Base):
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
         self.assertClean(self.lint(os.path.join(root, "AGENTS.md")))
-        out = self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+        out = self.assertAdvisory(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
         self.assertEqual(len(out.splitlines()), 1)
 
     def test_listed_submodule_inside_an_own_repository(self):
@@ -717,7 +726,7 @@ class ThirdPartyTests(Base):
         self.list_third_party(root, "own/reference/spec/")
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(os.path.join(own, "AGENTS.md")))
-        self.assertProblems(self.lint("--audit", cwd=root), f"{os.path.join(spec, 'AGENTS.md')}: {self.NOTE}")
+        self.assertAdvisory(self.lint("--audit", cwd=root), f"{os.path.join(spec, 'AGENTS.md')}: {self.NOTE}")
 
     def test_list_rows(self):
         root = self.make_root()
@@ -757,7 +766,7 @@ class ThirdPartyTests(Base):
         self.list_third_party(root, "vendor")
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
-        self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+        self.assertAdvisory(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
 
     def test_covered_worktree_inside_the_root(self):
         root = self.make_root()
@@ -769,7 +778,7 @@ class ThirdPartyTests(Base):
         self.list_third_party(root, "vendor")
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
-        self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+        self.assertAdvisory(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
 
     def test_listed_worktree_whose_main_is_in_another_root(self):
         root = self.make_root()
@@ -836,9 +845,9 @@ class FrozenCopyTests(Base):
         for path in (copy, os.path.dirname(copy), os.path.join(root, "AGENTS.md"), state):
             self.assertClean(self.lint(path))
         note = f"{copy}: audit: a frozen instruction copy: 2400 bytes, SHA256 matches; over the standard budget (2000)"
-        out = self.assertProblems(self.lint("--audit", cwd=root), note)
+        out = self.assertAdvisory(self.lint("--audit", cwd=root), note)
         self.assertEqual(out.splitlines(), [note])
-        self.assertProblems(self.lint("--audit", state), note)
+        self.assertAdvisory(self.lint("--audit", state), note)
         self.assertNotIn("fenced", out)
         self.assertNotIn("later", out)
 
@@ -847,7 +856,7 @@ class FrozenCopyTests(Base):
         copy = self.copy(root, "remote/snap/files/AGENTS.md", "w" * 100)
         self.list_frozen(root, ("remote/snap/files/AGENTS.md", sha256("w" * 100)))
         self.assertClean(self.lint(cwd=root))
-        self.assertProblems(self.lint("--audit", cwd=root), f"{copy}: audit: a frozen instruction copy: 100 bytes, "
+        self.assertAdvisory(self.lint("--audit", cwd=root), f"{copy}: audit: a frozen instruction copy: 100 bytes, "
                                                             "SHA256 matches; within the standard budget (2000)")
 
     def test_changed_copy(self):
@@ -874,7 +883,7 @@ class FrozenCopyTests(Base):
         self.assertNotIn(f"{copy}:", out)
         self.write(override, "o\n")
         self.assertClean(self.lint(cwd=root))
-        self.assertProblems(self.lint("--audit", cwd=root), f"{copy}: audit: a frozen instruction copy: 2400 bytes")
+        self.assertAdvisory(self.lint("--audit", cwd=root), f"{copy}: audit: a frozen instruction copy: 2400 bytes")
         self.write(copy, "changed\n")
         self.assertProblems(self.lint(cwd=root), f"{copy}: a frozen instruction copy that changed")
         self.assertProblems(self.lint(override), f"{copy}: a frozen instruction copy that changed")
@@ -1009,6 +1018,16 @@ class FrozenCopyTests(Base):
         self.addCleanup(os.chmod, copy, 0o644)
         self.assertError(self.lint(cwd=root), "outputs/run/AGENTS.md: Permission denied")
         self.assertError(self.lint(os.path.join(root, "context", "main", "state.md")), "Permission denied")
+
+    def test_error_does_not_present_buffered_findings_as_complete(self):
+        root = self.make_root()
+        self.copy(root, text="changed")
+        self.list_frozen(root, ("outputs/run/AGENTS.md", sha256(self.BIG)))
+        self.assertProblems(self.lint("--audit", root), "changed since it was listed")
+        state = os.path.join(root, "context", "main", "state.md")
+        os.chmod(state, 0)
+        self.addCleanup(os.chmod, state, 0o644)
+        self.assertError(self.lint("--audit", root), "Permission denied")
 
     def test_deleted_copy(self):
         root = self.make_root()
@@ -1193,7 +1212,7 @@ class CodeReviewTests(Base):
         self.list_in(root, "vendor")
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
-        self.assertProblems(self.lint("--audit", cwd=root), f"{agents}: audit: in a third-party checkout: 1200 bytes")
+        self.assertAdvisory(self.lint("--audit", cwd=root), f"{agents}: audit: in a third-party checkout: 1200 bytes")
 
     def test_repository_init_refuses_to_enclose_a_plain_root(self):
         outer = self.path("outer")
@@ -1211,7 +1230,7 @@ class AuditTests(Base):
                                      "main/old.md": header(status="history", as_of=OLD)},
                               areas=[("main", [("main/", "active", "x")])])
         self.assertClean(self.lint(cwd=root))
-        out = self.assertProblems(self.lint("--audit", cwd=root), "state.md: audit: active, but as-of is 45 days old",
+        out = self.assertAdvisory(self.lint("--audit", cwd=root), "state.md: audit: active, but as-of is 45 days old",
                                   "big.md: audit: ", "over 75% of the budget")
         self.assertNotIn("old.md", out)
 
@@ -1227,6 +1246,99 @@ MALFORMED = ("malformed permission marker (its only form is 'Permission duration
 
 
 class CentralAuditTests(Base):
+    def stub_install(self, body="exit 0"):
+        """Set the wiring result independently of each disposable root."""
+        script = os.path.join(self.agents, "install")
+        self.write(script, f"#!/bin/sh\n{body}\n")
+        os.chmod(script, 0o755)
+
+    def audit_list(self, *folders):
+        """Run the same selection through the private list and its coverage checks."""
+        listing = self.path("roots.txt")
+        self.write(listing, "".join(f"{folder}\n" for folder in folders))
+        return self.run_bin("context-audit", "--roots-file", listing)
+
+    def test_successful_lint_with_output_is_not_clean(self):
+        self.stub_install()
+        self.write(os.path.join(self.bin, "context-lint"), "#!/bin/sh\necho 'audit: reminder'\n")
+        code, out, err = self.run_bin("context-audit", self.make_root())
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertEqual(out.count("audit: reminder"), 1)
+        self.assertNotIn("No lint findings", out)
+        self.assertIn("Lint advisories only", out)
+        self.assertTrue(out.endswith("Audit result: advisories only\n"), out)
+
+    def test_success_summary_covers_all_distinct_roots(self):
+        self.stub_install()
+        clean = self.make_root(self.path("clean"))
+        reminder = self.make_root(self.path("reminder"), checkpoint=None)
+        alias = os.path.join(reminder, "context")
+        for folders in ((clean,), (reminder, alias, clean), (clean, alias, reminder)):
+            for code, out, err in (self.run_bin("context-audit", *folders), self.audit_list(*folders)):
+                self.assertEqual((code, err), (0, ""), out + err)
+                self.assertEqual(out.count("No lint findings"), 1)
+                self.assertEqual(out.count("No installation findings"), 1)
+                self.assertEqual(out.count("verification unrecorded"), int(reminder in folders))
+                result = "advisories only" if reminder in folders else "no findings"
+                self.assertEqual(out.splitlines()[-1], f"Audit result: {result}")
+
+    def test_new_upgrade_reminder_with_an_unchanged_summary(self):
+        self.stub_install()
+        root = self.make_root()
+        agents = os.path.join(root, "AGENTS.md")
+        self.write(agents, self.read(agents) + "\nPermission duration: indefinite; user-confirmed: 2026-11-09\n")
+        before = self.read(agents)
+        for upgrade in (False, True):
+            if upgrade:
+                self.write(self.changelog, changelog("## v0.5.0 (2026-12-17)", "## v0.4.0 (2026-11-09)"))
+            self.assertClean(self.lint(root))
+            out = self.assertAdvisory(self.lint("--audit", root), "indefinite permission marker")
+            self.assertEqual(out.count("project verified v0.4.0; upgrade to v0.5.0"), int(upgrade))
+            for code, report, err in (self.run_bin("context-audit", root), self.audit_list(root)):
+                self.assertEqual((code, err), (0, ""), report + err)
+                self.assertEqual(report.count(out), 1)
+                self.assertTrue(report.endswith("Audit result: advisories only\n"), report)
+            self.assertEqual(self.read(agents), before)
+
+    def test_missing_root_is_unchecked_for_both_selections(self):
+        folder = self.path("ordinary")
+        os.mkdir(folder)
+        self.assertEqual(self.run_bin("context-root", folder), (0, "", ""))
+        self.assertError(self.lint("--audit", folder), "not in a context root")
+        listed = self.audit_list(folder)
+        self.assertIn("incomplete (1 entries unchecked)", listed[1])
+        for code, out, err in (self.run_bin("context-audit", folder), listed):
+            self.assertEqual((code, err), (2, ""), out + err)
+            self.assertIn("No context root found", out)
+            self.assertNotIn("Audit result:", out)
+
+    def test_wiring_can_fail_after_lint_advisories(self):
+        root = self.make_root(checkpoint=None)
+        for status in (1, 2):
+            self.stub_install(f"echo 'wiring diagnostic'\nexit {status}")
+            code, out, err = self.audit_list(root)
+            self.assertEqual((code, err), (status, ""), out + err)
+            self.assertIn("Root checks: 1 completed, 0 unavailable", out)
+            self.assertIn("Lint advisories only", out)
+            self.assertIn("verification unrecorded", out)
+            self.assertEqual(out.count("wiring diagnostic"), 1)
+            self.assertNotIn("Audit result:", out)
+            if status == 1:
+                self.assertIn("All-roots coverage: complete", out)
+                self.assertIn("Installation checks: 1 completed, 0 unavailable", out)
+            else:
+                self.assertIn("incomplete (1 installation checks unavailable)", out)
+
+    def test_unexpected_error_after_a_completed_root(self):
+        script = os.path.join(self.bin, "context-audit")
+        trigger = "    if personal:\n"
+        self.write(script, self.read(script).replace(trigger, trigger + "        raise RuntimeError('excluded path')\n"))
+        code, out, err = self.run_bin("context-audit", self.make_root())
+        self.assertEqual((code, err), (2, "context-audit: internal error: RuntimeError\n"), out + err)
+        self.assertIn("No lint findings", out)
+        self.assertNotIn("excluded path", out + err)
+        self.assertNotIn("Audit result:", out)
+
     def test_selected_roots_continue_after_failures_and_do_not_change_files(self):
         shutil.copy(os.path.join(AGENTS, "install"), self.agents)
         shutil.copy(os.path.join(AGENTS, "rules.md"), self.agents)
@@ -1303,22 +1415,22 @@ class CentralAuditTests(Base):
     def test_audit_does_not_call_unreported_checks_clean(self):
         # The child commands normally explain any nonzero exit or error.
         # If a child fails to do so, the wrapper must still surface it.
-        for stderr, exit_code in (("", 1), ("unexpected diagnostic", 0)):
-            with self.subTest(stderr=stderr, exit_code=exit_code):
-                script = os.path.join(self.agents, "install")
-                self.write(script, f"#!/bin/sh\nprintf '%s' '{stderr}' >&2\nexit {exit_code}\n")
-                os.chmod(script, 0o755)
+        for stdout, stderr, exit_code in (("", "", 1), ("", "unexpected diagnostic", 0),
+                                          ("unexpected output", "", 0), ("failed", "", 9)):
+            with self.subTest(stdout=stdout, stderr=stderr, exit_code=exit_code):
+                self.stub_install(f"printf '%s' '{stdout}'\nprintf '%s' '{stderr}' >&2\nexit {exit_code}")
                 code, out, err = self.run_bin("context-audit", self.make_root())
                 self.assertEqual((code, err), (2, stderr), out + err)
+                if stdout:
+                    self.assertEqual(out.splitlines().count(stdout), 1)
                 self.assertIn("Unavailable (install", out)
                 self.assertNotIn("No installation findings", out)
+                self.assertNotIn("Audit result:", out)
 
     def test_list_audit_reports_wiring_unavailable_with_completed_lint(self):
         root = self.make_root()
         self.write(os.path.join(self.home, ".agents", "context-workbench-roots.txt"), f"{root}\n")
-        script = os.path.join(self.agents, "install")
-        self.write(script, "#!/bin/sh\nexit 2\n")
-        os.chmod(script, 0o755)
+        self.stub_install("exit 2")
 
         code, out, err = self.run_bin("context-audit")
 
@@ -1331,9 +1443,10 @@ class CentralAuditTests(Base):
     def test_list_audit_does_not_call_a_failed_root_checked_via_another_folder(self):
         failed = self.make_root(self.path("failed"))
         folder = os.path.join(failed, "context")
-        good = self.make_root(self.path("good"))
-        self.write(os.path.join(self.home, ".agents", "context-workbench-roots.txt"),
-                   f"{failed}\n{folder}\n{good}\n")
+        reminder = self.make_root(self.path("reminder"), checkpoint=None)
+        broken = self.make_root(self.path("broken"))
+        with open(os.path.join(broken, "AGENTS.md"), "a") as f:
+            f.write("\nPermission duration: indefinite\n")
         lint = os.path.join(self.agents, "bin", "context-lint")
         original = lint + "-original"
         os.rename(lint, original)
@@ -1341,20 +1454,25 @@ class CentralAuditTests(Base):
                          'case "$target" in */failed) exit 2 ;; esac\n'
                          'exec "$0-original" "$@"\n')
         os.chmod(lint, 0o755)
-        script = os.path.join(self.agents, "install")
-        self.write(script, "#!/bin/sh\nexit 0\n")
-        os.chmod(script, 0o755)
-
-        code, out, err = self.run_bin("context-audit")
-
-        self.assertEqual((code, err), (2, ""), out)
-        self.assertEqual(out.count(f"Checking root {failed!r}"), 1)
-        self.assertIn(f"Root check unavailable in the earlier attempt for {failed!r}", out)
-        self.assertNotIn(f"Already checked root {failed!r}", out)
-        self.assertIn(f"Checking root {good!r}", out)
-        self.assertIn("All-roots coverage: incomplete (2 entries unchecked)", out)
-        self.assertIn("Root checks: 1 completed, 1 unavailable", out)
-        self.assertIn("Installation checks: 1 completed, 0 unavailable", out)
+        self.stub_install()
+        for folders in ((reminder, broken), (reminder, broken, failed, folder),
+                        (folder, failed, broken, reminder)):
+            code, out, err = self.audit_list(*folders)
+            self.assertEqual((code, err), (2 if failed in folders else 1, ""), out + err)
+            self.assertIn("verification unrecorded", out)
+            self.assertIn("Lint advisories only", out)
+            self.assertIn(MALFORMED, out)
+            self.assertIn("Lint violations found", out)
+            self.assertIn("Installation checks: 1 completed, 0 unavailable", out)
+            self.assertNotIn("Audit result:", out)
+            if failed in folders:
+                self.assertEqual(out.count(f"Checking root {failed!r}"), 1)
+                self.assertIn(f"Root check unavailable in the earlier attempt for {failed!r}", out)
+                self.assertNotIn(f"Already checked root {failed!r}", out)
+                self.assertIn("All-roots coverage: incomplete (2 entries unchecked)", out)
+                self.assertIn("Root checks: 2 completed, 1 unavailable", out)
+            else:
+                self.assertIn("All-roots coverage: complete", out)
 
     def test_no_folders_audits_the_known_roots(self):
         listed = os.path.join(self.home, ".agents", "context-workbench-roots.txt")
@@ -1442,7 +1560,7 @@ class PermissionMarkerTests(Base):
             "Permission duration: indefinite; user-confirmed: 2026-11-090\n"
             "permission  Duration : indefinite\n"
             + good + " and " + good + "\n")
-        out = self.lint("--audit", cwd=root)[1]
+        out = self.assertProblems(self.lint("--audit", cwd=root), MALFORMED)
         self.assertEqual(out.splitlines(), [
             f"{agents}: audit: line 5: indefinite permission marker (user-confirmed 2026-11-09)",
             f"{agents}: audit: line 7: " + MALFORMED,
@@ -1456,10 +1574,20 @@ class PermissionMarkerTests(Base):
         good = "Permission duration: indefinite; user-confirmed: 2026-11-09"
         root, agents = self.with_agents("- A permission.\n  " + good + "\n")
         self.write(os.path.join(root, "context", "main", "state.md"), header() + good + "\n")
-        code, out, err = self.lint("--audit", agents)
-        self.assertIn("line 4: indefinite permission marker", out)
-        code, out, err = self.lint("--audit", cwd=root)
-        self.assertNotIn("state.md", out)
+        line = f"{agents}: audit: line 4: indefinite permission marker (user-confirmed 2026-11-09)\n"
+        self.assertEqual(self.lint("--audit", agents), (0, line, ""))
+        self.assertEqual(self.lint("--audit", cwd=root), (0, line, ""))
+        self.assertEqual(self.lint("--audit-permissions", agents), (1, line, ""))
+
+    def test_malformed_marker_is_an_audit_violation(self):
+        root, agents = self.with_agents("Permission duration: indefinite; user-confirmed: 2026-02-30\n")
+        self.assertClean(self.lint(cwd=root))
+        line = f"{agents}: audit: line 3: {MALFORMED}\n"
+        self.assertEqual(self.lint("--audit", cwd=root), (1, line, ""))
+        self.assertEqual(self.lint("--audit-permissions", agents), (1, line, ""))
+        self.write(agents, self.read(agents) + "[missing](missing.md)\n")
+        out = self.assertProblems(self.lint("--audit", agents, agents), MALFORMED, "broken link")
+        self.assertEqual(len(out.splitlines()), 2)
 
     def test_no_markers_is_clean(self):
         root, agents = self.with_agents("## Rules\n\n- Be careful.\n")
@@ -1496,13 +1624,13 @@ class LinkTests(Base):
                                      "(../../AGENTS.md#delegation-and-model-selection).\n"})
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\n## Automation\n\nRules.\n")
         self.assertClean(self.lint(cwd=root))
-        out = self.assertProblems(self.lint("--audit", cwd=root),
+        out = self.assertAdvisory(self.lint("--audit", cwd=root),
                                   "handoff.md: audit: line 9: broken link "
                                   "(../../AGENTS.md#delegation-and-model-selection): AGENTS.md has no heading or "
                                   "anchor 'delegation-and-model-selection'")
         self.assertEqual(len(out.splitlines()), 1)
         handoff = os.path.join(root, "context", "automation", "handoff.md")
-        self.assertProblems(self.lint("--audit", handoff), "broken link")
+        self.assertAdvisory(self.lint("--audit", handoff), "broken link")
         self.assertClean(self.lint(handoff))
 
     def test_links_that_resolve(self):
@@ -1554,7 +1682,7 @@ class LinkTests(Base):
         root = self.make_root(files={"main/state.md": header() + "\n[gone](gone.md) and [also](../other/x.md#y)\n"
                                                                  "\n[label]: <missing ref.md>\n\n[at](gone.sh:4)\n"})
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")
-        out = self.assertProblems(self.lint("--audit", cwd=root),
+        out = self.assertAdvisory(self.lint("--audit", cwd=root),
                                   "state.md: audit: line 9: broken link (gone.md): context/main/gone.md does not exist",
                                   "line 9: broken link (../other/x.md#y): context/other/x.md does not exist",
                                   "line 11: broken link (<missing ref.md>): context/main/missing ref.md does not exist",
@@ -1656,7 +1784,7 @@ class LinkTests(Base):
             "",
         ])
         root = self.make_root(files={"main/state.md": body})
-        out = self.assertProblems(self.lint("--audit", cwd=root),
+        out = self.assertAdvisory(self.lint("--audit", cwd=root),
                                   "line 10: broken link (../../AGENTS.md#nope): AGENTS.md has no heading or anchor 'nope'",
                                   "line 12: broken link (gone.md): context/main/gone.md does not exist",
                                   "line 14: broken link (missing.png): context/main/missing.png does not exist",
@@ -1670,7 +1798,7 @@ class LinkTests(Base):
         if os.path.exists(os.path.join(root, "context", "main", "STATE.md")):  # names ignore case here
             self.assertIn("on disk it is context/main/state.md; the link works only where file names ignore case", out)
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")
-        self.assertProblems(self.lint("--audit", os.path.join(root, "AGENTS.md")),
+        self.assertAdvisory(self.lint("--audit", os.path.join(root, "AGENTS.md")),
                             "AGENTS.md: audit: line 5: broken link (context/nope.md)")
 
     def test_symlinks_not_followed(self):
@@ -1764,7 +1892,7 @@ class InitTests(Base):
                          self.marker(".", None))
         self.assertIn("Fresh setup:", out)
         self.assertClean(self.lint(cwd=repo))
-        self.assertProblems(self.lint("--audit", cwd=repo), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", cwd=repo), "verification unrecorded")
         self.assertEqual(self.run_bin("context-root", os.path.join(repo, "context")), (0, repo + "\n", ""))
 
     def test_repository_with_files_is_a_migration(self):
@@ -1969,7 +2097,7 @@ class ChangelogTests(Base):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         self.assertEqual(self.lint("--audit", cwd=root),
-                         (1, f"{agents}: audit: project verified v0.{self.latest}.0; upgrade to v0.{self.latest + 1}.0\n", ""))
+                         (0, f"{agents}: audit: project verified v0.{self.latest}.0; upgrade to v0.{self.latest + 1}.0\n", ""))
         fresh = self.path("fresh")
         os.makedirs(fresh)
         code, out, err = self.run_bin("context-init", fresh)
@@ -1999,7 +2127,7 @@ class ShippedChangelogTests(Base):
         minor = re.search(r"^## (v0\.\d+)\.", self.read(self.changelog), re.MULTILINE).group(1)
         self.assertIn(f"upgrade target {minor}.0", out)
         self.assertClean(self.lint(cwd=root))
-        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", cwd=root), "verification unrecorded")
 
 
 class CheckpointTests(Base):
@@ -2012,8 +2140,8 @@ class CheckpointTests(Base):
         self.assertClean(self.lint(cwd=root))
         self.assertClean(self.lint(agents))
         line = f"{agents}: audit: verification unrecorded; finish fresh setup or upgrade from the baseline to v0.{self.latest}.0"
-        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
-        self.assertEqual(self.lint("--audit", agents), (1, line + "\n", ""))
+        self.assertEqual(self.lint("--audit", cwd=root), (0, line + "\n", ""))
+        self.assertEqual(self.lint("--audit", agents), (0, line + "\n", ""))
 
     def test_current(self):
         root = self.make_root()
@@ -2034,7 +2162,7 @@ class CheckpointTests(Base):
         agents = os.path.join(root, "WORKBENCH.md")
         self.assertClean(self.lint(cwd=root))
         line = f"{agents}: audit: project verified v0.{self.latest - 1}.0; upgrade to v0.{self.latest}.0"
-        self.assertEqual(self.lint("--audit", cwd=root), (1, line + "\n", ""))
+        self.assertEqual(self.lint("--audit", cwd=root), (0, line + "\n", ""))
 
     def test_legacy_version_is_never_verification(self):
         root = self.make_root()
@@ -2047,7 +2175,7 @@ class CheckpointTests(Base):
                     self.assertProblems(self.lint(cwd=root), "update your Workbench")
                 else:
                     self.assertClean(self.lint(cwd=root))
-                    self.assertProblems(self.lint("--audit", cwd=root), "version " + version)
+                    self.assertAdvisory(self.lint("--audit", cwd=root), "version " + version)
                 self.assertEqual(self.run_bin("context-init", root)[0], 0)
                 self.assertEqual(self.read(agents), contents)
 
@@ -2098,7 +2226,7 @@ class CheckpointTests(Base):
         for legacy, advice in ((1, "start with the baseline"), (3, "take the versioned upgrade steps")):
             self.write(agents, contents.format(legacy))
             self.assertClean(self.lint(cwd=root))
-            self.assertProblems(self.lint("--audit", cwd=root), f"legacy change {legacy}", advice)
+            self.assertAdvisory(self.lint("--audit", cwd=root), f"legacy change {legacy}", advice)
         self.write(agents, contents.format(4))
         self.assertProblems(self.lint(cwd=root), "change 4 has no known version mapping")
 
@@ -2132,7 +2260,7 @@ class CheckpointTests(Base):
         agents = os.path.join(root, "AGENTS.md")
         path = f"Context root: {root}"
         self.write(agents, path + "\n")
-        self.assertProblems(self.lint("--audit", agents), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", agents), "verification unrecorded")
         self.write(agents, path + " · standard: old · version v0.7.0\n")
         self.assertProblems(self.lint(agents), "project version v0.7.0 is newer")
         for suffix in (" version v0.7.0", " change 4", " version v0.7.0 · version v0.6.0"):
@@ -2150,7 +2278,7 @@ class CheckpointTests(Base):
         root = self.make_root()
         agents = os.path.join(root, "AGENTS.md")
         self.write(agents, f"Context root: {root} · standard:{STANDARD}\n")
-        self.assertProblems(self.lint("--audit", agents), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", agents), "verification unrecorded")
         for label in ("Standard: ", " standard: ", "standard:"):
             self.write(agents, f"Context root: {root} · {label}{STANDARD} · version v0.7.0\n")
             self.assertProblems(self.lint(agents), "project version v0.7.0 is newer")
@@ -2209,9 +2337,9 @@ class CheckpointTests(Base):
         root = self.make_root(checkpoint=None)
         agents = os.path.join(root, "AGENTS.md")
         self.assertClean(self.lint("--audit", os.path.join(root, "context", "main", "state.md")))
-        self.assertProblems(self.lint("--audit", agents), "verification unrecorded")
-        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
-        self.assertProblems(self.lint("--audit", root), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", agents), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", cwd=root), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", root), "verification unrecorded")
 
 
 class InitCheckpointTests(Base):
@@ -2282,7 +2410,7 @@ class InitCheckpointTests(Base):
         self.assertEqual(self.read(os.path.join(root, "WORKBENCH.md")).splitlines()[0], self.marker(root, None))
         self.assertIn("to do: Fresh setup:", out)
         self.assertClean(self.lint(cwd=root))
-        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded")
+        self.assertAdvisory(self.lint("--audit", cwd=root), "verification unrecorded")
         again = self.run_bin("context-init", root)
         self.assertEqual(again[0], 0)
         self.assertNotIn("Fresh setup:", again[1])
@@ -2302,7 +2430,7 @@ class InitCheckpointTests(Base):
         self.assertEqual((code, err), (0, ""))
         self.assertNotIn("Fresh setup:", again)
         self.assertEqual(self.read(agents), before)
-        self.assertProblems(self.lint("--audit", cwd=root), "verification unrecorded", target)
+        self.assertAdvisory(self.lint("--audit", cwd=root), "verification unrecorded", target)
 
     def assert_migration(self, root):
         code, out, err = self.run_bin("context-init", root)
@@ -2413,7 +2541,7 @@ class InitCheckpointTests(Base):
         self.assertIn('to do: Existing work: use "Upgrade a project"', out)
         self.assertNotIn("Fresh setup:", out)
         self.assertEqual(self.lint("--audit", cwd=root),
-                         (1, f"{agents}: audit: verification unrecorded; finish fresh setup or upgrade from the baseline to v0.{self.latest}.0\n", ""))
+                         (0, f"{agents}: audit: verification unrecorded; finish fresh setup or upgrade from the baseline to v0.{self.latest}.0\n", ""))
 
     def test_existing_agents(self):
         cases = {

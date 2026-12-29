@@ -357,7 +357,7 @@ with (patch.object(os, "fstatvfs", side_effect=mount_flags),
         agents = os.path.join(project, "AGENTS.md")
         self.write(agents, self.marker(project) + "\n\n[Sibling](../outside/missing.md)\n")
         self.assertClean(self.lint("--within", project, "--audit", cwd=project))
-        self.assertProblems(self.lint("--within", project, "--within", outside, "--audit", cwd=project),
+        self.assertAdvisory(self.lint("--within", project, "--within", outside, "--audit", cwd=project),
                             "outside/missing.md")
 
     def test_scoped_lint_avoids_probing_excluded_paths(self):

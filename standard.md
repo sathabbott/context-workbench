@@ -573,7 +573,8 @@ date or event, or explicitly confirms that the grant runs *indefinitely*.
   `Permission duration: indefinite; user-confirmed: YYYY-MM-DD`.
   The line records that the user confirmed; it doesn't prove it.
   A whole-root `context-lint --audit` reports these markers in that root’s
-  `AGENTS.md`. For a global instruction file, use the
+  `AGENTS.md`. A valid marker is an advisory. A malformed one is an
+  audit violation. For a global instruction file, use the
   [single-file permission check](scripts.md#context-lint---audit-permissions-absolute_instruction_file)
   separately, within your permitted scope. Review the grants each marker covers.
 - If the original grant date is unknown, say so. Use the real date of the
@@ -987,7 +988,7 @@ check works even without installed skills.
     [checklists](CHANGELOG.md) before verifying. Legacy `version` and
     `change` fields record prior steps only. With no record start at
     the baseline. A root audit flags missing and legacy records and older
-    minors. Compare [versions within the same minor](versioning.md#2-check-your-project)
+    minors even on exit 0. Compare [versions within the same minor](versioning.md#2-check-your-project)
     yourself.
     Preserve and resolve malformed or conflicting fields with the owner.
 

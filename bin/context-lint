@@ -6,19 +6,19 @@ For examples, exit codes and limits, see scripts.md in the same checkout.
                                 paths of moved or deleted files included; a
                                 folder means everything below it
   context-lint                  the whole root holding the working directory
-  context-lint --audit [PATH...]  also heuristics, labelled "audit:", among
-                                them links that don't resolve
+  context-lint --audit [PATH...]  include extra checks labelled "audit:"
   context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE
                                 check permission markers in just this file
   --within DIR                  limit project reads (repeatable)
   --budget-bytes N              set a positive size limit in bytes (default: 32768)
 
-Clean: no output, exit 0. Problems: one "path: problem" line each, at most
-ten then "… N more" (all of them with --audit), exit 1. An error: a message
-on stderr, exit 2. Errors include a path with no context root, a path that
-reaches its root through a symlink, a Git command that fails in a checkout,
-or a folder or file that can't be read. A check that couldn't run never
-looks clean.
+Exit 0 with no output means no findings. With --audit, exit 0 with output
+means advisories only, including upgrade reminders. Exit 1 means a violation.
+Of the "audit:" findings only a malformed permission marker is a violation.
+Plain lint shows at most ten findings then "… N more". --audit shows all.
+The separate --audit-permissions check exits 1 for any marker finding.
+Exit 2 means a check couldn't finish. See stderr. Examples include a path
+without a root, a symlink on the way to the root or a failed Git command.
 
 Personal and project checks use 32 KiB unless you pass --budget-bytes.
 Neither reads Codex's config.toml. If you changed project_doc_max_bytes,
@@ -237,16 +237,22 @@ class Report:
         self.audit = audit
         self.lines = []
         self.seen = set()
+        self.has_violations = False
 
-    def problem(self, path, text):
+    def _add(self, path, text):
+        """Keep each finding once, in the order encountered."""
         line = f"{show(path)}: {text}"
         if line not in self.seen:
             self.seen.add(line)
             self.lines.append(line)
 
+    def problem(self, path, text):
+        self.has_violations = True
+        self._add(path, text)
+
     def heuristic(self, path, text):
         if self.audit:
-            self.problem(path, f"audit: {text}")
+            self._add(path, f"audit: {text}")
 
 
 # --- Git ---------------------------------------------------------------------
@@ -769,9 +775,9 @@ def audit_permission_markers(path, report):
         if valid:
             report.heuristic(path, f"line {number}: indefinite permission marker (user-confirmed {match.group(1)})")
         else:
-            report.heuristic(path, f"line {number}: malformed permission marker (its only form is "
-                                   "'Permission duration: indefinite; user-confirmed: YYYY-MM-DD', "
-                                   "for a permission the user confirmed runs indefinitely)")
+            report.problem(path, f"audit: line {number}: malformed permission marker (its only form is "
+                                 "'Permission duration: indefinite; user-confirmed: YYYY-MM-DD', "
+                                 "for a permission the user confirmed runs indefinitely)")
 
 
 def link_targets(lines):
@@ -1815,7 +1821,7 @@ def main(argv):
         print(line)
     if len(lines) > len(shown):
         print(f"… {len(lines) - len(shown)} more")
-    return 1
+    return 1 if report.has_violations else 0
 
 
 if __name__ == "__main__":
