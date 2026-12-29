@@ -23,7 +23,8 @@ use the project’s `.agents/context-workbench/` and stay out of the home folder
   walkthrough with what you should see, a first project, the daily routine,
   and the manual setup using the same scripts in a terminal (see
   [project installation](../workbench-setup/SKILL.md#personal-and-project-installations)).
-- `tutorial/README.md`: a toy analysis across several sessions.
+- `use-it.md`: one everyday task from first question to finished slide, and what to ask.
+- `tutorial/README.md`: short exercises for a second opinion, a handoff and an unattended step.
 - `README.md`: what the Workbench is; install, update, check, uninstall.
 - `standard.md`: the standard itself. Start with *Principles*, *Layout*
   and *Headers and the index*.

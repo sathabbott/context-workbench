@@ -104,7 +104,7 @@ Use these optional Workbench tags for chat titles.
   - [Assign a review](#example-with-a-fit-plot-and-independent-review).
     The original owner keeps the task.
 - **A new owner**
-  - Pause the part that’s moving. [Hand over the four-bin check](tutorial/README.md#hand-over-the-four-bin-check)
+  - Pause the part that’s moving. [Try it with sample B](tutorial/README.md#hand-over-sample-b)
     or [hand over the whole fit](skills/workbench-handoff/SKILL.md#hand-over-a-fit).
 
 Name a *publisher* to update the task record. With no agreed ownership

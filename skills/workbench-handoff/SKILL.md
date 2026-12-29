@@ -77,8 +77,8 @@ For an interrupted switch or a running job, see [what to check before continuing
 ## Hand over a fit
 
 Here the fit chat takes over the **whole fit**. The person running the
-analysis still chooses the background. To transfer just the count,
-see [Hand over the four-bin check](../../tutorial/README.md#hand-over-the-four-bin-check).
+analysis still chooses the background. To transfer just part of a task,
+see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 **Before** · In `context/state.md` under *Fit*
 
 > Owner: count chat. Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending. After the switch, check the fit range and ask the user to choose the background.
