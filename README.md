@@ -52,6 +52,6 @@ See `context/state.md`.
 <a id="references"></a>
 <a id="license"></a>
 
-macOS or Linux · Python 3.9.25+ · [Help](help.md)
+macOS or Linux · Python 3.9.25+ · [Help](help.md) · [Discussions](https://github.com/sathabbott/context-workbench/discussions)
 
 [Check](versioning.md#check) · [Update](versioning.md#update) · [Recovery](versioning.md#recover-from-local-changes-in-the-installed-copy) · [Uninstall](versioning.md#uninstall) · [BSD 3-Clause](LICENSE)
