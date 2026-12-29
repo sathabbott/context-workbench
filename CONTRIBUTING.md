@@ -1,9 +1,16 @@
 # Contributing
 
 Use this guide to report a problem, check a change and get it reviewed.
-If you’re stuck on a step, tell us which step, what you expected and what
-you saw. Remove private paths, project names and account details before
-sharing an example. If you have access, [open a GitHub issue](https://github.com/sathabbott/context-workbench/issues).
+
+**Discussions and Issues are public.** Remove private paths, project names
+and account details before sharing an example.
+
+- **[Discussions](https://github.com/sathabbott/context-workbench/discussions)**
+  - Ask a question, give feedback or suggest an idea.
+    [Which category should I use?](help.md#community-help)
+- **[Issues](https://github.com/sathabbott/context-workbench/issues)**
+  - Report a bug or track a specific change. For a bug, include the steps
+    to reproduce it, what you expected and what happened.
 
 Talk to the maintainer before starting a large change. If your idea
 changes a rule or how the Workbench behaves, [start with a proposal](#changing-the-standard).
@@ -47,10 +54,23 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
    on the merged commit too. If the merge publishes guides, check the
    deployment and the changed pages.
 
+### Closing issues on dev
+
+A fix can be complete on `dev` before it ships. After verifying the
+merge, the maintainer follows these steps for each issue it fully resolves.
+
+1. Confirm which release should include the fix. Assign its milestone.
+2. Link the pull request or commit in a comment. Say the fix is on
+   `dev` and name the expected release.
+3. Close the issue as completed.
+
+Keep partially resolved issues open. Track release checks separately.
+
 ### Keeping dev current
 
-After each update to `main`, the maintainer syncs `dev`. Any new edits
-and all merges into `main` follow the [usual process](#making-a-change).
+After each update to `main`, the maintainer syncs `dev`. Edits beyond
+conflict resolution and all merges into `main` follow the
+[usual process](#making-a-change).
 Stop and report any missing or failed check.
 
 1. Fetch both branches. If `dev` already contains the latest commit on
@@ -58,17 +78,19 @@ Stop and report any missing or failed check.
 2. Confirm the incoming changes passed independent review and GitHub
    checks. In a clean checkout at the `dev` tip, merge the `main` tip
    locally. Never rebase or force-push.
-3. **On conflict, stop.** Before resolving it, ask the maintainer whether
+3. **A clean merge with no edits has standing approval**, whoever
+   updated `main`. Skip the second pull request and independent review.
+
+   **On conflict, stop.** Before resolving it, ask the maintainer whether
    to open a pull request, get an independent review, both or neither.
-   Consider batching updates only for conflicts that need either.
-   Follow the maintainer’s decision. The remaining steps apply only
-   to a clean merge.
-4. **If the merge needs no edits**, skip the second pull request and
-   independent review. Run the [applicable checks](#which-checks-do-i-need)
-   on the combined files.
-5. Confirm merge approval and recheck both remote tips. If either moved,
-   start over. Push directly to `dev`. Verify that the pushed files match
-   what you checked locally and that **Tests** passes on that commit.
+   Only consider batching conflicts that need a pull request or review.
+4. **For every sync**, run the [applicable checks](#which-checks-do-i-need)
+   on the combined files. After a conflict, follow the maintainer’s
+   decision and get approval for the resolution even if they chose neither.
+5. Recheck both remote tips. If either moved, start over. If a pull
+   request is required, use a merge commit. Otherwise, push directly to `dev`.
+   Verify that the files on `dev` match what you checked locally and
+   that **Tests** passes on that commit.
 
 ### Which checks do I need?
 

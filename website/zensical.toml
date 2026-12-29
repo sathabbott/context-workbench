@@ -27,6 +27,7 @@ nav = [
   { "Project" = [
     { "Moving from testers" = "tester-migration.md" },
     { "Contributing" = "CONTRIBUTING.md" },
+    { "Discussions ↗" = "https://github.com/sathabbott/context-workbench/discussions" },
     { "GitHub ↗" = "https://github.com/sathabbott/context-workbench" },
   ] },
 ]
