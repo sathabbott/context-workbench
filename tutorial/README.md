@@ -160,7 +160,7 @@ Look for the same record with `status: history` in the area’s `old/` folder, a
 <a id="what-youve-seen"></a>
 <a id="take-the-routine-to-your-own-project"></a>
 
-[Use this with your own work](../use-it.md) · [Get help](../help.md)
+[Use this with your own work](../use-it.md#what-to-ask) · [Get help](../help.md)
 
 ## Find your place
 

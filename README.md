@@ -35,7 +35,7 @@ See `context/state.md`.
 <a id="choose-what-to-do-next"></a>
 <a id="use-it"></a>
 
-**[Set up a project](setup.md)** · **[Try a working day](use-it.md)** · **[What to ask](use-it.md#what-to-ask)**
+**[Set up a project](setup.md)** · **[Follow an example](use-it.md)** · **[What to ask](use-it.md#what-to-ask)**
 
 <a id="already-use-an-agent"></a>
 <a id="already-have-a-system"></a>

@@ -3,7 +3,7 @@
 Create an empty folder outside Git. Open only trusted folders you may share.
 
 - **Existing work**
-  - [Start working](use-it.md), [join a project](getting-started.md#join-an-existing-project)
+  - [Start working](use-it.md#what-to-ask), [join a project](getting-started.md#join-an-existing-project)
     or [move your records](getting-started.md#migrate-an-existing-project).
 - **Other setups**
   - [One project](getting-started.md#install-inside-one-project) ·
@@ -104,4 +104,4 @@ Start a **new chat in the same folder**.
 
 Check the cited file. Yours may differ.
 
-[Try a working day in this folder](use-it.md) · [Find help](help.md)
+[Follow an example in this folder](use-it.md) · [Find help](help.md)

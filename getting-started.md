@@ -1,7 +1,7 @@
 # Setup details
 
 For a new folder on your own machine, follow [Set up](setup.md).
-Already working here? [Use it](use-it.md).
+Already working here? [Use it](use-it.md#what-to-ask).
 
 <a id="getting-started-with-context-workbench"></a>
 <a id="7-where-to-go-next"></a>
@@ -166,7 +166,7 @@ tracked files. Stop on missing or conflicting instructions or index.
 3. **Check the answer.** Follow `context/README.md` to the task’s state
    file. Missing task? Ask the owner. [Wrong answer?](#session-and-project-questions)
 
-[Start working](use-it.md). Skip new root setup.
+[Start working](use-it.md#what-to-ask). Skip new root setup.
 
 ### Set up a project
 
