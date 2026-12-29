@@ -26,9 +26,10 @@ every answer.
    ```
 
    `No such file or directory`? With a project installation, use the
-   path above. Otherwise your copy of Workbench is older than this
-   example. Make a `friday-talk` folder, open each file below and choose
-   **Download raw file**.
+   `.agents/context-workbench/example` path from this step. Otherwise your
+   copy of Workbench is older than this example. Make a `friday-talk`
+   folder, open each file below, choose **Download raw file** and move it
+   into the folder.
 
 | File | What’s in it |
 |---|---|
