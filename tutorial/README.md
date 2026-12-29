@@ -5,11 +5,11 @@
 One chat is enough for most work. Use these three short exercises when you
 want a second opinion, a step that runs while you’re away or a new owner.
 
-[Ask for a second opinion](#ask-for-a-second-opinion) · [Leave a step to run](#leave-a-step-to-run) · [Hand over sample B](#hand-over-sample-b)
-
 **[Finish the Friday talk example](../use-it.md) first.** These use the same
 made-up files. After that, do them in any order. Your agent will word
 things differently, so compare the facts and the files.
+
+[Ask for a second opinion](#ask-for-a-second-opinion) · [Leave a step to run](#leave-a-step-to-run) · [Hand over sample B](#hand-over-sample-b)
 
 <a id="plan-a-second-opinion"></a>
 
@@ -65,7 +65,8 @@ You have a meeting in ten minutes. Leave a small job with clear limits.
    `backup-slide.md` should be the only new file in `friday-talk`.
 
 - **Not finished?**
-  - Go back to that chat. Don’t start a second one on the same step.
+  - Go back to that chat and answer any permission prompt. Don’t start a
+    second one on the same step.
 - **Something else changed?**
   - Ask the chat what it did and why before you undo anything.
 
@@ -74,7 +75,8 @@ You have a meeting in ten minutes. Leave a small job with clear limits.
 ## Hand over sample B
 
 Mia wants to know *which* events were in the file twice. One chat starts
-the list. Another takes over half of it.
+the list. Another takes over half of it. This uses the finished
+[Friday talk example](../use-it.md).
 
 **Just want a fresh chat?** You don’t need a handoff. [Save and pick up](../use-it.md#3-save-before-you-stop)
 instead. Hand over when a different chat should own the work from now on.
