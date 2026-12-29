@@ -368,6 +368,8 @@ class UpgradeTests(suite["InstallBase"]):
         (wrapper / ".git").write_text("gitdir: ./.bare\n")
         checkout = wrapper / "feature"
         self.git(wrapper, "worktree", "add", "-q", checkout, "-b", "feature")
+        plain = wrapper / "unrooted"
+        self.git(wrapper, "worktree", "add", "-q", "--detach", plain)
         self.assertEqual(self.run_bin("context-init", "--roots-file", "none", checkout)[0], 0)
         for enabled in (False, True):
             if enabled:
@@ -376,6 +378,13 @@ class UpgradeTests(suite["InstallBase"]):
             self.assertEqual((code, err), (0, ""), out + err)
             self.assertEqual([s for s in out.splitlines() if s.startswith(("Home:", "Root:"))],
                              ([f"Home: {self.home}"] if enabled else []) + [f"Root: {checkout}"])
+            for flags in ([], ["--chain"]):
+                result = self.run_bin("context-root", *flags, plain)
+                if enabled:
+                    self.assertError(result, "main worktree unavailable before home fallback")
+                else:
+                    self.assertClean(result)
+        self.assertError(self.lint(plain / "file"), "main worktree unavailable before home fallback")
 
     def test_version_actions(self):
         import workbench_changelog as changes
