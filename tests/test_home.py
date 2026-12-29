@@ -143,6 +143,21 @@ class HomeTests(suite["Base"]):
         (self.h / "context/out").symlink_to(self.tmp)
         self.assertProblems(self.lint(self.home), "symlink")
 
+    def test_home_audit_only_checks_wiring_for_a_personal_project(self):
+        self.setup_home()
+        body = self.marker_file.read_text()
+        self.marker_file.write_text(body.replace("\n", f" · verified v0.{self.latest}.0\n", 1))
+        install = Path(self.agents, "install")
+        install.write_text("#!/bin/sh\nexit 0\n")
+        install.chmod(0o700)
+        project = self.make_root()
+        for folders in ((self.home,), (self.home, project), (project, self.home)):
+            code, out, err = self.run_bin("context-audit", *folders)
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertEqual(out.count("No installation findings"), int(project in folders))
+            self.assertEqual("Global wiring not checked" in out, project not in folders)
+            self.assertTrue(out.endswith("Audit result: no findings\n"), out)
+
     def test_stale_child_before_deduplication(self):
         self.setup_home()
         child = self.h / "former"

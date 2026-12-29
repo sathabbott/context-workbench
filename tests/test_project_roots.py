@@ -592,6 +592,27 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertEqual(result.count("No installation findings"), 1)
         self.assertFalse(Path(self.home, ".agents/context-workbench-roots.txt").exists())
 
+    def test_audit_keeps_project_wiring_separate_from_root_checks(self):
+        project = Path(self.path("project"))
+        source = self.project_source(project, ".agents/context-workbench")
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        audit = ("bin/context-audit", "--within", project, project)
+        code, out, err = self.local_command(source, *audit)
+        self.assertEqual((code, err), (2, ""), out + err)
+        self.assertIn("No context root found", out)
+        self.assertEqual(out.count("No installation findings"), 1)
+        self.assertNotIn("Audit result:", out)
+
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        self.record_verification(project)
+        (source / "install").write_text("#!/bin/sh\necho 'unexpected wiring output'\n")
+        code, out, err = self.local_command(source, *audit)
+        self.assertEqual((code, err), (2, ""), out + err)
+        self.assertIn("No lint findings", out)
+        self.assertEqual(out.count("unexpected wiring output"), 1)
+        self.assertNotIn("No installation findings", out)
+        self.assertNotIn("Audit result:", out)
+
     def test_audit_selects_list_and_keeps_scopes_explicit(self):
         project = Path(self.path("project"))
         source = self.project_source(project, ".agents/context-workbench")

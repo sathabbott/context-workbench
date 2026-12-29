@@ -582,20 +582,22 @@ will miss upgrade reminders after the switch.
 
 1. **Save the exit status, standard output and standard error separately**
    on every run. Stop dependent work on 2, an unexpected status, any
-   standard error or 1 without findings on standard output. Otherwise
-   1 means a violation with the new commands.
+   standard error or 1 with no standard output. Otherwise 1 means
+   a violation with the new commands.
 2. **On 0, check the output.** For `context-audit` use only the exact
    last line. If it’s missing or unfamiliar, treat the result as unknown.
-   The v0.5 command has no such line.
-   Show the reminders. If your job requires a clean run, flag them too.
+   That includes every successful v0.5 `context-audit` until you switch.
+   Show reminders. Flag them too if your job requires a clean run.
+   A [home-only audit](#home-checks) skips global wiring. If authorized,
+   check it separately with `install --check`.
 3. **Do you track upgrades?** With either policy, compare each checked
    root’s [version field with Project upgrade target](versioning.md#2-check-your-project)
    on every run. If a root already has a reminder, a new upgrade won’t
    change the last line of `context-audit`. Keep completed results even on 1
    or 2. Leave unchecked projects marked unknown.
-4. **Before the switch**, record “callers updated” or “no callers” for
-   each project. Resolve gaps with the owner. Already switched? Check
-   for missed reminders before relying on the jobs.
+4. **Before the switch**, record “callers updated” or “no callers” with
+   each project’s upgrade checklist. Resolve gaps with the owner. Already
+   switched? Check for missed reminders before relying on the jobs.
 
 ## `context-audit --memory DIRECTORY [--original-project PROJECT]`
 
