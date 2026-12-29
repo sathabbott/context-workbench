@@ -3,20 +3,17 @@
 # Practice working across chats
 
 One chat is enough for most work. Use these three short exercises when you
-want a second opinion, a new owner or a step that runs while you’re away.
+want a second opinion, a step that runs while you’re away or a new owner.
 
-[Ask for a second opinion](#ask-for-a-second-opinion) · [Hand over sample B](#hand-over-sample-b) · [Leave a step to run](#leave-a-step-to-run)
+[Ask for a second opinion](#ask-for-a-second-opinion) · [Leave a step to run](#leave-a-step-to-run) · [Hand over sample B](#hand-over-sample-b)
 
-They use the made-up `friday-talk` folder. [Copy it first](../use-it.md#before-you-start)
-if you haven’t. You can do these in any order. Your agent will word things
-differently, so compare the facts and the files.
+**[Finish the Friday talk example](../use-it.md) first.** These use the same
+made-up files. After that, do them in any order. Your agent will word
+things differently, so compare the facts and the files.
 
 <a id="plan-a-second-opinion"></a>
 
 ## Ask for a second opinion
-
-**First** · Finish [the Friday talk example](../use-it.md), so there’s
-something to check.
 
 1. Open a **new chat in the same folder**. The chat that made the slide
    already believes its own numbers.
@@ -35,12 +32,52 @@ something to check.
 
 [Plan a bigger review](../chat-planning.md)
 
+<a id="prepare-one-step-to-run-while-youre-away"></a>
+
+## Leave a step to run
+
+You have a meeting in ten minutes. Leave a small job with clear limits.
+
+1. **Ask for one step, with its limits.**
+
+   > **You** · Use workbench-plan to draft one step for another chat. Count
+   > the rows and the different event numbers in each sample of
+   > `friday-talk/events.csv`. Write them as a table in
+   > `friday-talk/backup-slide.md`. That’s the only work file it may create.
+   > Don’t save or run anything yet.
+
+   Check the input, the output and where it stops. No files should have
+   changed.
+2. **Save it.**
+
+   > **You** · Save that step and give me the start sentence.
+
+   In the state file, the step should say `Owner: unassigned`. That means
+   nobody has started it.
+3. **Paste the start sentence into a new chat in the same folder.** Send it
+   to one chat only.
+
+   **Stay until `backup-slide.md` appears.** A permission prompt stops the
+   chat until you answer, even if you’ve left for your meeting. Saving the
+   record can ask too.
+4. **Check it when you’re back.** Expect 42 rows and 39 events for A, and
+   57 and 51 for B. The step should be ticked off in the state file.
+   `backup-slide.md` should be the only new file in `friday-talk`.
+
+- **Not finished?**
+  - Go back to that chat. Don’t start a second one on the same step.
+- **Something else changed?**
+  - Ask the chat what it did and why before you undo anything.
+
 <a id="hand-over-the-four-bin-check"></a>
 
 ## Hand over sample B
 
 Mia wants to know *which* events were in the file twice. One chat starts
 the list. Another takes over half of it.
+
+**Just want a fresh chat?** You don’t need a handoff. [Save and pick up](../use-it.md#3-save-before-you-stop)
+instead. Hand over when a different chat should own the work from now on.
 
 1. **Start in one chat.**
 
@@ -84,45 +121,13 @@ the list. Another takes over half of it.
 awk -F, 'seen[$1, $2]++ == 1 { print $1, $2 }' friday-talk/events.csv | sort
 ```
 
-Expect three lines for A and six for B.
+Expect three lines for A and six for B. Compare them with `repeats.csv`.
+The order can differ.
 
 **Interrupted halfway?** Look at sample B in the state file. If the handoff
 is still pending, pick up at step 3, or at step 4 if you have the reply.
 Sample B stays with the first chat until the switch is recorded.
-
-<a id="prepare-one-step-to-run-while-youre-away"></a>
-
-## Leave a step to run
-
-You have a meeting in ten minutes. Leave a small job that can’t wander off.
-
-1. **Ask for one step, with its limits.**
-
-   > **You** · Use workbench-plan to draft one step for another chat. Count
-   > the rows and the different event numbers in each sample of
-   > `friday-talk/events.csv`. Write them as a table in
-   > `friday-talk/backup-slide.md`. That’s the only work file it may create.
-   > Don’t save or run anything yet.
-
-   Check the input, the output and where it stops. No files should have
-   changed.
-2. **Save it.**
-
-   > **You** · Save that step and give me the start sentence.
-
-   In the state file, the step should say `Owner: unassigned`. That means
-   nobody has started it.
-3. **Paste the start sentence into a new chat in the same folder.** Send it
-   to one chat only.
-
-   **Stay for the first minute.** A permission prompt stops the chat until
-   you answer, even if you’ve left for your meeting.
-4. **Check it when you’re back.** Expect 42 rows and 39 events for A, and
-   57 and 51 for B. The step should be ticked off in the state file.
-   `backup-slide.md` should be the only new file in `friday-talk`.
-
-**Something else changed?** Ask the chat what it did and why before you
-undo anything.
+[See the full handoff steps](../chat-planning.md#pick-up-where-you-left-off-or-transfer-the-assignment)
 
 [What to ask](../use-it.md#what-to-ask) · [Plan work across chats](../chat-planning.md) · [Find help](../help.md)
 
@@ -131,7 +136,42 @@ undo anything.
 <a id="prepare-python-inside-the-project"></a>
 <a id="restore-the-paths"></a>
 
+<a id="tutorial-a-toy-analysis-across-several-sessions"></a>
+<a id="tutorial--a-peak-fit-across-several-chats"></a>
+<a id="tutorial-a-peak-fit-across-several-chats"></a>
+<a id="session-0-make-the-folder"></a>
+<a id="session-1-set-up-the-project"></a>
+<a id="the-spectrum-step"></a>
+<a id="the-spectrum"></a>
+<a id="protect-the-input"></a>
+<a id="session-2-plan-the-analysis"></a>
+<a id="session-3-decide-do-the-work-record"></a>
+<a id="optional-pause-before-the-fit"></a>
+<a id="continue-the-plan-and-save"></a>
+<a id="session-4-switch-tools-and-finish"></a>
+<a id="in-your-terminal"></a>
+<a id="check-the-fit"></a>
+<a id="session-5-check-and-tidy"></a>
+<a id="what-youve-seen"></a>
+<a id="take-the-routine-to-your-own-project"></a>
+<a id="optional--before-session-3"></a>
+<a id="optional-setup"></a>
+<a id="optional-exercise--fit-a-peak-across-chats"></a>
+<a id="1-make-a-practice-folder"></a>
+<a id="2-make-and-protect-the-spectrum"></a>
+<a id="3-save-the-plan-with-one-choice-open"></a>
+<a id="ask-for-the-plan"></a>
+<a id="4-pick-up-the-decision-in-a-new-chat"></a>
+<a id="5-run-and-check-the-fit"></a>
+<a id="find-your-place"></a>
+<a id="optional--before-choosing-the-background"></a>
+<a id="if-your-agent-starts-the-fit-early"></a>
+<a id="start-another-attempt"></a>
+<a id="optional--prepare-python-inside-the-project"></a>
+
 Looking for something that used to be here?
 
 - [Prepare Python inside the project](../getting-started.md#prepare-python-inside-the-project)
-- [The peak fit tutorial](https://github.com/sathabbott/context-workbench/tree/v0.5.0/tutorial), as it was in v0.5.0
+- [The peak fit tutorial](https://github.com/sathabbott/context-workbench/tree/v0.5.0/tutorial)
+  from v0.5.0. Get `make-data.py` from that folder. Newer copies of
+  Workbench don’t have it.
