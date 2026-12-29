@@ -49,8 +49,9 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
 
 ### Keeping dev current
 
-After each update to `main`, the maintainer syncs `dev`. Any new edits
-and all merges into `main` follow the [usual process](#making-a-change).
+After each update to `main`, the maintainer syncs `dev`. Edits beyond
+conflict resolution and all merges into `main` follow the
+[usual process](#making-a-change).
 Stop and report any missing or failed check.
 
 1. Fetch both branches. If `dev` already contains the latest commit on
@@ -58,17 +59,19 @@ Stop and report any missing or failed check.
 2. Confirm the incoming changes passed independent review and GitHub
    checks. In a clean checkout at the `dev` tip, merge the `main` tip
    locally. Never rebase or force-push.
-3. **On conflict, stop.** Before resolving it, ask the maintainer whether
+3. **A clean merge with no edits has standing approval**, whoever
+   updated `main`. Skip the second pull request and independent review.
+
+   **On conflict, stop.** Before resolving it, ask the maintainer whether
    to open a pull request, get an independent review, both or neither.
-   Consider batching updates only for conflicts that need either.
-   Follow the maintainer’s decision. The remaining steps apply only
-   to a clean merge.
-4. **If the merge needs no edits**, skip the second pull request and
-   independent review. Run the [applicable checks](#which-checks-do-i-need)
-   on the combined files.
-5. Confirm merge approval and recheck both remote tips. If either moved,
-   start over. Push directly to `dev`. Verify that the pushed files match
-   what you checked locally and that **Tests** passes on that commit.
+   Only consider batching conflicts that need a pull request or review.
+4. **For every sync**, run the [applicable checks](#which-checks-do-i-need)
+   on the combined files. After a conflict, follow the maintainer’s
+   decision and get approval for the resolution even if they chose neither.
+5. Recheck both remote tips. If either moved, start over. If a pull
+   request is required, use a merge commit. Otherwise, push directly to `dev`.
+   Verify that the files on `dev` match what you checked locally and
+   that **Tests** passes on that commit.
 
 ### Which checks do I need?
 

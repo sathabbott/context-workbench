@@ -53,9 +53,11 @@ scripts, templates and skills that support it. The project follows its own stand
   before merging. Changes to the standard's rules or behaviour start
   as a proposal.
 - After each update to `main`, the maintainer [syncs `dev`](CONTRIBUTING.md#keeping-dev-current).
-  Skip the second pull request and independent review only for a clean
-  merge of reviewed changes with passing checks and no edits. On conflict,
-  stop and ask the maintainer.
+  Clean merges of reviewed changes with passing checks and no edits
+  have standing approval. Skip the extra pull request and review.
+  On conflict, stop and ask the maintainer before resolving it. Get
+  approval for the resolution. Always check the combined files locally
+  and verify the resulting files and tests on `dev`.
 - Workbench scripts need Python 3.9.25 or later and use only the standard library.
   The optional site build has its own requirements and needs Python 3.11 or later.
 - Check tool behaviour (Claude Code, Codex) against their current
