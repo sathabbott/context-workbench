@@ -575,15 +575,15 @@ The installation owner checks shared jobs. With v0.5, reminders and
 named folders without a root can both give 1. A job watching only for 1
 will miss upgrade reminders after the switch.
 
-| Exit 0 | `context-lint --audit` | Last line of `context-audit` |
-|---|---|---|
-| No findings | Silent | `Audit result: no findings` |
-| Reminders | Findings | `Audit result: advisories only` |
+| `context-lint --audit` on 0 | Last line of `context-audit` on 0 |
+|---|---|
+| Silent | `Audit result: no findings` |
+| Prints reminders | `Audit result: advisories only` |
 
 1. **Save the exit status, standard output and standard error separately**
    on every run. Stop dependent work on 2, an unexpected status, any
-   standard error or 1 without findings on standard output. Otherwise 1 means a
-   violation with the new commands.
+   standard error or 1 without findings on standard output. Otherwise
+   1 means a violation with the new commands.
 2. **On 0, check the output.** For `context-audit` use only the exact
    last line. If it’s missing or unfamiliar, treat the result as unknown.
    The v0.5 command has no such line.
