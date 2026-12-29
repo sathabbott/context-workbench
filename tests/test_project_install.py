@@ -484,6 +484,40 @@ with patch.object(os, "replace", interrupt_pointer):
         self.assertIn("--project", result.stderr)
         self.assertEqual(list(self.project.iterdir()), [])
 
+    def test_private_preview_lists_other_changes_and_flags_inline_rules(self):
+        self.git("init", "-q")
+        (self.project / "context").mkdir()
+        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
+        agents = self.project / "AGENTS.md"
+        body = self.project / "WORKBENCH.md"
+        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md · version v0.4.0\n")
+        self.install("--standalone", "--update-rules")
+        body.write_text(body.read_text().replace("## Choosing", "Owner change\n## Choosing", 1))
+        before = body.read_bytes()
+        link = self.project / LINKS[0]
+        link.unlink()
+        summary, _ = self.install("--check-upgrade")
+        self.assertIn("Wiring: 2 planned changes", summary)
+        self.assertNotIn("Owner change", summary)
+        self.assertNotIn(str(link), summary)
+        private, _ = self.install("--check-upgrade", "--diff")
+        self.assertIn(str(link), private)
+        self.assertIn(str(body), private)
+        self.assertIn(r"-'Owner change\n'", private)
+        self.assertEqual(body.read_bytes(), before)
+        self.assertFalse(link.is_symlink())
+
+        agents.write_bytes(before + b"\n# Local project\nKeep this private.\n")
+        body.unlink()
+        original = agents.read_bytes()
+        private, _ = self.install("--check-upgrade", "--diff")
+        self.assertIn("Compare the original AGENTS.md", private)
+        self.assertIn("only additions", private)
+        self.assertNotIn("Keep this private", private)
+        self.assertEqual(agents.read_bytes(), original)
+        self.assertFalse(body.exists())
+        self.assertFalse(link.is_symlink())
+
     def test_preview_of_plain_rules_counts_actual_line_endings(self):
         agents = self.project / "AGENTS.md"
         first = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md"

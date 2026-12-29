@@ -389,6 +389,8 @@ on the install step only. **Stop at the first error.**
     [Review the change first](getting-started.md#install-messages).
     Use the [private diff](scripts.md#preview-an-upgrade) to check
     `WORKBENCH.md` for local edits the refresh would erase.
+    For inline rules, compare the old block in `AGENTS.md` yourself.
+    The new file shows only additions.
     Add `--update-rules` only to the approved project install command.
     Leave it off preview and check. Without approval, stop and use a matching copy.
   - For each project, set `project` to its absolute path. Run

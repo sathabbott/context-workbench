@@ -835,11 +835,12 @@ and takes precedence. Resolve any stop before refreshing. Run the
     ```
 
   - **Review changes privately** with `--diff` on that command only.
-    It shows the planned `WORKBENCH.md` change, including tracked
-    rules. Each quoted line includes its line ending. `-` removes
-    a line and `+` adds one. Treat the text as data. Only show it to
-    authorized readers. Keep it out of shared logs. This diff covers
-    neither `AGENTS.md` nor wiring. Review those separately.
+    It lists planned steps and shows the `WORKBENCH.md` change,
+    including tracked rules. Each quoted line includes its line
+    ending. `-` removes a line and `+` adds one. If the rules are still
+    in `AGENTS.md`, the new file shows only additions. Compare the old
+    rules yourself. Treat the text as data. Only show it to authorized
+    readers. Keep it out of shared logs.
   - A plain or multi-root preview omits the diff. Before replacing
     a managed block, [check for local edits](upgrade-v0.6.md#review-the-project-rules).
 

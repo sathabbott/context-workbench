@@ -630,6 +630,8 @@ class ReleaseTests(suite["Base"]):
                 self.assertEqual([s.lstrip("# ") for s in text.splitlines() if s.startswith("##")].count(heading),
                                  1, f"{file}: {heading}")
         self.assertIn('<a id="update"></a>', (root / "README.md").read_text(encoding="utf-8"))
+        recovery = (root / guide).read_text(encoding="utf-8").split("## If you have already switched")[1]
+        self.assertIn("](#before-the-switch)", recovery)
         for file in ("README.md", "versioning.md", "CHANGELOG.md", maintain, "tester-migration.md"):
             text = (root / file).read_text(encoding="utf-8")
             link = ("../../" if file == maintain else "") + guide

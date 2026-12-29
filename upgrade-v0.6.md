@@ -76,7 +76,8 @@ incoming checkout’s preview with the same scope and size limit.
 ./install --project "$project" --check-upgrade --diff
 ```
 
-Expect just the new assignment reminder in `WORKBENCH.md`. Treat the
+Check each planned step. Expect just the new assignment reminder
+in `WORKBENCH.md` for an intact v0.5 project. Treat the
 [quoted lines](scripts.md#preview-an-upgrade) as data. Keep them out
 of shared logs. **The installer replaces the entire managed block.**
 Stop for any other difference. With approval, preserve local rules
@@ -119,6 +120,8 @@ Pause other users. Recheck the owner’s approval and what changed on
 disk. Read the verified incoming procedure. Review any audit runs since
 the switch for missed reminders. A commit past the tag cannot verify it.
 
+- **No project root yet?** Pause the upgrade and
+  [finish setup with the matching tools](#before-the-switch).
 - **Before refresh, even without a backup** · Preserve the current files.
   [Review the project diff](#review-the-project-rules) in project mode.
   For personal installs the installer recognizes the original v0.5 home

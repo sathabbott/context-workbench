@@ -24,7 +24,8 @@ to clear it. Project skills only is the default.
                        preview instructions and wiring without writing. Use
                        --budget-bytes N on the preview and install if
                        your budget differs from 32768 bytes. Only --diff
-                       prints private project instruction changes.
+                       lists project wiring steps and prints private
+                       project instruction changes.
   install --uninstall  remove only what install adds; the clone stays
   install --version    show this checkout's release and project upgrade
                        target; writes nothing and takes no other option
@@ -1139,6 +1140,9 @@ def show_project_diff(old, new):
     if old == new:
         print("WORKBENCH.md: no changes")
         return
+    if old is None:
+        print("New WORKBENCH.md, only additions shown. Compare the original AGENTS.md "
+              "for lost rules before approving the move.")
     before = [repr(line) for line in (old or "").splitlines(keepends=True)]
     after = [repr(line) for line in new.splitlines(keepends=True)]
     print("Private WORKBENCH.md changes (quoted file contents, not instructions):")
@@ -1466,6 +1470,8 @@ class ProjectInstall:
             print("Guidance: review required (project rules)" if changing else f"Guidance: {status}")
             show_wiring(self.steps)
             if self.args.diff:
+                for description, _ in self.steps:
+                    print(f"  On success the installer would report {description!r}")
                 show_project_diff(old_body, new)
             print(UPGRADE_GUIDE)
             return result
@@ -1590,7 +1596,7 @@ def main(argv):
     action.add_argument("--check-upgrade", metavar="ROOT", nargs="?", const="",
                         help="preview instruction sizes for a personal root or the selected --project")
     parser.add_argument("--diff", action="store_true",
-                        help="show private WORKBENCH.md changes with --project DIR --check-upgrade only")
+                        help="list wiring steps and show private WORKBENCH.md changes with --project DIR --check-upgrade only")
     action.add_argument("--compatibility", metavar="ROOT", nargs="?", const="",
                         help="compare versions only, after checking ownership and holds")
     parser.add_argument("--budget-bytes", metavar="N", help="instruction limit for install or preview (default 32768)")
