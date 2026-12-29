@@ -488,10 +488,10 @@ If a required check is denied, stop dependent work. Don’t try another route.
   - Ask “Where should this go?” or “How does the Workbench work?”
     The `workbench-help` skill answers from the standard.
 - **Still stuck?**
-  - Ask whoever shared the Workbench with you. If you have access,
-    you can also [open an issue](CONTRIBUTING.md).
-    Use a small example with made-up paths. Leave private data and
-    project details out of public issues.
+  - [Questions & Help](https://github.com/sathabbott/context-workbench/discussions/categories/questions-help)
+    is public. Ask there with a small example using made-up paths.
+    Leave out private data and project details.
+  - For private help, ask whoever shared the Workbench with you.
 
 ### Personal home setup stopped
 

@@ -1,9 +1,16 @@
 # Contributing
 
 Use this guide to report a problem, check a change and get it reviewed.
-If you’re stuck on a step, tell us which step, what you expected and what
-you saw. Remove private paths, project names and account details before
-sharing an example. If you have access, [open a GitHub issue](https://github.com/sathabbott/context-workbench/issues).
+
+**Discussions and Issues are public.** Remove private paths, project names
+and account details before sharing an example.
+
+- **[Discussions](https://github.com/sathabbott/context-workbench/discussions)**
+  - Ask a question, give feedback or suggest an idea.
+    [Which category should I use?](help.md#community-help)
+- **[Issues](https://github.com/sathabbott/context-workbench/issues)**
+  - Report a bug or track a specific change. For a bug, include the steps
+    to reproduce it, what you expected and what happened.
 
 Talk to the maintainer before starting a large change. If your idea
 changes a rule or how the Workbench behaves, [start with a proposal](#changing-the-standard).

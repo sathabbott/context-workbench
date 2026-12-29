@@ -58,7 +58,23 @@ body[data-md-color-scheme][data-md-color-primary] {
 .md-header__topic { letter-spacing: -.035em; }
 
 @media (min-width: 76.25em) {
-  .md-nav__item--section > .md-nav__link,
+  .md-nav__item--section > .md-nav__link {
+    font-size: .72rem;
+    color: var(--heading);
+    text-transform: uppercase;
+    letter-spacing: .075em;
+    font-weight: 750;
+  }
+  .md-nav__item--section > .md-nav__link > .md-ellipsis {
+    flex-grow: 0;
+  }
+  /* The theme leaves the drawer arrow's empty span on desktop. */
+  .md-nav__item--section > .md-nav__link > .md-nav__icon {
+    align-self: center;
+    flex: 1;
+    height: 0;
+    border-top: 1px solid var(--line);
+  }
   .md-nav--secondary > .md-nav__title {
     font-size: .56rem;
     color: var(--muted);
