@@ -100,7 +100,15 @@ file, and added an entry under `logs/`.
 - Figure 3 is on hold.
 - The next step is waiting for Mia.
 
-Anything missing? Ask the agent to add it. Then close the chat.
+Anything missing? Ask the agent to add it.
+
+The state file covers this task. For something every chat should know, ask
+for a rule.
+
+> **You** · Add a rule to `AGENTS.md` that `friday-talk/events.csv` is raw
+> data and must never be changed.
+
+Check the rule in `AGENTS.md`. Then close the chat.
 
 <a id="3-new-chat--same-folder-and-branch"></a>
 
@@ -165,4 +173,4 @@ need a plan, a reviewer or a second chat.
     paste the result. If you have to run Git through a script, give its
     path too.
 
-[Plan a review](chat-planning.md) · [Try the longer peak fit](tutorial/README.md) · [Find help](help.md)
+[Plan a review](chat-planning.md) · [Practice across chats](tutorial/README.md) · [Find help](help.md)

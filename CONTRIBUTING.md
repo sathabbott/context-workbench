@@ -157,7 +157,7 @@ read on GitHub. To add a guide, put it in the sidebar in
 `website/build.py` go into the site.
 
 **Reviewing a branch or a tag?** Even in a local preview, links to
-skills, `example/` and `tutorial/make-data.py` open GitHub’s `main`. Check those
+skills and `example/` open GitHub’s `main`. Check those
 files in the checkout you’re reviewing.
 
 The optional site build needs Python 3.11 or later. From the top of
@@ -185,7 +185,7 @@ folder for each build.
 
 **Merging a guide change into `main` can publish it immediately.**
 On pull requests and on pushes to `main`, a change to a top-level
-Markdown file, `tutorial/README.md`, `tutorial/spectrum.svg`, anything
+Markdown file, `tutorial/README.md`, anything
 under `website/` or the workflow itself triggers the build. Editing a
 skill alone won’t trigger it.
 

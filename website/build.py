@@ -70,12 +70,11 @@ def prepare(text):
                 if link.type != "link_open":
                     continue
                 href = link.attrGet("href")
-                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md", "make-data.py"}
+                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md"}
                         or href.startswith(("skills/", "example/"))):
                     continue
-                target = "tutorial/make-data.py" if href == "make-data.py" else href
                 for n in range(*token.map):
-                    lines[n] = lines[n].replace(f"]({href})", f"]({BLOB}{target})")
+                    lines[n] = lines[n].replace(f"]({href})", f"]({BLOB}{href})")
 
         if token.type != "list_item_open":
             continue
@@ -118,7 +117,6 @@ def build(output):
                 dest = docs / name
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(prepare(source.read_text(encoding="utf-8")), encoding="utf-8")
-        shutil.copyfile(ROOT / "tutorial/spectrum.svg", docs / "tutorial/spectrum.svg")
         for name in ("reading.css", "reading.js", "mark.svg"):
             shutil.copyfile(HERE / name, docs / name)
         subprocess.run(

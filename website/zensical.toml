@@ -12,7 +12,7 @@ nav = [
     { "Help" = "help.md" },
   ] },
   { "Optional guides" = [
-    { "Peak fit tutorial" = "tutorial/README.md" },
+    { "Practice across chats" = "tutorial/README.md" },
     { "Make it yours" = "make-it-yours.md" },
     { "Planning across chats" = "chat-planning.md" },
     { "Models and efforts" = "models-and-efforts.md" },
