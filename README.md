@@ -29,17 +29,33 @@ decisions in files your next chat can read.
 **Agent** · Figure 3 stays out. You’re deciding whether to remake it.
 See `context/state.md`.
 
-<a id="already-use-an-agent"></a>
-<a id="already-have-a-system"></a>
-<a id="build-on-it"></a>
-<a id="what-it-costs"></a>
 <a id="what-you-need"></a>
 <a id="install"></a>
 <a id="personal-installation"></a>
 <a id="choose-what-to-do-next"></a>
 <a id="use-it"></a>
 
-**[Set up a project](setup.md)** · **[Use your own work](use-it.md)**
+**[Set up a project](setup.md)** · **[Try a working day](use-it.md)** · **[What to ask](use-it.md#what-to-ask)**
+
+<a id="already-use-an-agent"></a>
+<a id="already-have-a-system"></a>
+<a id="build-on-it"></a>
+<a id="what-it-costs"></a>
+
+## Is it worth it?
+
+- **What you get**
+  - Plain files you can read and correct. Claude Code and Codex use the
+    same ones, so you can switch tools or start a new chat.
+- **What you give up**
+  - Every project uses the same folder layout. Workbench is in early
+    development (0.x), so some updates need [changes to your projects](versioning.md).
+- **What it can’t do**
+  - Nothing forces the agent to save. It can miss a step or get an
+    answer wrong, so check the file it cites.
+
+Already happy with your own notes? Open a new chat and ask what you decided
+last week. If it finds the answer and shows you where, you may not need this.
 
 <a id="check"></a>
 <a id="update"></a>

@@ -157,7 +157,7 @@ read on GitHub. To add a guide, put it in the sidebar in
 `website/build.py` go into the site.
 
 **Reviewing a branch or a tag?** Even in a local preview, links to
-skills and `tutorial/make-data.py` open GitHub’s `main`. Check those
+skills, `example/` and `tutorial/make-data.py` open GitHub’s `main`. Check those
 files in the checkout you’re reviewing.
 
 The optional site build needs Python 3.11 or later. From the top of

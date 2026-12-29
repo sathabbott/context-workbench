@@ -104,4 +104,4 @@ Start a **new chat in the same folder**.
 
 Check the cited file. Yours may differ.
 
-[Use your own work](use-it.md) · [Find help](help.md)
+[Try a working day in this folder](use-it.md) · [Find help](help.md)

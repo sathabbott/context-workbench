@@ -803,7 +803,7 @@ What changes in each case?
     and `.agents/skills/`.
   - Read the skill body and use its guides, templates and scripts from
     the source selected for this project.
-    [Examples of what to ask](README.md#use-it)
+    [Examples of what to ask](use-it.md#what-to-ask)
 - **The templates**
   - Find them in `templates/`. Their filenames keep the tools from
     loading them as `AGENTS.md` or `CLAUDE.md` instructions.

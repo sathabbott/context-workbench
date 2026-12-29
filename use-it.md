@@ -1,69 +1,158 @@
-# Use your own work
+# Use it day to day
 
-Open your project. Use your filenames.
+Follow one small task from the first question to the finished slide, then
+use the same prompts on your own work.
 
-<details>
-<summary>Command limits? Mention them first.</summary>
+[Try the example](#before-you-start) · [Just show me what to ask](#what-to-ask) · [My agent is blocked](#if-the-agent-is-blocked)
 
-Give the full folder path with links resolved, shell limits and the
-path to any required Git wrapper. The agent checks the assignment,
-owner and holds before the version.
+## Before you start
 
-</details>
+You have a talk on Friday. On Monday you made Figure 3. On Tuesday someone
+fixed the way you count events. Can you still show the plot?
 
-Required check denied? Stop dependent work. Don’t try another route.
+The names and numbers are made up. The files are real, so you can check
+every answer.
 
-## 1. Check a plot
+1. Open a terminal in your [practice folder](setup.md). To read along
+   without installing anything, open the files on GitHub instead.
+2. Copy the example into it. For a project installation, copy from
+   `.agents/context-workbench/example`. Already have a `friday-talk`
+   folder? Keep it and copy to a new name.
 
-[Figure 3](README.md) combines samples A and B. You fixed the counting script.
+   ```bash
+   cp -R ~/.agents/context-workbench/example friday-talk
+   ```
 
-> **You** · Check the run log. Did we remake Figure 3 after the fix?
-> Leave files unchanged.
+   No such folder? Your copy of Workbench is older than this example.
+   Save the three files below into `friday-talk` yourself.
 
-**Agent** · No. Only A has old and new counts.
+| File | What’s in it |
+|---|---|
+| [`events.csv`](example/events.csv) | One row per recorded event in samples A and B. Some events appear twice. |
+| [`run.log`](example/run.log) | What ran on Monday and Tuesday. |
+| [`slides.md`](example/slides.md) | The slide with the Figure 3 numbers and caption. |
 
-<details>
-<summary>Earlier in this chat</summary>
+Your agent will word things differently. Compare the facts and the files.
 
-**You** · What ran after the fix?
+## 1. Ask before you change anything
 
-**Agent** · `run.log` shows one test on sample A. No new plot.
+Open a new chat in the practice folder.
 
-</details>
+> **You** · Look in `friday-talk`. Can I show Figure 3 on Friday? Tell me
+> what you checked. Leave the files alone.
 
-## 2. Same chat · Check one sample
+**Agent** · Not as it is. `run.log` says Figure 3 was made on Monday,
+before the counting fix. The caption says repeated events were removed,
+but these numbers still include them. I can update the slide with new
+counts for both samples.
 
-> **You** · Compare the old and new counts for A. Save the result and stop.
+**Check it** · Open `run.log`. Tuesday’s test covered sample A only and
+made no figure. Your agent may already give you new counts. You’ll check
+those in the next step.
 
-**Agent** · 42 before, 39 after. I linked `counts.csv` from `context/state.md`.
+## 2. Change the plan
 
-## 3. New chat · Same folder and branch
+The agent is ready to redo everything. You know something it doesn’t.
+Your colleague Mia hasn’t decided whether to keep sample B.
 
-> **You** · Which samples did we check? Show me the evidence.
+> **You** · Not yet. Mia is still deciding whether we keep sample B.
+> What can we finish without that?
 
-**Agent** · Only A appears in `counts.csv`. You decide about B.
+**Agent** · Sample A. I can count it both ways and save the result.
+B and the slide can wait.
 
-Check A’s counts in the file. Look for B.
+> **You** · Just sample A for now. Save its old and new counts in
+> `friday-talk/counts.csv`. Leave B and the slide alone.
 
-## Optional review
+**Agent** · A goes from 42 to 39. Three events were in the file twice.
 
-Give a fresh chat the draft caption and counts.
+**Check it** · Count sample A yourself.
 
-> **You** · Does `counts.csv` support “All samples checked”? Leave files unchanged.
+```bash
+awk -F, '$1 == "A" { rows++; if (!seen[$2]++) events++ } END { print rows, events }' friday-talk/events.csv
+```
 
-<details>
-<summary>See the review and correction</summary>
+Expect `42 39`. Then open `counts.csv` and look for A only. If B is there
+or the slide changed, ask the agent to show you what it did and undo it.
 
-**Reviewer** · Only A is listed.
+## 3. Save before you stop
 
-**You, original chat** · Correct the caption and verify it.
+> **You** · Save where we are before I stop. Figure 3 stays out of the
+> talk until Mia decides about B.
 
-**Agent** · “Sample A changed from 42 to 39.” Both numbers match `counts.csv`.
+**Agent** · I saved the counts, the hold and the next step in the state
+file, and added a log entry.
 
-**You** · Save that caption and close the review. Keep the plot on hold.
+**Check it** · The *state file* says where the work stands. Yours may be
+`context/state.md` or in a folder for the talk, so follow the link in
+`context/README.md`. Look for three things.
 
-**Agent** · Review closed. Figure 3 stays on hold.
+- Sample A is done, with a link to `counts.csv`.
+- Figure 3 is on hold.
+- The next step is waiting for Mia.
 
-</details>
+Anything missing? Ask the agent to add it. Then close the chat.
 
-[Plan a review](chat-planning.md) · [Try the peak fit](tutorial/README.md) · [Find help](help.md)
+## 4. Pick up tomorrow
+
+Open a **new chat in the same folder**. Don’t explain the task again.
+
+> **You** · Where did we leave off on Friday’s talk?
+
+**Agent** · Sample A is counted, 42 before the fix and 39 after.
+Figure 3 is on hold until Mia decides about sample B.
+
+If the reply misses the hold or the counts, ask which file it read and
+point it to the state file.
+
+## 5. Finish it
+
+> **You** · Mia says keep B. Count it the same way and add it to
+> `counts.csv`. Then update the numbers on slide 4. Show me what changed.
+
+**Agent** · B goes from 57 to 51. Slide 4 now says 39 and 51. The caption
+is correct now, so I left it alone.
+
+**Check it** · Run the command from step 2 with `"B"` in place of `"A"`.
+Expect `57 51`. Compare both numbers with the slide.
+
+> **You** · Looks right. Mark this done and save.
+
+That’s a normal day. You asked, checked, changed the plan, stopped and
+came back without repeating yourself.
+
+<a id="use-it"></a>
+
+## What to ask
+
+Use your own words. If you know which *skill* you want, you can name it.
+Skills are instructions your agent loads for a particular job.
+
+| You want to… | Try asking… | Skill |
+|---|---|---|
+| Get a quick answer | “What is this folder for? Does anything still use it? Leave it alone.” | None needed |
+| Pick up where you stopped | “Where did we leave off on the talk?” | `workbench-refresh` |
+| Save your place | “Save where we are before I stop.” | `workbench-refresh` |
+| See a plan first | “Show me a plan and wait.” | `workbench-plan` |
+| Get a second opinion | “You’re the independent reviewer. Does `counts.csv` support slide 4? Leave the files alone.” | `workbench-roles` |
+| Give a task to another chat | “Help me hand just the sample B count to another chat.” | `workbench-handoff` |
+| Find where something goes | “Where do my rough notes go?” | `workbench-help` |
+| Check the project files | “Check this project’s context files. Leave them as they are.” | `workbench-check` |
+| Tidy up finished work | “Move the finished talk into history.” | `workbench-maintain` |
+| Start another project | “Set up this folder with Workbench.” | `workbench-setup` |
+
+If the answer is all you need, you can stop there. Most questions don’t
+need a plan, a reviewer or a second chat.
+
+## If the agent is blocked
+
+- **It isn’t allowed to run a command or open a file**
+  - If Workbench requires that check, stop the work that depends on it.
+    Fix the access or [get help](help.md). Don’t have the agent look for
+    a way around it.
+- **You already know about a restriction**
+  - Say so in your first message. Give the full path to the folder with
+    any links resolved. If you have to run Git through a script, give
+    its path too.
+
+[Plan a review](chat-planning.md) · [Try the longer peak fit](tutorial/README.md) · [Find help](help.md)

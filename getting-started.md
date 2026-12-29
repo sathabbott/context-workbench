@@ -260,7 +260,7 @@ Don’t try another route.
      `workbench-refresh` in a fresh chat. Another owner or pending transfer?
      [Check the handoff](standard.md#transfer-a-task) before continuing.
 
-[See an example with a plot](use-it.md)
+[Follow an example across two days](use-it.md)
 
 ### Optional planning and work across chats
 

@@ -71,7 +71,7 @@ def prepare(text):
                     continue
                 href = link.attrGet("href")
                 if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md", "make-data.py"}
-                        or href.startswith("skills/")):
+                        or href.startswith(("skills/", "example/"))):
                     continue
                 target = "tutorial/make-data.py" if href == "make-data.py" else href
                 for n in range(*token.map):
