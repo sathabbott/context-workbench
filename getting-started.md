@@ -1,7 +1,7 @@
 # Setup details
 
 For a new folder on your own machine, follow [Set up](setup.md).
-Already working here? [Use it](use-it.md).
+Already working here? [Use it](use-it.md#what-to-ask).
 
 <a id="getting-started-with-context-workbench"></a>
 <a id="7-where-to-go-next"></a>
@@ -47,7 +47,7 @@ it uses first. [Remote session](#set-up-the-workbench-on-a-remote-linux-host)?
 Check the agent’s machine too.
 
 1. **Open a trusted folder on macOS or Linux.**
-   - For practice, [create an empty folder](tutorial/README.md#session-0-make-the-folder).
+   - For practice, create an empty folder outside Git.
      Confirm the full path and that you may use its files with the service.
    - Check `git --version` and access to this repository on GitHub.
 2. **Start each agent you plan to use and sign in.**
@@ -62,7 +62,7 @@ Check the agent’s machine too.
      `"$SHELL" -lc 'python3 --version'` to check the *login shell*,
      which reads its own startup files.
    - Ask each agent to run `python3 --version` in the folder.
-     If needed, [prepare Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
+     If needed, [prepare Python inside the project](#prepare-python-inside-the-project).
    - [Fix any failed or older check](#python-and-login-shells).
      On a Mac, 3.9.6 is too old. For new setups choose a maintained
      Python. [3.9.25](https://www.python.org/downloads/release/python-3925/)
@@ -166,7 +166,7 @@ tracked files. Stop on missing or conflicting instructions or index.
 3. **Check the answer.** Follow `context/README.md` to the task’s state
    file. Missing task? Ask the owner. [Wrong answer?](#session-and-project-questions)
 
-[Start working](use-it.md). Skip new root setup.
+[Start working](use-it.md#what-to-ask). Skip new root setup.
 
 ### Set up a project
 
@@ -260,7 +260,9 @@ Don’t try another route.
      `workbench-refresh` in a fresh chat. Another owner or pending transfer?
      [Check the handoff](standard.md#transfer-a-task) before continuing.
 
-[See an example with a plot](use-it.md)
+<a id="pick-up-a-checked-result-in-a-fresh-chat"></a>
+
+[Follow an example across two days](use-it.md)
 
 ### Optional planning and work across chats
 
@@ -274,56 +276,7 @@ Don’t try another route.
   - Check the owner, outputs and stopping point. For `Owner: unassigned`,
     send the start sentence to one chat. That approves only that step.
 
-[Try these choices with the practice data](tutorial/README.md#try-another-chat-or-a-step-while-youre-away)
-
-### Pick up a checked result in a fresh chat
-
-Use the [practice spectrum](tutorial/README.md#session-1-set-up-the-project).
-You can check the input before deciding how to model the background
-under the peak.
-
-**Just want the column names?** After [startup](#compare-the-selected-installation)
-and permission to read the file, run this **one line** in the practice folder.
-
-```bash
-head -n 1 data/spectrum.csv
-```
-
-Expect `mass_low,mass_high,count`. Stop on a missing file or different
-headings. Check the folder and filename. Leave the input alone.
-
-For the full exercise, use your [saved plan](tutorial/README.md#session-2-plan-the-analysis)
-with the background choice still open. Already decided?
-[Keep your fit and start another attempt](tutorial/README.md#start-another-attempt).
-
-1. **Check the count in the chat working on the fit.**
-
-   > **You** · How many rows are in `data/spectrum.csv`, excluding the header?
-   > Add up the counts. Leave the fit for later.
-
-   Check the third column yourself in the same folder.
-
-   ```bash
-   awk -F, 'NR > 1 { events += $3 } END { print NR - 1, events }' data/spectrum.csv
-   ```
-
-   Expect `80 21500` for 80 mass intervals holding 21,500 events.
-   If either differs, stop before saving and check the input.
-
-2. **Save what you checked.**
-
-   > **You** · Record the file, method and both numbers in the fit’s state
-   > file. Leave the background model open.
-
-   Follow `context/README.md` and check that record.
-
-3. **Open a fresh chat in the same folder.**
-
-   > **You** · Which input did we check for the fit? Where can I verify
-   > the total? What’s left for me to decide?
-
-   Check the reply against the file and saved plan. The fit stays with
-   its owner. [Continue with the background choice](tutorial/README.md#session-3-decide-do-the-work-record).
+[Practice with the Friday talk example](tutorial/README.md)
 
 ### Who can pass on your decisions?
 
@@ -583,7 +536,7 @@ Workbench procedures start with project skills only. If a personal skill
 has the same name, [check which copy loaded](#session-and-project-questions).
 
 1. **Start in the project’s terminal.**
-   - **Tutorial or new private workspace**
+   - **Practice folder or new private workspace**
      - In a fresh plain folder, run `git rev-parse --show-toplevel`.
        Expect “not a git repository”. If you get a path, choose a folder
        outside that checkout. For other failures, stop and check Git access.
@@ -676,9 +629,8 @@ has the same name, [check which copy loaded](#session-and-project-questions).
        [check outstanding upgrade steps](versioning.md#3-upgrade-when-there-are-steps-to-do)
        with the owner. Reuse steps you can confirm. Do this if neither
        label appears too.
-6. **Open a fresh chat in this folder.** For the tutorial,
-   [continue with the spectrum](tutorial/README.md#session-1-set-up-the-project).
-   Otherwise [follow steps 3 and 4 of Set up a project](#set-up-a-project)
+6. **Open a fresh chat in this folder.**
+   [Follow steps 3 and 4 of Set up a project](#set-up-a-project)
    to finish `AGENTS.md`, decide on the first version entry and future
    patches, and verify the whole project.
 
@@ -695,6 +647,42 @@ has the same name, [check which copy loaded](#session-and-project-questions).
    Git tracking and ignores.
 
 [Choose a private list of roots](#choose-a-private-list-of-known-roots) · [Allow your own skills](#personal-skills-in-a-project) · [Start using the project](#5-the-daily-routine)
+
+### Prepare Python inside the project
+
+Use this if the agent can only run software inside the project folder. In a
+terminal allowed to download Python, install [uv](https://docs.astral.sh/uv/guides/install-python/)
+first. Check `pwd -P`. Run one line at a time and stop on the first error.
+Keep `.workbench-tmp/` and `.venv/` out of Git.
+
+```bash
+project="$(pwd -P)"
+export UV_PYTHON_INSTALL_DIR="$project/.workbench-tmp/python"
+uv python install 3.13 --no-bin
+base="$(uv python find --managed-python --system 3.13)"
+"$base" -m venv "$project/.venv"
+```
+
+**Set the paths in this terminal.** In a new terminal, enter the same folder
+and set `project="$(pwd -P)"` again. Reuse the existing environment.
+
+```bash
+export PATH="$project/.venv/bin:$PATH"
+export TMPDIR="$project/.workbench-tmp/tmp"
+mkdir -p "$TMPDIR"
+export PYTHONDONTWRITEBYTECODE=1
+python3 -c 'from pathlib import Path; import sys; print(Path(sys.executable).resolve(), sys.base_prefix, sep="\n")'
+```
+
+Both paths should be inside the project folder. Keep `.workbench-tmp/python`
+when cleaning temporary files. Start `claude` or `codex` from this terminal
+and ask it to repeat the Python check before running Workbench. If either
+path is outside the folder, [fix the session environment](#python-and-login-shells)
+before continuing. Repeat the check after switching tools or terminals.
+
+[Install Workbench](#install-inside-one-project) from the same terminal if
+needed. `context-init` will say `to do: Existing work:` because `.venv` is
+already there.
 
 ### Set up the Workbench on a remote Linux host
 
@@ -728,7 +716,7 @@ python3 --version
 
   - For an editor or app, use the environment that starts the client.
     Repeat the check in a fresh session. Limited to this folder?
-    [Prepare Python inside the project](tutorial/README.md#prepare-python-inside-the-project).
+    [Prepare Python inside the project](#prepare-python-inside-the-project).
 
 #### 2. Choose a checkout the agent can use
 
@@ -994,7 +982,7 @@ personal paths in private settings or chat.
 
 The installer configures Claude Code and Codex. We’ve tested both.
 In an earlier Kilo CLI trial the rules and skills loaded and the saved
-files matched the earlier tutorial through the saved plan. Later
+files matched an earlier tutorial through the saved plan. Later
 steps and this revision remain unverified for Kilo.
 
 1. **Find where the agent loads rules and skills.** Look in its setup guide,

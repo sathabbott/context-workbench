@@ -1,0 +1,3 @@
+Mon 16:10  Counted samples A and B. Rule: count every row. Made Figure 3.
+Tue 09:30  Found repeated events in events.csv. New rule: count each event number once per sample.
+Tue 09:45  Tested the new rule on sample A. Test passed. No figure made.
