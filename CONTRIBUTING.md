@@ -47,6 +47,18 @@ changes a rule or how the Workbench behaves, [start with a proposal](#changing-t
    on the merged commit too. If the merge publishes guides, check the
    deployment and the changed pages.
 
+### Closing issues on dev
+
+A fix can be complete on `dev` before it ships. After verifying the
+merge, the maintainer follows these steps for each issue it fully resolves.
+
+1. Confirm which release should include the fix. Assign its milestone.
+2. Link the pull request or commit in a comment. Say the fix is on
+   `dev` and name the expected release.
+3. Close the issue as completed.
+
+Keep partially resolved issues open. Track release checks separately.
+
 ### Keeping dev current
 
 After each update to `main`, the maintainer syncs `dev`. Edits beyond
