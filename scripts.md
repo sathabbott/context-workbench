@@ -960,6 +960,10 @@ Project installs skip this check.
 | Supported older text in an active home | 1 | 0, backup and edit pending |
 | Damaged, ambiguous or unreadable | 2 | 2, resolve first |
 
+For a backup, use a real `~/.agents` folder you own outside Git. If
+its mode allows group or other writes, check who shares it. Only for
+your own private folder, `chmod go-w ~/.agents` removes that access.
+
 Other findings still count. Checks and previews need read access.
 Only `./install` checks write access and makes the edit. With one
 writer and permission for the file, it saves the original to a new

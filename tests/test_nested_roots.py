@@ -84,6 +84,9 @@ class NestedRootTests(Base):
         self.initialize(sub)
         linked = self.path("linked")
         self.git(sub, "worktree", "add", "-q", "--detach", linked)
+        code, out, err = self.run_bin("context-root", "--chain", linked)
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn(f"Root: {sub}\n", out)
         self.initialize(linked)
         for expected in ([sub], [outer, sub], [outer, linked]):
             if expected == [outer, sub]:

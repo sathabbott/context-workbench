@@ -25,6 +25,7 @@ class UpgradeTests(suite["InstallBase"]):
         self.folder = Path(self.home)
         self.file = self.folder / "WORKBENCH.md"
         self.storage = self.folder / ".agents"
+        self.storage.chmod(0o700)  # Private even under a group-sharing umask.
         self.installer = Path(self.agents, "install")
         # Only the disposable copy can treat the test folder as an account home.
         module = Path(self.bin, "workbench_scope.py")
@@ -188,11 +189,18 @@ class UpgradeTests(suite["InstallBase"]):
         module.write_bytes(original.replace(repr(self.home).encode(), repr(self.tmp).encode()))
         self.assertError(self.install(), "matching HOME")
         module.write_bytes(original)
-        self.storage.chmod(0o777)
-        try:
-            self.assertError(self.install(), "privately controlled")
-        finally:
-            self.storage.chmod(0o700)
+        for mode in (0o775, 0o777):
+            with self.subTest(mode=oct(mode)):
+                self.storage.chmod(mode)
+                try:
+                    for args in (("--check",), ("--check-upgrade", self.home), ()):
+                        result = self.install(*args)
+                        self.assertError(result, f"{mode:04o}")
+                        self.assertIn("chmod go-w", result[2])
+                        self.assertEqual(stat.S_IMODE(self.storage.stat().st_mode), mode)
+                        self.assertFalse(self.backups())
+                finally:
+                    self.storage.chmod(0o700)
         self.assertEqual(self.file.read_bytes(), old)
         self.assertFalse(self.backups())
 
@@ -351,6 +359,23 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertEqual([s for s in out.splitlines() if s.startswith(("Home:", "Root:"))],
                          [f"Home: {self.home}", f"Root: {outer}", f"Root: {checkout}"])
+
+    def test_chain_above_worktree_in_bare_repository(self):
+        seed = self.make_repo(self.path("source"), {"file": "text\n"})
+        wrapper = self.folder / "project"
+        wrapper.mkdir()
+        self.git(self.tmp, "clone", "-q", "--bare", seed, wrapper / ".bare")
+        (wrapper / ".git").write_text("gitdir: ./.bare\n")
+        checkout = wrapper / "feature"
+        self.git(wrapper, "worktree", "add", "-q", checkout, "-b", "feature")
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", checkout)[0], 0)
+        for enabled in (False, True):
+            if enabled:
+                self.enable()
+            code, out, err = self.run_bin("context-root", "--chain", checkout)
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertEqual([s for s in out.splitlines() if s.startswith(("Home:", "Root:"))],
+                             ([f"Home: {self.home}"] if enabled else []) + [f"Root: {checkout}"])
 
     def test_version_actions(self):
         import workbench_changelog as changes

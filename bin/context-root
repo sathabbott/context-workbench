@@ -153,7 +153,7 @@ def git(cwd, *args):
     return r.stdout.decode("utf-8", "surrogateescape")
 
 
-def main_worktree(d, *, required=False, for_parent=False):
+def main_worktree(d, *, required=False, chain=False):
     """The main worktree's path if d is in a linked worktree; otherwise None."""
     if SCOPE is not None:
         top = repository_top(d, SCOPE)
@@ -163,7 +163,6 @@ def main_worktree(d, *, required=False, for_parent=False):
         return primary if primary != top else None
     if not in_checkout(d):
         return None  # an ordinary folder: no Git to ask
-    top = git(d, "rev-parse", "--show-toplevel").strip()
     listing = git(d, "worktree", "list", "--porcelain", "-z")
     first = [f for f in listing.split("\0\0", 1)[0].split("\0") if f]
     if not first or not first[0].startswith("worktree "):
@@ -172,13 +171,18 @@ def main_worktree(d, *, required=False, for_parent=False):
     reject_home_notes(path)
     if first_link(path):
         raise RootError(f"the main worktree {path} goes through a symlink; not followed")
+    # A worktree's parent can point at the bare repository itself.
+    # There is no checkout to query or search above in that case.
+    if chain and "bare" in first[1:]:
+        return None
+    top = git(d, "rev-parse", "--show-toplevel").removesuffix("\n")
     if "bare" in first[1:] or not os.path.isdir(path):
+        if chain:
+            raise RootError(f"main worktree unavailable for {d}")
         if required:
             raise RootError("main worktree unavailable before home fallback")
-        if for_parent and "bare" not in first[1:]:
-            raise RootError(f"main worktree unavailable for {d}")
         return None
-    if for_parent and path != top and lstat_or_none(os.path.join(path, ".git")) is None:
+    if chain and path != top and lstat_or_none(os.path.join(path, ".git")) is None:
         # Git can list the metadata directory for a submodule or separate
         # Git directory. Never search its ancestors for instructions.
         if git(d, "rev-parse", "--absolute-git-dir").removesuffix("\n") == path:
@@ -239,10 +243,10 @@ def main(argv):
         validate_basis(SCOPE.boundary(d), source=SOURCE, scope=SCOPE)
 
 
-def discover(d):
+def discover(d, *, chain=False):
     root = source_owner(d) or walk_up(d)
     if root is None or is_home(root):
-        primary = main_worktree(d, required=root is not None)
+        primary = main_worktree(d, required=root is not None, chain=chain)
         if primary is not None:
             root = walk_up(os.path.abspath(primary)) or root
     return root
@@ -255,7 +259,7 @@ def instruction_chain(d):
     while True:
         if d.splitlines() != [d]:
             raise RootError("a chain path must fit on one line")
-        root = discover(d)
+        root = discover(d, chain=True)
         if root is None:
             if SCOPE is not None:
                 boundary = SCOPE.boundary(d)
@@ -290,7 +294,7 @@ def instruction_chain(d):
             break
         primary = None
         if lstat_or_none(os.path.join(root, ".git")):
-            primary = main_worktree(root, for_parent=True)
+            primary = main_worktree(root, chain=True)
         d = os.path.dirname(primary or root)
         if d == root:
             break
