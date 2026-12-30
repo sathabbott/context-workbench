@@ -183,7 +183,7 @@ def main(argv):
         validate_project(root)
         print(root)
     elif SCOPE is not None:
-        validate_basis(SCOPE.boundary(d), source=SOURCE, scope=SCOPE)
+        validate_basis(SCOPE.placement_boundary(d), source=SOURCE, scope=SCOPE)
 
 
 def discover(d, *, chain=False):
@@ -208,7 +208,7 @@ def instruction_chain(d):
         root = discover(d, chain=True)
         if root is None:
             if SCOPE is not None:
-                boundary = SCOPE.boundary(d)
+                boundary = SCOPE.placement_boundary(d)
                 basis = validate_basis(boundary, source=SOURCE, scope=SCOPE)
                 sections.append(parent_rules(boundary, basis))
                 placement = True
@@ -238,7 +238,7 @@ def instruction_chain(d):
             sections.append(parent_rules(root, basis))
             placement = True
             break
-        if SCOPE is not None and root == SCOPE.boundary(root):
+        if SCOPE is not None and SCOPE.stops_search(root):
             sections.append(parent_rules(root, validate_basis(root, source=SOURCE, scope=SCOPE)))
             placement = True
             break

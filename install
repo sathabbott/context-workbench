@@ -1362,8 +1362,10 @@ class ProjectInstall:
             if pattern and not pattern.startswith("!"):
                 continue
             if path in private_settings and self.inspect(self.path(path)) is not None:
-                raise InstallError("the private settings directory already exists outside Git ignore protection; "
-                                   "check its contents and ignore the intended directory before setup")
+                raise InstallError("the private settings directory already exists outside Git ignore protection. "
+                                   "Keep it out of Git. If you changed branches, preserve local edits and "
+                                   "return to the branch with the project instructions and ignore rules. "
+                                   "Otherwise confirm the directory and restore ignore protection before setup.")
             if path == custom:
                 raise InstallError(f"{self.root}: the custom Workbench checkout must already be ignored "
                                    "by this repository, for example through a local Git exclude")

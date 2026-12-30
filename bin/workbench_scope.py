@@ -530,6 +530,15 @@ class Scope:
         personal = Path(os.environ.get("HOME", "/")) / ".agents/context-workbench"
         return uses_project_instructions(folder) or _project_metadata(Path(folder), personal)
 
+    def placement_boundary(self, path):
+        """Use the same stopping folder as discovery when no root was found."""
+        folder = self.boundary(path)
+        while folder is not None and not self.stops_search(folder):
+            folder = self.boundary(os.path.dirname(folder))
+        if folder is None:
+            raise ScopeError(f"{path}: outside the permitted directories")
+        return folder
+
     def checked(self, path):
         """Reject an out-of-scope path before probing it, and links before following them."""
         path = _absolute(path)

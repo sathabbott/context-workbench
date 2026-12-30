@@ -705,6 +705,30 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertEqual(self.local_command(source, "install", "--project", project, "--check")[0], 2)
         self.assertEqual(self.local_command(source, "bin/context-audit", "--within", project, project)[0], 2)
 
+    def test_overlapping_folders_keep_the_same_placement_and_chain(self):
+        source = self.project_source(Path(self.path("tools")))
+        project = Path(self.path("project"))
+        project.mkdir()
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        child = project / "part"
+        child.mkdir()
+        for initialized in (False, True):
+            if initialized:
+                self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+                self.make_root(child, checkpoint=4)
+            for flags in ((), ("--chain",)):
+                with self.subTest(initialized=initialized, flags=flags):
+                    query = ("bin/context-root", *flags, "--within", project)
+                    expected = self.assert_done(self.local_command(source, *query, child))
+                    if not flags:
+                        self.assertEqual(expected, f"{child}\n" if initialized else "")
+                    else:
+                        self.assertIn("Placement: standalone", expected)
+                        roots = [line for line in expected.splitlines() if line.startswith("Root: ")]
+                        self.assertEqual(roots, [f"Root: {project}", f"Root: {child}"] if initialized else [])
+                    result = self.assert_done(self.local_command(source, *query, "--within", child, child))
+                    self.assertEqual(result.replace(f"Within: {child}\n", ""), expected)
+
     def test_scoped_submodule_uses_the_containing_checkout(self):
         source = self.project_source(Path(self.path("tools")))
         repo = self.make_repo(Path(self.path("main project")), {"README": "project\n"})

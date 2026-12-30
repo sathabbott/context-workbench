@@ -320,9 +320,10 @@ transfer the task. [Choose who can relay decisions](make-it-yours.md#who-can-car
       using the same checkout and `--standalone` or `--parent-rules` choice.
       Leave that choice off the check. Keep the approved `--within` options.
   - **Placement already saved?**
-    - Did a branch change remove `AGENTS.md` and `WORKBENCH.md`?
-      Keep local edits. Return to the branch with both files or ask
-      the owner to restore the pair from a backup.
+    - Did a branch change remove `AGENTS.md`, `WORKBENCH.md` or the
+      ignore rules? Keep private settings out of Git. Preserve edits
+      and return to the branch with those files and rules, or ask the
+      owner to restore them from a backup.
     - Set `project` to the physical project path. Once fixed, run
       `./install --project "$project"` then `./install --project "$project" --check`
       in the selected checkout. Keep the original `--within` options on both.
