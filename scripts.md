@@ -54,7 +54,7 @@ failed before continuing.
     `--check` found something to fix or `--check-upgrade` found
     a blocker such as a size excess or edited rules. With `--compatibility`,
     1 means stop project work.
-  - With `--version`, read both lines even on success. A 0 means
+  - With `--version`, read all three lines even on success. A 0 means
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
 
@@ -1141,22 +1141,25 @@ After placement, instruction reads, ownership and holds, use
 `./install --compatibility ROOT` for a personal root. For a project
 installation use `./install --project DIR --compatibility` with the
 original `--within` flags. The command reads the marker and shows the
-two version lines plus a [version action](standard.md#project-upgrades-and-verification).
+three version lines plus a [version action](standard.md#project-upgrades-and-verification).
 0 allows independent work within existing limits. 1 means stop for a
 known incompatibility. 2 means the check failed. This neither checks
 the rest of the installation nor approves a change. No network or writes.
 
-`./install --version` shows the checkout and project upgrade target
-without editing the files. Here’s an example from the older v0.4.0 release.
+`./install --version` reports three facts. Here an optional minor
+release added features without changing the last required checklist.
 
 ```text
-Checkout: v0.4.0
-Project upgrade target: v0.4.0
+Checkout: v0.7.2
+Project upgrade target: v0.6.0
+Software minor: v0.7
 ```
 
 Run it from the Workbench checkout you use, including the checkout reached
-through a project's source link. See [Workbench versions](versioning.md) for
-examples and how to upgrade.
+through a project's source link. Read the labels in order. A missing
+third line can mean truncated output. Only accept two lines from
+independently identified v0.5 tools. A v0.5.0 target alone can’t
+identify them. See [Workbench versions](versioning.md).
 
 | Checkout state | Reported checkout |
 |---|---|
@@ -1175,4 +1178,5 @@ timestamp when reading a split index.
 `--version` takes no other options. A missing or unusable changelog and a
 conflicting exact tag both exit 2 with a diagnostic. The tag must match
 the newest release heading even with uncommitted edits. When only Git is unavailable or fails, the command
-still exits zero if it can report a validated project target.
+still exits zero if it can validate the target and software minor
+from the [local changelog](CONTRIBUTING.md#writing-a-release-entry).

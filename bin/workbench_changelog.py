@@ -2,6 +2,7 @@
 
 import datetime
 import re
+from typing import NamedTuple
 
 NUMBER = r"(0|[1-9][0-9]{0,8})"
 STABLE = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
@@ -17,6 +18,8 @@ FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Folding older releases into a new baseline updates this constant after review.
 BASELINE = (0, 4, 0, FINAL)
+MINOR = rf"v{NUMBER}\.{NUMBER}"
+DECLARATION = re.compile(r"(?i)(?:Software minor|Project upgrade)\s*:")
 
 
 class Unusable(ValueError):
@@ -55,19 +58,62 @@ def parse(name):
     return int(major), int(minor), int(patch or 0), int(candidate) if candidate else FINAL
 
 
+def minor_text(version):
+    return f"v{version[0]}.{version[1]}"
+
+
+class History(NamedTuple):
+    release: tuple
+    software: tuple
+    upgrades: tuple  # Required checklists, oldest first.
+
+    @property
+    def target(self):
+        return self.upgrades[-1]
+
+
 def versions(lines):
-    """Return the changelog releases, newest first, through the baseline."""
-    releases, fence = [], None
+    """Validate the whole local history before returning any version fact."""
+    releases, upgrades = [], []
+    fence = pending = development = None
+    draft = False
     expected_minor = None
     for number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
         if fence:
             if closes_fence(line, fence):
                 fence = None
             continue
+        # A declaration is the first nonblank line after its own heading.
+        if pending == "draft":
+            pending = None
+            match = re.fullmatch(rf"Software minor: {MINOR}", line)
+            if match:
+                development = tuple(map(int, match.groups()))
+                continue
+        elif pending:
+            if line == "Project upgrade: required" and not releases[-1][2]:
+                upgrades.append((*releases[-1][:2], 0, FINAL))
+            elif line != "Project upgrade: none":
+                raise Unusable(f"line {number}: declare 'Project upgrade: required' or "
+                               "'Project upgrade: none' after the release heading. A patch requires 'none'")
+            pending = None
+            continue
         fence = opens_fence(line)
         indent = len(line) - len(line.lstrip(" "))
         heading = line[indent:].rstrip()
-        if fence or indent > 3 or not VERSION_HEADING.match(heading):
+        if fence or indent > 3:
+            continue
+        if heading == "## Unreleased":
+            if draft or releases:
+                raise Unusable(f"line {number}: use a single Unreleased heading before dated releases")
+            draft = True
+            pending = "draft"
+            continue
+        if DECLARATION.match(heading):
+            raise Unusable(f"line {number}: misplaced, repeated or malformed version declaration")
+        if not VERSION_HEADING.match(heading):
             continue
         match = RELEASE_HEADING.fullmatch(heading)
         if match is None:
@@ -87,18 +133,22 @@ def versions(lines):
         if expected_minor is None:
             expected_minor = version[1]
         if version[1] != expected_minor:
-            raise Unusable(f"line {number}: missing the project upgrade entry {version_text((version[0], expected_minor, 0, FINAL))}")
+            raise Unusable(f"line {number}: missing the release entry {version_text((version[0], expected_minor, 0, FINAL))}")
         if version[2] == 0:
             expected_minor -= 1
         releases.append(version)
+        if version > (0, 5, 0, FINAL):
+            pending = "release"
+        elif not version[2]:
+            upgrades.append((*version[:2], 0, FINAL))
+    if pending == "release":
+        raise Unusable("missing Project upgrade declaration")
     if not releases or releases[-1] != BASELINE:
         raise Unusable(f"the baseline {version_text(BASELINE)} must end the release entries")
-    return releases
-
-
-def adoption_target(release):
-    """Return the minor's project upgrade target for a release."""
-    return (*release[:2], 0, FINAL)
+    newest = releases[0]
+    if development and (development != (newest[0], newest[1] + 1) or newest[3] != FINAL):
+        raise Unusable("Software minor must name the next minor after the latest final release")
+    return History(newest, development or newest[:2], tuple(reversed(upgrades)))
 
 
 def checkpoint(first, root_path=None):
@@ -137,23 +187,27 @@ def version_checkpoint(field):
     return None
 
 
-def checkpoint_problem(field, target):
-    """Explain a newer or unsupported marker, or return None."""
-    if not field:
-        return None
-    legacy = LEGACY.fullmatch(field)
+def checkpoint_problem(field, software, minimum=None):
+    """Compare required readers to local capability, never to the last checklist."""
+    legacy = LEGACY.fullmatch(field or "")
     if legacy and int(legacy.group(1)) > 3:
         return f"legacy {field} has no known version mapping; keep it and check which Workbench wrote it"
     recorded = version_checkpoint(field)
-    if recorded and recorded[:2] > target[:2]:
-        return (f"project {field} is newer than this Workbench's target "
-                f"{version_text(target)}; update your Workbench and keep the project marker")
+    if recorded and recorded[0] != software[0]:
+        return f"unsupported major in {field}. Keep the marker and ask the owner for a supported transition"
+    if minimum and (minimum[0] != software[0] or minimum > software[:2]):
+        return (f"project requires Workbench {minor_text(minimum)}. This checkout supports {minor_text(software)}. "
+                "Update the tools before continuing")
+    if recorded and recorded[:2] > software[:2] and not (minimum and field.startswith("verified ")):
+        return (f"project {field} is newer than this Workbench's software minor "
+                f"{minor_text(software)}; update your Workbench and keep the project marker")
     return None
 
 
-def version_action(field, release, checkout):
+def version_action(field, info, checkout, minimum=None):
     """Decide compatibility only. The caller has already checked tag consistency."""
-    problem = checkpoint_problem(field, adoption_target(release))
+    release = info.release
+    problem = checkpoint_problem(field, info.software, minimum)
     if problem:
         return "Stop", problem
     recorded = version_checkpoint(field)
@@ -162,9 +216,16 @@ def version_action(field, release, checkout):
             return "Legacy or unrecorded", "check prior steps. Do not repeat a completed upgrade or record a trial"
         return "Legacy or unrecorded", ("offer Upgrade a project, or Verify a release for proven fresh setup. "
                                         "Keep the existing field until approved")
-    if recorded[:2] < release[:2]:
-        return "Project upgrade", "offer Upgrade a project. Defer the upgrade and dependent work until approved"
-    if checkout != version_text(release):
+    if recorded[:2] > info.software:
+        if recorded[3] != FINAL:
+            return "Stop", "earlier checkout. Keep the private field and update the tools first"
+        return "Compatible newer verification", ("continue with the existing rules. Keep the marker. "
+                                                "Use matching trusted tools before changing instructions")
+    steps = [version_text(v) for v in info.upgrades if v[:2] > recorded[:2]]
+    if steps:
+        return "Project upgrade", (f"offer Upgrade a project for {', '.join(steps)} in this order. "
+                                   "Defer the upgrade and dependent work until approved")
+    if checkout != version_text(release) or release[:2] != info.software:
         return "Minor only", "continue independent work. Do not infer a patch or change the field"
     if recorded == release:
         return "Match", "no version action"
@@ -174,4 +235,6 @@ def version_action(field, release, checkout):
         return "Candidate", "keep private. Ask the owner for checklist review and verification approval"
     if recorded > release:
         return "Older tools patch", "recommend updating. Ask once whether to update here, elsewhere or keep it"
+    if recorded[:2] < release[:2]:
+        return "Optional verification", "continue. Offer Verify a release. Keep the field until checks pass"
     return "Verify patch", "start Verify a release in workbench-maintain. Keep the field until checks pass"

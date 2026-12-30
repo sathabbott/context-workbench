@@ -68,6 +68,7 @@ class Base(unittest.TestCase):
         # A synthetic CHANGELOG, so the checkpoint tests have older changes to
         # point at; ShippedChangelogTests checks the real one.
         self.write(self.changelog, changelog(*(f"## v0.{n}.0 (2026-11-0{n + 1})"
+                                               + ("\n\nProject upgrade: required" if n >= 6 else "")
                                                for n in self.minors)))
         self.latest = self.minors[0]
         self.bin = os.path.join(fake, "bin")
@@ -2139,9 +2140,8 @@ class ShippedChangelogTests(Base):
         os.makedirs(root)
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
-        # The repository can still have an earlier project marker.
-        minor = re.search(r"^## (v0\.\d+)\.", self.read(self.changelog), re.MULTILINE).group(1)
-        self.assertIn(f"upgrade target {minor}.0", out)
+        # The required checklist is independent of software support and Git.
+        self.assertIn("upgrade target v0.5.0", out)
         self.assertClean(self.lint(cwd=root))
         self.assertAdvisory(self.lint("--audit", cwd=root), "verification unrecorded")
 

@@ -27,8 +27,8 @@ to clear it. Project skills only is the default.
                        lists wiring steps and prints private instruction
                        changes. Confirm placement for first project setup.
   install --uninstall  remove only what install adds; the clone stays
-  install --version    show this checkout's release and project upgrade
-                       target; writes nothing and takes no other option
+  install --version    show checkout, project upgrade target and software
+                       minor. Writes nothing and takes no other option.
   install --compatibility ROOT
   install --project DIR --compatibility
                        compare the selected root after ownership and holds
@@ -784,8 +784,8 @@ def check():
 # --- Version -------------------------------------------------------------------
 
 
-def changelog_release():
-    """Read the newest release heading from the local changelog."""
+def history():
+    """Get software capability and required upgrades from the selected checkout."""
     path = os.path.join(HERE, "CHANGELOG.md")
     text = read(path)  # refuses anything but a regular file before opening it
     if text is None:
@@ -797,7 +797,7 @@ def changelog_release():
         raise InstallError(f"{os.path.join(HERE, 'bin', 'workbench_changelog.py')}: missing or unreadable, "
                            "so the CHANGELOG can't be read")
     try:
-        return workbench_changelog.versions(text.splitlines())[0]
+        return workbench_changelog.versions(text.splitlines())
     except workbench_changelog.Unusable as e:
         raise InstallError(f"{path}: unusable: {e}")
 
@@ -886,7 +886,7 @@ def source_version(release_tag):
 
 
 def checkout_version():
-    newest = changelog_release()
+    info = history()
     import workbench_changelog
     try:
         checkout = source_version(workbench_changelog.VERSION)
@@ -895,18 +895,21 @@ def checkout_version():
     except InstallError as e:
         checkout = f"unknown (Git check failed: {e})"
     tag = checkout.removesuffix("-dirty")
-    if re.fullmatch(workbench_changelog.VERSION, tag) and tag != workbench_changelog.version_text(newest):
-        raise InstallError(f"checkout tag {tag} conflicts with the newest CHANGELOG entry "
-                           f"{workbench_changelog.version_text(newest)}; resolve the conflict before upgrading")
-    target = workbench_changelog.adoption_target(newest)
-    return newest, checkout, target
+    if re.fullmatch(workbench_changelog.VERSION, tag):
+        if tag != workbench_changelog.version_text(info.release):
+            raise InstallError(f"checkout tag {tag} conflicts with the newest CHANGELOG entry "
+                               f"{workbench_changelog.version_text(info.release)}; resolve the conflict before upgrading")
+        if checkout == tag and info.software != info.release[:2]:
+            raise InstallError(f"checkout tag {tag} conflicts with the development Software minor")
+    return info, checkout
 
 
 def version(report=None):
-    newest, checkout, target = report or checkout_version()
+    info, checkout = report or checkout_version()
     import workbench_changelog
     print(f"Checkout: {checkout}")
-    print(f"Project upgrade target: {workbench_changelog.version_text(target)}")
+    print(f"Project upgrade target: {workbench_changelog.version_text(info.target)}")
+    print(f"Software minor: {workbench_changelog.minor_text(info.software)}")
     return 0
 
 
@@ -1027,12 +1030,13 @@ def project_upgrade_field(root, first):
     """Validate the release field shared by project preview and refresh."""
     import workbench_changelog as changes
 
-    release = changelog_release()
+    info = history()
+    release = info.release
     try:
         field = changes.checkpoint(first, root)
     except changes.InvalidCheckpoint as error:
         raise InstallError(str(error)) from error
-    problem = changes.checkpoint_problem(field, changes.adoption_target(release))
+    problem = changes.checkpoint_problem(field, info.software)
     if problem:
         raise InstallError(problem)
     if field and field.startswith("verified ") and changes.version_checkpoint(field) > release:
@@ -1672,7 +1676,7 @@ def main(argv):
                                      description="Wire Context Workbench into Claude Code and Codex.")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--version", action="store_true",
-                        help="show the checkout release and project upgrade target; takes no other option")
+                        help="show checkout, project upgrade target and software minor. Takes no other option")
     action.add_argument("--check", action="store_true", help="check the selected wiring without changing it")
     action.add_argument("--check-upgrade", metavar="ROOT", nargs="?", const="",
                         help="preview instruction sizes for a personal root or the selected --project")

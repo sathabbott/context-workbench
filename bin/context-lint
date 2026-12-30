@@ -391,13 +391,13 @@ def assign(path):
 # --- The installation's CHANGELOG ----------------------------------------------
 
 
-_target = None
+_history = None
 
 
-def adoption_target():
-    """The project upgrade target in this checkout's changelog."""
-    global _target
-    if _target is None:
+def history():
+    """Use the same local history for all roots in one check."""
+    global _history
+    if _history is None:
         try:
             if SCOPE is not None:
                 Scope((INSTALL_DIR,)).checked(CHANGELOG)
@@ -410,10 +410,10 @@ def adoption_target():
         except (OSError, UnicodeDecodeError) as e:
             raise LintError(f"{show(CHANGELOG)}: {getattr(e, 'strerror', None) or e}")
         try:
-            _target = workbench_changelog.adoption_target(workbench_changelog.versions(lines)[0])
+            _history = workbench_changelog.versions(lines)
         except workbench_changelog.Unusable as e:
             raise LintError(f"{show(CHANGELOG)}: unusable: {e}")
-    return _target
+    return _history
 
 
 # --- Headers and sizes -------------------------------------------------------
@@ -901,7 +901,7 @@ class Root:
         return self._repository
 
     def check_root_agents(self):
-        target = adoption_target()
+        info = history()
         st = lstat(self.agents)
         if st is None:
             self.report.problem(self.agents, "missing. Restore the original AGENTS.md and any paired "
@@ -928,7 +928,7 @@ class Root:
             note = " ('Context root: .' is only for a root at the top of a Git repository)" if named == "." else ""
             self.report.problem(self.instructions, f"the first line must start with '{self.marker_example()}'{note}. "
                                              "Keep any version field or legacy number.")
-        self.check_checkpoint(first, target)
+        self.check_checkpoint(first, info)
         if self.instructions != self.agents:
             self.check_links(self.instructions)
         check_size(self.report, self.agents, st.st_size, self.budget, self.standard)
@@ -943,7 +943,7 @@ class Root:
         for text in self._third_party_problems:
             self.report.problem(self.agents, text)
 
-    def check_checkpoint(self, first, target):
+    def check_checkpoint(self, first, info):
         """Check the version field without editing. Audit also reports legacy fields."""
         try:
             field = workbench_changelog.checkpoint(first, self.path)
@@ -953,10 +953,11 @@ class Root:
         if (self.instructions == self.agents and field and field.startswith("verified ")
                 and workbench_changelog.version_checkpoint(field) >= (0, 5, 0, 2)):
             self.report.problem(self.agents, "verified release requires the WORKBENCH.md pair")
-        problem = workbench_changelog.checkpoint_problem(field, target)
+        problem = workbench_changelog.checkpoint_problem(field, info.software)
         if problem:
             self.report.problem(self.instructions, problem)
             return
+        target = info.target
         target_name = workbench_changelog.version_text(target)
         recorded = workbench_changelog.version_checkpoint(field)
         if field is None:

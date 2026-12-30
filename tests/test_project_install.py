@@ -474,7 +474,7 @@ with patch.object(os, "chmod", edit_during_write):
                 version = subprocess.run([self.source / "install", "--version"], cwd=self.folder, env=self.env,
                                          capture_output=True, text=True, timeout=30)
                 self.assertEqual((version.returncode, version.stdout, version.stderr),
-                                 (0, f"Checkout: {release}\nProject upgrade target: v0.5.0\n", ""))
+                                 (0, f"Checkout: {release}\nProject upgrade target: v0.5.0\nSoftware minor: v0.5\n", ""))
                 # Start each refresh from a supported block, retaining the previous checkpoint.
                 prefix = body.read_text().partition("<!-- BEGIN context-workbench: project rules")[0]
                 body.write_text(prefix + "<!-- BEGIN context-workbench: project rules" + original_rules)

@@ -18,7 +18,8 @@ def changelog(*headings):
     return "# Changelog\n\n" + "".join(f"{h}\n\nText.\n\n" for h in headings)
 
 
-CHANGES = changelog(*(f"## v0.{n}.0 (2026-11-0{n + 1})" for n in reversed(range(4, 7))))
+CHANGES = changelog("## v0.6.0 (2026-11-07)\n\nProject upgrade: required",
+                    "## v0.5.0 (2026-11-06)", "## v0.4.0 (2026-11-05)")
 
 
 class InstallVersionTests(unittest.TestCase):
@@ -72,8 +73,9 @@ class InstallVersionTests(unittest.TestCase):
                                 text=True, errors="surrogateescape", timeout=30)
         return result.returncode, result.stdout, result.stderr
 
-    def assert_version(self, expected, **options):
-        self.assertEqual(self.version(**options), (0, f"Checkout: {expected}\nProject upgrade target: v0.6.0\n", ""))
+    def assert_version(self, expected, *, target="v0.6.0", software="v0.6", **options):
+        report = f"Checkout: {expected}\nProject upgrade target: {target}\nSoftware minor: {software}\n"
+        self.assertEqual(self.version(**options), (0, report, ""))
 
     def metadata(self, path=None):
         """Every file in the checkout's .git: its content, size and times."""
@@ -103,7 +105,7 @@ class InstallVersionTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn(f"Checkout: unknown ({reason}:", out)
         self.assertIn(fragment, out)
-        self.assertTrue(out.endswith("Project upgrade target: v0.6.0\n"), out)
+        self.assertEqual(out.splitlines()[1:], ["Project upgrade target: v0.6.0", "Software minor: v0.6"])
 
     def test_adoption_checkpoint_rejects_an_unrecognized_suffix(self):
         parser = runpy.run_path(str(WORKBENCH / "bin" / "workbench_changelog.py"))
@@ -154,7 +156,8 @@ class InstallVersionTests(unittest.TestCase):
                 with self.assertRaises(parser["Unusable"]):
                     parser["versions"]([f"## {name} (2026-12-15)", baseline])
         with self.assertRaisesRegex(parser["Unusable"], "newest"):
-            parser["versions"](["## v0.6.0 (2026-12-16)", "## v0.5.0-rc.1 (2026-12-15)", baseline])
+            parser["versions"](["## v0.6.0 (2026-12-16)", "Project upgrade: required",
+                                "## v0.5.0-rc.1 (2026-12-15)", baseline])
 
     def test_candidate_tags_and_promotion(self):
         for name in ("v0.6.0-rc.1", "v0.6.0-rc.2", "v0.6.0"):
@@ -471,14 +474,14 @@ class InstallVersionTests(unittest.TestCase):
                                                             encoding="utf-8")
                 code, out, err = self.version()
                 self.assertEqual((code, err), (0, ""))
-                self.assertTrue(out.endswith("Project upgrade target: v0.6.0\n"), out)
+                self.assertEqual(out.splitlines()[1:], ["Project upgrade target: v0.6.0", "Software minor: v0.6"])
 
     def test_a_heading_after_a_closed_fence_counts(self):
-        text = "````text\n```\n## Change x: inside\n```\n````\n\n## v0.7.0 (2026-10-12)\n\n" + CHANGES
+        text = "````text\n```\n## Change x: inside\n```\n````\n\n## v0.7.0 (2026-10-12)\n\nProject upgrade: required\n\n" + CHANGES
         (self.checkout / "CHANGELOG.md").write_text(text, encoding="utf-8")
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
-        self.assertTrue(out.endswith("Project upgrade target: v0.7.0\n"), out)
+        self.assertEqual(out.splitlines()[1:], ["Project upgrade target: v0.7.0", "Software minor: v0.7"])
 
     def test_unreleased_checklist_does_not_advance_the_target(self):
         changes = "## Unreleased · v0.7.0\n\nCheck the project.\n\n" + CHANGES
@@ -486,6 +489,48 @@ class InstallVersionTests(unittest.TestCase):
         self.commit(self.checkout, "stage the next checklist")
         self.tag("v0.6.0")
         self.assert_version("v0.6.0")
+
+    def test_optional_minor_and_patch_keep_last_required_upgrade_offline(self):
+        copy = self.unpack(self.folder / "without Git")
+        history = ("## v0.7.2 (2026-11-10)\n\nProject upgrade: none\n\n"
+                   "## v0.7.0 (2026-11-09)\n\nProject upgrade: none\n\n" + CHANGES)
+        path = copy / "CHANGELOG.md"
+        for prefix, software, target in (
+                ("", "v0.7", "v0.6.0"),
+                ("## Unreleased\n\nSoftware minor: v0.8\n\n", "v0.8", "v0.6.0"),
+                ("## v0.8.0-rc.12 (2026-11-11)\n\nProject upgrade: required\n\n", "v0.8", "v0.8.0")):
+            with self.subTest(prefix=prefix):
+                example = "\n~~~\nSoftware minor: v0.9\nProject upgrade: required\n~~~\n"
+                path.write_text(prefix + history + example)
+                self.assert_version("unknown (Git unavailable: no .git metadata in this checkout)",
+                                    target=target, software=software, script=copy / "install")
+        path.write_text(history)
+        shutil.copy2(path, self.checkout / "CHANGELOG.md")
+        self.commit(self.checkout, "optional minor and compatible patch")
+        self.tag("v0.7.2")
+        self.assert_version("v0.7.2", software="v0.7")
+
+    def test_invalid_declarations_never_produce_a_partial_version(self):
+        release = "## v0.7.0 (2026-11-08)\n\n"
+        draft = "## Unreleased\n\n"
+        for prefix in (release, release + "Project upgrade: yes",
+                       release + "Project upgrade: none\nProject upgrade: required",
+                       release + "Text.\nProject upgrade: required",
+                       "## v0.6.1 (2026-11-08)\nProject upgrade: required",
+                       "Software minor: v0.7", draft + "Software minor: v0.06",
+                       draft + "Software minor: v0.8", draft + "Software minor: v1.0",
+                       draft + "Software minor: v0.6", draft + "Software minor: v0.7\nSoftware minor: v0.7",
+                       draft + "Project upgrade: required", draft + draft + "Software minor: v0.7",
+                       release + "Software minor: v0.7\nProject upgrade: none"):
+            with self.subTest(prefix=prefix):
+                (self.checkout / "CHANGELOG.md").write_text(prefix + "\n\n" + CHANGES)
+                self.assert_error(self.version(), "CHANGELOG.md")
+
+    def test_an_exact_release_cannot_claim_future_software(self):
+        (self.checkout / "CHANGELOG.md").write_text("## Unreleased\n\nSoftware minor: v0.7\n\n" + CHANGES)
+        self.commit(self.checkout, "staged capability")
+        self.tag("v0.6.0")
+        self.assert_error(self.version(), "Software minor")
 
     def test_a_copy_without_the_changelog_reader_is_an_error(self):
         os.remove(self.checkout / "bin" / "workbench_changelog.py")
@@ -495,9 +540,8 @@ class InstallVersionTests(unittest.TestCase):
         shutil.copy2(WORKBENCH / "CHANGELOG.md", self.checkout / "CHANGELOG.md")
         code, out, err = self.version()
         self.assertEqual((code, err), (0, ""))
-        text = (self.checkout / "CHANGELOG.md").read_text(encoding="utf-8")
-        minor = re.search(r"^## (v0\.\d+)\.", text, re.MULTILINE).group(1)
-        self.assertTrue(out.endswith(f"Project upgrade target: {minor}.0\n"), out)
+        # Check the actual release decision independently of the reader.
+        self.assertEqual(out.splitlines()[1:], ["Project upgrade target: v0.5.0", "Software minor: v0.6"])
 
     # No other option.
 

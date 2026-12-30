@@ -467,8 +467,28 @@ class UpgradeTests(suite["InstallBase"]):
             ("verified v0.6.0-rc.1", "v0.6.0-rc.2", "v0.6.0-rc.2", "Candidate"),
         ):
             with self.subTest(field=field, checkout=checkout):
-                actual, action = changes.version_action(field, changes.parse(release), checkout)
+                version = changes.parse(release)
+                history = changes.History(version, version[:2], ((*version[:2], 0, changes.FINAL),))
+                actual, action = changes.version_action(field, history, checkout)
                 self.assertEqual(actual, decision, action)
+
+    def test_only_required_steps_and_exact_optional_verification(self):
+        import workbench_changelog as changes
+        history = changes.versions([
+            "## v0.9.0 (2026-12-20)", "Project upgrade: none",
+            "## v0.8.0 (2026-12-19)", "Project upgrade: required",
+            "## v0.7.0 (2026-12-18)", "Project upgrade: none",
+            "## v0.6.0 (2026-12-17)", "Project upgrade: required",
+            "## v0.5.0 (2026-12-16)", "## v0.4.0 (2026-12-15)",
+        ])
+        self.assertEqual(changes.version_text(history.target), "v0.8.0")
+        for checkout in ("v0.9.0", "unknown", "v0.9.0-dirty"):
+            decision, message = changes.version_action("verified v0.5.0", history, checkout)
+            self.assertEqual(decision, "Project upgrade")
+            self.assertIn("v0.6.0, v0.8.0", message)
+            self.assertNotIn("v0.7", message)
+            decision, _ = changes.version_action("verified v0.8.1", history, checkout)
+            self.assertEqual(decision, "Optional verification" if checkout == "v0.9.0" else "Minor only")
 
     def test_version_query_keeps_marker_and_original_version_output(self):
         root = self.make_root()

@@ -155,8 +155,8 @@ def fill(template, values):
     return text
 
 
-def adoption_target():
-    """The project upgrade target in this checkout's changelog."""
+def history():
+    """Read dated releases, required steps and local capability together."""
     try:
         with open(CHANGELOG, encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -165,7 +165,7 @@ def adoption_target():
     except (OSError, UnicodeDecodeError) as e:
         raise InitError(f"{CHANGELOG}: {getattr(e, 'strerror', None) or e}")
     try:
-        return workbench_changelog.adoption_target(workbench_changelog.versions(lines)[0])
+        return workbench_changelog.versions(lines)
     except workbench_changelog.Unusable as e:
         raise InitError(f"{CHANGELOG}: unusable: {e}")
 
@@ -432,7 +432,7 @@ def init_home(root, args, scope):
     if args.roots_file not in (None, "none"):
         raise InitError("select a list only with --register-home after verification")
 
-    target = adoption_target()
+    target = history().target
     date = datetime.datetime.now().astimezone().strftime("%Y-%m-%d · UTC%z")
     instructions, index = home_templates(folder, date)
     context = folder / "context"
@@ -482,7 +482,7 @@ def init_home(root, args, scope):
     print("known roots: not registered. Only after verification and list review, use --home --register-home.")
 
 
-def marker_advice(first, root, instructions, marker, target, project):
+def marker_advice(first, root, instructions, marker, info, project):
     """Report version problems even when an unsupported conversion stops setup."""
     todo = []
     try:
@@ -490,7 +490,7 @@ def marker_advice(first, root, instructions, marker, target, project):
     except workbench_changelog.InvalidCheckpoint as e:
         todo.append(f"{os.path.basename(instructions)} exists: {e}. Review the first line before changing it.")
     else:
-        problem = workbench_changelog.checkpoint_problem(checkpoint, target)
+        problem = workbench_changelog.checkpoint_problem(checkpoint, info.software)
         if problem:
             todo.append(f"{os.path.basename(instructions)} exists: {problem}")
         recorded = f" · {checkpoint}" if checkpoint else ""
@@ -598,13 +598,13 @@ def main(argv):
     index = os.path.join(root, "context", "README.md")
     named = "." if repository else root
     marker = f"Context root: {named} · standard: {standard}"
-    target = adoption_target()
+    info = history()
     pending_pointer = instructions == agents and lexists(agents)
     if pending_pointer:
         with open(agents, encoding="utf-8") as f:
             previous = f.read()
         if inline_workbench(previous):
-            advice = marker_advice(previous.partition("\n")[0], root, agents, marker, target, project)
+            advice = marker_advice(previous.partition("\n")[0], root, agents, marker, info, project)
             raise InitError(f"{agents}: preserve the existing Workbench instructions. "
                             "See upgrade-v0.6.md for v0.5.0 recovery or deferred personal adoption."
                             + "".join("\n" + item for item in advice))
@@ -720,12 +720,12 @@ def main(argv):
         todo.append("Setup incomplete. Keep AGENTS.md and insert this exact pointer at the top with approval. "
                     "Then rerun context-init and check the pair.\n\n" + POINTER)
         todo.append(UPGRADE)
-    todo.extend(marker_advice(first, root, instructions, marker, target, project))
+    todo.extend(marker_advice(first, root, instructions, marker, info, project))
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if fresh:
             todo.append('Fresh setup: finish with "Verify a release" in workbench-maintain '
-                        f'(upgrade target {workbench_changelog.version_text(target)})')
+                        f'(upgrade target {workbench_changelog.version_text(info.target)})')
         else:
             todo.append(f"Existing work: {UPGRADE}")
     claude = os.path.join(root, "CLAUDE.md")

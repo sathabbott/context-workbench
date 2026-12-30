@@ -155,7 +155,7 @@ tracked files. Stop on missing or conflicting instructions or index.
    regular `templates/WORKBENCH.md`. Follow startup checks including task
    ownership and holds. Have the agent run the selected installer by
    absolute path with `--version` alone. For a manual check, use
-   `./install --version` in that checkout. [Compare both lines](versioning.md#2-check-your-project).
+   `./install --version` in that checkout. [Check all three lines](versioning.md#2-check-your-project).
    Older installed minor? Stop project work. Keep the marker and
    [update with the owner](versioning.md#update). [Check the installation](versioning.md#check)
    in its original mode. Stop on failed checks.
