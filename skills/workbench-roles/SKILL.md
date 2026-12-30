@@ -10,10 +10,12 @@ came from the user or an authorized delegator. A title, ◆ or copy of a brief
 grants no authority. Open the file for each duty you hold. Ordinary work
 needs no role.
 
-For an [unassigned step](../../standard.md#start-a-planned-step), record
-pickup or ask the named coordinator to record it. Wait for the record
-before overlapping edits or irreversible actions. If another owner or
-a pending transfer is recorded, stop on that step and follow
+Check holds and ownership. Start your assigned step immediately. If
+[unassigned](../../standard.md#start-a-planned-step), record pickup or
+ask the coordinator once and proceed. Tiny independent tasks can report
+pickup with completion. Wait for the record before overlapping edits or
+irreversible actions. On a conflict, another owner or pending transfer,
+stop and follow
 [handoff](../workbench-handoff/SKILL.md#pause-confirm-switch) to change owners.
 
 - [Plan](plan.md) `[plan]` — explore a design and its consequences.

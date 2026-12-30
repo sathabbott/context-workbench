@@ -184,8 +184,8 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
    mappings, personal overrides, accounts and messaging grants out of
    shared files.
 
-   Beside each step another chat will do, write `Owner: unassigned`
-   until that chat starts it. A suggested chat title isn't an owner.
+   Record the worker and writer when assigning each step. Until then
+   use `Owner: unassigned`. A suggested chat title isn't an owner.
    The owner updates the task's section, unless the plan names a
    coordinator to do it. If whoever updates the record is unavailable,
    ask the user who should do it.
@@ -209,8 +209,8 @@ new chat. End this turn unless the user also explicitly asked you to start.
     new chat to read that section after the required startup checks and
     stop before opening inputs if the file or heading is missing or unreadable.
   - Name the step, recorded owner or `Owner: unassigned`, shared-record
-    writer, holds, exact output paths and agreed stop. Require
-    [pickup](../../standard.md#start-a-planned-step) before work.
+    writer, holds, exact output paths and agreed stop. Apply the
+    [pickup rules](../../standard.md#start-a-planned-step) below.
   - Require the new chat to verify every saved requirement and check.
     For an exact output list, account for all paths created, including
     temporary helpers. Verify that only the requested work files remain.
@@ -226,10 +226,11 @@ new chat. End this turn unless the user also explicitly asked you to start.
 
 ## While the work goes on
 
-- For an [unassigned step](../../standard.md#start-a-planned-step),
-  record your pickup or ask the named coordinator to record it. You may
-  then start authorized work. Wait for the record before overlapping edits
-  or irreversible actions. For a
+- Check authority, holds and ownership. Start an assigned step immediately.
+  If unassigned, record pickup or ask the coordinator once and proceed.
+  Tiny independent tasks can report pickup with completion. Stop on
+  conflict. Wait for the record before overlapping edits or irreversible
+  actions. For a
   [transfer](../workbench-handoff/SKILL.md#pause-confirm-switch), wait for
   the publisher's switch and read it back before acting.
 - Tick steps as they finish and record decisions as they are made.

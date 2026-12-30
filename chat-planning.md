@@ -23,14 +23,16 @@ A fresh chat checks it against the saved fit.
 <summary>What should the plan assign?</summary>
 
 - **◆ [impl] [coord] Update the peak-fit plot · return here**
-  - Start when asked. Save the plan and record the reviewer's pickup
-    and result.
+  - Start when asked. Save the plan. Name the reviewer when assigning
+    the check and record the result.
   - Add the panel. Keep the original fit. Save the old and new fitted
     values and the observed, fitted and plotted residual values by bin.
     Report the script, plot and comparison paths.
   - Fix findings and stop when you accept the checked plot.
 - **[review] Check the peak-fit plot**
-  - Start when asked, after the ◆ chat records pickup.
+  - Check the saved step and holds when asked. Start if assigned to
+    you. If unassigned, ask ◆ once to record you and proceed. A tiny
+    independent check can report pickup with its result.
   - Check the plot and comparison against the saved fit. Stop when
     the ◆ chat receives the findings.
 
@@ -48,12 +50,13 @@ the project folder containing the saved work.
 > **You** · Review the residual panel in `<context root>`. Follow project
 > startup and use `workbench-roles` for review. Find the step in
 > `<assignment file>` under `<task heading>`. Stop before opening inputs
-> if the step is missing, held, in transfer or owned by someone else.
+> if the step is missing, held, disputed, in transfer or owned by someone else.
 >
 > **◆ [impl] [coord] Update the peak-fit plot · return here**
 >
-> Ask that chat to record your pickup before opening inputs.
-> Ask me to relay it if needed. Keep the review read-only.
+> Keep the review read-only. If assigned to you, start now. If unassigned,
+> ask ◆ once to record you and start without waiting. For a tiny independent
+> check, you can report pickup with the result.
 >
 > Check `<script>`, `<plot>` and `<comparison>` against `<saved fit>`.
 > Verify observed minus fitted by bin, bin alignment, labels, units and

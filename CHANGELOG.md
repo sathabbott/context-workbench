@@ -24,7 +24,13 @@ Check each proposed instruction file. Edited managed blocks stop the
 refresh even with `--update-rules`. Direct updates start at v0.5.
 [Check older or inline files](upgrade-v0.6.md#v050-recovery) first.
 
-### Ending an assignment
+<a id="ending-an-assignment"></a>
+
+### Starting and ending an assignment
+
+After checking authority, ownership and holds, an assigned worker can
+start immediately. For a tiny independent task, one report can cover
+pickup and completion. Transfers still require a confirmed switch.
 
 Both installations remind agents to record who received the result
 and check the current assignment before follow-ups. Promised rechecks

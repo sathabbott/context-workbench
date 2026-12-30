@@ -52,8 +52,7 @@ You have a meeting in ten minutes. Leave a small job with clear limits.
 
    > **You** · Save that step and give me the start sentence.
 
-   In the state file, the step should say `Owner: unassigned`. That means
-   nobody has started it.
+   Look for `Owner: unassigned` on that step. The new chat will take it.
 3. **Paste the start sentence into a new chat in the same folder.** Send it
    to one chat only.
 

@@ -487,20 +487,20 @@ still apply. If the project has no root, use an existing plan or
 established output folder for the work. Ask where to save if neither is clear. Saving the
 plan leaves the work stopped.
 
-A task can have an owner even when one step says `Owner: unassigned`.
-Use that label for a step another chat will do. Tell one chat to start
-it. This accepts just that step. An unanswered choice still holds up
-the work that needs it.
+Name the worker and the writer when assigning a step if you can. Until
+then use `Owner: unassigned`, even if someone owns the whole task.
+Check authority, holds and the current assignment first. An assigned
+worker can start right away. An open choice holds only the work it affects.
 
 - **The step is unassigned**
-  - The chat records itself as owner or asks the named coordinator to
-    record it. It can start without waiting for that edit. Two chats
-    starting together could both see the step as unassigned.
+  - Ask one chat to start. It records pickup or asks the named coordinator
+    once and starts without waiting for that edit. For a tiny independent
+    task, one report can cover pickup and completion.
   - The owner updates the task’s section unless the plan names a
     coordinator to do it. If that person or chat is unavailable, ask
     the user who should update it. Wait for the record before overlapping
     edits or irreversible actions.
-- **Someone else owns the step or a transfer is pending**
+- **Someone else owns the step, ownership is disputed or a transfer is pending**
   - Stop on that step. Follow the [transfer procedure](#transfer-a-task)
     to change owners. A proposed title or a copy of the plan can't move
     an assignment.
