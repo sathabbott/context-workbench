@@ -54,15 +54,18 @@ the update. [Already switched?](#if-you-have-already-switched)
 
 ## Verify from v0.5
 
-Use **the guide the owner supplied and trusts**. Stay in the checked
-v0.5 installation. Confirm the agreed origin, upstreams and fetch
-settings with `git remote -v`, `git branch -vv` and
+Use **the guide the owner supplied and trusts**. For an update,
+stay in the checked v0.5 installation. For [verification alone](versioning.md#verify-the-release-on-main),
+run just the check in the checkout you want to verify.
+
+Confirm the agreed origin, upstreams and fetch settings with
+`git remote -v`, `git branch -vv` and
 `git config --get-all remote.origin.fetch`. Stop on uncertainty.
 Check [old fetch settings](versioning.md#check-old-fetch-settings)
 separately if needed.
 
 <details>
-<summary>Run one command from the trusted guide</summary>
+<summary>Verify the release with one command</summary>
 
 Use Git 2.20+ and Python 3.9.25+. The last two arguments are the
 independently trusted URL and `latest`. For a different agreed origin
@@ -153,12 +156,13 @@ def verify(tag, advertised):
     fields = "%(objecttype) %(tag) %(*objecttype) %(*objectname) %(subject)"
     require(git("for-each-ref", "--format=" + fields, ref) ==
             f"tag {tag} commit {commit} {notice}", "Check the annotated tag and subject.")
-    for revision in git("log", "--first-parent", "--format=%H", "--fixed-strings",
-                        "--grep=" + notice, main).splitlines():
-        body = git("show", "-s", "--format=%b", revision).split("\n")
+    # Keep signature display out of the commit IDs, body and parent list.
+    for revision in git("log", "--no-show-signature", "--first-parent", "--format=%H",
+                        "--fixed-strings", "--grep=" + notice, main).splitlines():
+        body = git("show", "--no-show-signature", "-s", "--format=%b", revision).split("\n")
         if notice in body:
             require(revision == commit and
-                    len(git("show", "-s", "--format=%P", revision).split()) == 2 and
+                    len(git("show", "--no-show-signature", "-s", "--format=%P", revision).split()) == 2 and
                     [s for s in body if s.startswith("Context Workbench v")] == [notice],
                     "The latest notice for this release must be on the tagged merge.")
             break
@@ -194,9 +198,9 @@ else:
 
 Require exit 0 and `Verified` with the agreed tag and full commit ID.
 Keep that ID as `commit`. Never replace a tag. On failure stay put
-and ask the maintainer about the mismatch. On success return to
-[step 2](#before-the-switch). Read the verified instructions before
-switching. If any output is cut short, retrieve the missing text first.
+and ask the maintainer about the mismatch. For an update, return to
+[step 2](#before-the-switch) on success. Read the verified instructions
+before switching. Retrieve any missing text if the output is cut short.
 
 ## Update the software once
 

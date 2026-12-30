@@ -59,9 +59,15 @@ failed before continuing.
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
 
-The scripts use Python 3.9.25 or later and its standard library. They make
-no network requests and write no bytecode. Git queries are read-only.
+The scripts use Python 3.9.25 or later and its standard library.
+Run as shown, they write no bytecode. The installer and context
+scripts work offline. Their Git queries are read-only.
 Templates and the changelog come from the same checkout.
+
+**`verify-release.py` contacts `origin`.** It fetches main and the
+requested tag. With `--local-tag` it fetches only main. Local Git
+references can change even on failure. Only `--check-fetch` works
+offline and makes no changes.
 
 ## Two checks you can run now
 

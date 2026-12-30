@@ -337,16 +337,22 @@ already there, go straight to confirmation. Otherwise use the agreed route.
 
 ### Verify the release on main
 
-**Work in the trusted starting checkout.** On v0.5 use the
-[check in the guide supplied by the owner](upgrade-v0.6.md#verify-from-v05).
-From v0.6 use the [local verifier](bin/verify-release.py). Never take
-the program from the release you’re checking.
+**For v0.6 and later**, start in the checkout you want to verify.
+Never take the program from the release under review.
+[Checking v0.5.0?](upgrade-v0.6.md#v050-recovery)
+
+- **Updating?** Use the [owner’s trusted guide](upgrade-v0.6.md#verify-from-v05)
+  on v0.5 or the [installed verifier](bin/verify-release.py) from v0.6 on.
+- **Fresh clone or already on the release?** Reuse the installation
+  owner’s confirmation of the tag and commit here if available. Otherwise
+  use the absolute path to a separately trusted verifier in step 2,
+  or copy just the command from the owner’s trusted guide.
 
 1. Check the [installation, local work and authority](#update) first.
    Confirm the trusted origin independently. Inspect `git branch -vv`
    and `git config --get-all remote.origin.fetch` privately. Stop on
    unfamiliar mappings or upstreams. [An old fetch failed?](#check-old-fetch-settings)
-2. With Git 2.20+ and Python 3.9.25+ run the command below. Use the
+2. With Git 2.20+ and Python 3.9.25+ run the chosen check. Use the
    agreed URL, even if the checkout reports another one. A mismatch stops
    the check. Replace `latest` with a minor such as `v0.6` for its newest
    patch or an exact tag for one specific release.
@@ -519,14 +525,19 @@ even with `--dry-run`.
 
 ### Check settings before a return
 
-Follow the [return plan](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses)
-first. Stop if the earlier tools cannot support the recorded versions,
-placement or [enabled home](scripts.md#home-checks). Back up settings
-privately. With separate approval, use the newer installer to clear
-[incompatible skill settings](scripts.md#personal-skill-settings) or
-[roots-list choices](scripts.md#the-list-of-known-roots) before returning.
-Restore compatible files together, preserving later edits. Check the
-original mode, scope, installation and fresh startup before resuming.
+Get separate approval for the exact [return plan](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+Stop if the earlier tools cannot support the recorded versions,
+placement or [enabled home](scripts.md#home-checks).
+
+1. **Before switching back**, back up files and settings privately.
+   Verify the backups. Use the newer installer to undo only the
+   incompatible wiring, [skill settings](scripts.md#personal-skill-settings)
+   or [roots-list choices](scripts.md#the-list-of-known-roots) in the plan.
+   [Project removal](#uninstall) clears personal skill choices.
+2. **After returning to the agreed commit**, restore compatible files
+   together. Preserve later edits. Run the older installer and its
+   `--check` in the original mode and scope. Verify fresh startup
+   before resuming.
 
 ## Uninstall
 

@@ -80,12 +80,13 @@ def verify(tag, advertised):
     fields = "%(objecttype) %(tag) %(*objecttype) %(*objectname) %(subject)"
     require(git("for-each-ref", "--format=" + fields, ref) ==
             f"tag {tag} commit {commit} {notice}", "Check the annotated tag and subject.")
-    for revision in git("log", "--first-parent", "--format=%H", "--fixed-strings",
-                        "--grep=" + notice, main).splitlines():
-        body = git("show", "-s", "--format=%b", revision).split("\n")
+    # Keep signature display out of the commit IDs, body and parent list.
+    for revision in git("log", "--no-show-signature", "--first-parent", "--format=%H",
+                        "--fixed-strings", "--grep=" + notice, main).splitlines():
+        body = git("show", "--no-show-signature", "-s", "--format=%b", revision).split("\n")
         if notice in body:
             require(revision == commit and
-                    len(git("show", "-s", "--format=%P", revision).split()) == 2 and
+                    len(git("show", "--no-show-signature", "-s", "--format=%P", revision).split()) == 2 and
                     [s for s in body if s.startswith("Context Workbench v")] == [notice],
                     "The latest notice for this release must be on the tagged merge.")
             break
