@@ -229,7 +229,7 @@ def checkpoint_problem(field, software, minimum=None):
             return (f"project {field} is newer than this Workbench's software minor {minor_text(software)}. "
                     f"Keep the marker and update your Workbench. Check the minimum before continuing")
     if recorded and field.startswith("verified ") and recorded[:2] >= (0, 6) and not minimum:
-        return f"missing 'Requires Workbench' minimum. Keep {field} and restore the reviewed rules"
+        return f"missing 'Requires Workbench' minimum, so keep {field} and restore the reviewed rules"
     return None
 
 

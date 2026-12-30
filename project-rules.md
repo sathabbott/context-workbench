@@ -30,6 +30,8 @@ denied or unclear checks. No task data or parallel requests during startup.
    outermost first. Read each missing instruction file in full separately,
    including required siblings. Use AGENTS.override.md where present.
    Check repository rules even if not loaded. Use the innermost task root.
+   If it differs from `$project`, confirm its own placement and trusted
+   tools first. Use that root as `$project`. Stop on conflicting installations.
    Read its entire `context/README.md`, the assignment header alone,
    then its relevant section. Check authorization, ownership and holds.
 5. Run `"$project/.agents/context-workbench/install" --project "$project" --compatibility`

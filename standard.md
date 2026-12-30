@@ -325,7 +325,9 @@ tool can load from the folder you choose.
 5. **Compare versions.** Run the selected installer alone by absolute
    path. Use [`--compatibility ROOT`](scripts.md#version) for personal
    installations or `--project DIR --compatibility` with the approved
-   scope for project installations. Earlier rules may require `--version`.
+   scope for project installations. Use the task root’s own placement
+   and marker. Stop on a conflicting installation. Earlier rules may
+   require `--version`.
    Follow [Project upgrades and verification](#project-upgrades-and-verification)
    for each task root at startup and after compaction. Wait for each result before
    the next step. Request task data, even a CSV header, only after the
