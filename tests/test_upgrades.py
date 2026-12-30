@@ -521,9 +521,11 @@ class UpgradeTests(suite["InstallBase"]):
             self.assertNotIn("Final field", out)
         self.assertNotIn("proposed/WORKBENCH.md", self.install("--check-upgrade", root, "--diff")[1])
         self.assertEqual(path.read_text(), later)
+        path.write_text(later + "This project\nrequires Workbench for shared work.\n")
         self.assertEqual(self.install("--compatibility", root)[0], 0)
+        self.assertClean(self.lint(root))
         for declaration in ("", "Requires Workbench: v0.7", "Requires Workbench: v1.0",
-                            "Requires Workbench: v0.06", minimum + "\n" + minimum,
+                            "Requires Workbench: v0.06", "Requires Workbench v0.6", minimum + "\n" + minimum,
                             "Example\n" + minimum, "requires workbench: v0.6"):
             with self.subTest(declaration=declaration):
                 bad = later.replace(minimum, declaration).replace("verified v0.7.2", "verified v0.6.1")
@@ -550,7 +552,10 @@ class UpgradeTests(suite["InstallBase"]):
                            "## v0.5.0 (2026-12-16)\n## v0.4.0 (2026-12-11)\n")
         root = self.folder / "work"
         root.mkdir()
-        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        code, out, err = self.run_bin("context-init", "--roots-file", "none", root)
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn("verification pending", out)
+        self.assertNotIn("Verify a release", out)
         path = root / "WORKBENCH.md"
         first, _, rest = path.read_text().partition("\n")
         for suffix in ("", " · verified v0.5.0"):
@@ -600,6 +605,8 @@ class UpgradeTests(suite["InstallBase"]):
         summary = self.install("--check-upgrade", root)
         self.assertEqual((summary[0], summary[2]), (0, ""), summary)
         self.assertIn(f"lines 2–{1 + len(V05.splitlines())}", summary[1])
+        self.assertIn("Minimum: not declared -> v0.6", summary[1])
+        self.assertIn("older tools", summary[1])
         self.assertNotIn("Private decision", summary[1])
         code, out, err = self.install("--check-upgrade", root, "--diff")
         self.assertEqual((code, err), (0, ""), out + err)
@@ -610,7 +617,9 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual(self.install()[0], 0)
         self.assertEqual(path.read_bytes(), old)
         path.write_bytes(projected.encode())
-        self.assertIn("review appended rules", self.install("--check-upgrade", root)[1])
+        summary = self.install("--check-upgrade", root)[1]
+        self.assertIn("review appended rules", summary)
+        self.assertNotIn("Minimum:", summary)
         self.assertEqual(path.read_bytes(), projected.encode())
 
     def test_preview_registered_roots_is_read_only_and_bounded(self):
@@ -627,6 +636,7 @@ class UpgradeTests(suite["InstallBase"]):
         code, out, err = self.run_bin(*args)
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("Guidance: review required (older personal startup)", out)
+        self.assertIn("Minimum: not declared -> v0.6", out)
         self.assertIn("Version only: Project upgrade", out)
         self.assertIn("Guidance: older home text", out)
         self.assertEqual(out.count("Home: installer can update"), 2)

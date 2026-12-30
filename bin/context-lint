@@ -952,7 +952,7 @@ class Root:
         """Check the version field without editing. Audit also reports legacy fields."""
         try:
             field = workbench_changelog.checkpoint(first, self.path)
-            minimum = rule_minimum(body, self.standard == PROJECT_STANDARD)
+            minimum = rule_minimum(first + "\n" + body, self.standard == PROJECT_STANDARD)
         except workbench_changelog.InvalidCheckpoint as e:
             self.report.problem(self.instructions, str(e))
             return
@@ -977,7 +977,7 @@ class Root:
             self.report.heuristic(self.instructions, f"project {field}; upgrade{start} to {target_name}")
         elif field.startswith("version "):
             self.report.heuristic(self.instructions, f"legacy {field}; check completed steps before recording verification")
-        elif recorded[:2] > info.software:
+        elif info.newer_verification(field):
             self.report.heuristic(self.instructions, f"compatible newer verification ({field}). "
                                   "Preserve the instructions and compare with matching trusted tools before editing")
         elif minimum and recorded[:2] < minimum:

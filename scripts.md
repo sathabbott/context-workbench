@@ -817,6 +817,7 @@ other installations repeat from their trusted checkout. Keep the project
 scope. A scoped run can’t check personal wiring.
 
 Read the version action, guidance, wiring and size results separately.
+If **Minimum** changes, update collaborators on older tools before sharing.
 0 means the requested previews finished. Pending edits or reviews can
 remain. 1 means a known blocker. 2 means incomplete coverage
 and takes precedence. Resolve any stop before refreshing. Run the
@@ -857,8 +858,8 @@ logs. Placement and settings contents stay private.
 - **Project install**
   - Review `AGENTS.md`, `WORKBENCH.md` and `CLAUDE.md` changes.
     The installer also shortens the exact v0.5 project startup text
-    above an older block. It preserves a custom section. Check whether
-    any local steps still refer to the old procedure.
+    above an older block. It flags custom startup text for review even
+    after refresh. Keep local policy and resolve obsolete steps.
     [Edited block?](upgrade-v0.6.md#review-the-project-rules)
     A comparison marked *at risk* cannot be applied.
 - **Personal install**

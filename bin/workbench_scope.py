@@ -302,7 +302,7 @@ def validate_pair(folder, text, body):
         # Preserve the generated safeguards. Allow the release field and appended rules.
         if home_prefix(body.partition("\n")[2]) is None:
             raise ScopeError(f"{sibling}: incomplete or changed home instructions; "
-                             "back up the file and review the managed text manually")
+                             "use matching trusted tools, back up the file and review the managed text manually")
     elif HOME_SCOPE in body.splitlines() or HOME_POINTER in text:
         raise ScopeError(f"{sibling}: home instructions outside the personal home")
     if text.count(pointer) != 1 or text.count("[WORKBENCH.md](") != 1:

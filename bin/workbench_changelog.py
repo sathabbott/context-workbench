@@ -71,6 +71,15 @@ class History(NamedTuple):
     def target(self):
         return self.upgrades[-1]
 
+    def newer_verification(self, field):
+        """Preserve compatible rules beyond this history. Compare patches only between finals."""
+        if not field or not field.startswith("verified "):
+            return False
+        recorded = version_checkpoint(field)
+        return (recorded[:2] > self.software
+                or recorded[:2] == self.software == self.release[:2]
+                and recorded[3] == self.release[3] == FINAL and recorded > self.release)
+
 
 def versions(lines):
     """Validate the whole local history before returning any version fact."""
@@ -190,7 +199,9 @@ def version_checkpoint(field):
 def minimum(text, heading="## Workbench version"):
     """A single declaration in its managed slot. Earlier instructions lack it."""
     lines = text.splitlines()
-    found = [n for n, line in enumerate(lines) if re.match(r"\s*requires\s+workbench\b", line, re.I)]
+    # An owner's wrapped sentence may start with "requires Workbench for ...".
+    found = [n for n, line in enumerate(lines)
+             if re.match(r"\s*requires\s+workbench\b\s*(?:[:=]|v?\d|$)", line, re.I)]
     if not found:
         return None
     n = found[0]
@@ -206,7 +217,7 @@ def minimum(text, heading="## Workbench version"):
             fence = None
     if (fence or not match or len(found) != 1 or prior < 0
             or lines[prior] != heading or lines.count(heading) != 1):
-        raise InvalidCheckpoint("use one 'Requires Workbench: vMAJOR.MINOR' inside the managed instructions")
+        raise InvalidCheckpoint(f"line {n + 1}: use one 'Requires Workbench: vMAJOR.MINOR' inside the managed instructions")
     result = tuple(map(int, match.groups()))
     if result < (0, 6):
         raise InvalidCheckpoint("the minimum for these instructions cannot be below Workbench v0.6")

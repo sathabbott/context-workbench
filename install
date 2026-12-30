@@ -500,7 +500,7 @@ def home_plan(*, read_only):
     if managed is None:
         raise InstallError(f"{path}: check edited home instructions manually")
     field, info_version = project_upgrade_field(HOME, original)
-    if later_verification(field, info_version):
+    if info_version.newer_verification(field):
         if read_only:
             return "Home: compatible newer verification. Keep the instructions and use matching trusted tools.", None
         raise Blocked(f"{path}: keep {field}. Use matching trusted tools before changing home instructions")
@@ -952,7 +952,7 @@ def compatibility(args):
         field = changes.checkpoint(first, root)
         if first != marker + (" · " + field if field else ""):
             raise changes.InvalidCheckpoint(f"check the root and standard in {path}")
-        minimum = source.rule_minimum(rules, args.project is not None)
+        minimum = source.rule_minimum(first + "\n" + rules, args.project is not None)
         decision, action = changes.version_action(field, report[0], report[1], minimum)
     except changes.InvalidCheckpoint as error:
         decision, action = "Stop", str(error)
@@ -1056,17 +1056,26 @@ def project_upgrade_field(root, body, *, project=False, info=None, generated=Fal
     return field, info
 
 
-def later_verification(field, info):
-    import workbench_changelog as changes
-    return bool(field and field.startswith("verified ") and changes.version_checkpoint(field)[:2] > info.software)
-
-
 def check_replacement(field, info):
     import workbench_changelog as changes
     if field and field.startswith("verified "):
         recorded = changes.version_checkpoint(field)
-        if later_verification(field, info) or recorded[:2] == info.release[:2] and recorded > info.release:
+        if info.newer_verification(field) or recorded[:2] == info.release[:2] and recorded > info.release:
             raise InstallError(f"keep {field} and update the installation first")
+
+
+def preview_minimum(old, new, *, project=False, label="Minimum"):
+    """Show the effect on other readers without disclosing the instruction text."""
+    import workbench_changelog as changes
+    import workbench_scope as source
+
+    if old == new:
+        return
+    before = source.rule_minimum(old, project)
+    after = source.rule_minimum(new, project)
+    if after and after != before:
+        previous = changes.minor_text(before) if before else "not declared"
+        print(f"{label}: {previous} -> {changes.minor_text(after)}. Anyone on older tools must update first.")
 
 
 def upgrade_sizes(root, old, refreshed, workbench, repository, budget, limit, folder, others, *,
@@ -1079,7 +1088,7 @@ def upgrade_sizes(root, old, refreshed, workbench, repository, budget, limit, fo
         raise InstallError(f"{show(root)}: check the context root and first line before upgrading")
     if workbench:
         field, info = project_upgrade_field(root, workbench, project=project)
-        if not later_verification(field, info) and info.software == info.release[:2]:
+        if not info.newer_verification(field) and info.software == info.release[:2]:
             check_replacement(field, info)
     print(f"{show(root)}: budget {budget} bytes, up to {max(0, limit)} for AGENTS.md")
     print(f"Limiting directory: {show(folder)}")
@@ -1098,7 +1107,7 @@ def upgrade_sizes(root, old, refreshed, workbench, repository, budget, limit, fo
               "Shorten the chain before applying an oversized change.")
     if workbench:
         print(f"WORKBENCH.md separately: {byte_count(workbench)} bytes after refresh, {byte_count(original)} now")
-        if later_verification(field, info):
+        if info.newer_verification(field):
             print("Compatible newer verification. Preserve the rules and marker. Compare with matching trusted tools.")
         elif info.software != info.release[:2]:
             print("Development software. Keep the marker. No release verification.")
@@ -1212,7 +1221,7 @@ def personal_preview(args, found, home_change):
     else:
         original = read(str(selected))
         field, info = project_upgrade_field(root, original)
-        if later_verification(field, info):
+        if info.newer_verification(field):
             status, body = "preserve newer instructions", original
         elif source.is_home(root):
             body = home_change[1].new if home_change else original
@@ -1223,6 +1232,9 @@ def personal_preview(args, found, home_change):
                 check_replacement(field, info)
             source.validate_pair(root, old, body)
     result = upgrade_sizes(root, old, old, body, repository, budget, limit, directory, others, original=original)
+    preview_minimum(original, body)
+    if home_change and not source.is_home(root):
+        preview_minimum(home_change[1].old, home_change[1].new, label="Home minimum")
     if codex:
         size = byte_count(codex.new)
         print(f"{show(codex.path)} separately: {byte_count(codex.old or '')} bytes now, {size} after refresh"
@@ -1239,6 +1251,14 @@ def personal_preview(args, found, home_change):
             print("Owner proposal only. The installer never writes this project.")
             show_diff(str(selected), original, body)
     return result
+
+
+def project_startup():
+    """Generated project text between the marker and the managed block."""
+    import workbench_scope as source
+
+    template = source.instruction_source(HERE, "templates/" + source.root_template(True))
+    return template.partition("\n")[2] + "\n"
 
 
 def project_instructions(old, where, record, current):
@@ -1267,8 +1287,7 @@ def project_instructions(old, where, record, current):
             first, _, policy = prefix.partition("\n")
             raw = policy.replace("\r\n", "\n")
             if hashlib.sha256(raw.encode()).hexdigest() == "fb09e31142798c656406448e3d1817dd521e24e389b24dfdb38f0fd8ff3f270c":
-                template = source.instruction_source(HERE, "templates/" + source.root_template(True))
-                prefix = first + "\n" + (template.partition("\n")[2] + "\n").replace("\n", managed_newline(policy))
+                prefix = first + "\n" + project_startup().replace("\n", managed_newline(policy))
         new = prefix + block + old[where[1]:]
     else:
         new = append_section(old, current.replace("\n", nl) + nl)
@@ -1468,7 +1487,7 @@ class ProjectInstall:
             if self.args.check_upgrade is not None and (self.args.standalone or self.args.parent_rules is not None):
                 raise InstallError("existing projects require saved placement. Omit --standalone and --parent-rules")
             field, info = project_upgrade_field(self.root, old_body, project=True, info=info)
-            if later_verification(field, info):
+            if info.newer_verification(field):
                 if not self.read_only:
                     raise Blocked(f"{sibling}: keep {field}. Use matching trusted tools before changing project wiring")
                 # Check placement, links and structural requirements separately.
@@ -1619,12 +1638,17 @@ class ProjectInstall:
         if self.args.check_upgrade is not None:
             result = upgrade_sizes(self.root, user, projected, new if root else "", bool(self.git.gitdir),
                                    self.args.budget_bytes, limit, folder, others, project=True, original=old)
+            preview_minimum(old, new, project=True)
             if not root:
                 print(f"Setup before context-init: {byte_count(new)} bytes in WORKBENCH.md separately")
             if not self.git.gitdir and not plain:
                 print("Private placement will be recorded in WORKBENCH.md (contents omitted)")
             if self.preserve_newer:
                 print("Guidance: compare newer rules with the matching release before any change.")
+            elif root and not new.partition("\n")[2].replace("\r\n", "\n").startswith(
+                    project_startup() + source.PROJECT_BEGIN):
+                print("Guidance: review required (custom startup kept above the managed block). "
+                      "Compare it with the new startup steps and preserve the owner's patch policy.")
             elif changing:
                 print("Guidance: review required (project rules). Use --diff privately before approving.")
             else:
@@ -1669,8 +1693,10 @@ class ProjectInstall:
             print(finding)
             return 1
         if self.args.check:
+            remedy = ("use matching trusted tools" if self.preserve_newer
+                      else f"run install --project {self.root!r}")
             for description, _ in self.steps:
-                print(f"{description} required (run install --project {self.root!r})")
+                print(f"{description} required ({remedy})")
             return 1 if self.steps else 0
         if self.args.uninstall and self.steps:
             self.personal_settings(clear=True)

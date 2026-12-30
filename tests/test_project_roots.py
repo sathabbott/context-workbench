@@ -27,6 +27,25 @@ class ProjectRootTests(Base):
         self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
         body = root / "WORKBENCH.md"
         first, rest = body.read_text().split("\n", 1)
+        self.make_repo(source, {})
+        self.git(source, "tag", "-a", "v0.6.0", "-m", "release")
+        self.assertIn("Checkout: v0.6.0\n", self.assert_done(self.local_command(source, "install", "--version")))
+        audit = ("bin/context-audit", "--within", root, root)
+        for rules in (rest, rest.replace("## Choosing", "Later rule.\n## Choosing", 1)):
+            patch = first + " · verified v0.6.1\n" + rules
+            body.write_text(patch)
+            self.assertIn("Older tools patch", self.assert_done(self.local_command(source, *install, "--compatibility")))
+            self.assertClean(self.local_command(source, *install, "--check"))
+            report = self.assert_done(self.local_command(source, *audit))
+            self.assertIn("newer verification", report)
+            self.assertIn("Audit result: advisories only", report)
+            preview = self.assert_done(self.local_command(source, *install, "--check-upgrade", "--diff"))
+            self.assertIn("newer verification", preview)
+            self.assertNotIn("Later rule", preview)
+            self.assertNotIn("proposed/WORKBENCH.md", preview)
+            self.assertError(self.local_command(source, *install, "--update-rules"), "matching")
+            self.assertError(self.local_command(source, "bin/context-init", "--within", root, root), "matching")
+            self.assertEqual(body.read_text(), patch)
         newer = (first + " · verified v0.7.2\n" + rest).replace("## Choosing", "Later rule.\n## Choosing", 1)
         body.write_text(newer)
         self.assertIn("Requires Workbench: v0.6", newer)
@@ -36,14 +55,14 @@ class ProjectRootTests(Base):
             self.assertIn("newer verification", out)
             self.assertNotIn("Later rule", out)
             self.assertNotIn("proposed/WORKBENCH.md", out)
-        audit = ("bin/context-audit", "--within", root, root)
         out = self.assert_done(self.local_command(source, *audit))
         self.assertIn("newer verification", out)
         self.assertIn("Audit result: advisories only", out)
         self.assertIn("No installation findings", out)
         link = root / ".agents/skills/workbench-setup"
         link.unlink()
-        self.assertEqual(self.local_command(source, *install, "--check")[0], 1)
+        report = self.assertProblems(self.local_command(source, *install, "--check"), "use matching trusted tools")
+        self.assertNotIn("run install --project", report)
         self.assertEqual(self.local_command(source, *audit)[0], 1)
         for args in ((), ("--update-rules",), ("--uninstall",)):
             self.assertError(self.local_command(source, *install, *args), "matching")
@@ -396,6 +415,9 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             self.assertIn("--compatibility", version)
             self.assertIn("after compaction", version)
             text = " ".join(version.split())
+            self.assertIn("only instructions, placement, discovery, index and assignment", text)
+            self.assertIn("search for task files, even by name, or list directory trees", text)
+            self.assertIn("No routine network lookup", text)
             self.assertRegex(text,
                              r"confirmed stale project path pause Workbench"
                              r".*Read current parent rules or confirm none apply"

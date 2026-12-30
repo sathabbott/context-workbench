@@ -341,11 +341,14 @@ with patch.object(os, "chmod", edit_during_write):
             self.assertEqual(sibling.read_text(), edited)
 
     def test_project_migration_keeps_marker_policy_and_user_text(self):
+        from test_upgrades import V05_PREFIX
+
         (self.project / "context").mkdir()
         (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
         marker = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md · version v0.4.0"
         user = "# My project\n\n## Privacy\nKeep all records local.\n"
-        policy = "## Workbench version\nRequire approval of the exact edit.\n"
+        policy = (V05_PREFIX.partition("\n")[2].lstrip("\n").partition("With permission to edit")[0]
+                  + "Show the owner the proposed first line. Require approval of the exact edit.\n")
         path = self.project / "AGENTS.md"
         old = marker + "\n" + policy + user
         path.write_text(old)
@@ -355,8 +358,21 @@ with patch.object(os, "chmod", edit_during_write):
         self.assertEqual(path.read_text(), old)
         path.unlink()
         (self.project / "context/README.md").unlink()
-        path, body = self.paired(marker, policy=policy, rules=user)
+        path, body = self.paired(marker, policy=policy, rules=user, nl="\r\n")
+        before = body.read_bytes()
+        summary, _ = self.install("--check-upgrade")
+        self.assertIn("custom startup", summary)
+        self.assertIn("Minimum: not declared -> v0.6", summary)
+        self.assertIn("older tools", summary)
+        self.assertNotIn("Require approval", summary)
+        self.assertEqual(body.read_bytes(), before)
         self.install("--update-rules")
+        summary, _ = self.install("--check-upgrade")
+        self.assertIn("custom startup", summary)
+        self.assertNotIn("current project startup", summary)
+        self.assertNotIn("Minimum:", summary)
+        self.assertNotIn("Require approval", summary)
+        self.assertTrue(body.read_bytes().startswith((marker + "\n\n" + policy + "\n").replace("\n", "\r\n").encode()))
         self.assertTrue(body.read_text().startswith(marker + "\n"))
         self.assertIn(policy, body.read_text())
         self.assertNotIn("Keep all records local", body.read_text())

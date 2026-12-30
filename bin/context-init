@@ -409,6 +409,14 @@ def activate(src, dst):
         raise OSError(ctypes.get_errno(), "could not activate the index exclusively")
 
 
+def fresh_advice(info):
+    if info.software != info.release[:2]:
+        action = "development software. Leave verification pending"
+    else:
+        action = 'finish with "Verify a release" in workbench-maintain'
+    return f"Fresh setup: {action} (upgrade target {workbench_changelog.version_text(info.target)})"
+
+
 def init_home(root, args, scope):
     """An explicit, fresh personal setup. Never enumerate the account."""
     from pathlib import Path
@@ -479,8 +487,7 @@ def init_home(root, args, scope):
     if home_state(folder) != "pending":
         raise InitError("check activated home instructions")
     print(f"context root: {root}")
-    print(f'Fresh setup: finish with "Verify a release" in workbench-maintain '
-          f'(upgrade target {workbench_changelog.version_text(info.target)})')
+    print(fresh_advice(info))
     print("known roots: not registered. Only after verification and list review, use --home --register-home.")
 
 
@@ -494,8 +501,7 @@ def check_versions(body, root, info, project, *, generated=False):
     problem = workbench_changelog.checkpoint_problem(field, info.software, minimum)
     if problem:
         raise InitError(problem)
-    recorded = workbench_changelog.version_checkpoint(field)
-    if recorded and recorded[:2] > info.software:
+    if info.newer_verification(field):
         raise InitError(f"keep {field}. Use matching trusted tools for setup")
 
 
@@ -749,8 +755,7 @@ def main(argv):
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if fresh:
-            todo.append('Fresh setup: finish with "Verify a release" in workbench-maintain '
-                        f'(upgrade target {workbench_changelog.version_text(info.target)})')
+            todo.append(fresh_advice(info))
         else:
             todo.append(f"Existing work: {UPGRADE}")
     claude = os.path.join(root, "CLAUDE.md")

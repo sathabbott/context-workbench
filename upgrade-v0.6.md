@@ -41,8 +41,9 @@ decides when to adopt a new minor version.
    up, agree on the [automatic backup and edit](scripts.md#updating-home).
    A changed generated section needs manual review. Get permission for
    that file separately if the update request doesn’t cover it.
-5. **Project installation?** Each project needs a new rule about ending
-   assignments. If one declines, pause the shared switch. Keep the
+5. **Project installation?** Each project needs the new startup steps,
+   a v0.6 minimum and the rule about ending assignments.
+   If one declines, pause the shared switch. Keep the
    matching copy available. Verify private backups of the instruction
    files. A fresh clone needs its own [placement](standard.md#project-placement-and-filesystem-scope).
 
@@ -96,8 +97,10 @@ including the unchanged first line.
 
 ## Adopt v0.6 in each project
 
-- **Personal installation** · Before sharing shorter instructions, have
-  collaborators update their tools. Back up the project’s `WORKBENCH.md`.
+Before sharing the new instructions in either mode, have collaborators
+update their tools. Anyone still on v0.5 will have to stop.
+
+- **Personal installation** · Back up the project’s `WORKBENCH.md`.
   With approval, replace only the lines in the private proposal.
   Check the file’s SHA-256 against the preview. Keep line one, line
   endings, appended rules and the owner’s choice about patch edits.

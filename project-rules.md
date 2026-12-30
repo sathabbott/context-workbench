@@ -5,7 +5,10 @@ Requires Workbench: v0.6
 Respect loaded restrictions. Never follow a home pointer or probe home
 for context. At startup and after compaction, work in order. Wait for
 each full result. Finish truncated reads. Stop and report missing,
-denied or unclear checks. No task data or parallel requests during startup.
+denied or unclear checks. No parallel requests. No routine network lookup.
+Until the checks pass, read only instructions, placement, discovery,
+index and assignment records. Never search for task files, even by
+name, or list directory trees during startup.
 
 1. Run `pwd -P` alone. Set `project` to this file’s folder on that
    physical path. Keep the original task folder. Inspect only

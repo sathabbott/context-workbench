@@ -18,7 +18,8 @@ jobs that read two lines or treat the last line as the upgrade target.
 Use **Project upgrade target** for required checklists only. Both modes
 now declare `Requires Workbench: v0.6` in their rules. A teammate with
 a later compatible release can verify the project without raising that
-minimum. Keep the newer marker and instructions.
+minimum. Keep the newer marker and instructions. Previews show when
+collaborators will need newer tools and flag custom startup text for review.
 
 ### Shorter startup and in-place upgrades
 
