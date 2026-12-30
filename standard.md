@@ -297,7 +297,9 @@ tool can load from the folder you choose.
    `--within DIR` with the physical path of the project instructions’
    directory. Keep the absolute path it prints. A linked worktree
    outside any root can resolve to the root of its main checkout
-   when the necessary metadata and checkout are available. Stop on
+   when the necessary metadata and checkout are available. An unrooted
+   submodule can reach that checkout through its verified containing
+   repository. Never search upwards from a Git metadata folder. Stop on
    failure or a missing declared root. Success with no output and no
    declared root means there’s no root to check.
 3. **Read enclosing workspace instructions.** With the earlier numbered
@@ -324,7 +326,7 @@ tool can load from the folder you choose.
    path. Short personal instructions use [`--compatibility ROOT`](scripts.md#version).
    Earlier personal instructions and project installations use `--version`.
    Follow [Project upgrades and verification](#project-upgrades-and-verification)
-   once per task root per session. Wait for each required result before
+   for each task root at startup and after compaction. Wait for each result before
    the next step. Request task data, even a CSV header, only after the
    required placement and version checks finish. If a required check is missing, pending,
    failed, denied or inconclusive, stop those reads and report it.

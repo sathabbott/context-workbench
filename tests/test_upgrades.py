@@ -353,6 +353,9 @@ class UpgradeTests(suite["InstallBase"]):
         code, out, err = self.run_bin("context-root", "--chain", root)
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("Skip the home index", out)
+        self.assertIn(f"Task root: {root}\n", out)
+        self.assertIn(f"Personal installation: {self.agents}\n", out)
+        self.assertIn(f"{self.agents}/templates/WORKBENCH.md", out)
         self.assertEqual([line for line in out.splitlines() if line.startswith("Read: ")],
                          [f"Read: {folder}/{name}" for folder in (self.home, root)
                           for name in ("AGENTS.md", "WORKBENCH.md")])
@@ -416,6 +419,9 @@ class UpgradeTests(suite["InstallBase"]):
 
         def check(expected):
             for folder in (sub, other):
+                self.assertEqual(self.run_bin("context-root", folder),
+                                 (0, expected[-1].removeprefix("Root: ") + "\n", ""))
+                self.assertClean(self.lint(folder / "text"))
                 code, out, err = self.run_bin("context-root", "--chain", folder)
                 self.assertEqual((code, err), (0, ""), out + err)
                 self.assertEqual([s for s in out.splitlines() if s.startswith(("Home:", "Root:"))],

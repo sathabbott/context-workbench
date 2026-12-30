@@ -658,6 +658,73 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
         self.check_audit_budget(source, other_roots[0][0])
 
+    def test_scoped_submodule_uses_the_containing_checkout(self):
+        source = self.project_source(Path(self.path("tools")))
+        repo = self.make_repo(Path(self.path("main project")), {"README": "project\n"})
+        child = self.make_repo(self.path("child"), {"data/file": "sample\n"})
+        linked = Path(self.path("linked project"))
+        self.git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", child, "a/sub")
+        self.git(repo, "commit", "-qm", "Record submodule")
+        self.git(repo, "worktree", "add", "-q", "--detach", linked)
+        self.git(linked, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "-q")
+        self.assert_done(self.local_command(source, "install", "--project", repo, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", repo, repo))
+        self.record_verification(repo)
+        sub = linked / "a/sub"
+        task = sub / "data"
+        allowed = ("--within", linked, "--within", repo)
+        # Never follow a context marker above the submodule's metadata.
+        self.make_root(Path(self.git(sub, "rev-parse", "--absolute-git-dir").strip()).parent)
+        for program, flags in (("bin/context-root", ()), ("bin/context-root", ("--chain",)),
+                               ("bin/context-lint", ()), ("bin/context-audit", ()),
+                               ("bin/context-audit", ("--check-upgrade",))):
+            with self.subTest(program=program, flags=flags, permitted=False):
+                code, out, err = self.local_command(source, program, *flags, "--within", linked, task)
+                self.assertEqual(code, 2, (out, err))
+                self.assertIn("outside the permitted", err)
+                self.assertIn(str(repo), err)
+                self.assertIn(str(linked), err)
+                self.assertIn("normal Git behavior", err)
+                self.assertNotIn("Checking root", out)
+                if program != "bin/context-audit":
+                    self.assertEqual(out, "")
+            with self.subTest(program=program, flags=flags, permitted=True):
+                out = self.assert_done(self.local_command(source, program, *flags, *allowed, task))
+                if program == "bin/context-audit":
+                    self.assertIn(f"Checking root {str(repo)!r}", out)
+                elif program == "bin/context-lint":
+                    self.assertEqual(out, "")
+                elif flags:
+                    self.assertEqual([s for s in out.splitlines() if s.startswith("Root: ")],
+                                     [f"Root: {repo}"])
+                    self.assertIn(f"Read: {repo}/WORKBENCH.md", out)
+                    self.assertIn(f"Task root: {repo}\n", out)
+                    self.assertIn(f"Project installation: {source}\n", out)
+                    self.assertIn(f"Within: {linked}\n", out)
+                    self.assertNotIn(self.home, out)
+                else:
+                    self.assertEqual(out, f"{repo}\n")
+
+        # A linked checkout of the submodule needs the original checkout too.
+        extra = Path(self.path("linked submodule"))
+        self.git(sub, "worktree", "add", "-q", "--detach", extra)
+        nested = ("--within", extra, *allowed)
+        self.assertEqual(self.local_command(source, "bin/context-root", *nested, extra),
+                         (0, f"{repo}\n", ""))
+        self.assertClean(self.local_command(source, "bin/context-lint", *nested, extra))
+        self.assertError(self.local_command(source, "bin/context-root", "--within", extra,
+                                            "--within", repo, extra), "outside the permitted")
+        # A physical ancestor alone cannot establish a Git relationship.
+        other = self.make_repo(linked / "unrelated", {"file": "other\n"})
+        self.assertError(self.local_command(source, "bin/context-root", *allowed, other),
+                         "parent rules unconfirmed")
+        self.make_root(sub)
+        self.write(sub / "AGENTS.md", self.marker(".") + "\n")
+        self.assertEqual(self.local_command(source, "bin/context-root", *allowed, task),
+                         (0, f"{sub}\n", ""))
+        self.assertEqual(self.local_command(source, "bin/context-root", *nested, extra),
+                         (0, f"{sub}\n", ""))
+
     def test_central_scoped_audit_checks_projects_sharing_one_source(self):
         source = self.project_source(Path(self.path("shared")), "Workbench")
         inventory_dir = Path(self.path("lists"))

@@ -106,8 +106,8 @@ records until the checks pass. No routine network lookup.
    owner, holds and transfers before other inputs.
    With no root, skip the index and version check.
 4. Run `~/.agents/context-workbench/install --compatibility "<absolute root>"`
-   alone once per task root per session and again on change. Follow its
-   version action. On exit 1 stop project work and keep the field. Offer
+   alone for each task root at startup, after compaction and on change.
+   Follow its advice. On exit 1 stop project work and keep the field. Offer
    the required update for older tools. Exit 2 means the check failed.
    Exit 0 allows independent work subject to existing limits.
 

@@ -207,8 +207,10 @@ main checkout. For a submodule use its checkout, never the metadata
 folder. If the main repository is bare, use the rooted worktree’s
 own parent. For a project installation first confirm placement and
 parent rules, then keep `--within`. The chain stops at the confirmed
-boundary. Read any other applicable instructions separately. An error
-returns 2 with no partial chain.
+boundary. Check the task root, installation and any listed boundaries.
+The list identifies required files. It cannot tell which ones you’ve
+read. Read any missing instructions separately. An error returns 2
+with no partial chain.
 
 - **Which folder wins?**
   - The search starts in `dir` and works upward. It looks for
@@ -226,8 +228,15 @@ returns 2 with no partial chain.
     Personal discovery uses the first entry from
     `git worktree list --porcelain -z`. Scoped discovery checks the
     metadata and main checkout inside the declared directories.
-  - Discovery is unavailable if required metadata or parent rules are
-    outside the scope.
+  - A submodule with its own root wins. Otherwise the tools check
+    whether the containing checkout tracks it as a submodule before
+    following that checkout to its main project. A directory inside
+    Git metadata can’t supply project rules.
+  - Required metadata may be outside the allowed folders. This can be
+    normal for Git. Stop and use a permitted checkout, request narrow
+    read access where allowed or set up a self-contained copy.
+    An owner can point you to the expected `WORKBENCH.md` for diagnosis.
+    Verify the relationship within the approved scope before continuing.
 - **What else can stop the search?**
   - The command never follows a symlink. It reports an error for a
     symlinked `context/` or `context/README.md`, or if the path to

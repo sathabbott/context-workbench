@@ -15,7 +15,9 @@ The personal installation now supplies the shared startup steps.
 `context-root --chain` finds enclosing roots in one call. The installer
 can compare versions, preview updates and back up and refresh recognized
 instructions at an enabled home. Maintenance can move old index entries
-out of routine reads.
+out of routine reads. Discovery and lint now find a linked checkout’s
+project from an unrooted submodule when the permitted Git data confirms
+the relationship.
 
 ### Ending an assignment
 

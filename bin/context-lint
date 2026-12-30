@@ -309,39 +309,6 @@ def main_entry(entries):
     return path if is_real_dir(path) else None
 
 
-def in_checkout(d):
-    """True if d or an ancestor holds a .git entry."""
-    while True:
-        if exists(os.path.join(d, ".git")):
-            return True
-        parent = os.path.dirname(d)
-        if parent == d:
-            return False
-        d = parent
-
-
-def main_worktree(d, *, required=False):
-    """(main worktree, this worktree's top) if d is in a linked worktree."""
-    if SCOPE is not None:
-        top = workbench_git.repository_top(d, SCOPE)
-        if top is None:
-            return None
-        path = workbench_git.main_worktree(top, SCOPE)
-        return (path, top) if path != top else None
-    if not in_checkout(d):
-        return None  # an ordinary folder: no Git to ask
-    top = git(d, "rev-parse", "--show-toplevel").strip()
-    entries = worktree_entries(d)
-    if required:
-        path = entry_path(entries[0])
-        if "bare" in entries[0] or first_link(path) or not is_real_dir(path):
-            raise LintError("main worktree unavailable before home fallback")
-    path = main_entry(entries)
-    if path is None or os.path.realpath(path) == os.path.realpath(top):
-        return None
-    return path, top
-
-
 # --- Finding roots -----------------------------------------------------------
 
 
@@ -402,12 +369,12 @@ def assign(path):
     if root is not None and not is_home(root):
         return root, None
     fallback = root
-    found = main_worktree(nearest_dir(start), required=fallback is not None)
-    if found is not None:
-        main, top = found
-        if first_link(main):
-            raise LintError(f"{show(path)}: its main worktree {show(main)} goes through a symlink; not followed")
-        root = walk_up(os.path.abspath(main))
+    for main, top in workbench_git.checkout_parents(nearest_dir(start), SCOPE, git, first_link,
+                                                    required=fallback is not None):
+        root = walk_up(main)
+        if root is not None and is_home(root):
+            fallback = root
+            continue
         if root is not None and (link is None or inside(link, top)):
             return root, top
     if fallback:
