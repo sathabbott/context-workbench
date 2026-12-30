@@ -1436,10 +1436,13 @@ class ProjectInstall:
         elif plain is not None:
             source.read_git_basis(old[plain[0]:plain[1]])
         if not separate and (local is not None or owned or source_state == "link"):
+            if local is not None:
+                raise Blocked(f"{sibling}: placement is saved but the instruction pair is missing. "
+                              "Restore both files from the original branch or backup. Preserve local edits.")
             # A first install creates links before the pair, and saves Git
             # placement last. Retry only with explicit placement and links
             # exactly matching the selected checkout. Never remove leftovers.
-            if (local is not None or source_state == "absent" or not set(owned).issubset(links)
+            if (source_state == "absent" or not set(owned).issubset(links)
                     or not (self.args.standalone or self.args.parent_rules is not None)):
                 raise Blocked(f"{sibling}: incomplete project setup. Compare the original files and links "
                               "with the approved preview. See first install recovery in getting-started.md.")

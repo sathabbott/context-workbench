@@ -518,6 +518,18 @@ class Scope:
         path = _absolute(path)
         return max((root for root in self.dirs if _within(path, root)), key=len, default=None)
 
+    def stops_search(self, folder):
+        """An extra permission inside another doesn't hide the project above it.
+        Keep a separate installation's boundary even before context-init.
+        """
+        if folder not in self.dirs:
+            return False
+        if folder == os.sep or self.boundary(os.path.dirname(folder)) is None or is_home(folder):
+            return True
+        self.checked(os.path.join(folder, ".agents"))
+        personal = Path(os.environ.get("HOME", "/")) / ".agents/context-workbench"
+        return uses_project_instructions(folder) or _project_metadata(Path(folder), personal)
+
     def checked(self, path):
         """Reject an out-of-scope path before probing it, and links before following them."""
         path = _absolute(path)

@@ -111,14 +111,13 @@ def git_directory(project, scope):
 
 def repository_top(start, scope):
     """Find the nearest Git top within the declared boundary."""
-    boundary = scope.boundary(start) if scope.dirs else os.sep
-    if boundary is None:
+    if scope.dirs and scope.boundary(start) is None:
         raise ScopeError(f"{start}: outside the permitted directories")
     directory = start
     while True:
         if metadata_stat(os.path.join(directory, ".git"), scope) is not None:
             return directory
-        if directory == boundary:
+        if directory == os.sep or scope.stops_search(directory):
             return None
         directory = os.path.dirname(directory)
 
@@ -196,7 +195,7 @@ def discovery_checkout(d, scope, git, first_link, *, required=False, chain=False
 
 def scoped_superproject(top, scope):
     """Require an exact, unconflicted gitlink in the containing checkout's index."""
-    if scope.boundary(os.path.dirname(top)) is None:
+    if scope.stops_search(top):
         return None
     parent = repository_top(os.path.dirname(top), scope)
     if parent is None:

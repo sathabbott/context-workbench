@@ -17,7 +17,7 @@ can compare versions, preview updates and back up and refresh recognized
 instructions at an enabled home. Maintenance can move old index entries
 out of routine reads. Discovery and lint now find a linked checkout’s
 project from an unrooted submodule when the permitted Git data confirms
-the relationship.
+the relationship, even with overlapping permitted folders.
 
 **[Preview privately](scripts.md#preview-an-upgrade)** with `--diff`.
 Check each proposed instruction file. Edited managed blocks stop the

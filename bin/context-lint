@@ -315,6 +315,8 @@ def main_entry(entries):
 def holds_index(d):
     """Recognize a Workbench boundary even when a marked index is damaged or missing."""
     if is_home(d):
+        if SCOPE is not None:
+            raise LintError("scoped discovery cannot inspect home")
         return home_state(d) in ("pending", "verified")
     return bool(context_marker(d)) or has_index_or_link(d)
 
@@ -337,11 +339,10 @@ def has_index_or_link(d):
 
 def walk_up(start):
     d = start
-    boundary = SCOPE.boundary(start) if SCOPE is not None else None
     while True:
         if holds_index(d):
             return d
-        if d == boundary:
+        if SCOPE is not None and SCOPE.stops_search(d):
             return None
         parent = os.path.dirname(d)
         if parent == d:
@@ -354,8 +355,11 @@ def assign(path):
     never looks through a symlink: it starts above the first one; a root above
     it gets the symlink reported as a problem, and no root is an error."""
     reject_home_notes(path, scoped=SCOPE is not None)
-    if is_home(path) and home_state(path) == "incomplete":
-        raise LintError(f"incomplete home setup. {HOME_HELP}")
+    if is_home(path):
+        if SCOPE is not None:
+            raise LintError("scoped discovery cannot inspect home")
+        if home_state(path) == "incomplete":
+            raise LintError(f"incomplete home setup. {HOME_HELP}")
     link = first_link(path, include_last=False)
     start = os.path.dirname(link) if link else (path if is_real_dir(path) else os.path.dirname(path))
     # An internal installation may have its own context index. Its files

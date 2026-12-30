@@ -115,11 +115,10 @@ def is_root(d):
 
 def walk_up(start):
     d = start
-    boundary = SCOPE.boundary(start) if SCOPE is not None else None
     while True:
         if is_root(d):
             return d
-        if d == boundary:
+        if SCOPE is not None and SCOPE.stops_search(d):
             return None
         parent = os.path.dirname(d)
         if parent == d:

@@ -751,11 +751,23 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                     self.assertNotIn(self.home, out)
                 else:
                     self.assertEqual(out, f"{repo}\n")
-            with self.subTest(program=program, flags=flags, overlap=True):
-                repeated = self.local_command(source, program, *flags, "--within", sub, *allowed, task)
-                extra_scope = f"Within: {sub}\n" if flags == ("--chain",) else ""
-                self.assertEqual(self.assert_done(repeated), out.replace(
-                    f"Within: {linked}\n", extra_scope + f"Within: {linked}\n"))
+            for narrow in (sub, sub.parent):
+                with self.subTest(program=program, flags=flags, overlap=narrow):
+                    repeated = self.local_command(source, program, *flags, "--within", narrow, *allowed, task)
+                    extra_scope = f"Within: {narrow}\n" if flags == ("--chain",) else ""
+                    self.assertEqual(self.assert_done(repeated), out.replace(
+                        f"Within: {linked}\n", extra_scope + f"Within: {linked}\n"))
+
+        # An ordinary subfolder is allowed too. A separate project installed
+        # there, even before initialization, keeps its own placement.
+        inner = repo / "scratch"
+        inner.mkdir()
+        overlap = ("--within", inner, "--within", repo, inner)
+        self.assertEqual(self.local_command(source, "bin/context-root", *overlap), (0, f"{repo}\n", ""))
+        self.assertClean(self.local_command(source, "bin/context-lint", *overlap))
+        self.assert_done(self.local_command(source, "install", "--project", inner, "--standalone"))
+        self.assertEqual(self.local_command(source, "bin/context-root", *overlap), (0, "", ""))
+        self.assertError(self.local_command(source, "bin/context-lint", *overlap), "not in a context root")
 
         # A linked checkout of the submodule needs the original checkout too.
         extra = Path(self.path("linked submodule"))

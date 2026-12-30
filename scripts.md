@@ -111,6 +111,9 @@ elsewhere in that root. If access is unclear, stop and ask the owner.
   directory of its instructions as its normal boundary. Pass it explicitly
   in terminal commands. Inside a project-wired folder, even a personal
   checkout can detect the project scope and leave the personal list alone.
+  Listing a subfolder as well as its parent still lets the tools find
+  the project above it. A separate installation in that subfolder keeps
+  its own boundary, even before you create a context root.
 - **Creating a root with `context-init`?**
   - Passing `--within` selects project setup, even from a personal
     checkout. Confirm the parent rules and follow [Install inside one

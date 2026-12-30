@@ -182,6 +182,20 @@ with patch.object(os, "symlink", interrupt):
         self.assert_links()
         self.assertTrue(agents.read_bytes().endswith(original))
 
+        # A different branch can drop the pair but leave local placement.
+        record = self.project / RECORD
+        saved = record.read_bytes()
+        agents.write_bytes(original)
+        body = self.project / "WORKBENCH.md"
+        body.unlink()
+        for options, code in ((("--standalone",), 2), (("--check-upgrade", "--diff"), 1)):
+            out, err = self.install(*options, code=code)
+            self.assertIn("Restore both files", out + err)
+            self.assertEqual(record.read_bytes(), saved)
+            self.assertEqual(agents.read_bytes(), original)
+            self.assertFalse(body.exists())
+            self.assert_links()
+
     def test_project_change_after_preview_and_during_refresh(self):
         _, body = self.paired(f"Context root: {self.project} · standard: .agents/context-workbench/standard.md")
         original = body.read_bytes()
