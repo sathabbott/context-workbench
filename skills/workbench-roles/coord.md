@@ -12,7 +12,9 @@ including through the user, and where the answer comes back.
   in the task's state section. Keep unfinished assignments, blockers
   and evidence, next owners, resumption conditions, independent work
   and the last escalation current.
-- Check each handback against its revision and criteria. Route routine
+- Check each handback against its revision and criteria. [Check the
+  current assignment](../workbench-handoff/SKILL.md#check-a-request)
+  before routing any follow-up. Route routine
   fixes to the owner, technical disputes to the assigned reviewer,
   changes of plan to the lead and reserved decisions to the user.
   Raise urgent risks immediately. Keep independent work moving.

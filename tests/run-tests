@@ -261,7 +261,7 @@ class ContextRootTests(Base):
         for flag in ("-h", "--help"):
             code, out, err = self.run_bin("context-root", flag)
             self.assertEqual((code, err), (0, ""))
-            self.assertIn("context-root [--within DIR]", out)
+            self.assertIn("context-root [--chain] [--within DIR]", out)
         for args in (("--unknown",), ("--help", "."), (".", "-h"), (".", ".")):
             self.assertError(self.run_bin("context-root", *args), "usage:")
 
@@ -1871,13 +1871,29 @@ class InitTests(Base):
         self.assertEqual(code, 0)
         self.assertEqual(self.read(os.path.join(root, "AGENTS.md")), "# My rules\n")
         self.assertEqual(self.read(os.path.join(root, "CLAUDE.md")), "Claude notes\n")
-        self.assertIn("to do: Create WORKBENCH.md from templates/root-WORKBENCH.md and add the pointer in AGENTS.md. First line:", out)
-        self.assertIn("Keep only the Personal installation section and all shared checks.", out)
+        from workbench_scope import POINTER
+        self.assertIn(POINTER, out)
+        self.assertIn("Setup incomplete", out)
+        self.assertIn("registration deferred", out)
         self.assertIn("to do: CLAUDE.md exists", out)
         readme = os.path.join(root, "context", "README.md")
         before = self.read(readme)
-        self.run_bin("context-init", root)
+        self.assertError(self.run_bin("context-init", root), "pointer")
         self.assertEqual(self.read(readme), before)
+        self.write(os.path.join(root, "AGENTS.md"), POINTER + "\n# My rules\n")
+        self.write(os.path.join(root, "CLAUDE.md"), "@AGENTS.md\nClaude notes\n")
+        self.assertEqual(self.run_bin("context-init", root)[0], 0)
+        self.assertEqual(self.read(readme), before)
+        self.assertClean(self.lint(cwd=root))
+
+    def test_unowned_index_blocks_fresh_setup(self):
+        root = self.path("occupied")
+        path = os.path.join(root, "context", "README.md")
+        for original in ("# Other project\n", "---\nstatus: active\n---\n"):
+            self.write(path, original)
+            self.assertError(self.run_bin("context-init", root), "occupied index")
+            self.assertEqual(self.read(path), original)
+            self.assertEqual(os.listdir(root), ["context"])
 
     def test_repository_top_gets_tracked_context(self):
         repo = self.path("repo")
@@ -2176,7 +2192,7 @@ class CheckpointTests(Base):
                 else:
                     self.assertClean(self.lint(cwd=root))
                     self.assertAdvisory(self.lint("--audit", cwd=root), "version " + version)
-                self.assertEqual(self.run_bin("context-init", root)[0], 0)
+                self.assertError(self.run_bin("context-init", root), "deferred personal adoption")
                 self.assertEqual(self.read(agents), contents)
 
     def test_inline_migration_boundary(self):
@@ -2213,7 +2229,7 @@ class CheckpointTests(Base):
         os.makedirs(fresh)
         self.assertEqual(self.run_bin("context-init", fresh)[0], 0)
         self.assertEqual(self.read(os.path.join(fresh, "WORKBENCH.md")).splitlines()[0], self.marker(fresh, None))
-        self.assertEqual(self.run_bin("context-init", root)[0], 0)
+        self.assertError(self.run_bin("context-init", root), "deferred personal adoption")
         self.assertEqual(self.read(agents), before)
         self.write(self.changelog, changelog(baseline))
         self.write(agents, before.replace("v0.4.0", "v0.4.1", 1))
@@ -2249,9 +2265,9 @@ class CheckpointTests(Base):
                 audit = self.assertProblems(self.lint("--audit", cwd=root), fragment)
                 self.assertNotIn("verification unrecorded", audit)
                 code, out, err = self.run_bin("context-init", root)
-                self.assertEqual((code, err), (0, ""))
-                self.assertIn("Review the first line before changing it", out)
-                self.assertNotIn("without a version field", out)
+                self.assertEqual((code, out), (2, ""), err)
+                self.assertIn("Review the first line before changing it", err)
+                self.assertNotIn("without a version field", err)
                 self.assertEqual(self.read(agents), contents)
                 shutil.rmtree(root)
 
@@ -2269,9 +2285,9 @@ class CheckpointTests(Base):
             audit = self.assertProblems(self.lint("--audit", agents), "use a single final")
             self.assertNotIn("verification unrecorded", audit)
             code, out, err = self.run_bin("context-init", root)
-            self.assertEqual((code, err), (0, ""))
-            self.assertIn("Review the first line before changing it", out)
-            self.assertNotIn("without a version field", out)
+            self.assertEqual((code, out), (2, ""), err)
+            self.assertIn("Review the first line before changing it", err)
+            self.assertNotIn("without a version field", err)
             self.assertEqual(self.read(agents), first)
 
     def test_mistyped_standard_does_not_mask_adoption(self):
@@ -2297,9 +2313,9 @@ class CheckpointTests(Base):
                     out = self.assertProblems(self.lint("--audit", agents), "must start with", "Keep any version field or legacy number")
                     self.assertNotIn("verification unrecorded", out)
                     code, out, err = self.run_bin("context-init", root)
-                    self.assertEqual((code, err), (0, ""))
-                    self.assertIn(self.marker(root, None) + " · " + field, out)
-                    self.assertNotIn("without a version field", out)
+                    self.assertEqual((code, out), (2, ""), err)
+                    self.assertIn(self.marker(root, None) + " · " + field, err)
+                    self.assertNotIn("without a version field", err)
                     self.assertEqual(self.read(agents), original)
 
     def test_missing_sibling_modules(self):
@@ -2354,15 +2370,18 @@ class InitCheckpointTests(Base):
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""), out + err)
         text = self.read(os.path.join(root, "WORKBENCH.md"))
-        personal = text.split("### Personal installation")[1].split("### Required checks")[0]
-        self.assertRegex(" ".join(personal.split()),
-                         r"Step 1 · .*read `~/\.agents/context-workbench/templates/WORKBENCH\.md` in full.*Step 2a")
-        self.assertIn("~/.agents/context-workbench/bin/context-root", text)
-        self.assertIn('bin/context-root "<absolute parent of the root>"', text)
-        self.assertIn("successful empty result before step 3", text)
+        self.assertIn("`~/.agents/context-workbench/templates/WORKBENCH.md`", text)
+        self.assertIn("**Read that file in full**", text)
+        self.assertIn("again after compaction", text)
+        self.assertIn("If the section is missing, stop", text)
+        self.assertIn("With permission to edit", text)
+        self.assertNotIn("context-root", text)
+        shared = self.read(os.path.join(self.agents, "templates", "WORKBENCH.md"))
+        self.assertIn("## Personal startup\n", shared)
+        self.assertIn("context-root --chain", shared)
+        self.assertIn("install --compatibility", shared)
         self.assertNotIn("--within", text)
         self.assertNotIn("### Project installation", text)
-        self.assertIn("### Required checks", text)
 
     def test_fresh_and_existing_roots_can_find_the_right_procedure(self):
         """Instructions must survive a clone with no Workbench installed."""
@@ -2384,21 +2403,15 @@ class InitCheckpointTests(Base):
             guidance.append(instructions.split("## Workbench version\n")[1].split("\n## ")[0])
             # The collaborator may still have older rules. Check what travels
             # with the project, outside the installer-managed block.
-            self.assertIn("install --version", guidance[-1])
+            self.assertNotIn("install --version", guidance[-1])
             self.assertIn("task data", guidance[-1])
             self.assertIn("in parallel", guidance[-1])
             self.assertIn("denied", guidance[-1])
-            self.assertIn("workbench-maintain", guidance[-1])
-            text = " ".join(guidance[-1].split())
-            # A moved project can still permit a read while Workbench waits.
-            self.assertRegex(text,
-                             r"saved project path is confirmed stale.*pause Workbench"
-                             r".*Confirm and read current parent rules or confirm none apply"
-                             r".*permitted independent work proceed without Workbench commands or a version result")
-            # A final version query alone would miss a broken installation
-            # or a broken file elsewhere in the root after a deferral.
-            self.assertRegex(text,
-                             r"deferral.*install --version.*--check.*context-lint.*install --version")
+            self.assertIn("Offer setup", guidance[-1])
+            self.assertIn("Only confirmed absence", guidance[-1])
+            shared = self.read(os.path.join(self.agents, "templates", "WORKBENCH.md"))
+            self.assertIn("workbench-maintain", shared)
+            self.assertRegex(" ".join(shared.split()), r"deferral.*installer check.*full lint.*another version check")
             self.assertClean(self.lint(root))
         self.assertEqual(*guidance)
 
@@ -2551,27 +2564,29 @@ class InitCheckpointTests(Base):
             "a checkpoint past the latest": (self.marker, self.latest + 1, True),
             "another first line": (lambda root, _: "# My project", None, True),
         }
-        for name, (first, checkpoint, needs_todo) in cases.items():
+        for name, (first, checkpoint, _) in cases.items():
             with self.subTest(name):
                 root = self.path("project")
                 self.write(os.path.join(root, "AGENTS.md"), first(root, checkpoint) + "\n\n# rules\n")
                 self.write(os.path.join(root, "CLAUDE.md"), "@AGENTS.md\n")
                 code, out, err = self.run_bin("context-init", root)
-                self.assertEqual((code, err), (0, ""))
-                if checkpoint == self.latest + 1:
-                    self.assertIn("update your Workbench and keep the project marker", out)
-                    self.assertEqual(self.read(os.path.join(root, "AGENTS.md")).splitlines()[0], first(root, checkpoint))
-                elif needs_todo:
-                    self.assertIn("to do: Create WORKBENCH.md from templates/root-WORKBENCH.md and add the pointer in AGENTS.md. First line:", self.todos(out))
-                    self.assertIn("\n    " + self.marker(root, None) + "\n  without a version field: "
-                                  'use "Upgrade a project"', out)
+                if name == "another first line":
+                    self.assertEqual((code, err), (0, ""), out + err)
+                    self.assertIn("Setup incomplete", out)
+                    self.assertIn("Upgrade a project", out)
+                    self.assertEqual(self.read(os.path.join(root, "WORKBENCH.md")).splitlines()[0],
+                                     self.marker(root, None))
                 else:
-                    self.assertEqual(self.todos(out), ["to do: Existing AGENTS.md: preserve it and use workbench-maintain to migrate the marker and guidance"])
+                    self.assertEqual((code, out), (2, ""), err)
+                    self.assertIn("preserve the existing Workbench instructions", err)
+                    self.assertFalse(os.path.lexists(os.path.join(root, "WORKBENCH.md")))
+                    self.assertFalse(os.path.lexists(os.path.join(root, "context")))
+                self.assertEqual(self.read(os.path.join(root, "AGENTS.md")), first(root, checkpoint) + "\n\n# rules\n")
                 shutil.rmtree(root)
 
 
 
-class InstallTests(Base):
+class InstallBase(Base):
     minors = (6, 5, 4)
     """install: links, the Claude import line and the Codex block, in a fake
     home, from a fake clone at ~/.agents/context-workbench."""
@@ -2599,6 +2614,8 @@ class InstallTests(Base):
                            text=True, env=self.env, cwd=self.tmp, timeout=60)
         return r.returncode, r.stdout, r.stderr
 
+
+class InstallTests(InstallBase):
     POINTER = "~/.agents/context-workbench/templates/WORKBENCH.md"
 
     def test_personal_preview_checks_planned_pair(self):
@@ -2610,20 +2627,23 @@ class InstallTests(Base):
         self.assertError(self.install("--check-upgrade", root), "conflicting inline")
         self.assertEqual(self.read(path), original)
 
-    def test_preview_counts_pointer_and_keeps_legacy_field(self):
-        from workbench_scope import POINTER
+    def test_preview_counts_inline_instructions_and_keeps_legacy_field(self):
         self.assertEqual(self.install()[0], 0)
         root = self.path("my project")
         path = os.path.join(root, "AGENTS.md")
         first = f"Context root: {root} · standard: {STANDARD}"
         original = first + " · change 3\r\n# Café"
         self.write(path, original)
-        limit = len((POINTER.replace("\n", "\r\n") + "\r\n# Café").encode())
+        self.assertProblems(self.install("--check-upgrade", root), "incomplete inline root")
+        self.write(os.path.join(root, "context", "README.md"), index())
+        limit = len(original.encode())
         preview = ("--check-upgrade", root, "--budget-bytes")
         code, out, err = self.install(*preview, str(limit))
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn(f"Refresh: {limit} bytes", out)
-        self.assertIn("WORKBENCH.md separately:", out)
+        self.assertIn("adoption deferred", out)
+        self.assertIn("v0.5.0/skills/workbench-maintain/SKILL.md#move-to-workbenchmd", out)
+        self.assertNotIn("proposed/WORKBENCH.md", self.install(*preview, str(limit), "--diff")[1])
         self.assertProblems(self.install(*preview, str(limit - 1)), "1 over the budget")
         with open(path, "rb") as f:
             self.assertEqual(f.read(), original.encode())
@@ -2632,8 +2652,10 @@ class InstallTests(Base):
 
     def test_preview_includes_candidate_suffix_and_refuses_downgrades(self):
         root = self.path("project")
-        path = os.path.join(root, "AGENTS.md")
-        self.write(path, self.marker(root, "v0.6.0-rc.2") + "\n")
+        os.makedirs(root)
+        self.assertEqual(self.run_bin("context-init", root)[0], 0)
+        path = os.path.join(root, "WORKBENCH.md")
+        self.write(path, self.marker(root, "v0.6.0-rc.2") + "\n" + self.read(path).partition("\n")[2])
         preview = ("--check-upgrade", root)
         self.assertEqual(self.install()[0], 0)
         code, out, err = self.install(*preview)
@@ -2650,6 +2672,7 @@ class InstallTests(Base):
     def test_personal_refresh_stops_before_changing_either_client(self):
         root = self.path("project")
         self.write(os.path.join(root, "AGENTS.md"), f"Context root: {root} · standard: {STANDARD}\n")
+        self.write(os.path.join(root, "context", "README.md"), index())
         self.write(self.codex_md, "x" * 32768)
         self.assertProblems(self.install("--check-upgrade", root), "separately", "over the budget")
         self.assertError(self.install(), "over the budget")
@@ -2661,6 +2684,7 @@ class InstallTests(Base):
 
     def test_preview_stops_when_an_instruction_target_would_also_change(self):
         root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".") + "\n", "child/other.md": "x"})
+        self.write(os.path.join(root, "context", "README.md"), index())
         link = os.path.join(root, "child", "AGENTS.override.md")
         for target in ("../AGENTS.md", self.codex_md):
             os.symlink(target, link)
@@ -2683,6 +2707,7 @@ class InstallTests(Base):
 
     def test_preview_stops_on_a_new_personal_file_in_the_chain(self):
         root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".") + "\n"})
+        self.write(os.path.join(root, "context", "README.md"), index())
         home = os.path.join(root, ".codex")
         os.mkdir(home)
         alias = self.path("alias")
@@ -2769,6 +2794,15 @@ class InstallTests(Base):
 
     def test_pointer_migration_and_modified_block(self):
         self.write(self.claude_md, "# Before\n" + self.IMPORT + "\nPersonal note.\n")
+        original = self.read(self.claude_md)
+        root = self.make_root()
+        for args in ((), ("--check",), ("--uninstall",), ("--roots-file", "none")):
+            self.assertError(self.install(*args), "old Claude import")
+        self.assertProblems(self.install("--check-upgrade", root, "--diff"), "old Claude import", "v0.5.0")
+        self.assertEqual(self.read(self.claude_md), original)
+        self.assertFalse(os.path.lexists(self.claude_link))
+        self.assertFalse(os.path.lexists(self.codex_md))
+        self.write(self.claude_md, "# Before\nPersonal note.\n")
         self.assertEqual(self.install()[0], 0)
         self.assertTrue(self.read(self.claude_md).startswith("# Before\nPersonal note.\n"))
         block = self.read(self.codex_md)
@@ -2777,6 +2811,12 @@ class InstallTests(Base):
         for args in ((), ("--check",), ("--uninstall",)):
             self.assertError(self.install(*args), "edited block. Stop and back up the whole file")
             self.assertEqual(self.read(self.codex_md), edited)
+        summary = self.assertProblems(self.install("--check-upgrade", root), "edited block", "--diff")
+        private = self.assertProblems(self.install("--check-upgrade", root, "--diff"), "replacement blocked")
+        self.assertNotIn("read altered", summary)
+        self.assertIn("read altered", private)
+        self.assertNotIn("## Before", private)
+        self.assertEqual(self.read(self.codex_md), edited)
 
     def test_refreshes_rc4_pointer_in_place_for_both_clients(self):
         old = (
@@ -2804,7 +2844,17 @@ class InstallTests(Base):
         code, out, err = self.install("--check")
         self.assertEqual((code, err), (1, ""))
         self.assertEqual(out.count("missing or outdated Workbench pointer"), 2)
+        root = self.make_root()
+        summary = self.install("--check-upgrade", root)[1]
+        self.assertNotIn("# Before", summary)
+        code, private, err = self.install("--check-upgrade", root, "--diff")
+        self.assertEqual((code, err), (0, ""), private + err)
+        self.assertNotIn("# After", private)
         self.assertEqual(self.install()[0], 0)
+        for path in (self.claude_md, self.codex_md):
+            self.assertIn(f"+++ proposed/{os.path.basename(path)}", private)
+            with open(path, "rb") as f:
+                self.assertIn(hashlib.sha256(f.read()).hexdigest(), private)
         for path, prefix, suffix, newline in layouts:
             with open(path, newline="") as stream:
                 self.assertEqual(stream.read(), prefix + expected.replace("\n", newline) + suffix)
@@ -3253,6 +3303,7 @@ if __name__ == "__main__":
     from test_project_install import ProjectInstallTests
     from test_project_lint import ProjectLintTests
     from test_home import HomeTests
+    from test_upgrades import UpgradeTests, ReleaseTests
     from test_project_roots import ProjectRootTests
     from test_nested_roots import NestedRootTests
 

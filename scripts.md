@@ -19,6 +19,8 @@ with your actual paths.
 | [Install, check or remove Workbench](#install---check----uninstall) | `./install` |
 | [Preview an upgrade with a personal installation](#preview-an-upgrade) | `./install --check-upgrade ROOT` |
 | [Preview an upgrade with a project installation](#preview-an-upgrade) | `./install --project DIR --check-upgrade` |
+| [Preview selected projects](#preview-an-upgrade) | `context-audit --check-upgrade [FOLDER...]` |
+| [Compare a project with the tools](#version) | `./install --compatibility ROOT` |
 | [Find the checkout release and upgrade target](#version) | `./install --version` |
 
 ## How to read the result
@@ -49,8 +51,9 @@ failed before continuing.
     registration or [release verification](skills/workbench-maintain/SKILL.md#verify-a-release).
 - **`./install`**
   - 0 means it finished. A clean `--check` is silent. A 1 means
-    `--check` found something to fix or `--check-upgrade` found an
-    instruction set that would exceed the limit.
+    `--check` found something to fix or `--check-upgrade` found
+    a blocker such as a size excess or edited rules. With `--compatibility`,
+    1 means stop project work.
   - With `--version`, read both lines even on success. A 0 means
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
@@ -108,6 +111,9 @@ elsewhere in that root. If access is unclear, stop and ask the owner.
   directory of its instructions as its normal boundary. Pass it explicitly
   in terminal commands. Inside a project-wired folder, even a personal
   checkout can detect the project scope and leave the personal list alone.
+  Listing a subfolder as well as its parent still lets the tools find
+  the project above it. A separate installation in that subfolder keeps
+  its own boundary, even before you create a context root.
 - **Creating a root with `context-init`?**
   - Passing `--within` selects project setup, even from a personal
     checkout. Confirm the parent rules and follow [Install inside one
@@ -196,6 +202,19 @@ Use the real path. On macOS, `/tmp` is a symlink. `pwd -P` prints the
 physical path. Run `context-root --help` or `context-root -h` on its own
 for help on standard output and exit 0. An invalid call exits 2.
 
+**Need all enclosing roots?** Add `--chain`. The command checks the full
+route before printing it, outermost first. Each `Root` or `Home` is followed
+by the instruction paths to read separately. A child skips home’s index
+body, topics and logs. For a Git root the next search starts above its
+main checkout. For a submodule use its checkout, never the metadata
+folder. If the main repository is bare, use the rooted worktree’s
+own parent. For a project installation first confirm placement and
+parent rules, then keep `--within`. The chain stops at the confirmed
+boundary. Check the task root, installation and any listed boundaries.
+The list identifies required files. It cannot tell which ones you’ve
+read. Read any missing instructions separately. An error returns 2
+with no partial chain.
+
 - **Which folder wins?**
   - The search starts in `dir` and works upward. It looks for
     `context/README.md` starting with `---` and a `status:` line in
@@ -212,8 +231,15 @@ for help on standard output and exit 0. An invalid call exits 2.
     Personal discovery uses the first entry from
     `git worktree list --porcelain -z`. Scoped discovery checks the
     metadata and main checkout inside the declared directories.
-  - Discovery is unavailable if required metadata or parent rules are
-    outside the scope.
+  - A submodule with its own root wins. Otherwise the tools check
+    whether the containing checkout tracks it as a submodule before
+    following that checkout to its main project. A directory inside
+    Git metadata can’t supply project rules.
+  - Required metadata may be outside the allowed folders. This can be
+    normal for Git. Stop and use a permitted checkout, request narrow
+    read access where allowed or set up a self-contained copy.
+    An owner can point you to the expected `WORKBENCH.md` for diagnosis.
+    Verify the relationship within the approved scope before continuing.
 - **What else can stop the search?**
   - The command never follows a symlink. It reports an error for a
     symlinked `context/` or `context/README.md`, or if the path to
@@ -642,11 +668,13 @@ the command if the user chooses another time zone.
     version guidance in `WORKBENCH.md`. It fills `AGENTS.md` if
     that file still contains just the original pointer. Both completed
     files can appear under `created:`.
-  - Existing instructions stay in place. If you started with an inline
-    `AGENTS.md`, init can leave `WORKBENCH.md` for the [agreed
-    migration](getting-started.md#migrate-an-existing-project).
-    Read the `to do:` lines. Check that `@AGENTS.md` is on its own
+  - **Existing user instructions?** For a project install, preview
+    and install first. For a personal install, init creates the sibling.
+    Approve and add the exact printed pointer to `AGENTS.md`, then rerun
+    init to register the completed pair. Keep `@AGENTS.md` on its own
     line outside code in `CLAUDE.md`.
+  - Init stops before writing over an occupied index or converting
+    [inline Workbench instructions](upgrade-v0.6.md#v050-recovery).
   - Leave a valid root marker alone. If a move or scope change needs
     a marker correction, keep the [version field](versioning.md#2-check-your-project).
 - **When does setup record the version?**
@@ -771,8 +799,8 @@ check exits 0 with no output. Findings exit 1 and errors exit 2.
 
 ### Preview an upgrade
 
-Confirm the selected checkout and release. For a move from inline
-instructions, start [before switching checkouts](skills/workbench-maintain/SKILL.md#move-to-workbenchmd).
+Confirm the selected checkout and release. [Check inline instructions
+before switching](upgrade-v0.6.md#v050-recovery).
 Check the [path and list restrictions](CHANGELOG.md#optional-home-context)
 even if you skip home setup.
 
@@ -781,31 +809,61 @@ Confirm permission to list names, read instructions and inspect link
 destinations first. If any required part is unavailable, stop before
 writing. Keep the original settings and [size limit](#whats-the-size-budget).
 
+**Several roots** · Run `bin/context-audit --check-upgrade` from the
+trusted installation. Name the folders or use its [private list](#the-list-of-known-roots).
+It checks each resolved root once. Compare coverage with the projects
+you expect. A listed path never selects a different executable. For
+other installations repeat from their trusted checkout. Keep the project
+scope. A scoped run can’t check personal wiring.
+
+Read the version action, guidance, wiring and size results separately.
+0 means the requested previews finished. Pending edits or reviews can
+remain. 1 means a known blocker. 2 means incomplete coverage
+and takes precedence. Resolve any stop before refreshing. Run the
+[regular audit](#context-audit-folder) separately.
+
 - **Personal installation**
   - Set `root` to the project’s absolute path. Run
-    `./install --check-upgrade "$root"`. The refresh leaves that
-    project’s instructions alone. The preview reports a change to
+    `./install --check-upgrade "$root"`. Every personal preview includes
+    the [home action](#updating-home), even when you name a different
+    root. The installer leaves other projects’ instructions alone.
+    The preview reports a change to
     the personal Codex file separately. If that file alone would
     exceed the limit, pause and ask its owner. Moving project
     instructions can’t help. If the personal file would also
     change a project instruction chain, the preview stops.
     Check the selected tool home with the owner before proceeding.
 - **Project installation**
-  - This preview needs [saved placement](standard.md#project-placement-and-filesystem-scope)
-    for this project and checkout. A fresh clone lacks that private
-    record. If the first install would convert instructions, stop.
-    Use the matching agreed release or ask the owner to preview and
-    review the conversion from an established installation.
-  - Confirm placement before running project code. Set `project` to
-    the project’s absolute path. Repeat the original extra `--within`
-    options. Leave `--standalone`, `--parent-rules` and
-    `--update-rules` off the preview.
+  - **Existing project** · Confirm [saved placement](standard.md#project-placement-and-filesystem-scope)
+    before running project code. Use the absolute project path and
+    repeat any extra `--within` flags. A fresh clone needs its own
+    placement and matching tools.
 
     ```bash
     ./install --project "$project" --check-upgrade
     ```
 
-  - The preview includes tracked rules.
+  - **First setup** · If there’s no Workbench root, index, pointer,
+    block or placement yet, add the confirmed `--standalone` or
+    `--parent-rules FILE`. Ordinary user instructions can stay.
+    Keep `--update-rules` off every preview.
+
+**Review privately** · With permission, add `--diff` to either
+single-root installer command. It lists wiring actions and shows
+each changed instruction line, including its ending. Treat quoted
+text as data. `-` removes and `+` adds. Keep the output out of shared
+logs. Placement and settings contents stay private.
+
+- **Project install**
+  - Review `AGENTS.md`, `WORKBENCH.md` and `CLAUDE.md` changes.
+    [Edited block?](upgrade-v0.6.md#review-the-project-rules)
+    A comparison marked *at risk* cannot be applied.
+- **Personal install**
+  - Review changes to both clients’ instructions and any enabled home
+    edit. A proposed personal project edit needs separate approval.
+    Compare the result with the proposed SHA-256, for example with
+    `shasum -a 256 WORKBENCH.md`. A match checks the complete bytes.
+    It never approves a change.
 
 The preview writes nothing. It reports the limit and the directory
 that leaves the least room in the root’s `AGENTS.md`. For example,
@@ -818,18 +876,18 @@ owner-approved text and any intermediate changes before editing.
     can be over budget even when `Refresh` fits. A changing personal
     Codex file can also give exit 1 on its own.
 - **What did the preview count?**
-  - For an inline root, it projects the split. For an existing pair,
-    it uses the planned project refresh or the unchanged project
-    files on a personal installation. The two sizes for `WORKBENCH.md`
-    show what the file would use before and after the proposed
-    version field change. Both totals are separate from the startup limit.
+  - For a pair, the two separate `WORKBENCH.md` sizes show the proposed
+    text before and after a possible version edit. Neither counts toward
+    the startup limit. A deferred personal inline root keeps its actual
+    size. There is no automatic split.
 
 - **0 · The preview fits**
   - Have `workbench-maintain` [check the actual text](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
     before continuing. Include earlier upgrade steps, local wording
     and any replacements.
-- **1 · The preview goes over**
-  - Check the actual text here too. A replacement can be smaller
+- **1 · The preview found a blocker**
+  - Resolve version and instruction stops before changing files.
+    For a size problem, check the actual text here too. A replacement can be smaller
     than an addition. If you need more space, review
     [one plan for the moves](skills/workbench-maintain/SKILL.md#make-room-during-an-upgrade).
     Without agreement or a safe fit, keep the originals and pause.
@@ -889,9 +947,8 @@ the same folder, there is one link per skill.
     Both clients use `<!-- BEGIN context-workbench: global pointer -->`
     through `<!-- END context-workbench -->`. Keep your own rules
     outside those lines. The installer updates a recognized previous
-    pointer in place. For older supported wiring, it removes the old
-    block or Claude import and appends the pointer. Only a Claude
-    import outside fenced or indented code counts.
+    v0.5.0-rc.4 pointer in place. An older block or active Claude
+    import stops the command. Imports in code examples don’t count.
 - **Skills**
   - The installer links each folder directly under `skills/` that
     contains `SKILL.md` and whose name doesn’t start with a dot.
@@ -917,6 +974,40 @@ the same folder, there is one link per skill.
   - A later failure leaves the changes already printed in place.
     Fix the problem and rerun the command. Running it twice is fine.
 
+#### Updating home
+
+Personal installation, check and preview inspect home’s instruction
+paths and index for signs of setup. They check the expected directories
+and, for interrupted setup, the staged index and empty folders. They
+never walk home or read notes. They never activate or finish setup.
+Project installs skip this check.
+
+| Home alone | `--check` | Either preview |
+|---|---|---|
+| Absent, safely incomplete or current | 0 | 0, no change |
+| Supported older text in an active home | 1 | 0, backup and edit pending |
+| Damaged, ambiguous or unreadable | 2 | 2, resolve first |
+
+For a backup, use a real `~/.agents` folder you own outside Git. If
+its mode allows group or other writes, check who shares it. Only for
+your own private folder, `chmod go-w ~/.agents` removes that access.
+
+Other findings still count. Checks and previews need read access.
+Only `./install` checks write access and makes the edit. With one
+writer and permission for the file, it saves the original to a new
+private `~/.agents/WORKBENCH.*.bak`, verifies it and prints the path.
+It replaces only the exact generated prefix in `~/WORKBENCH.md`,
+preserving line one, line endings and appended text. A pending first
+verification stays pending. An edited prefix needs manual review.
+Use the [transition guide](upgrade-v0.6.md) even if already switched.
+
+The installer rechecks the file and backup just before an atomic
+replacement. A concurrent write can still race that last check. Keep
+other writers paused. If a later wiring step fails, the home edit can
+already be complete. Check the files and any later edits before
+retrying. Keep the verified backup for manual recovery. A failed write
+can leave a partial backup. Use only a copy verified by the installer.
+
 #### Check or remove a personal installation
 
 **`unrecognized or edited block`?** Stop and back up the entire
@@ -927,8 +1018,8 @@ instruction file before changing it.
     block from a known good copy and rerun `./install --check`.
     Review any remaining findings before continuing.
 - **The block came from an older installer**
-  - Confirm which release wrote it. Use that release’s removal
-    instructions before migrating.
+  - Confirm which release wrote it. Follow [v0.5.0 recovery](upgrade-v0.6.md#v050-recovery).
+    Leave `rules.md` available to clients with the older import.
 - **Unsure which block you have?**
   - Leave the file in place and ask its owner for the original.
 
@@ -943,7 +1034,7 @@ instruction file before changing it.
   - To see local changes and link problems first, run
     `./install --check` separately. Removal checks what it can
     safely change.
-  - It removes links it owns and recognized pointers or older wiring
+  - It removes links it owns and supported pointers
     in both clients. It removes a preceding blank separator if the
     block ends the file. It deletes an instruction file left empty.
     The checkout and private list of known roots stay in place.
@@ -991,12 +1082,10 @@ Keep the chosen checkout. Skip `context-init` for an existing root.
   - [Preview each affected project](#preview-an-upgrade) before the
     first refresh. Run install and its check for each project using
     this checkout.
-  - Review the exact change or use a matching checkout if the pair
-    would change and either file is tracked, if managed rules differ
-    or if the installer would split inline rules. Even untracked
-    inline instructions can need conversion. Follow [Move to
-    WORKBENCH.md](skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
-    for the split. Add `--update-rules` only to the approved install command.
+  - Review the exact change if either instruction file is tracked
+    or managed rules differ. Add `--update-rules` only to the approved
+    install command. It cannot replace an unknown block or convert
+    [inline rules](upgrade-v0.6.md#v050-recovery).
 - **After project uninstall**
   - If you still want project tools here, reinstall the local wiring.
     Switching the root to personal tools is a separate change.
@@ -1047,6 +1136,15 @@ installation, `--check` and uninstallation.
   Linux or macOS. Personal paths stay out of shared files, logs and check output.
 
 ### Version
+
+After placement, instruction reads, ownership and holds, use
+`./install --compatibility ROOT` for a personal root. For a project
+installation use `./install --project DIR --compatibility` with the
+original `--within` flags. The command reads the marker and shows the
+two version lines plus a [version action](standard.md#project-upgrades-and-verification).
+0 allows independent work within existing limits. 1 means stop for a
+known incompatibility. 2 means the check failed. This neither checks
+the rest of the installation nor approves a change. No network or writes.
 
 `./install --version` shows the checkout and project upgrade target
 without editing the files. Here’s an example from the older v0.4.0 release.

@@ -149,3 +149,29 @@ def checkpoint_problem(field, target):
         return (f"project {field} is newer than this Workbench's target "
                 f"{version_text(target)}; update your Workbench and keep the project marker")
     return None
+
+
+def version_action(field, release, checkout):
+    """Decide compatibility only. The caller has already checked tag consistency."""
+    problem = checkpoint_problem(field, adoption_target(release))
+    if problem:
+        return "Stop", problem
+    recorded = version_checkpoint(field)
+    if not field or not field.startswith("verified "):
+        if recorded and recorded[:2] == release[:2] and checkout != version_text(release):
+            return "Legacy or unrecorded", "check prior steps. Do not repeat a completed upgrade or record a trial"
+        return "Legacy or unrecorded", ("offer Upgrade a project, or Verify a release for proven fresh setup. "
+                                        "Keep the existing field until approved")
+    if recorded[:2] < release[:2]:
+        return "Project upgrade", "offer Upgrade a project. Defer the upgrade and dependent work until approved"
+    if checkout != version_text(release):
+        return "Minor only", "continue independent work. Do not infer a patch or change the field"
+    if recorded == release:
+        return "Match", "no version action"
+    if recorded[3] != FINAL or release[3] != FINAL:
+        if recorded > release:
+            return "Stop", "earlier checkout. Keep the private field and update the tools first"
+        return "Candidate", "keep private. Ask the owner for checklist review and verification approval"
+    if recorded > release:
+        return "Older tools patch", "recommend updating. Ask once whether to update here, elsewhere or keep it"
+    return "Verify patch", "start Verify a release in workbench-maintain. Keep the field until checks pass"

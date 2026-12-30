@@ -224,10 +224,12 @@ Keep the project's own rules in `AGENTS.md`.
     and wait for its complete result before requesting task data. Repeat
     after compaction. A link alone does not load its contents. Apply
     enclosing restrictions too. Never guess a missing or hidden pointer.
-  - Keep the version guidance with the marker. With a project installation keep the
-    managed rules here too. Check for a regular `templates/WORKBENCH.md`
-    at the trusted checkout before using tools on the new layout.
-    A version string alone cannot establish support.
+  - Keep local restrictions and patch permission with the marker.
+    For personal use, read the trusted installation’s `templates/WORKBENCH.md`
+    in full once per startup and again after compaction. Short instructions
+    require its *Personal startup* section, even before the field changes.
+    With a project installation keep the scoped managed rules in the
+    project. Never use a home pointer to fill a gap.
 
 - **`AGENTS.md`**
   - Put the rules, prohibitions, privacy limits, standing permissions
@@ -287,18 +289,21 @@ tool can load from the folder you choose.
      since startup or compaction. A broken link or denied check cannot
      establish absence. Never switch installations or bypass a required
      check or restriction.
-2. **Find the task’s root.** Run the selected `bin/context-root` once per
-   root by absolute path with the absolute path of the task folder. A child
+2. **Find the task’s root.** Use the trusted `bin/context-root` and
+   task folder by absolute path. Short personal instructions use
+   [`--chain`](scripts.md#context-root-dir) to find all roots in one call. A child
    root owns its own state and logs even when the enclosing root’s
    instructions are loaded. For a project installation pass
    `--within DIR` with the physical path of the project instructions’
    directory. Keep the absolute path it prints. A linked worktree
    outside any root can resolve to the root of its main checkout
-   when the necessary metadata and checkout are available. Stop on
+   when the necessary metadata and checkout are available. An unrooted
+   submodule can reach that checkout through its verified containing
+   repository. Never search upwards from a Git metadata folder. Stop on
    failure or a missing declared root. Success with no output and no
    declared root means there’s no root to check.
-3. **Read enclosing workspace instructions.** With a personal
-   installation, always run `context-root` again on the root’s parent.
+3. **Read enclosing workspace instructions.** With the earlier numbered
+   personal instructions, run `context-root` again on the root’s parent.
    For a repository context root use the parent of the main checkout.
    Repeat for each enclosing root until the command succeeds with no
    output. With a project installation, use the confirmed permitted
@@ -317,10 +322,11 @@ tool can load from the folder you choose.
    For a task root, read the whole index. Request the assignment file’s
    seven-line header alone and wait for it before requesting the
    relevant section. Check ownership, holds and pending transfers.
-5. **Compare versions.** For a root with Workbench in place, run the
-   selected installer’s `--version` command alone by absolute path.
+5. **Compare versions.** Run the selected installer alone by absolute
+   path. Short personal instructions use [`--compatibility ROOT`](scripts.md#version).
+   Earlier personal instructions and project installations use `--version`.
    Follow [Project upgrades and verification](#project-upgrades-and-verification)
-   once per task root per session. Wait for each required result before
+   for each task root at startup and after compaction. Wait for each result before
    the next step. Request task data, even a CSV header, only after the
    required placement and version checks finish. If a required check is missing, pending,
    failed, denied or inconclusive, stop those reads and report it.
@@ -433,9 +439,13 @@ and one table per area (template: `templates/index.md`).
   contain spaces or `.` or `..` components. The other cells are free.
 - Every file in `context/` except `README.md` itself must be covered, by its
   own row or a folder's. (`.DS_Store` files are ignored.)
+- Describe the file and its status. Keep progress, holds and next steps
+  in the task section so the index stays accurate when the work changes.
 - An `## Old names` section (the heading may continue, like "Old names
   (before 2026-10-07)") maps old paths to new ones. The lint skips it, and
-  skips fenced code blocks.
+  skips fenced code blocks. During [maintenance](skills/workbench-maintain/SKILL.md#keep-the-index-short),
+  move older mappings and historical detail into dated history as needed.
+  Keep the heading, a pointer, a regular link and full index coverage.
 - Files in `logs/` need a header but never a row.
 
 ## State, logs and tasks
@@ -477,23 +487,31 @@ still apply. If the project has no root, use an existing plan or
 established output folder for the work. Ask where to save if neither is clear. Saving the
 plan leaves the work stopped.
 
-A task can have an owner even when one step says `Owner: unassigned`.
-Use that label for a step another chat will do. Tell one chat to start
-it. This accepts just that step. An unanswered choice still holds up
-the work that needs it.
+Name the worker and the writer when assigning a step if you can. Until
+then use `Owner: unassigned`, even if someone owns the whole task.
+Check authority, holds and the current assignment first. An assigned
+worker can start right away. An open choice holds only the work it affects.
 
 - **The step is unassigned**
-  - The chat records itself as owner or asks the named coordinator to
-    record it. It can start without waiting for that edit. Two chats
-    starting together could both see the step as unassigned.
+  - Ask one chat to start. It records pickup or asks the named coordinator
+    once and starts without waiting for that edit. For a tiny independent
+    task, one report can cover pickup and completion.
   - The owner updates the task’s section unless the plan names a
     coordinator to do it. If that person or chat is unavailable, ask
     the user who should update it. Wait for the record before overlapping
     edits or irreversible actions.
-- **Someone else owns the step or a transfer is pending**
+- **Someone else owns the step, ownership is disputed or a transfer is pending**
   - Stop on that step. Follow the [transfer procedure](#transfer-a-task)
     to change owners. A proposed title or a copy of the plan can't move
     an assignment.
+
+### End an assignment
+
+Stop that duty at the agreed event or on release. A promised recheck
+stays open until done or released. The [assigned writer](skills/workbench-roles/SKILL.md#end-an-assignment)
+records receipt and who’s next. If a release goes unsaved, warn the user
+that others may still send requests. [Check the current assignment](skills/workbench-handoff/SKILL.md#check-a-request)
+before sending or acting on a follow-up.
 
 ### Transfer a task
 
@@ -897,7 +915,7 @@ paths out of tracked files.
     and preserve stricter rules. In `WORKBENCH.md`, remove the managed
     project block and any plain-workspace placement record. Restore
     `standard: ~/.agents/context-workbench/standard.md` and use only the
-    *Personal installation* steps from `templates/root-WORKBENCH.md`.
+    personal startup section from `templates/root-WORKBENCH.md`.
     Keep the pointer, shared checks, owner’s rules, version field,
     checkout and context. Check the personal installation, lint the
     whole root and confirm startup in each required client.
@@ -929,8 +947,9 @@ against. The installation and project structure passed checks at that
 point. It makes no claim about the accuracy of the files or any
 collaborator’s installation.
 In the project’s `WORKBENCH.md`, keep the *Workbench version* section from
-`templates/root-WORKBENCH.md`, with only the selected installation’s steps
-and all shared checks. Preserve the owner’s stricter rules. The version
+`templates/root-WORKBENCH.md` for personal use or
+`templates/project-WORKBENCH.md` for a project installation.
+Preserve the owner’s stricter rules. The version
 check works even without installed skills.
 
 - **Compatibility**
@@ -956,6 +975,14 @@ check works even without installed skills.
     [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
     No migration or separate log entry is needed for a patch.
 - **Before an upgrade**
+  - [Verify the release](tester-migration.md#verify-the-release-on-main)
+    and read the procedure from that commit before switching. For
+    [v0.5 to v0.6](upgrade-v0.6.md) prepare audit callers and check each
+    project installation before the switch. Review its managed block
+    before the refresh. Update collaborators before sharing shorter
+    instructions at a personal root.
+    Separate the installation change, project adoption and fresh startup.
+    Keep each project’s field until its own checks pass.
   - `workbench-maintain` [checks sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
     before the first project edit, including the installer refresh.
     Every step must fit. If space is short, the owner reviews all

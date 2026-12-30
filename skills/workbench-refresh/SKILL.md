@@ -20,8 +20,10 @@ With a project installation, use that project’s installed copy and pass
 
 ## Save (before stopping or starting fresh)
 
-If the user didn't ask to save (you noticed a long or compacted
-conversation), suggest it and wait for their yes. After compaction, check
+For an [ended assignment](../workbench-roles/SKILL.md#end-an-assignment),
+record the settled change under the project’s writer rules. For an
+optional session summary the user didn’t request, suggest it and wait
+for agreement. After compaction, check
 what you write in steps 3 to 5 against the files (the state file,
 `git status`, the results), not the conversation's summary, and ask about
 anything you can't confirm.
@@ -90,7 +92,8 @@ anything you can't confirm.
    read-only checks, out of this pickup. The recipient named on the pending
    line, when asked to verify the saved work for acknowledgment, follows
    [the handoff procedure](../workbench-handoff/SKILL.md#pause-confirm-switch).
-2. Once the task is clear to resume, read what its section says to read.
+2. Leave ended duties closed. [Check follow-up requests](../workbench-handoff/SKILL.md#check-a-request)
+   before opening inputs. Once clear to resume, read what the task names.
    Check what is cheap to check: do the files and results it names exist,
    is the work it calls half-done still in that state (for example, what
    `git status` shows)? If the state file and what you find disagree, tell

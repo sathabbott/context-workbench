@@ -100,6 +100,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 source = self.project_source(project)
                 if existing:
                     self.write(project / "AGENTS.md", "# Existing instructions\n")
+                    self.assertError(self.command_without_path_access(source, "bin/context-init", registry,
+                                                                      "--within", project, "--standalone", project),
+                                     "project install first")
+                    self.assert_done(self.command_without_path_access(source, "install", registry, "--project",
+                                                                     project, "--standalone"))
                 result = self.command_without_path_access(source, "bin/context-init", registry,
                                                           "--within", project, "--standalone", project)
                 output = self.assert_done(result)
@@ -122,6 +127,103 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         code, out, err = self.command_without_path_access(source, "bin/context-audit", registry, *args)
         self.assertNotEqual(code, 0, out + err)
         self.assertIn("accessed forbidden registry", err)
+
+    def test_project_refresh_shows_private_changes_only_on_request(self):
+        from test_upgrades import REMINDER
+
+        for tracked in (False, True):
+            with self.subTest(tracked=tracked):
+                root = Path(self.path("tracked" if tracked else "plain"))
+                source = self.project_source(root)
+                if tracked:
+                    self.git(root, "init", "-q")
+                    self.write(root / ".git/info/exclude", "/tools/\n")
+                project = ("install", "--project", root)
+                preview = (*project, "--check-upgrade", "--within", root)
+                self.assert_done(self.local_command(source, *project, "--standalone"))
+                self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
+                self.record_verification(root)
+                body = root / "WORKBENCH.md"
+                pointer = (root / "AGENTS.md").read_bytes()
+                incoming = body.read_bytes() + b"\nKeep my local rule.\r\n"
+                previous = incoming.replace(REMINDER.encode(), b"")
+                self.assertNotEqual(incoming, previous)
+                body.write_bytes(previous)
+                if tracked:
+                    self.git(root, "add", "WORKBENCH.md", "AGENTS.md")
+                    self.git(root, "add", ".gitignore", "CLAUDE.md", "context")
+                    self.git(root, "commit", "-qm", "Before shared rules change")
+                    clone = Path(self.path("fresh"))
+                    self.git(root, "clone", "-q", str(root), str(clone))
+                    for action in (("--check-upgrade", "--diff"), ("--update-rules",),
+                                   ("--standalone", "--update-rules")):
+                        self.assertError(self.local_command(source, "install", "--project", clone, *action),
+                                         "unconfirmed")
+                        self.assertFalse((clone / ".agents").exists())
+                        self.assertEqual(self.git(clone, "status", "--porcelain", "--ignored"), "")
+                self.assertEqual(self.local_command(source, *project, "--check")[0], 1)
+                self.assertError(self.local_command(source, *project), "--update-rules")
+                diff = self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assertIn("+++ proposed/WORKBENCH.md", diff)
+                added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
+                # Either adjacent blank line can be the common context.
+                self.assertEqual(len(added), len(REMINDER.splitlines()))
+                self.assertEqual([line for line in added if line != repr("\n")],
+                                 [repr(line) for line in REMINDER.splitlines(keepends=True) if line.strip()])
+                self.assertFalse(any(line.startswith("-") and not line.startswith("---") for line in diff.splitlines()))
+                self.assertEqual(body.read_bytes(), previous)
+
+                private = "Private override λ\n".encode()
+                edited = previous.replace(b"## Choosing", private + b"## Choosing", 1)
+                body.write_bytes(edited)
+                for command in (preview, ("bin/context-audit", "--check-upgrade", "--within", root, root)):
+                    summary = self.assertProblems(self.local_command(source, *command), "edited project rules")
+                    self.assertIn("--diff", summary)
+                    self.assertNotIn("Private override", summary)
+                diff = self.assertProblems(self.local_command(source, *preview, "--diff"), "replacement blocked")
+                self.assertIn("-" + repr(private.decode()), diff)
+                self.assertNotIn("Parent rules: standalone", diff)
+                self.assertError(self.local_command(source, *project, "--update-rules"), "edited project rules")
+                self.assertEqual(body.read_bytes(), edited)
+                self.assertError(self.local_command(source, *project), "--update-rules")
+                self.assertEqual(body.read_bytes(), edited)
+
+                # The owner moved the local rule out. Review that input before applying.
+                body.write_bytes(previous + private)
+                self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assert_done(self.local_command(source, *project, "--update-rules"))
+                self.assertEqual(body.read_bytes(), incoming + private)
+                self.assertEqual((root / "AGENTS.md").read_bytes(), pointer)
+                self.assertClean(self.local_command(source, *project, "--check"))
+                repeat = self.assert_done(self.local_command(source, *preview, "--diff"))
+                self.assertIn("WORKBENCH.md: no changes", repeat)
+                self.assertNotIn("Private override", repeat)
+
+    def test_starter_requires_matching_rules(self):
+        from test_upgrades import REMINDER
+
+        root = Path(self.path("starter"))
+        source = self.project_source(root)
+        project = ("install", "--project", root)
+        init = ("bin/context-init", "--within", root, root)
+        self.assert_done(self.local_command(source, *project, "--standalone"))
+        body = root / "WORKBENCH.md"
+        current = body.read_bytes()
+        old = current.replace(REMINDER.encode(), b"")
+        self.assertNotEqual(current, old)
+        body.write_bytes(old)
+        before = set(root.iterdir())
+        preview = self.assert_done(self.local_command(source, *project, "--check-upgrade", "--diff"))
+        self.assertIn("Setup before context-init", preview)
+        self.assertIn("+++ proposed/WORKBENCH.md", preview)
+        self.assertNotIn("Final field", preview)
+        self.assertError(self.local_command(source, *init), "unchanged project installation")
+        self.assertEqual(set(root.iterdir()), before)
+        self.assertEqual(body.read_bytes(), old)
+        self.assert_done(self.local_command(source, *project, "--update-rules"))
+        self.assertEqual(body.read_bytes(), current)
+        self.assert_done(self.local_command(source, *init))
+        self.assertClean(self.local_command(source, *project, "--check"))
 
     def test_scaffold_is_independent_of_install_order(self):
         for git in (False, True):
@@ -163,11 +265,12 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         private_list = Path(self.path("outside", "roots.txt"))
         self.write(private_list, "existing private information\n")
         source = self.project_source(project)
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         code, out, err = self.local_command(source, "bin/context-init", "--within", project,
                                             "--standalone", "--roots-file", private_list, project)
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("outside the permitted directories", out)
-        self.assertEqual((project / "AGENTS.md").read_text(), instructions)
+        self.assertTrue((project / "AGENTS.md").read_text().endswith(instructions))
         self.assertTrue((project / "context/README.md").is_file())
         self.assertEqual(private_list.read_text(), "existing private information\n")
         self.assertFalse(Path(self.home, ".agents/context-workbench-roots.txt").exists())
@@ -219,10 +322,16 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 (project / "context/README.md").write_text("---\nstatus: active\n---\n")
                 (project / "AGENTS.md").write_text(
                     f"Context root: {project} · standard: .agents/context-workbench/standard.md\n")
+                before = (project / "AGENTS.md").read_bytes()
+                for args in (("install", "--project", project, "--standalone", "--update-rules"),
+                             ("bin/context-init", "--within", project, "--standalone", project)):
+                    self.assertError(self.local_command(source, *args), "v0.5.0")
+                    self.assertEqual((project / "AGENTS.md").read_bytes(), before)
+                    self.assertFalse((project / "WORKBENCH.md").exists())
+                continue
             self.assert_done(self.local_command(source, "install", "--project", project,
                                                 "--standalone", "--update-rules"))
-            if not migrate:
-                self.assert_done(self.local_command(source, "bin/context-init", project))
+            self.assert_done(self.local_command(source, "bin/context-init", project))
             version = (project / "WORKBENCH.md").read_text().split("<!-- BEGIN ")[0]
             self.assertIn("### Project installation", version)
             self.assertIn('--within "$project"', version)
@@ -241,13 +350,13 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project, ".agents/context-workbench")
         path = project / "AGENTS.md"
         path.write_text("# My rules\n")
-        out = self.assert_done(self.local_command(source, "bin/context-init", "--within", project,
-                                                  "--standalone", project))
-        self.assertIn("--update-rules", out)
+        self.assertError(self.local_command(source, "bin/context-init", "--within", project,
+                                            "--standalone", project), "project install first")
+        self.assertFalse((project / "context").exists())
         self.assertEqual(path.read_text(), "# My rules\n")
         marker = f"Context root: {project} · standard: .agents/context-workbench/standard.md"
-        path.write_text(marker + "\n\n" + path.read_text())
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone", "--update-rules"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
         self.assertIn("# My rules", path.read_text())
         self.assertTrue((project / "WORKBENCH.md").read_text().startswith(marker + "\n"))
 
@@ -304,8 +413,14 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assert_done(result)
         self.assertCountEqual(path.read_text().splitlines(), list(map(str, roots)))
 
+    def registration_project(self):
+        project = self.path("project")
+        os.mkdir(project)
+        self.assert_done(self.run_bin("context-init", "--roots-file", "none", project))
+        return project
+
     def test_registration_uses_a_writable_exclusive_lock_and_checks_the_path(self):
-        project = self.make_root(self.path("project"))
+        project = self.registration_project()
         runner = """
 import errno
 import fcntl
@@ -362,7 +477,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
     @unittest.skipIf(os.geteuid() == 0, "root bypasses ordinary file permissions")
     def test_registration_reads_before_writing_and_skips_already_listed_root(self):
-        project = self.make_root(self.path("project"))
+        project = self.registration_project()
         path = Path(self.path("private", "roots.txt"))
         self.write(path, f"{project}\n")
         path.chmod(0o400)
@@ -385,7 +500,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         shutil.copy2(SOURCE / "rules.md", source)
         shutil.copytree(SOURCE / "skills", source / "skills")
         self.assert_done(self.local_command(source, "install"))
-        project = self.make_root()
+        project = self.registration_project()
         legacy = Path(self.home, ".agents", "context-workbench-roots.txt")
         legacy.write_text(f"{project}\n")
         chosen = Path(self.path("chosen.txt"))
@@ -567,6 +682,137 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
         self.check_audit_budget(source, other_roots[0][0])
 
+    def test_edited_project_rules_are_a_finding_and_missing_placement_is_unavailable(self):
+        source = self.project_source(Path(self.path("tools")))
+        project = self.make_repo(Path(self.path("project")), {"README": "project\n"})
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        self.record_verification(project)
+        body = project / "WORKBENCH.md"
+        changed = body.read_text().replace("## Choosing", "Private edit\n## Choosing", 1)
+        self.assertIn("Private edit", changed)
+        body.write_text(changed)
+        for command in [("install", "--project", project, "--check"),
+                        ("bin/context-audit", "--within", project, project)]:
+            with self.subTest(command=command):
+                code, out, err = self.local_command(source, *command)
+                self.assertEqual((code, err), (1, ""), out + err)
+                self.assertIn("edited project rules", out)
+                self.assertNotIn("Private edit", out)
+                self.assertNotIn("Unavailable", out)
+                self.assertEqual(body.read_text(), changed)
+        (project / ".agents/context-workbench-local.md").unlink()
+        self.assertEqual(self.local_command(source, "install", "--project", project, "--check")[0], 2)
+        self.assertEqual(self.local_command(source, "bin/context-audit", "--within", project, project)[0], 2)
+
+    def test_overlapping_folders_keep_the_same_placement_and_chain(self):
+        source = self.project_source(Path(self.path("tools")))
+        project = Path(self.path("project"))
+        project.mkdir()
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        child = project / "part"
+        child.mkdir()
+        for initialized in (False, True):
+            if initialized:
+                self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+                self.make_root(child, checkpoint=4)
+            for flags in ((), ("--chain",)):
+                with self.subTest(initialized=initialized, flags=flags):
+                    query = ("bin/context-root", *flags, "--within", project)
+                    expected = self.assert_done(self.local_command(source, *query, child))
+                    if not flags:
+                        self.assertEqual(expected, f"{child}\n" if initialized else "")
+                    else:
+                        self.assertIn("Placement: standalone", expected)
+                        roots = [line for line in expected.splitlines() if line.startswith("Root: ")]
+                        self.assertEqual(roots, [f"Root: {project}", f"Root: {child}"] if initialized else [])
+                    result = self.assert_done(self.local_command(source, *query, "--within", child, child))
+                    self.assertEqual(result.replace(f"Within: {child}\n", ""), expected)
+
+    def test_scoped_submodule_uses_the_containing_checkout(self):
+        source = self.project_source(Path(self.path("tools")))
+        repo = self.make_repo(Path(self.path("main project")), {"README": "project\n"})
+        child = self.make_repo(self.path("child"), {"data/file": "sample\n"})
+        linked = Path(self.path("linked project"))
+        self.git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", child, "a/sub")
+        self.git(repo, "commit", "-qm", "Record submodule")
+        self.git(repo, "worktree", "add", "-q", "--detach", linked)
+        self.git(linked, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "-q")
+        self.assert_done(self.local_command(source, "install", "--project", repo, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", repo, repo))
+        self.record_verification(repo)
+        sub = linked / "a/sub"
+        task = sub / "data"
+        allowed = ("--within", linked, "--within", repo)
+        # Never follow a context marker above the submodule's metadata.
+        self.make_root(Path(self.git(sub, "rev-parse", "--absolute-git-dir").strip()).parent)
+        for program, flags in (("bin/context-root", ()), ("bin/context-root", ("--chain",)),
+                               ("bin/context-lint", ()), ("bin/context-audit", ()),
+                               ("bin/context-audit", ("--check-upgrade",))):
+            with self.subTest(program=program, flags=flags, permitted=False):
+                code, out, err = self.local_command(source, program, *flags, "--within", linked, task)
+                self.assertEqual(code, 2, (out, err))
+                self.assertIn("outside the permitted", err)
+                self.assertIn(str(repo), err)
+                self.assertIn(str(linked), err)
+                self.assertIn("normal Git behavior", err)
+                self.assertNotIn("Checking root", out)
+                if program != "bin/context-audit":
+                    self.assertEqual(out, "")
+            with self.subTest(program=program, flags=flags, permitted=True):
+                out = self.assert_done(self.local_command(source, program, *flags, *allowed, task))
+                if program == "bin/context-audit":
+                    self.assertIn(f"Checking root {str(repo)!r}", out)
+                elif program == "bin/context-lint":
+                    self.assertEqual(out, "")
+                elif flags:
+                    self.assertEqual([s for s in out.splitlines() if s.startswith("Root: ")],
+                                     [f"Root: {repo}"])
+                    self.assertIn(f"Read: {repo}/WORKBENCH.md", out)
+                    self.assertIn(f"Task root: {repo}\n", out)
+                    self.assertIn(f"Project installation: {source}\n", out)
+                    self.assertIn(f"Within: {linked}\n", out)
+                    self.assertNotIn(self.home, out)
+                else:
+                    self.assertEqual(out, f"{repo}\n")
+            for narrow in (sub, sub.parent):
+                with self.subTest(program=program, flags=flags, overlap=narrow):
+                    repeated = self.local_command(source, program, *flags, "--within", narrow, *allowed, task)
+                    extra_scope = f"Within: {narrow}\n" if flags == ("--chain",) else ""
+                    self.assertEqual(self.assert_done(repeated), out.replace(
+                        f"Within: {linked}\n", extra_scope + f"Within: {linked}\n"))
+
+        # An ordinary subfolder is allowed too. A separate project installed
+        # there, even before initialization, keeps its own placement.
+        inner = repo / "scratch"
+        inner.mkdir()
+        overlap = ("--within", inner, "--within", repo, inner)
+        self.assertEqual(self.local_command(source, "bin/context-root", *overlap), (0, f"{repo}\n", ""))
+        self.assertClean(self.local_command(source, "bin/context-lint", *overlap))
+        self.assert_done(self.local_command(source, "install", "--project", inner, "--standalone"))
+        self.assertEqual(self.local_command(source, "bin/context-root", *overlap), (0, "", ""))
+        self.assertError(self.local_command(source, "bin/context-lint", *overlap), "not in a context root")
+
+        # A linked checkout of the submodule needs the original checkout too.
+        extra = Path(self.path("linked submodule"))
+        self.git(sub, "worktree", "add", "-q", "--detach", extra)
+        nested = ("--within", extra, *allowed)
+        self.assertEqual(self.local_command(source, "bin/context-root", *nested, extra),
+                         (0, f"{repo}\n", ""))
+        self.assertClean(self.local_command(source, "bin/context-lint", *nested, extra))
+        self.assertError(self.local_command(source, "bin/context-root", "--within", extra,
+                                            "--within", repo, extra), "outside the permitted")
+        # A physical ancestor alone cannot establish a Git relationship.
+        other = self.make_repo(linked / "unrelated", {"file": "other\n"})
+        self.assertError(self.local_command(source, "bin/context-root", *allowed, other),
+                         "parent rules unconfirmed")
+        self.make_root(sub)
+        self.write(sub / "AGENTS.md", self.marker(".") + "\n")
+        self.assertEqual(self.local_command(source, "bin/context-root", *allowed, task),
+                         (0, f"{sub}\n", ""))
+        self.assertEqual(self.local_command(source, "bin/context-root", *nested, extra),
+                         (0, f"{sub}\n", ""))
+
     def test_central_scoped_audit_checks_projects_sharing_one_source(self):
         source = self.project_source(Path(self.path("shared")), "Workbench")
         inventory_dir = Path(self.path("lists"))
@@ -657,6 +903,14 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project, ".agents/context-workbench")
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         self.assert_done(self.local_command(source, "bin/context-init", project))
+        chain = self.assert_done(self.local_command(source, "bin/context-root", "--chain", "--within", project, project))
+        self.assertTrue(chain.startswith(f"Placement: standalone\nRoot: {project}\n"), chain)
+        self.assertNotIn(self.home, chain)
+        preview = self.assert_done(self.local_command(source, "bin/context-audit",
+                                                      "--check-upgrade", "--within", project, project))
+        self.assertIn("Guidance: current project startup", preview)
+        self.assertNotIn("Home:", preview)
+        self.assertNotIn(self.home, preview)
         for rel in ("install", "bin/context-root", "bin/context-lint"):
             with (source / rel).open("w") as stream:
                 stream.write("#!/bin/sh\necho unexpected checkout execution\nexit 9\n")
@@ -671,6 +925,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertNotIn("unexpected checkout execution", out + err)
         self.assertIn("Entries blocked before root resolution: 1", out)
         self.assertIn("Installation checks: 0 completed, 1 unavailable", out)
+        for args in [(project,), ("--roots-file", inventory)]:
+            code, out, err = self.run_bin("context-audit", "--check-upgrade", *args)
+            self.assertEqual(code, 2, out + err)
+            self.assertNotIn("unexpected checkout execution", out + err)
+            self.assertIn("configured Workbench", out + err)
 
 
     def test_scoped_audit_does_not_report_an_excluded_checkout_path(self):

@@ -1,5 +1,6 @@
 """Filesystem boundaries and installation choices shared by the Workbench scripts."""
 import datetime
+import hashlib
 import os
 from pathlib import Path
 import pwd
@@ -106,6 +107,24 @@ HOME_FILES = (SIBLING, "AGENTS.md", "CLAUDE.md")
 HOME_DIRS = ("context", "logs", "notes")
 STAGED = "README.md.new"
 
+# The entire generated home prefix after line one, in characters with LF
+# endings. Keep the previous entries when publishing a new template. Sharing
+# the marker or heading never suffices to authorize a replacement.
+HOME_PREFIXES = (
+    (6518, "785eb619c95b6e7845c67b9ced9675128648616860e104f486e01a28bafc3040"),  # v0.5.0
+    (6764, "b94c41a77b0e2064ed33ef3e7c8e2f6536b8c7ef56e75625101e22da15ec392b"),  # 85e7449
+    (6775, "77a6393b82a46092483e01be76ecb503e88277735c87c469bfaf2652f72be364"),  # dev
+    (1992, "7b0a0419ec71a2f37696965d91b9e4cec3423426d8fec8a7696ce5dda2e49d3c"),  # short form
+)
+
+
+def home_prefix(text):
+    """Return the exact recognized prefix of normalized text, or None."""
+    for size, digest in HOME_PREFIXES:
+        if len(text) >= size and hashlib.sha256(text[:size].encode()).hexdigest() == digest:
+            return text[:size]
+    return None
+
 
 def account_home():
     return pwd.getpwuid(os.getuid()).pw_dir
@@ -137,27 +156,38 @@ def check_home_identity(folder):
     _directory_prefix(Path(folder), require_directory=True)
 
 
+def instruction_source(source, name):
+    """Read a regular instruction source inside the selected checkout."""
+    path = Path(Scope([source]).checked(os.path.join(source, name)))
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ScopeError(f"{path}: expected a regular instruction source")
+    return path.read_text(encoding="utf-8")
+
+
 def home_instructions(folder):
     """The home-specific part of the shared root template."""
-    templates = Path(__file__).resolve().parent.parent / "templates"
+    source = Path(__file__).resolve().parent.parent
     standard = "~/.agents/context-workbench/standard.md"
-    body = root_template((templates / "root-WORKBENCH.md").read_text(encoding="utf-8"), project=False)
-    body = body.replace("{{ROOT}}", str(folder)).replace("{{STANDARD}}", standard)
+    body = instruction_source(source, "templates/root-WORKBENCH.md")
+    body = body.replace("{{STANDARD}}", standard).replace("{{ROOT}}", str(folder))
     first, _, rest = body.partition("\n")
-    body = first + "\n" + HOME_SCOPE + HOME_GUIDANCE + rest
+    managed = HOME_SCOPE + HOME_GUIDANCE + rest
+    if (len(managed), hashlib.sha256(managed.encode()).hexdigest()) != HOME_PREFIXES[-1]:
+        raise ScopeError("unrecognized home template; check the trusted installation before continuing")
+    body = first + "\n" + managed
     return body, HOME_POINTER, HOME_CLAUDE
 
 
 def home_templates(folder, date):
     """Generate the same evidence for first publication and interrupted setup."""
-    templates = Path(__file__).resolve().parent.parent / "templates"
+    source = Path(__file__).resolve().parent.parent
     standard = "~/.agents/context-workbench/standard.md"
-    index = (templates / "index.md").read_text(encoding="utf-8")
+    index = instruction_source(source, "templates/index.md")
     index = index.replace("{{DATE}} · {{ZONE}}", date).replace("{{STANDARD}}", standard)
     return home_instructions(folder), index
 
 
-def home_state(folder):
+def home_state(folder, *, installing=False):
     """Return absent, incomplete, pending or verified. Reject ambiguous evidence."""
     import workbench_changelog as changes
 
@@ -175,13 +205,20 @@ def home_state(folder):
             fail(f"expected one regular file at {path.name}")
         return True
 
-    entry = _lstat(context)
-    if entry and not stat.S_ISDIR(entry.st_mode):
-        fail("expected a real context directory")
     active = context / "README.md"
     staged = context / STAGED
     paths = [folder / name for name in HOME_FILES]
-    if not _lstat(staged) and not (regular(active) and has_context_header(active)):
+    entry = _lstat(context)
+    real = entry and stat.S_ISDIR(entry.st_mode)
+    if entry and not real and not installing:
+        fail("expected a real context directory")
+    # An unrelated context link must not opt someone into personal setup.
+    # Don't follow it, and still check for displaced home instructions.
+    index = _lstat(active) if real else None
+    candidate = index and stat.S_ISREG(index.st_mode) and index.st_nlink == 1
+    if index and not candidate and not installing:
+        fail("expected one regular file at README.md")
+    if not (real and _lstat(staged)) and not (candidate and has_context_header(active)):
         # An unrelated document or client link alone is a setup collision.
         # Never follow a link to decide whether its target is an instruction.
         for path in paths:
@@ -194,6 +231,8 @@ def home_state(folder):
                 break
         else:
             return "absent"
+    if not real:
+        fail("expected a real context directory")
     check_home_identity(folder)
     if _lstat(folder / ".git") or _lstat(folder / "AGENTS.override.md"):
         fail("Git or override at home")
@@ -218,7 +257,10 @@ def home_state(folder):
             prefix = (body, agents, claude)
             length = sum(item is not None for item in prefix)
             logs, notes = folder / "logs", folder / "notes"
-            if (pending != index or prefix != expected[:length] + (None,) * (3 - length)
+            marker, _, managed = body.partition("\n")
+            if (pending != index or marker != expected[0].partition("\n")[0]
+                    or home_prefix(managed) != managed
+                    or prefix[1:] != expected[1:length] + (None,) * (3 - length)
                     or set(os.listdir(context)) != {STAGED}
                     or (_lstat(notes) and not _lstat(logs))
                     or (_lstat(logs) and (length < 3 or os.listdir(logs)))):
@@ -257,9 +299,9 @@ def validate_pair(folder, text, body):
         if not text.startswith(HOME_POINTER):
             raise ScopeError(f"{agents}: identify the installation before other instructions")
         # Preserve the generated safeguards. Allow the release field and appended rules.
-        expected = home_instructions(folder)[0]
-        if not body.partition("\n")[2].startswith(expected.partition("\n")[2]):
-            raise ScopeError(f"{sibling}: incomplete or changed home instructions")
+        if home_prefix(body.partition("\n")[2]) is None:
+            raise ScopeError(f"{sibling}: incomplete or changed home instructions; "
+                             "back up the file and review the managed text manually")
     elif HOME_SCOPE in body.splitlines() or HOME_POINTER in text:
         raise ScopeError(f"{sibling}: home instructions outside the personal home")
     if text.count(pointer) != 1 or text.count("[WORKBENCH.md](") != 1:
@@ -305,6 +347,14 @@ def _discovery_file(path):
             if is_home(parent) and path.relative_to(parent).parts[0].casefold() in HOME_DIRS:
                 raise ScopeError("expected a regular home file with only one link")
     return info
+
+
+def inline_workbench(text):
+    """Without a validated pair, any Workbench instructions rule out fresh setup."""
+    return ("[WORKBENCH.md](" in text or " · standard: " in text.partition("\n")[0] or any(
+        line.lstrip().startswith(("Context root:", "## Workbench version", "## Context Workbench",
+                                  "<!-- BEGIN context-workbench", "<!-- END context-workbench"))
+        for line in text.splitlines()))
 
 
 def instruction_path(folder, *, writing=False):
@@ -467,6 +517,27 @@ class Scope:
     def boundary(self, path):
         path = _absolute(path)
         return max((root for root in self.dirs if _within(path, root)), key=len, default=None)
+
+    def stops_search(self, folder):
+        """An extra permission inside another doesn't hide the project above it.
+        Keep a separate installation's boundary even before context-init.
+        """
+        if folder not in self.dirs:
+            return False
+        if folder == os.sep or self.boundary(os.path.dirname(folder)) is None or is_home(folder):
+            return True
+        self.checked(os.path.join(folder, ".agents"))
+        personal = Path(os.environ.get("HOME", "/")) / ".agents/context-workbench"
+        return uses_project_instructions(folder) or _project_metadata(Path(folder), personal)
+
+    def placement_boundary(self, path):
+        """Use the same stopping folder as discovery when no root was found."""
+        folder = self.boundary(path)
+        while folder is not None and not self.stops_search(folder):
+            folder = self.boundary(os.path.dirname(folder))
+        if folder is None:
+            raise ScopeError(f"{path}: outside the permitted directories")
+        return folder
 
     def checked(self, path):
         """Reject an out-of-scope path before probing it, and links before following them."""
@@ -713,14 +784,18 @@ def validate_basis(project, standalone=False, parent_rules=None, source=None, sc
 
 def validate_read_basis(project, source, scope):
     """Verify placement for a read-only check. Return True for a masked plain folder."""
+    return read_placement(project, source, scope)[0]
+
+
+def read_placement(project, source, scope):
+    """Return the masking decision and confirmed parent rules together."""
     project = _absolute(project)
     scope = scope if scope is not None and scope.dirs else Scope([project])
     from workbench_git import empty_git_mount
     masked = empty_git_mount(project, scope)
     if masked and _lstat(Path(scope.checked(os.path.join(project, RECORD)))) is not None:
         raise ScopeError(f"{project}: Git metadata is unavailable for this repository's placement check")
-    _validate_saved_basis(project, source, scope, empty_git_mount=masked)
-    return masked
+    return masked, _validate_saved_basis(project, source, scope, empty_git_mount=masked)
 
 
 def _validate_saved_basis(project, source, scope, *, empty_git_mount=False):
@@ -753,25 +828,29 @@ def _validate_saved_basis(project, source, scope, *, empty_git_mount=False):
     return basis
 
 
-def root_template(text, *, project):
-    """Keep only the selected installation's steps in a new root guide."""
-    personal = "### Personal installation\n"
-    local = "### Project installation\n"
-    checks = "### Required checks\n"
-    if any(text.count(title) != 1 for title in (personal, local, checks)):
-        raise ScopeError("root-WORKBENCH.md: check installation headings")
-    start, middle, end = (text.index(title) for title in (personal, local, checks))
-    if not start < middle < end:
-        raise ScopeError("root-WORKBENCH.md: check installation order")
-    if project:
-        return text[:start] + text[middle:]
-    return text[:middle] + text[end:]
+def root_template(project):
+    return "project-WORKBENCH.md" if project else "root-WORKBENCH.md"
+
+
+def known_project_block(section, current):
+    """Exact generated rules only, without the final line ending or private placement."""
+    text = section.replace("\r\n", "\n").removesuffix("\n")
+    return text == current or hashlib.sha256(text.encode()).hexdigest() == (
+        "5bfd50ae4632a405b7b2ba2a932a66a5ea24275d6fa07399c9e1d67f0c3f52c9"  # v0.5.0
+    )
 
 
 def project_block(source, nl="\n"):
-    source = Path(source)
-    preface = (source / "project-rules.md").read_text(encoding="utf-8").strip()
-    rules = (source / "templates" / SIBLING).read_text(encoding="utf-8").strip()
+    preface = instruction_source(source, "project-rules.md").strip()
+    rules = instruction_source(source, "templates/WORKBENCH.md").strip()
+    # Project installs keep their scoped checks and never inherit changes
+    # to personal startup. Everything outside this section is still shared.
+    start = "\n\n## Personal startup\n"
+    end = "\n<!-- End personal startup -->"
+    if rules.count(start) != 1 or rules.count(end) != 1 or rules.index(end) < rules.index(start):
+        raise ScopeError("check the personal startup section in templates/WORKBENCH.md")
+    checks = instruction_source(source, "templates/project-checks.md")
+    rules = rules.partition(start)[0] + "\n" + checks.rstrip() + rules.partition(end)[2]
     rules = rules.replace("~/.agents/context-workbench/", ".agents/context-workbench/")
     return nl.join([PROJECT_BEGIN,
                     *preface.splitlines(), "", *rules.splitlines(), "<!-- END context-workbench -->"])

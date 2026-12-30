@@ -7,13 +7,10 @@ Your projects, notes and reports stay with you.
 
 ## 1. Ask your agent to switch
 
-Wait for the release announcement. Missing it? Ask the maintainer for
-the release tag and full commit ID before asking your agent to switch.
-Give your agent this guide, the *tag* (release name) and the full
-*commit ID* (exact revision). Your tester copy might predate this guide.
-**The latest commit on `main` may be newer.**
+Give your agent this guide if the tester copy predates it. The agent
+can find the latest public release, even if the tip of `main` is newer.
 
-> Move my Workbench from testers to the announced release on main.
+> Move my Workbench from testers to the latest release on main.
 > Follow the migration guide I linked. Keep my local work and reports.
 > Check access before switching. Before changing project files or
 > reinstalling, show me what needs my approval and wait for it.
@@ -79,47 +76,96 @@ checkout. Stop on any error, unexpected branch or mismatch.
 
 ### Verify the release on main
 
-Run this check in the Workbench checkout after confirming that
-`origin` is the trusted repository. Ask the agent to set `tag` and
-`commit` to the announced tag and full commit ID. Use the same shell
-throughout or set both values again in each new shell.
+Use the **trusted Workbench checkout**. Check `git remote -v` and
+`git config --get-all remote.origin.fetch`. Expect the agreed `origin`
+and the usual branch mapping under `refs/remotes/origin/`. Stop for
+unknown settings or upstreams. Require Git 2.20+ for safe tag fetching
+and 2.23+ for `git switch`. Use Bash and stop on any failure.
 
-Check `git config --get-all remote.origin.fetch` first. Expect the usual
-`+refs/heads/*:` or `+refs/heads/main:` prefix or just
-`+refs/heads/testers:`. Pause on unfamiliar settings or a different
-upstream for `main`.
-
-Check `git --version` before fetching. Stop if it’s older than 2.20.
-Older Git can replace a tag even without a forced fetch. To switch
-branches below, use Git 2.23 or later for `git switch`.
-
-Fetch just the references you need. This also works for a
-*single-branch clone* that normally fetches only `testers`.
+**Find the release.** Run `git ls-remote --refs --tags --sort=-v:refname origin`.
+For “latest”, use the highest numeric final `vMAJOR.MINOR.PATCH`. For
+a patch stay in the agreed minor. For a named release use only that
+exact tag. Set `tag` to its short name and `object` to the full ID in
+that row. This ID names the tag itself. It differs from the commit ID.
 
 ```bash
-if git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main \
-     "refs/tags/$tag:refs/tags/$tag" &&
-   kind=$(git cat-file -t "refs/tags/$tag") && test "$kind" = tag &&
-   id=$(git rev-parse --verify "refs/tags/$tag^{commit}") &&
-   test "$id" = "$commit" &&
-   git merge-base --is-ancestor "$commit" refs/remotes/origin/main
-then
-  echo "Verified $tag at $commit on main"
-else
-  echo "STOP. Could not verify the release."
-  false
-fi
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main \
+  "refs/tags/$tag:refs/tags/$tag" &&
+test "$(git rev-parse --verify "refs/tags/$tag")" = "${object:?}"
 ```
 
-- **The block exits 0 and prints `Verified` with the announced tag and commit**
-  - Git found an annotated tag at the right commit, and that commit
-    is on `origin/main`. Return to the guide that sent you here. For
-    testers, [check access before switching](#choose-one-way-to-switch).
-- **You see `STOP` or no confirmation**
-  - Stay on the original branch. Ask the maintainer to confirm the
-    release. Don’t replace a tag.
+**Check the notice.** From v0.6 onward, this checks the annotated
+tag against the release merge message and changelog. It runs on local
+Git data without executing code from the incoming release.
+
+<details>
+<summary>Run the notice check in the trusted checkout</summary>
+
+```bash
+python3 -IB - "$tag" <<'PY'
+import re, subprocess, sys
+
+def git(*args):
+    return subprocess.check_output(
+        ["git", "--no-replace-objects", *args], text=True).rstrip("\n")
+
+def require(condition, reason):
+    if not condition:
+        sys.exit("STOP. " + reason)
+
+tag = sys.argv[1]
+require(re.fullmatch(r"v0\.(?:[6-9]|[1-9][0-9]+)\.(?:0|[1-9][0-9]*)", tag),
+        "Expected a final release from v0.6 onward.")
+ref = "refs/tags/" + tag
+commit = git("rev-parse", "--verify", ref + "^{commit}")
+notice = "Context Workbench " + tag
+fields = "%(objecttype) %(tag) %(*objecttype) %(*objectname) %(subject)"
+require(git("for-each-ref", "--format=" + fields, ref) ==
+        f"tag {tag} commit {commit} {notice}", "Check the annotated tag.")
+for revision in git("log", "--first-parent", "--format=%H", "--fixed-strings",
+                    "--grep=" + notice, "refs/remotes/origin/main").splitlines():
+    body = git("show", "-s", "--format=%b", revision).splitlines()
+    if notice in body:
+        require(revision == commit and len(git("show", "-s", "--format=%P", revision).split()) == 2
+                and [s for s in body if s.startswith("Context Workbench v")] == [notice],
+                "The latest release notice must be on the tagged merge.")
+        break
+else:
+    sys.exit("STOP. Missing release notice on main.")
+text = git("cat-file", "blob", commit + ":CHANGELOG.md")
+first = next((s for s in text.splitlines() if s.startswith(("## ", "```", "~~~"))), "")
+require(re.fullmatch("## " + re.escape(tag) + r" \(\d{4}-\d{2}-\d{2}\)", first),
+        "Check the release heading.")
+print("Verified", tag, "at", commit, "on main")
+PY
+```
+
+</details>
+
+Require exit 0 and `Verified`. Set `commit` to that full commit ID.
+Match any agreed ID. The newest first-parent merge notice for this
+version supersedes earlier attempts. The tip of `main` can be newer.
+
+**For a release before v0.6** use the fetch above and the maintainer’s
+published tag and full commit instead of the notice check. Set `commit`
+to that ID. Require all three checks to pass.
+
+```bash
+test "$(git cat-file -t "refs/tags/$tag")" = tag &&
+test "$(git rev-parse --verify "refs/tags/$tag^{commit}")" = "${commit:?}" &&
+git merge-base --is-ancestor "$commit" refs/remotes/origin/main
+```
+
+On missing or conflicting evidence, stop and ask the maintainer.
+Never replace a tag. For an update, [read the incoming instructions](versioning.md#choose-a-release)
+at `commit` before switching. For testers, continue below.
 
 ### Choose one way to switch
+
+Read the incoming [update procedure](versioning.md#choose-a-release) before
+switching. Include its pre-switch checks and return here for the branch
+change. For [v0.5 to v0.6](upgrade-v0.6.md), prepare audit callers and
+check each project installation on the matching version first.
 
 Moving to v0.5 with the marker in `AGENTS.md`? Check that each required
 client and worker can read both files at startup and after compaction.
@@ -174,12 +220,12 @@ before continuing.
 - **Before any project edits, including the first installer refresh**
   - Have the agent use the selected release’s
     [upgrade procedure](skills/workbench-maintain/SKILL.md#upgrade-a-project).
-    For v0.5, [preview each affected root](scripts.md#preview-an-upgrade).
+    From v0.5 on, [preview each affected root](scripts.md#preview-an-upgrade).
     Check [path restrictions](CHANGELOG.md#optional-home-context) even
     if you skip home setup. Check the exact text at every step. For a
     split, get the owner’s approval of the plan and verify backups before
-    the first refresh. A project refresh can split the files. A personal
-    refresh leaves the project edit to you and your agent.
+    the first refresh. Only v0.5 tools can perform that project split.
+    For v0.6, [check the supported starting point](upgrade-v0.6.md#v050-recovery).
   - Use your [actual size limit](scripts.md#whats-the-size-budget) for
     preview, install, lint and audit. Omit it from `--check` and
     `--version`. Stop before writing if you can’t verify the sizes.
@@ -190,10 +236,10 @@ before continuing.
   - Keep the same `CLAUDE_CONFIG_DIR` and `CODEX_HOME` settings.
     Run `./install`, then `./install --check`.
 - **Project installation**
-  - For v0.5, review changes to the instruction pair if either file
+  - From v0.5 on, review changes to the instruction pair if either file
     is tracked, if the managed rules would change or if installation
-    would convert older inline instructions. Review inline conversions
-    even in an untracked folder. Follow project review for tracked
+    would convert older inline instructions on v0.5. Review those
+    conversions even in an untracked folder. Follow project review for tracked
     changes. Add `--update-rules` only to the approved install command
     when one of these changes applies.
   - Set `project` to the absolute project path. In the selected

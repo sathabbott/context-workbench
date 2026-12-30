@@ -90,6 +90,9 @@ Use absolute paths for custom settings. `CLAUDE_CONFIG_DIR` changes
 both Claude locations. `CODEX_HOME` changes the Codex instruction folder
 only. Keep personal instructions outside the marked blocks.
 
+If you enabled home, check the [backup and update](scripts.md#updating-home)
+before reinstalling. Installation never turns home on.
+
 <a id="step-3-check-the-installation"></a>
 
 ### Check the installation
@@ -305,13 +308,22 @@ transfer the task. [Choose who can relay decisions](make-it-yours.md#who-can-car
     write, compare with the approved plan and backups first.
   - **Rules or layout differ?**
     - Stop before retrying. [Joining](#join-an-existing-project)? Use a
-      matching checkout. For an approved conversion [follow Update](versioning.md#update).
+      matching checkout. For inline rules, [check recovery](upgrade-v0.6.md#v050-recovery).
       Keep `--update-rules` off checks and previews.
   - **First install stopped before saving placement?**
-    - [Repeat project installation](#install-inside-one-project) with the same
-      checkout and `--standalone` or `--parent-rules` choice. Leave that choice
-      off the check. Keep the approved `--within` options on both.
+    - If only links and ignore rules changed, check that they match the
+      approved preview. Keep your original files.
+    - If only one of `AGENTS.md` and `WORKBENCH.md` changed, stop.
+      Back up both files if present. Have the owner restore the originals
+      and set aside any newly created file. Preserve edits and the index.
+    - With the original files or a complete pair, [repeat the install](#install-inside-one-project)
+      using the same checkout and `--standalone` or `--parent-rules` choice.
+      Leave that choice off the check. Keep the approved `--within` options.
   - **Placement already saved?**
+    - Did a branch change remove `AGENTS.md`, `WORKBENCH.md` or the
+      ignore rules? Keep private settings out of Git. Preserve edits
+      and return to the branch with those files and rules, or ask the
+      owner to restore them from a backup.
     - Set `project` to the physical project path. Once fixed, run
       `./install --project "$project"` then `./install --project "$project" --check`
       in the selected checkout. Keep the original `--within` options on both.
@@ -490,19 +502,16 @@ index to hide a missing one.
     ordinary work but can’t verify a release.
 - **You need a particular release**
   - Use the release agreed with the project owner. A *tag* names it.
-    Get the tag and full commit ID from the maintainer. If the installation
-    owner confirms the release in this checkout and the commit matches,
-    return to the install step. Stop on a conflict.
-  - To check the announcement yourself, follow just
-    [Verify the release on main](tester-migration.md#verify-the-release-on-main).
-    Keep that terminal open. Continue only after `Verified` with the
-    expected tag and commit. Already at that commit? Return to setup.
+    Reuse the installation owner’s confirmation of the tag and commit
+    here, or [verify the release on main](tester-migration.md#verify-the-release-on-main).
+    Stop on any missing or conflicting evidence. Keep that terminal open.
+    Already at that commit? Return to setup.
   - To select it in a **new, unused clone** with Git 2.23 or later,
     [check for local work](versioning.md#update) first. Stop on changes.
     Run `git switch --detach --no-overwrite-ignore "$commit"`. Stop on
     failure. Confirm `git rev-parse HEAD` matches, repeat the clean status
-    and template checks. This pins the copy at one commit. Agree on
-    any later switch with the owner.
+    and template checks. This leaves the checkout detached at that release.
+    Record any instruction to keep it there.
 - **Already in use or a check failed?**
   - Preserve the copy and [check with the owner](#install-messages).
     Don’t switch an existing installation here.
@@ -588,14 +597,15 @@ has the same name, [check which copy loaded](#session-and-project-questions).
    [your Codex size limit](#install-messages).
    - **Joining a shared root**
      - Keep the shared instructions. Stop if setup wants to change them.
-       A fresh clone without saved placement can’t preview a conversion.
+       A fresh clone without saved placement can’t preview an upgrade.
        Use a matching checkout or ask the owner to [preview the update](versioning.md#update)
        in an established installation. Don’t add `--update-rules` here.
    - **Adding Workbench for the first time**
-     - Will setup change the pair when either file is tracked, replace
-       managed rules or convert an inline block? Review `AGENTS.md` and
-       `WORKBENCH.md` together with the owner. Only for an approved change,
-       add `--update-rules` to install. Leave it off the check.
+     - [Preview setup privately](scripts.md#preview-an-upgrade). Add
+       `--check-upgrade --diff` to the first command below, with your
+       placement choice. Review each proposed file. For approved changes
+       to tracked instructions add `--update-rules` only on install.
+       [Already have Workbench instructions?](upgrade-v0.6.md#v050-recovery)
 
    ```bash
    "$src/install" --project "$project" --standalone &&

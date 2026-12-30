@@ -70,4 +70,4 @@ last week. If it finds the answer and shows you where, you may not need this.
 
 macOS or Linux · Python 3.9.25+ · [Help](help.md) · [Discussions](https://github.com/sathabbott/context-workbench/discussions)
 
-[Check](versioning.md#check) · [Update](versioning.md#update) · [Recovery](versioning.md#recover-from-local-changes-in-the-installed-copy) · [Uninstall](versioning.md#uninstall) · [BSD 3-Clause](LICENSE)
+[Upgrading from v0.5?](upgrade-v0.6.md) · [Check](versioning.md#check) · [Update](versioning.md#update) · [Recovery](versioning.md#recover-from-local-changes-in-the-installed-copy) · [Uninstall](versioning.md#uninstall) · [BSD 3-Clause](LICENSE)

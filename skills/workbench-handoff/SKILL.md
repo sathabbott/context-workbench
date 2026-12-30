@@ -19,6 +19,28 @@ Reading the task data in the same command skips that decision.
 To withdraw a transfer, recover its notice or confirm delivery, follow
 [Withdraw a transfer or recover its notice](exceptions.md#withdraw-a-transfer-or-recover-its-notice).
 
+## Check a request
+
+Before sending an assignment, reminder, relay or recheck, match it to
+the current task in the agreed copy and the latest applicable decision.
+Without a root use the agreed handback. Check the duty, recipient,
+revision, exact follow-up, holds and permission to share. One read can
+cover a batch while those facts stay unchanged. A simple reply to the
+current requester needs no extra lookup.
+
+- **Sender** · Route by request facts alone, without opening the work.
+  Checking a result needs its own assignment, such as a coordinator’s
+  handback check. Inspect or change a queue only with permission.
+- **Recipient** · Independently check the same facts and your access
+  before opening inputs or acting, even on queued work.
+
+Skip stale requests. Never ask a chat to act on an
+[ended assignment](../workbench-roles/SKILL.md#end-an-assignment).
+A wake, old brief or new duty in that chat cannot revive it. Report
+unresolved routes. Hold unclear requests and ask the user once.
+Don’t guess a replacement,
+broadcast, repeat an uncertain send or start a reply loop.
+
 ## Pause, confirm, switch
 
 1. **Pause and save the slice you're moving.** Find the context root and the

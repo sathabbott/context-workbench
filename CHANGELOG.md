@@ -9,46 +9,59 @@ includes the *baseline* for projects with no record of completed steps.
 
 ## Unreleased
 
-### Read the shared rules at startup
+### Shorter startup and in-place upgrades
 
-With a personal installation, the rules for skills, roles and context
-files are in the installed `templates/WORKBENCH.md`. A project’s
-`WORKBENCH.md` only asked the agent to confirm that file exists, so a
-chat could finish startup without reading it. Step 1 under *Personal
-installation* now asks for the read. Project installations already
-carry these rules and need no change.
+The personal installation now supplies the shared startup steps.
+`context-root --chain` finds enclosing roots in one call. The installer
+can compare versions, preview updates and back up and refresh recognized
+instructions at an enabled home. Maintenance can move old index entries
+out of routine reads. Discovery and lint now find a linked checkout’s
+project from an unrooted submodule when the permitted Git data confirms
+the relationship, even with overlapping permitted folders.
+
+**[Preview privately](scripts.md#preview-an-upgrade)** with `--diff`.
+Check each proposed instruction file. Edited managed blocks stop the
+refresh even with `--update-rules`. Direct updates start at v0.5.
+[Check older or inline files](upgrade-v0.6.md#v050-recovery) first.
+
+<a id="ending-an-assignment"></a>
+
+### Starting and ending an assignment
+
+After checking authority, ownership and holds, an assigned worker can
+start immediately. For a tiny independent task, one report can cover
+pickup and completion. Transfers still require a confirmed switch.
+
+Both installations remind agents to record who received the result
+and check the current assignment before follow-ups. Promised rechecks
+stay open until completed or released. Saved plans put progress in the
+task record and keep the index useful after a step finishes.
 
 ### Audit reminders can come with exit 0
 
-`context-lint --audit` and `context-audit` now return 0 with reminders,
+`context-lint --audit` and `context-audit` return 0 with reminders,
 1 for violations and 2 for incomplete checks. A missing root gives 2
 even when you name the folder. Plain lint, `--audit-permissions` and
 `--memory` keep their exit codes.
 
 ### Upgrade steps
 
-1. **Before switching tools, in either installation mode**
-   - [Update automated audits](scripts.md#automated-audits) for shared
-     jobs and each project. A job that watches only for 1 can miss
-     the reminder to upgrade this very project.
-2. **[Home](getting-started.md#optional-home-context), if you set it up**
-   - Update it in the same sitting as the tools. The tools require home’s
-     `WORKBENCH.md` to match their template exactly. Until it does,
-     startup checks stop for every personal project that reaches home.
-     1. Pause other sessions. Before switching the tools,
-        [check sizes](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
-        and back up home’s `WORKBENCH.md`.
-     2. Switch the tools. Then copy the *Step 1* lines exactly from
-        `templates/root-WORKBENCH.md` to the same place in home’s file.
-     3. Run `context-root`, `context-lint` and `install --check-upgrade`
-        on home before resuming.
-   - To go back, restore home’s earlier file together with the earlier tools.
-3. **Each other root with a personal installation**
-   - After switching the tools, copy the same lines to the same place in
-     the root’s `WORKBENCH.md`. Keep the owner’s stricter rules.
-4. **Fresh chat**
-   - In each client you use, check that a new chat reads the installed
-     file before project data.
+Follow the [v0.5 to v0.6 guide](upgrade-v0.6.md) in the incoming release.
+
+1. **Before switching** · [Update automated audits](scripts.md#automated-audits)
+   for shared jobs and each project in either installation mode. Stop
+   other users of this installation. Agree on any enabled home edit.
+   Check and back up each project installation on the matching version.
+   If one declines the required refresh, pause the shared switch.
+2. **Before refresh** · [Preview all affected roots](scripts.md#preview-an-upgrade).
+   For project installs [review the private diff](upgrade-v0.6.md#review-the-project-rules)
+   and protect custom text before replacing the managed block.
+   Reinstall in place. Check the software and caller results.
+3. **Each adopting project** · Update collaborators first. Replace the
+   old personal startup section with the short one, keeping local rules.
+   The installer handles recognized home text. Confirm the new reminder
+   and existing scoped checks in project installs. Check fresh startup, audit reminders
+   and pickup before recording the verified release.
 
 ## v0.5.0 (2026-12-17)
 

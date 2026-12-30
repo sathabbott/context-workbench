@@ -23,6 +23,17 @@ then start. Use `workbench-refresh` for the same owner and
 `workbench-handoff` to make, verify or dispute a transfer. For assigned
 roles open `workbench-roles` and the relevant role files.
 
+**At the agreed stop or release** (`workbench-roles`), end that duty.
+Keep promised rechecks until done or released. The writer records once
+what ended, who received what and who’s next or “none”. If someone else
+must save or a save fails, give the user a note for the writer and warn
+that others may still send work.
+
+**Before sending or acting on a request between chats** (`workbench-handoff`),
+check the current assignment and latest decision for the recipient,
+revision, holds and agreed work. Route by request facts alone.
+Never ping a retired assignment. If unclear, hold and ask once.
+
 “Hold off on running the fit” allows a requested CSV header check.
 “Pause all work on the fit” pauses inspection too. If unclear, ask
 before reading. Ownership, transfers and required compatibility checks
@@ -65,82 +76,55 @@ Never create one unasked. Below, `context/` and `logs/` mean the root's.
   Leave notes closed. Check children and global wiring separately.
   Outside that set, local instructions with only home above them have
   no Workbench lint duty. This exception applies to the lint rule below.
-- **Find the root.** For a confirmed stale path, follow the project's
-  placement rule. If the installation is confirmed absent, recommend
-  and offer setup and continue ordinary work under available rules.
-  A broken link cannot prove absence. Never switch checkouts or bypass
-  placement, rules or a denial. For a root with a Workbench pointer, confirm the trusted
-  checkout has a regular `templates/WORKBENCH.md` before running it.
-  Stop for older, incomplete or uncertain tools. Run
-  the selected installation's `bin/context-root <absolute task folder>`
-  before checking ownership and version. With a project installation keep `--within "$project"`.
-  The personal copy is at
-  `~/.agents/context-workbench`. A child folder with its own context
-  root has its own state and logs. The root printed for that folder wins
-  even when an enclosing root's `Context root:` line is already loaded.
-  No output with exit 0 means no root unless a root was declared.
-  Stop on a missing declared root. If the command reports an
-  error, report it and pause work that needs the root.
-- **Read the applicable instructions.** With a project installation,
-  use the confirmed parent rules and scope in the project installation
-  instructions. With a personal installation, look for an enclosing
-  workspace by running `context-root` from the parent of the selected root.
-  For a repository context root use the parent of its main checkout, the first
-  entry from `git worktree list`. Repeat for each enclosing workspace.
-  Read the applicable workspace instructions from outermost to innermost.
-  Use `AGENTS.override.md` in place of `AGENTS.md` where present. Read the
-  selected root's `AGENTS.md` and each required sibling `WORKBENCH.md`
-  separately in full, including again after compaction. Look for the
-  first-line marker in WORKBENCH.md when pointed to, otherwise in legacy
-  AGENTS.md. Never fall back on a broken pair. Read only instructions,
-  placement, discovery, index and assignment records before version success. All
-  enclosing prohibitions and privacy restrictions still apply. If required
-  instructions are unavailable, name the missing source and pause work
-  that needs it.
-- Before working in a repository whose instructions you don't have
-  (neither tool reliably loads them), read its `AGENTS.override.md` if
-  present, else its `AGENTS.md`.
-- **Check versions once per task root per session** for personal
-  installs or confirmed project placement. After holds and ownership
-  checks, before ordinary work, run the selected, trusted installation's
-  `~/.agents/context-workbench/install --version` alone by absolute path.
-  Wait for success. Read the full first line of the project's marker
-  file. Compare **Project upgrade target** with the
-  project's recorded major and minor. A tag plus commits in **Checkout**
-  identifies a trial. Never take the installed minor from that prefix.
-  Recheck on change, after deferral and before editing the field.
-  No routine network lookup.
-  - `verified vX.Y.Z` records the project's last verified release.
-    Compare major and minor numerically with **Project upgrade target**.
-    On any unknown major, conflict or malformed field, stop. Keep the
-    line and resolve it with the owner.
-    On an older installed minor (including single-line v0.3 output),
-    stop project work. Give update instructions and offer to do it.
-    Resume project work only after the update passes its checks.
-    For a newer installed minor, continue ordinary work such as reading
-    data. Offer the owner the required `workbench-maintain` → *Upgrade
-    a project*. Defer the upgrade and dependent steps until approved.
-    For missing or recognized legacy fields (`version` or `change`),
-    continue independent work unless the tools are older. Use that
-    procedure except at proven fresh setup for the current target.
-    A trial matching a legacy minor neither records verification nor
-    requires a repeat upgrade.
-  - Same minor with `verified` and an exact `Checkout`? A full match needs
-    nothing. If either is a candidate, compare numbers before finals.
-    Stop for earlier tools. Allow ordinary work with later tools while
-    awaiting owner approval and checklist review through *Verify a
-    release*. Never advance a candidate automatically. Keep it private.
-    Compare patches only between finals. For an older installed patch, recommend updating. Ask once,
-    even for read-only work, whether to update here, in another thread
-    or keep it. Continue work regardless.
-    If accepted, handle the update and checks with `workbench-maintain`.
-    For a newer patch, automatically use `workbench-maintain` → *Verify a
-    release*. Respect read-only work. Never lower the recorded field.
-    Never infer a patch from a trial, dirty or unknown checkout.
-- Read the whole index (`context/README.md`). For other Markdown files
-  in context and logs, request the seven-line header alone. Wait for it
-  before requesting only the sections you need. If a read comes back
-  truncated, read the rest in parts.
+
+## Personal startup
+
+Use the installation selected by the task’s `standard:` field. Project
+installations use their own instructions, placement check and scope.
+If the task root has the earlier numbered personal steps, follow those
+instead, including parent discovery and its own version command.
+
+Before task data and after compaction, do these steps in order. Use
+absolute paths. Wait for each result before the next call. Finish
+truncated reads. Stop and report missing requirements, failed checks,
+denials or uncertainty. Never bypass a restriction or switch tools.
+Read only instructions, placement, discovery, index and assignment
+records until the checks pass. No routine network lookup.
+
+1. Inspect `~/.agents/context-workbench` before running it. Confirm a
+   regular `templates/WORKBENCH.md` and read it in full once per startup
+   and again after compaction. Only confirmed absence allows ordinary
+   work without the tools. Read available rules, index and assignment,
+   respect holds and known incompatibilities, then offer setup.
+2. Run `~/.agents/context-workbench/bin/context-root --chain "<absolute task folder>"`.
+   A missing declared root stops work. Apply instructions outermost first.
+   Read each missing AGENTS.md and each required WORKBENCH.md separately
+   in full. Check applicable repository instructions even if not loaded.
+   Use AGENTS.override.md where present. Global rules still apply.
+3. Work in the innermost root. Read its whole `context/README.md`.
+   Read the assignment header alone, then the relevant section. Check
+   owner, holds and transfers before other inputs.
+   With no root, skip the index and version check.
+4. Run `~/.agents/context-workbench/install --compatibility "<absolute root>"`
+   alone for each task root at startup, after compaction and on change.
+   Follow its advice. On exit 1 stop project work and keep the field. Offer
+   the required update for older tools. Exit 2 means the check failed.
+   Exit 0 allows independent work subject to existing limits.
+
+Use `workbench-maintain` for updates, project upgrades and verification.
+Ask about an optional patch even on read-only tasks. A newer patch starts
+verification automatically. Failure pauses only verification and work
+that needs it. Respect the local edit rules. Never lower a field, infer a
+patch, record a trial or advance a candidate automatically. After any
+deferral restart *Verify a release*, including `install --version`, the
+installer check, full lint and another version check just before the edit.
+
+## Reading and recording context
+
+- For Markdown in context and logs other than the index, request the
+  seven-line header alone. Wait before requesting only the sections
+  you need. Finish truncated reads in parts.
+<!-- End personal startup -->
 - `status`: `active` is current; `reference` is reasoning and evidence (the
   decisions win); `history` is only for questions about the past.
 - Record a decision, a state change or a lesson in its file as soon as it is

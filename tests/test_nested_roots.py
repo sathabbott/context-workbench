@@ -66,6 +66,37 @@ class NestedRootTests(Base):
         self.assertEqual(
             self.run_bin("context-root", rooted_worktree), (0, rooted_worktree + "\n", "")
         )
+        for path, last in ((worktree, repo), (rooted_worktree, rooted_worktree)):
+            code, output, error = self.run_bin("context-root", "--chain", path)
+            self.assertEqual((code, error), (0, ""), output + error)
+            self.assertEqual([s[6:] for s in output.splitlines() if s.startswith("Root: ")],
+                             [outer, child, last])
+        # An invalid parent cannot leak a usable-looking partial list.
+        self.write(Path(outer, "context/README.md"), "damaged")
+        self.assertError(self.run_bin("context-root", "--chain", rooted_worktree), "malformed")
+
+    def test_chain_in_submodule_uses_checkout_parent(self):
+        source = self.make_repo(self.path("source"), {"text": "x\n"})
+        outer = self.path("workspace")
+        top = self.make_repo(os.path.join(outer, "parent"), {"text": "y\n"})
+        self.git(top, "-c", "protocol.file.allow=always", "submodule", "add", "-q", source, "sub")
+        sub = os.path.join(top, "sub")
+        self.initialize(sub)
+        linked = self.path("linked")
+        self.git(sub, "worktree", "add", "-q", "--detach", linked)
+        code, out, err = self.run_bin("context-root", "--chain", linked)
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn(f"Root: {sub}\n", out)
+        self.initialize(linked)
+        for expected in ([sub], [outer, sub], [outer, linked]):
+            if expected == [outer, sub]:
+                self.initialize(outer)
+            code, out, err = self.run_bin("context-root", "--chain", expected[-1])
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertEqual([s[6:] for s in out.splitlines() if s.startswith("Root: ")], expected)
+            self.assertNotIn(".git/modules", out)
+        os.rename(sub, self.path("moved"))
+        self.assertError(self.run_bin("context-root", "--chain", linked))
 
     def test_missing_confirmed_parent_rules_block_scoped_work(self):
         project = Path(self.path("scoped"))
@@ -82,8 +113,16 @@ class NestedRootTests(Base):
         self.assertClean(
             self.local_command(source, "bin/context-lint", "--within", project, cwd=project)
         )
+        code, out, err = self.local_command(source, "bin/context-root", "--chain", "--within", project, project)
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertTrue(out.startswith(f"Parent rules: {parent}\nRoot: {project}\n"), out)
+        version = self.local_command(source, "install", "--project", project, "--compatibility")
+        self.assertEqual(version[0], 0, version)
+        self.assertIn("Legacy or unrecorded", version[1])
 
         parent.unlink()
+        self.assertError(self.local_command(source, "bin/context-root", "--chain", "--within", project, project))
+        self.assertError(self.local_command(source, "install", "--project", project, "--compatibility"))
         for program in ("context-root", "context-init", "context-lint"):
             with self.subTest(program=program):
                 result = self.local_command(

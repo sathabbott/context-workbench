@@ -20,6 +20,7 @@ nav = [
   { "Reference" = [
     { "Setup details" = "getting-started.md" },
     { "Versions and updates" = "versioning.md" },
+    { "Upgrade from v0.5" = "upgrade-v0.6.md" },
     { "Scripts" = "scripts.md" },
     { "The standard" = "standard.md" },
     { "Changelog" = "CHANGELOG.md" },

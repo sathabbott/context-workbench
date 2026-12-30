@@ -95,7 +95,8 @@ of owner requires a [task transfer](../../standard.md#transfer-a-task).
 
 Preserve the record of superseded decisions and their reasons.
 For finished sections you move out of state, follow
-[Tidy a state file](#tidy-a-state-file). Append any log corrections.
+[Tidy a state file](#tidy-a-state-file). [Check index length](#keep-the-index-short)
+after moving material. Append any log corrections.
 After authorized edits, check that the index and state still show the
 current decision, owner, next step, holds and any pending transfer.
 Check that the reason is easy to find.
@@ -171,6 +172,25 @@ text. Append an entry linking to the archive. As in
 old log anchors on the pointer for references you can’t edit. Check links
 from the moved entries directly. The audit skips logs and history as
 link sources.
+
+## Keep the index short
+
+During authorized upkeep, check `context/README.md` after each move or
+rollover. Keep current work, decisions, owners, holds, open items and
+the rows that give every file coverage. Check whether the bulk is old
+navigation or new material. A long list of earlier paths can outlive a
+cleanup of the files themselves.
+
+When historical links crowd out current work, use the [copy and check
+steps](#tidy-a-state-file) for the detailed history and older *Old names*
+rows. Keep the headings and short pointers in place. Use a dated
+`status: history` file under `context/old/`, with a normal index link
+outside *Old names*. Keep a route from the newest list to earlier ones.
+Split before the [size limit](../../standard.md#the-size-budget).
+Check old links and section anchors directly after each move. Lint
+skips *Old names* and the audit skips history as a link source. Compare
+active work and restrictions with the originals. Log the move last.
+Leave it alone during installation or an unrelated upgrade.
 
 ## Slim an AGENTS.md
 
@@ -321,7 +341,11 @@ checkout or scope change. A size check grants no approval.
    inspect. Report any omitted scope without exposing private names.
    A partial preview leaves required whole-root checks pending. For each
    affected root, run the selected installer by absolute path
-   with [these options](../../scripts.md#preview-an-upgrade).
+   with [these options](../../scripts.md#preview-an-upgrade). One
+   `bin/context-audit --check-upgrade` can cover several authorized
+   roots with the same trusted installation and budget. Check coverage
+   against all affected projects, including those absent from the list.
+   Reuse complete results. Keep the regular audit separate.
    - Personal · `~/.agents/context-workbench/install --check-upgrade "$root"`.
      Keep the original tool homes. If the global refresh alone exceeds
      the limit, pause for its owner. Project moves cannot free space in
@@ -329,13 +353,16 @@ checkout or scope change. A size check grants no approval.
    - Project · `"$project/.agents/context-workbench/install" --project "$project" --check-upgrade`
      with the original `--within` flags, even for tracked rules. Omit
      `--update-rules` on the preview.
+   - In either mode, add `--diff` to one authorized private preview.
+     Check every instruction edit and wiring action. Keep the output
+     out of shared logs. Stop for an edited block even with approval.
    - Use the owner’s [budget](../../standard.md#the-size-budget).
      If different from 32768, pass `--budget-bytes N` on the preview,
      the install step that writes, lint and audit. Leave it off
      `install --check` and `install --version`.
    - For the project, **Refresh** determines the preview result. **Current** is
      for comparison. A changing personal Codex file can also exceed
-     its own limit. Exit 1 reports an excess. Check the actual plan in
+     its own limit. Exit 1 reports a blocker. Check the actual plan in
      step 2 even on exit 0. Exit 2, denial or missing evidence means
      stop before any change.
 2. **Check the actual plan in memory.** Compare bytes at each step
@@ -367,58 +394,14 @@ checkout or scope change. A size check grants no approval.
 
 ## Move to WORKBENCH.md
 
-Use this during the approved v0.5 upgrade. Preserve all personal and
-project rules, privacy limits, decisions and grants. Never hide a
-pointer under an override or inside another tool's managed block.
-
-1. **Before switching the checkout**, confirm both files will be readable
-   on every required route, including collaborators and restricted
-   workers, at startup and after compaction. Where the procedure allows,
-   provide reviewed full instructions for a worker unable to read the
-   pointer's target. Pause the affected route if neither is possible.
-   Never grant extra access.
-   - A project owner may record a client outside this upgrade's scope
-     only after establishing that nobody uses it on any project route.
-     Include collaborators, delegated and restricted workers, and
-     automatic and resumed work. Verify the client before adopting it.
-     Unknown use or an unavailable required client leaves completion
-     and the version field pending. Personal installs may wire one
-     client. Project installs still wire both. Keep the installation
-     and whole-root checks. Workbench release testing still covers both
-     clients, and any stricter private verification hold still applies.
-2. **After selecting the release and before the first refresh**, check its
-   [path and list restrictions](../../CHANGELOG.md#optional-home-context)
-   even if home setup is skipped. Confirm compatible tools for all
-   collaborators and [preview every affected root](#check-sizes-before-an-upgrade).
-   Get the owner's approval of the exact move, including section
-   boundaries, custom wording, line endings, links and both files.
-   Pause conflicting sessions and [verify the approved backups](#back-up-affected-files)
-   before changing any files. Recheck the approved inputs just before
-   the first write. Pause if they changed. Reuse a current pair after
-   checking it against the release.
-3. With a personal installation, refresh personal wiring separately from
-   the project edit. Move the marker verbatim to the first line of
-   WORKBENCH.md. Move only the Workbench version section there. Use
-   `templates/root-WORKBENCH.md` to add missing guidance. Keep only the
-   matching installation section and all shared checks. Put the exact
-   Context Workbench section from the AGENTS template before a complete
-   heading or after the user's text. With a project installation the approved
-   installer refresh uses `--update-rules` to split the files and keep
-   plain placement with the managed rules. Preserve Git's ignored
-   placement. Never carry plain placement into Git.
-4. Compare the result with the owner's approved text. Reconcile earlier
-   version guidance with the new template before verification. Keep
-   stricter wording and the owner's patch choice. Confirm the user text
-   stayed intact. Check the Claude import and all links. Stop on a
-   partial write. Compare with backups before completing or restoring
-   both files together. Never overwrite intervening edits.
-5. Run installation checks and whole-root lint. In every required fresh
-   client verify both reads, placement, discovery and version before data,
-   then verify ordinary work and pickup. Record the scope and results.
-   Finish the checklist and verify before sharing the pair together.
-   Never share candidate markers. For rollback remove new wiring using
-   the new installer before reverting, restore compatible pairs, then
-   run and check the old installer before resuming sessions.
+Keep both files and the original field. Stop on a broken pair.
+The installer cannot convert inline instructions. Follow
+[v0.5.0 recovery](../../upgrade-v0.6.md#v050-recovery) before switching
+or if already switched. Only valid personal inline roots can defer
+adoption. Verify backups and review the precise text before editing.
+Preserve rules, privacy, grants, endings and stricter limits. Keep
+the pointer visible outside managed blocks. Check both files, whole-root
+lint and fresh startup before recording verification.
 
 ## Update the installation
 
@@ -430,48 +413,60 @@ a decline. For incompatible older tools, stop project work. Offer to
 perform the required update and show the [steps](../../README.md#update). Preserve the marker even if old tools
 call it malformed. A v0.3 checkout can print just `v0.3.x · change N`.
 
-On acceptance by that installation's owner, handle the update and
-checks yourself. If they choose another thread, use it where supported,
-with the same limits. If unavailable, offer to do it here. Before fetching,
-confirm the trusted source and agreed release. Follow the update steps
-in the same mode and scope. Check for local edits, pins, trials and
-other affected users first. Stop on conflicts. Before switching, give the
-owner the current branch or detached state, commit, mode and scope in
-the chat. Moving an inline root to v0.5? If the marker is still in
-`AGENTS.md`, start [Move to WORKBENCH.md](#move-to-workbenchmd) before
-switching. Start there too for any other upgrade that requires this split.
-For a patch, stay within the agreed minor. Inspect the fetched
-target before a fast-forward. For the move from v0.5 to v0.6, follow the
-incoming [automated audit checklist](../../scripts.md#automated-audits)
-before switching. Check shared jobs and every affected project with
-their owners. If already switched, check for missed reminders.
-Never pull past the agreed release, replace a trial, reset local work
-or update another installation. Get review for tracked rules changes.
-Once the release is selected, [check sizes](#check-sizes-before-an-upgrade)
-in every affected project before the first refresh. Read that release’s
-procedure even if this session started with older tools. For a split,
-complete the move's pre-refresh steps before refreshing either mode.
-If the project refresh changes the instruction pair when either file is
-tracked, replaces managed rules or converts an inline root or managed
-block, review the change first. Add `--update-rules` only to the approved
-project install command. Without approval, use a matching checkout.
-Run the installer, its check and `install --version`. Verify the result
-in a fresh session before relying on refreshed instructions.
+For “Update Workbench to the latest release”, do the work in place
+once the installation owner authorizes it. If they choose another
+thread, keep the same limits. Use these first steps on every release.
+
+1. [Find and protect the installation](../../versioning.md#update).
+   Check trust and placement before running local software. Confirm
+   scope, other users, settings, local work, pins, trials and holds.
+   Arrange a pause and one writer. Stop on uncertainty, including an
+   unexplained detached checkout. Keep the original branch, commit,
+   mode and scope in a private record.
+2. [Verify the requested release](../../tester-migration.md#verify-the-release-on-main).
+   Use the latest public final for “latest”. Restrict a patch to the
+   agreed minor. Don’t ask the user to find a tag, commit or guide
+   unless the evidence is missing or conflicts.
+3. **Before switching**, read `skills/workbench-maintain/SKILL.md` from
+   the verified commit, starting with *Update the installation*, plus
+   `CHANGELOG.md` and the incoming steps they name. Use
+   [these Git commands](../../versioning.md#choose-a-release). Follow that
+   release’s procedure from here. Keep the original limits. A version
+   mismatch can pause project work while allowing the owner’s requested
+   installation update. Never bypass a denial or a trust check.
+
+For [v0.5 to v0.6](../../upgrade-v0.6.md), prepare audit
+callers, confirm any home edit and check each project installation
+with its matching tools before switching. One refusal pauses a shared
+switch. Check [inline instructions](#move-to-workbenchmd). Use the
+[agreed switch](../../versioning.md#choose-a-release) once. Never pull
+past the release. Confirm checkout and placement. [Preview](#check-sizes-before-an-upgrade)
+all affected roots before the first refresh. [Review the project diff](../../upgrade-v0.6.md#review-the-project-rules)
+and protect local rules before any project `--update-rules`. Repeat
+review on change. [Reinstall and check](../../versioning.md#reinstall-and-check)
+in the original mode and scope. Never uninstall as an update step.
+Report software checks, outstanding project steps and stale chat
+instructions separately. Hand off to a fresh session with the verified
+commit, root, decisions and pending checks.
 
 ### If the upgrade pauses
 
 Report the starting and current checkout, what changed, what stayed
 intact, any backup and the next decision. A switched checkout may
 already disagree with the installed rules even if root lint passes.
-Leave the version field alone. To resume, recheck authority, placement,
-release and files, then [preview sizes again](#check-sizes-before-an-upgrade).
+Leave the version field alone. Before any further change check authority,
+holds, scope, placement and files again. Reconstruct progress from the
+checkout, installation check, project log and backups. Compare any later
+edits. If the starting point or permission is unclear, ask. Read the
+verified release’s instructions again. For a [v0.5 transition](../../upgrade-v0.6.md#if-you-have-already-switched)
+check for missed reminders. [Preview again](#check-sizes-before-an-upgrade).
+Resume only the outstanding approved steps.
 
 Never switch back automatically. If the owner wants the previous
 checkout, check local work (including ignored files), shared uses,
 settings, pins and compatibility with every affected project. Show the
-exact safe return plan and get separate approval. If you refreshed wiring
-or split the instructions, follow [Move to WORKBENCH.md, step 5](#move-to-workbenchmd)
-as part of that plan. Check
+exact safe return plan and get separate approval. Include changed
+wiring and files, any later edits and verified backups. Check
 [settings compatibility](../../tester-migration.md#if-you-need-the-earlier-setup)
 before removing new wiring.
 
@@ -559,11 +554,11 @@ a separate final check.
 5. **Confirm the release before recording.** Use the installation
    owner’s confirmation of this release in this checkout (required for
    a private candidate, including its tag and commit), or evidence
-   from its selection or update that the tag and commit matched the
-   trusted remote and release announcement. Reuse that evidence across
-   sessions when available. The path, a local tag or another project’s
-   field alone cannot establish publication. Without evidence ask the
-   owner once to confirm this release. Leave the field and continue
+   from [public release verification](../../tester-migration.md#verify-the-release-on-main).
+   Reuse that evidence across sessions when available. The path, a local tag or another project’s
+   field alone cannot establish publication. On an authorized update
+   perform the lookup. Ask only if evidence conflicts or is unavailable.
+   Leave the field and continue
    ordinary work while waiting. After that wait, restart at step 1.
    No routine network lookup.
 6. **Immediately before writing, run `install --version` again.**
@@ -590,7 +585,8 @@ request or to finish authorized setup or migration.
    release](#verify-a-release). If a verified marker matches the minor,
    check eligibility there. If the project is ahead, stop project
    work and [offer the tool update](#update-the-installation). Have
-   collaborators update their tools before sharing the new field.
+   collaborators update their tools before sharing shorter instructions
+   or the new field.
    Preserve the marker. [Check sizes](#check-sizes-before-an-upgrade)
    before any upgrade edits even when the installation is current.
 2. Use the **released** [checklists](../../CHANGELOG.md), oldest first.
@@ -600,6 +596,12 @@ request or to finish authorized setup or migration.
    root keeps its root name, standard and version on line one of
    `WORKBENCH.md`. Leave the historical checklist text intact. Keep the
    agreed release and reuse confirmed upgrade steps.
+   For v0.6 adoption, [review the startup section](../../upgrade-v0.6.md#adopt-v06-in-each-project)
+   separately from line one. A personal root with the older section
+   still needs the reviewed replacement. Preserve custom text and the
+   owner’s patch choice. Check the new reminder and retained scoped
+   checks in each project installation. Check fresh
+   startup and audit reminders before recording either mode.
    Verification after a deferral still starts at step 1 of *Verify a release*.
    A `verified` or old `version` field identifies completed minor steps.
    Only `verified` establishes verification. For a current legacy version,

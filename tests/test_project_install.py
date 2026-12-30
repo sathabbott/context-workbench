@@ -1,4 +1,5 @@
 """Project-local install, check and removal in disposable projects."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -65,6 +66,178 @@ class ProjectInstallTests(unittest.TestCase):
             self.assertFalse(os.path.isabs(os.readlink(link)))
             self.assertEqual(link.resolve(), (source or self.source) / "skills" / link.name)
 
+    def paired(self, first, *, project=None, policy="", rules="", nl="\n"):
+        """A v0.5 pair, never an inline conversion by the incoming installer."""
+        from test_upgrades import REMINDER
+        root = project or self.project
+        agents = root / "AGENTS.md"
+        if rules:
+            agents.write_bytes(rules.encode())
+        self.install("--standalone", "--update-rules", project=root)
+        body = root / "WORKBENCH.md"
+        old = body.read_text().replace(REMINDER, "")
+        if not policy:
+            policy = (self.source / "templates/project-WORKBENCH.md").read_text().partition("\n")[2].strip()
+        prefix = first + "\n\n" + policy.rstrip("\n") + "\n\n"
+        body.write_bytes((prefix + old).replace("\n", nl).encode())
+        (root / "context").mkdir(exist_ok=True)
+        (root / "context/README.md").write_text("---\nstatus: active\n---\n")
+        return agents, body
+
+    def test_first_setup_previews_all_three_files_privately(self):
+        for git in (False, True):
+            root = self.project / ("tracked" if git else "plain")
+            root.mkdir()
+            if git:
+                self.git("init", "-q", project=root)
+            agents, claude, body = [root / name for name in ("AGENTS.md", "CLAUDE.md", "WORKBENCH.md")]
+            owners = b"# Owner\r\nKeep this rule private.\r\n"
+            agents.write_bytes(owners)
+            claude.write_bytes(b"Notes \x1b[2J")
+            parent = root / "private-placement-name"
+            parent.write_text("# Parent policy\n")
+            if git:
+                self.git("add", "AGENTS.md", "CLAUDE.md", project=root)
+            flags = ("--parent-rules", parent.name)
+            summary, _ = self.install(*flags, "--check-upgrade", project=root)
+            private, _ = self.install(*flags, "--check-upgrade", "--diff", project=root)
+            self.assertNotIn("Keep this rule", summary + private)
+            self.assertNotIn("Notes", summary)
+            self.assertNotIn(parent.name, summary + private)
+            self.assertNotIn("\x1b", private)
+            self.assertIn(r"-'Notes \x1b[2J'", private)
+            self.assertFalse(body.exists())
+            self.assertFalse((root / ".agents").exists())
+            self.assertFalse((root / ".gitignore").exists())
+            self.assertEqual(agents.read_bytes(), owners)
+            self.assertEqual(claude.read_bytes(), b"Notes \x1b[2J")
+            self.install(*flags, "--update-rules", project=root)
+            for path in (agents, body, claude):
+                self.assertIn(f"+++ proposed/{path.name}", private)
+                self.assertIn(hashlib.sha256(path.read_bytes()).hexdigest(), private)
+            self.assertTrue(agents.read_bytes().endswith(owners))
+            self.assertEqual(claude.read_bytes(), b"Notes \x1b[2J\n\n@AGENTS.md\n")
+            self.assert_check(project=root)
+            self.assertIn("placement", self.install(*flags, "--check-upgrade", "--diff",
+                                                     project=root, code=2)[1])
+
+    def test_unrecognized_project_block_stops_writes_and_settings(self):
+        self.install("--standalone")
+        body = self.project / "WORKBENCH.md"
+        changed = body.read_bytes().replace(b"## Choosing", b"owner rule \x1b\n## Choosing", 1)
+        self.assertNotEqual(body.read_bytes(), changed)
+        body.write_bytes(changed)
+        pending = self.project / LINKS[0]
+        pending.unlink()
+        (self.project / "CLAUDE.md").unlink()
+        for args in ((), ("--update-rules",), ("--uninstall",), ("--roots-file", "none"),
+                     ("--personal-skill-dir", str(self.folder))):
+            self.assertIn("edited", self.install(*args, code=2)[1])
+        summary = self.install("--check-upgrade", code=1)[0]
+        private = self.install("--check-upgrade", "--diff", code=1)[0]
+        self.assertIn("--diff", summary)
+        self.assertNotIn("owner rule", summary)
+        self.assertIn(r"-'owner rule \x1b\n'", private)
+        self.assertNotIn("\x1b", private)
+        self.assertNotIn("Parent rules: standalone", private)
+        self.assertEqual(body.read_bytes(), changed)
+        self.assertFalse(pending.is_symlink())
+        self.assertTrue((self.project / LINKS[1]).is_symlink())
+        self.assertFalse((self.project / "CLAUDE.md").exists())
+        self.assertFalse((self.project / PERSONAL_RECORDS).exists())
+        self.assertFalse((self.project / ".agents/workbench-roots-settings").exists())
+
+    def test_retry_first_setup_with_only_its_source_link(self):
+        self.git("init", "-q")
+        agents = self.project / "AGENTS.md"
+        original = b"# Local rules\r\nPreserve this file.\r\n"
+        agents.write_bytes(original)
+        runner = """
+import os, runpy, sys
+from unittest.mock import patch
+symlink = os.symlink
+def interrupt(target, path):
+    symlink(target, path)
+    raise OSError("simulated interruption after source link")
+sys.argv = sys.argv[1:]
+with patch.object(os, "symlink", interrupt):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        args = [self.source / "install", "--project", self.project, "--standalone"]
+        result = subprocess.run([sys.executable, "-IB", "-c", runner, *args], cwd=self.folder,
+                                env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2, result)
+        self.assertIn("simulated interruption after source link", result.stderr)
+        self.assertEqual((self.project / ANCHOR).resolve(), self.source)
+        self.assertEqual(agents.read_bytes(), original)
+        self.assertFalse((self.project / "WORKBENCH.md").exists())
+        self.assertFalse((self.project / RECORD).exists())
+        self.install(code=2)
+        self.install("--uninstall", code=2)
+        self.assertEqual(agents.read_bytes(), original)
+        self.install("--standalone", "--check-upgrade", "--diff")
+        self.assertEqual(agents.read_bytes(), original)
+        self.install("--standalone")
+        self.assert_check()
+        self.assert_links()
+        self.assertTrue(agents.read_bytes().endswith(original))
+
+        # A different branch can drop the pair but leave local placement.
+        record = self.project / RECORD
+        saved = record.read_bytes()
+        agents.write_bytes(original)
+        body = self.project / "WORKBENCH.md"
+        body.unlink()
+        for options, code in ((("--standalone",), 2), (("--check-upgrade", "--diff"), 1)):
+            out, err = self.install(*options, code=code)
+            self.assertIn("Restore both files", out + err)
+            self.assertEqual(record.read_bytes(), saved)
+            self.assertEqual(agents.read_bytes(), original)
+            self.assertFalse(body.exists())
+            self.assert_links()
+
+    def test_project_change_after_preview_and_during_refresh(self):
+        _, body = self.paired(f"Context root: {self.project} · standard: .agents/context-workbench/standard.md")
+        original = body.read_bytes()
+        preview = self.install("--check-upgrade", "--diff")[0]
+        self.assertIn("+++ proposed/WORKBENCH.md", preview)
+        competing = original.replace(b"## Choosing", b"My new rule\n## Choosing", 1)
+        body.write_bytes(competing)
+        self.install("--update-rules", code=2)
+        self.assertEqual(body.read_bytes(), competing)
+
+        body.write_bytes(original)
+        body.chmod(0o640)
+        runner = """
+import os, runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+chmod = os.chmod
+path = Path(sys.argv[3], "WORKBENCH.md")
+def edit_during_write(temp, mode):
+    chmod(temp, mode)
+    if Path(temp).name.startswith(".install-"):
+        with path.open("ab") as stream:
+            stream.write(b"Later edits\\n")
+sys.argv = sys.argv[1:]
+with patch.object(os, "chmod", edit_during_write):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        result = subprocess.run([sys.executable, "-IB", "-c", runner, str(self.source / "install"),
+                                 "--project", str(self.project), "--update-rules"],
+                                cwd=self.folder, env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2, (result.stdout, result.stderr))
+        self.assertIn("changed during install", result.stderr)
+        self.assertEqual(body.read_bytes(), original + b"Later edits\n")
+        self.assertFalse(list(self.project.glob(".install-*")))
+        retry = self.install("--check-upgrade", "--diff")[0]
+        self.assertNotEqual(retry, preview)
+        self.install("--update-rules")
+        self.assertIn(hashlib.sha256(body.read_bytes()).hexdigest(), retry)
+        self.assertTrue(body.read_bytes().endswith(b"Later edits\n"))
+        self.assertEqual(stat.S_IMODE(body.stat().st_mode), 0o640)
+        self.assert_check()
+
     def test_reject_unreadable_conversion_before_wiring(self):
         cases = ("## Workbench version ", "## Workbench version notes",
                  "~~~\nContext root: example\n~~~", "See <!-- BEGIN example -->")
@@ -85,9 +258,10 @@ class ProjectInstallTests(unittest.TestCase):
                     path.write_text(original)
                     before = set(os.listdir(root))
                     args = ("--standalone", flag) if flag == "--update-rules" else (flag,)
-                    err = self.install(*args, project=root, code=2)[1]
-                    reason = "hidden or embedded" if text.startswith("See ") else "conflicting inline"
-                    self.assertIn(f"AGENTS.md: {reason}", err)
+                    code = 1 if flag == "--check-upgrade" else 2
+                    out, err = self.install(*args, project=root, code=code)
+                    self.assertIn("AGENTS.md: conflicting inline", out + err)
+                    self.assertIn("v0.5.0", out + err)
                     self.assertEqual(path.read_text(), original)
                     self.assertEqual(set(os.listdir(root)), before)
 
@@ -100,10 +274,11 @@ class ProjectInstallTests(unittest.TestCase):
         other = "<!-- BEGIN other -->\n## Private\nKeep this\n<!-- END other -->\n"
         path = self.project / "AGENTS.md"
         path.write_text(marker + "\n" + text + policy + other)
-        self.install("--standalone", "--update-rules")
-        self.assertIn(other, path.read_text())
-        self.assertIn(policy, (self.project / "WORKBENCH.md").read_text())
-        self.assert_check()
+        old = path.read_bytes()
+        self.install("--standalone", "--update-rules", code=2)
+        self.assertEqual(path.read_bytes(), old)
+        self.assertFalse((self.project / "WORKBENCH.md").exists())
+        self.assertFalse((self.project / ".agents").exists())
 
     def test_title_after_preamble(self):
         path = self.project / "AGENTS.md"
@@ -175,8 +350,12 @@ class ProjectInstallTests(unittest.TestCase):
         path.write_text(old)
         self.install("--standalone", code=2)
         self.assertEqual(path.read_text(), old)
-        self.install("--standalone", "--update-rules")
-        body = self.project / "WORKBENCH.md"
+        self.install("--standalone", "--update-rules", code=2)
+        self.assertEqual(path.read_text(), old)
+        path.unlink()
+        (self.project / "context/README.md").unlink()
+        path, body = self.paired(marker, policy=policy, rules=user)
+        self.install("--update-rules")
         self.assertTrue(body.read_text().startswith(marker + "\n"))
         self.assertIn(policy, body.read_text())
         self.assertNotIn("Keep all records local", body.read_text())
@@ -224,8 +403,7 @@ class ProjectInstallTests(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in self.home.iterdir()), [".gitconfig"])
 
     def test_refresh_over_budget_stops_before_wiring(self):
-        self.install("--standalone")
-        agents = self.project / "AGENTS.md"
+        agents, _ = self.paired(f"Context root: {self.project} · standard: .agents/context-workbench/standard.md")
         original = agents.read_bytes()
         agents.write_bytes(original + b"x" * (32770 - len(original)))
         before = agents.read_bytes()
@@ -243,11 +421,7 @@ class ProjectInstallTests(unittest.TestCase):
 
     def test_tracked_preview_and_refresh_use_the_tightest_chain(self):
         self.git("init", "-q")
-        agents = self.project / "AGENTS.md"
-        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md · version v0.4.0\n")
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
-        self.install("--standalone", "--update-rules")
+        agents, _ = self.paired("Context root: . · standard: .agents/context-workbench/standard.md · version v0.4.0")
         self.git("add", "AGENTS.md")
         before = agents.read_bytes()
         with (self.source / "project-rules.md").open("a") as stream:
@@ -282,15 +456,12 @@ class ProjectInstallTests(unittest.TestCase):
     def test_tracked_project_preserves_work_through_candidate_and_final_refreshes(self):
         self.git("init", "-q")
         self.git("init", "-q", project=self.source)
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
-        agents = self.project / "AGENTS.md"
-        body = self.project / "WORKBENCH.md"
         marker = "Context root: . · standard: .agents/context-workbench/standard.md"
         policy = "## Workbench version\nReview the approved upgrade before changing the field.\n"
         rules = "# Project rules\nDo not clear the project owner's hold.\n"
         field = "change 3"
-        agents.write_text(f"{marker} · {field}\n\n{policy}\n{rules}")
+        agents, body = self.paired(f"{marker} · {field}", policy=policy, rules=rules)
+        original_rules = body.read_text().partition("<!-- BEGIN context-workbench: project rules")[2]
         self.git("add", "AGENTS.md")
 
         for release in ("v0.5.0-rc.2", "v0.5.0-rc.10", "v0.5.0"):
@@ -304,12 +475,12 @@ class ProjectInstallTests(unittest.TestCase):
                                          capture_output=True, text=True, timeout=30)
                 self.assertEqual((version.returncode, version.stdout, version.stderr),
                                  (0, f"Checkout: {release}\nProject upgrade target: v0.5.0\n", ""))
-                if body.exists():
-                    out, _ = self.install("--check-upgrade")
-                    self.assertIn(f"Final field ({release}, size only):", out)
-                    self.install("--update-rules")
-                else:
-                    self.install("--standalone", "--update-rules")
+                # Start each refresh from a supported block, retaining the previous checkpoint.
+                prefix = body.read_text().partition("<!-- BEGIN context-workbench: project rules")[0]
+                body.write_text(prefix + "<!-- BEGIN context-workbench: project rules" + original_rules)
+                out, _ = self.install("--check-upgrade")
+                self.assertIn(f"Final field ({release}, size only):", out)
+                self.install("--update-rules")
                 self.git("add", "AGENTS.md", "WORKBENCH.md")
                 # The historical checklist reads its marker from the current layout.
                 self.assertTrue(body.read_text().startswith(f"{marker} · {field}\n"))
@@ -344,10 +515,7 @@ class ProjectInstallTests(unittest.TestCase):
                 project = self.folder / f"Project {len(projects)}"
                 project.mkdir()
                 self.git("init", "-q", project=project)
-                (project / "context").mkdir()
-                (project / "context/README.md").write_text("---\nstatus: active\n---\n")
-                (project / "AGENTS.md").write_text(f"{marker} · {valid}\n")
-                self.install("--standalone", "--update-rules", project=project)
+                self.paired(f"{marker} · {valid}", project=project)
                 self.git("add", "AGENTS.md", "WORKBENCH.md", project=project)
                 projects.append((project, field, error, action))
 
@@ -381,12 +549,9 @@ class ProjectInstallTests(unittest.TestCase):
                 self.assert_check(project=project)
 
     def test_wiring_only_repair_preserves_ahead_field(self):
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
         marker = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md"
-        (self.project / "AGENTS.md").write_text(f"{marker} · version v0.4.0\n")
-        self.install("--standalone", "--update-rules")
-        body = self.project / "WORKBENCH.md"
+        _, body = self.paired(f"{marker} · version v0.4.0")
+        self.install("--update-rules")
         body.write_text(body.read_text().replace("version v0.4.0", "verified v0.5.0-rc.999", 1))
         before = body.read_bytes()
         (self.project / LINKS[0]).unlink()
@@ -397,23 +562,23 @@ class ProjectInstallTests(unittest.TestCase):
 
     def test_interrupted_conversion_requires_manual_recovery_before_retry(self):
         self.git("init", "-q")
-        self.install("--standalone")
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
         agents = self.project / "AGENTS.md"
         body = self.project / "WORKBENCH.md"
-        body.unlink()
-        (self.project / "CLAUDE.md").unlink()
-        (self.project / LINKS[0]).unlink()
-        placement = (self.project / RECORD).read_bytes()
         marker = "Context root: . · standard: .agents/context-workbench/standard.md · version v0.4.0"
         policy = "## Workbench version\r\nRetain the previous field until verified.\r\n"
         owner = "# Project owner\nThe owner still holds release verification.\n"
         unrelated = "## Project rules\r\nKeep λ and preserve these settings.\r\n"
-        backup = (marker + "\r\n\r\n" + policy + "\r\n" + owner + "\n" + unrelated).encode()
+        legacy = (marker + "\r\n\r\n" + policy + "\r\n" + owner + "\n" + unrelated).encode()
+        agents.write_bytes(legacy)
+        self.assertIn("No direct conversion", self.install("--standalone", "--update-rules", code=2)[1])
+        self.assertEqual(agents.read_bytes(), legacy)
+        self.assertFalse((self.project / ".agents").exists())
+
+        # Exercise the same interruption between the two supported setup writes.
+        backup = (owner + "\n" + unrelated).encode()
         agents.write_bytes(backup)
         self.git("add", "AGENTS.md")
-        self.install("--check-upgrade")
+        preview = self.install("--standalone", "--check-upgrade", "--diff")[0]
 
         runner = """
 import os, runpy, sys
@@ -435,31 +600,45 @@ with patch.object(os, "replace", interrupt_pointer):
         self.assertIn("simulated interruption", result.stderr)
         self.assertEqual(agents.read_bytes(), backup)
         partial = body.read_bytes()
-        self.assertIn(policy.encode(), partial)
+        self.assertIn(hashlib.sha256(partial).hexdigest(), preview)
         self.assertFalse((self.project / "CLAUDE.md").exists())
-        self.assertEqual((self.project / RECORD).read_bytes(), placement)
+        self.assertFalse((self.project / RECORD).exists())
         self.assert_links()
 
         def discover():
             return subprocess.run([self.source / "bin/context-root", self.project], cwd=self.project,
                                   env=self.env, capture_output=True, text=True, timeout=30)
 
-        self.assertEqual(discover().returncode, 2)
+        partial_root = discover()
+        self.assertEqual((partial_root.returncode, partial_root.stdout), (2, ""), partial_root)
+        self.assertIn("Workbench pointer", partial_root.stderr)
         self.install("--standalone", "--update-rules", code=2)
         self.assertEqual(agents.read_bytes(), backup)
         self.assertEqual(body.read_bytes(), partial)
 
         # Restore the original state using the unchanged backup and absent-file record.
         body.unlink()
-        self.install("--check-upgrade")
+        self.install("--check-upgrade", code=1)
+        retry, _ = self.install("--standalone", "--check-upgrade", "--diff")
+        self.assertIn(hashlib.sha256(partial).hexdigest(), retry)
+        self.assertFalse(body.exists())
+        # Recover the complete preimage, including the absent links and ignore file.
+        for link in self.project.glob(".*/skills/workbench-*"):
+            self.assertTrue(link.is_symlink())
+            link.unlink()
+        (self.project / ANCHOR).unlink()
+        (self.project / ".gitignore").unlink()
+        self.assertEqual(self.install("--standalone", "--check-upgrade", "--diff")[0], preview)
         self.install("--standalone", "--update-rules")
         self.assertEqual(body.read_bytes(), partial)
         instructions = agents.read_bytes()
         self.assertIn(owner.encode(), instructions)
         self.assertIn(unrelated.encode(), instructions)
         self.assertEqual(instructions.count(b"[WORKBENCH.md]"), 1)
-        self.assertEqual(partial.count(b"## Workbench version"), 1)
-        self.assertEqual(discover().stdout, f"{self.project}\n")
+        self.assertIn(hashlib.sha256(instructions).hexdigest(), preview)
+        self.assertIn(b"<!-- BEGIN context-workbench: project rules", partial)
+        uninitialized = discover()
+        self.assertEqual((uninitialized.returncode, uninitialized.stdout, uninitialized.stderr), (0, "", ""))
         self.assert_check()
         self.install()
         self.assertEqual((body.read_bytes(), agents.read_bytes()), (partial, instructions))
@@ -472,15 +651,97 @@ with patch.object(os, "replace", interrupt_pointer):
         self.assertEqual(body.read_bytes(), competing)
         self.assertEqual(agents.read_bytes(), backup)
 
+        # An older conversion could leave both a rooted inline file and a
+        # competing sibling. Neither preview nor retry may repair wiring first.
+        placement = (self.project / RECORD).read_bytes()
+        index = self.project / "context/README.md"
+        index.parent.mkdir()
+        index.write_bytes(b"---\nstatus: active\n---\n")
+        agents.write_bytes(legacy)
+        migrated = (marker + "\r\n\r\n" + policy + "\r\n").encode() + competing
+        body.write_bytes(migrated)
+        missing = [self.project / path for path in ("CLAUDE.md", LINKS[0])]
+        for path in missing:
+            path.unlink()
+        self.assertEqual(discover().returncode, 2)
+        for args in (("--check-upgrade", "--diff"), ("--update-rules",)):
+            out, err = self.install(*args, code=2)
+            self.assertIn("existing file without a pointer", err)
+            self.assertNotIn("A competing edit", out + err)
+            self.assertEqual(agents.read_bytes(), legacy)
+            self.assertEqual(body.read_bytes(), migrated)
+            self.assertEqual(index.read_bytes(), b"---\nstatus: active\n---\n")
+            self.assertEqual((self.project / RECORD).read_bytes(), placement)
+            for path in missing:
+                self.assertFalse(os.path.lexists(path))
+
+    def test_private_diff_requires_one_read_only_project_preview(self):
+        for flags in ((), ("--check",), ("--compatibility",), ("--uninstall",),
+                      ("--check-upgrade", "--update-rules"), ("--check-upgrade", "--standalone", "--parent-rules", "p"),
+                      ("--check-upgrade", self.home), ("--roots-file", "none")):
+            with self.subTest(flags=flags):
+                self.install("--diff", *flags, code=2)
+        result = subprocess.run([self.source / "install", "--check-upgrade", self.project, "--diff"],
+                                cwd=self.folder, env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("absolute path", result.stderr)
+        self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_private_preview_lists_other_changes_and_flags_inline_rules(self):
+        self.git("init", "-q")
+        agents, body = self.paired("Context root: . · standard: .agents/context-workbench/standard.md · version v0.4.0")
+        before = body.read_bytes()
+        link = self.project / LINKS[0]
+        link.unlink()
+        summary, _ = self.install("--check-upgrade")
+        self.assertIn("Wiring: 2 planned changes", summary)
+        self.assertNotIn(str(link), summary)
+        private, _ = self.install("--check-upgrade", "--diff")
+        self.assertIn(str(link), private)
+        self.assertIn(str(body), private)
+        self.assertIn("+++ proposed/WORKBENCH.md", private)
+        current = body.read_text().replace("## Choosing", "Owner change\n## Choosing", 1)
+        self.assertIn("Owner change", current)
+        body.write_text(current)
+        summary, err = self.install("--check-upgrade", code=1)
+        self.assertNotIn("Owner change", summary + err)
+        self.assertEqual(body.read_text(), current)
+        private, _ = self.install("--check-upgrade", "--diff", code=1)
+        self.assertIn(r"-'Owner change\n'", private)
+        self.assertEqual(body.read_text(), current)
+        body.write_bytes(before)
+        self.assertEqual(body.read_bytes(), before)
+        self.assertFalse(link.is_symlink())
+
+        agents.write_bytes(before + b"\n# Local project\nKeep this private.\n")
+        body.unlink()
+        original = agents.read_bytes()
+        private, _ = self.install("--check-upgrade", "--diff", code=1)
+        self.assertIn("No direct conversion", private)
+        self.assertNotIn("only additions", private)
+        self.install("--update-rules", code=2)
+        self.assertNotIn("Keep this private", private)
+        self.assertEqual(agents.read_bytes(), original)
+        self.assertFalse(body.exists())
+        self.assertFalse(link.is_symlink())
+
     def test_preview_of_plain_rules_counts_actual_line_endings(self):
         agents = self.project / "AGENTS.md"
         first = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md"
-        agents.write_bytes((first + "\r\n\r\nA lone carriage return\rhere.\r\n").encode())
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
-        self.install("--standalone", "--update-rules")
+        agents, body = self.paired(first, rules="A lone carriage return\rhere.\r\n", nl="\r\n")
         before = agents.read_bytes()
         self.assertEqual(before.count(b"\r\n"), before.count(b"\n"))
+        body = self.project / "WORKBENCH.md"
+        original_body = body.read_bytes()
+        self.assertIn(b"\r\n", original_body)
+        edited = original_body.replace(b"## Choosing", b"Hidden\x1b[2J\r\n## Choosing", 1)
+        self.assertNotEqual(edited, original_body)
+        body.write_bytes(edited)
+        out, err = self.install("--check-upgrade", "--diff", code=1)
+        self.assertIn(r"-'Hidden\x1b[2J\r\n'", out)
+        self.assertNotIn("\x1b", out + err)
+        self.assertEqual(body.read_bytes(), edited)
+        body.write_bytes(original_body)
         with (self.source / "templates/WORKBENCH.md").open("a") as stream:
             stream.write("x\n")
         for pointer in (b"See context/details.md\n", b"See context/details.md\r\n"):
@@ -499,11 +760,7 @@ with patch.object(os, "replace", interrupt_pointer):
 
     def test_empty_override_does_not_hide_refresh_overflow(self):
         self.git("init", "-q")
-        agents = self.project / "AGENTS.md"
-        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md\n")
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
-        self.install("--standalone", "--update-rules")
+        agents, body = self.paired("Context root: . · standard: .agents/context-workbench/standard.md")
         before = agents.read_bytes()
         with (self.source / "templates/WORKBENCH.md").open("a") as stream:
             stream.write("x\n")
@@ -529,14 +786,12 @@ with patch.object(os, "replace", interrupt_pointer):
 
     def test_lowercase_refresh_at_the_limit(self):
         self.git("init", "-q")
-        agents = self.project / "AGENTS.md"
-        agents.write_text("Context root: . · standard: .agents/context-workbench/standard.md\n")
-        (self.project / "context").mkdir()
-        (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
-        self.install("--standalone", "--update-rules")
+        agents, body = self.paired("Context root: . · standard: .agents/context-workbench/standard.md")
         child = self.project / "child"
         child.mkdir()
+        prior = body.read_bytes()
         for name in ("AGENTS.md", "AGENTS.override.md"):
+            body.write_bytes(prior)
             before = agents.read_bytes()
             with (self.source / "templates/WORKBENCH.md").open("a") as stream:
                 stream.write("x\n")
@@ -594,7 +849,8 @@ with patch.object(os, "replace", interrupt_pointer):
         roles.rename(previous)
         rules = self.source / "templates/WORKBENCH.md"
         current = rules.read_bytes()
-        rules.write_text("# Previous rules\n")
+        from test_upgrades import REMINDER
+        rules.write_bytes(current.replace(REMINDER.encode(), b""))
         agent_file = self.project / "AGENTS.md"
         mine = b"# Project rules\nKeep the fit paused.\n"
         agent_file.write_bytes(mine)
@@ -628,8 +884,11 @@ with patch.object(os, "replace", interrupt_pointer):
         agents = agent_file.read_bytes()
         self.assertTrue(agents.endswith(mine))
         self.assertNotIn(b"# Previous rules", agents)
-        self.assertIn(current.replace(b"~/.agents/context-workbench/", b".agents/context-workbench/"),
-                      (self.project / "WORKBENCH.md").read_bytes())
+        from workbench_scope import project_block
+        installed = (self.project / "WORKBENCH.md").read_text()
+        self.assertEqual(installed, project_block(self.source) + "\n")
+        self.assertNotIn("## Personal startup", installed)
+        self.assertIn(REMINDER, installed)
         self.assertNotIn(str(self.project).encode(), agents)
         self.assertIn("Parent rules: standalone", (self.project / RECORD).read_text())
         claude = (self.project / "CLAUDE.md").read_bytes()
