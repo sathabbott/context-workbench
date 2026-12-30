@@ -330,67 +330,40 @@ single permission can be retired without a separate plan.
 
 ## Check sizes before an upgrade
 
-Do this automatically **before any project edits, including running
-the installer to refresh the rules**. Repeat if the files, plan,
-checkout or scope change. A size check grants no approval.
+Before any upgrade edits or installer refresh, confirm the trusted
+checkout, placement and authorized scope for each affected root. Include
+files, names and link destinations. Keep the output private.
 
-1. **Preview the selected release.** Confirm placement, the trusted
-   checkout and version first. Use its maintenance instructions. Before
-   a whole-root preview, confirm permission for the names it can
-   encounter, instructions it can read and link destinations it can
-   inspect. Report any omitted scope without exposing private names.
-   A partial preview leaves required whole-root checks pending. For each
-   affected root, run the selected installer by absolute path
-   with [these options](../../scripts.md#preview-an-upgrade). One
-   `bin/context-audit --check-upgrade` can cover several authorized
-   roots with the same trusted installation and budget. Check coverage
-   against all affected projects, including those absent from the list.
-   Reuse complete results. Keep the regular audit separate.
-   - Personal · `~/.agents/context-workbench/install --check-upgrade "$root"`.
-     Keep the original tool homes. If the global refresh alone exceeds
-     the limit, pause for its owner. Project moves cannot free space in
-     that file.
-   - Project · `"$project/.agents/context-workbench/install" --project "$project" --check-upgrade`
-     with the original `--within` flags, even for tracked rules. Omit
-     `--update-rules` on the preview.
-   - In either mode, add `--diff` to one authorized private preview.
-     Check every instruction edit and wiring action. Keep the output
-     out of shared logs. Stop for an edited block even with approval.
-   - Use the owner’s [budget](../../standard.md#the-size-budget).
-     If different from 32768, pass `--budget-bytes N` on the preview,
-     the install step that writes, lint and audit. Leave it off
-     `install --check` and `install --version`.
-   - For the project, **Refresh** determines the preview result. **Current** is
-     for comparison. A changing personal Codex file can also exceed
-     its own limit. Exit 1 reports a blocker. Check the actual plan in
-     step 2 even on exit 0. Exit 2, denial or missing evidence means
-     stop before any change.
-2. **Check the actual plan in memory.** Compare bytes at each step
-   with the reported maximum for the root file. Include earlier
-   checklist edits, refresh, guidance and final field. Check each
-   other affected file and instruction chain too. Include any links
-   to changing files. Stop on an unresolved link or size. Reuse the preview
-   only where the exact text matches. Identify whether the preview
-   counts copied text or the proposed replacement. The separately read
-   sibling is measured apart from the automatic instruction chain.
-   If adding or revising version
-   guidance, resolve any open choices with the owner before proposing
-   moves. Ask about the first entry and whether to record future patches
-   automatically within scope or [propose each edit](../workbench-setup/SKILL.md#set-up-a-new-context-root).
-   Keep stricter rules. With approval, replace draft guidance in place.
-   Measure the actual replacement.
-   Count complete UTF-8 text, including line endings, blank lines,
-   headers, pointers and link edits. Count a replacement just once.
-   Even if the default append overflows, measure the actual wording
-   or approved replacement. A smaller final file cannot excuse an
-   earlier overflow.
-   - Measure the exact pointer and each selected descendant. The separate
-     WORKBENCH.md read does not count toward Codex discovery. Check its
-     content, links and scope separately. Stop on collisions or drift.
-3. **If everything fits**, continue the authorized upgrade without
-   asking about reorganization. Otherwise [make room](#make-room-during-an-upgrade)
-   or pause. Never waive the installer’s own guard. Recheck inputs
-   before each dependent edit. Stop and report any drift or failure.
+1. [Preview the exact change](../../scripts.md#preview-an-upgrade).
+   From the selected checkout run `./install --check-upgrade "$root"`
+   for personal use or `./install --project "$project" --check-upgrade`
+   for a project. Keep tool homes and original `--within` flags. Omit
+   `--update-rules`. Use `--diff` on one authorized private preview
+   per change. Check all files and wiring. Stop for edited blocks.
+   - Reuse complete `bin/context-audit --check-upgrade` results for
+     authorized roots on one trusted installation. Identify missing
+     roots and incomplete coverage without exposing private names.
+     A preview cannot replace an audit.
+   - Pass a nondefault `--budget-bytes N` to preview, install, lint
+     and audit. Leave it off installation checks and version queries.
+     Check local limits and custom fallback names with the owner if
+     unknown. Read missing instructions fully or stop.
+2. Use the reported chain, **Current**, **Refresh** and peak for
+   the planned text. The separate WORKBENCH.md read is outside the
+   automatic limit. Check its contents, links, first entry and
+   [patch policy](../workbench-setup/SKILL.md#set-up-a-new-context-root).
+   Keep stricter rules.
+   - Measure only differences from the preview and additional steps.
+     Count UTF-8 bytes, line endings, pointers, headers, links and
+     replacements once per affected chain and stage. An earlier
+     overflow still matters even if the final text fits. Stop on
+     unverified links or sizes. A personal Codex overflow needs its
+     owner's help. Moving project text cannot fix it.
+3. On exit 0 and a verified fit, continue authorized work. On 1,
+   resolve the blocker or [make room](#make-room-during-an-upgrade)
+   with approval. On 2, denial or incomplete evidence, stop before
+   writing. Recheck before each dependent edit. Repeat preview on any
+   file, plan, checkout or scope change. A size check grants no approval.
 
 ## Move to WORKBENCH.md
 
@@ -484,8 +457,8 @@ Read and edit the marker only on the first line of WORKBENCH.md after
 migration. For legacy inline records, preserve the AGENTS.md line until
 conversion. Never fall back from a broken pair.
 
-Use this on first use of a newer patch in the same minor, at the end
-of fresh setup, or after completing an upgrade. For a private release
+Use this for a newer patch in the same minor, an approved optional
+verification, fresh setup or a completed upgrade. For a private release
 candidate, start this check explicitly on each root, including when
 moving to the final release. Verification covers wiring and structure only.
 
@@ -496,20 +469,15 @@ check and whole-root lint. Earlier results for these checks expire.
 Check that the release evidence and approval still apply. Step 6 is
 a separate final check.
 
-1. **Identify both versions.** Use only the selected, trusted
-   installation. If its source or placement is in doubt, stop before
-   running code. Read the full first line. Run `install --version` alone.
-   Only on the initial pass may you reuse a current result.
-   Require success, an exact `Checkout: vX.Y.Z` or `Checkout: vX.Y.0-rc.N`
-   and matching `Project upgrade target: vX.Y.0`. The installer checks
-   the exact annotated tag against the changelog.
-   - For a trial, dirty or unknown checkout report both lines and
-     keep the field. Use a reliable target only for minor compatibility.
-     Never repeat completed steps solely because a trial can’t verify
-     a release.
-   - Stop on a conflict, unknown major, missing target, damaged,
-     repeated or unknown field. Keep the line. When the project is
-     ahead, offer a tool update, including for the v0.3 format above.
+1. **Identify the release.** Confirm placement, trusted checkout,
+   first line and [compatibility](../../scripts.md#version) first.
+   Stop on conflicts. Run `install --version` alone. Only on the
+   initial pass may you reuse a current result. Require all three
+   lines, exact `Checkout: vX.Y.Z` or `Checkout: vX.Y.0-rc.N` and
+   `Software minor: vX.Y`. The installer checks the annotated tag
+   against the changelog. The required upgrade target may be older.
+   Keep the field on a trial, dirty or unknown checkout. Retain
+   confirmed steps. Never lower a field or replace newer rules.
 2. **Check eligibility.** For `verified` in the same minor, stop on
    an exact match. Otherwise check for a candidate first.
    - **Either version is a candidate.** Compare candidate numbers
@@ -523,8 +491,9 @@ a separate final check.
      local patch is older, [offer an update](#update-the-installation)
      and keep the line. A newer patch needs no checklist or patch log.
 
-   For any other starting line use [Upgrade a project](#upgrade-a-project)
-   unless finishing a proven [fresh setup](../workbench-setup/SKILL.md#set-up-a-new-context-root)
+   An optional minor with no missed checklist needs owner approval,
+   even if automatic patch edits are allowed. Otherwise use
+   [Upgrade a project](#upgrade-a-project) unless finishing a proven [fresh setup](../workbench-setup/SKILL.md#set-up-a-new-context-root)
    or an already completed upgrade. Only accept the successful
    `Fresh setup:` output for this root if its upgrade target matches
    the current **Project upgrade target**. Otherwise check the released
@@ -567,7 +536,7 @@ a separate final check.
    reassess. Use the full **Checkout** release. Replace the final field
    (`verified`, `version` or `change`) with ` · verified vX.Y.Z` or
    ` · verified vX.Y.0-rc.N`. Keep the full candidate suffix. Append
-   it only if there was no field. Preserve all other text.
+   it only if there was no field. Preserve the minimum and all other text.
 7. **Read back the line and lint the changed file.** After a minor
    upgrade lint the whole root again. If a check fails, restore only
    your own edit, and only if unchanged. Lint any restoration. Report
@@ -576,20 +545,17 @@ a separate final check.
 
 ## Upgrade a project
 
-A newer installed minor requires a project upgrade. Offer this procedure
-to the project owner, also for a missing or legacy field outside fresh
-setup. Do independent ordinary work now. Start the upgrade only on
-request or to finish authorized setup or migration.
+Offer this for missed required steps or a missing or legacy field
+outside proven fresh setup. Continue independent work if compatible.
+Start only on request or to finish authorized setup or migration.
 
-1. Check the selected installation and first line as in [Verify a
-   release](#verify-a-release). If a verified marker matches the minor,
-   check eligibility there. If the project is ahead, stop project
-   work and [offer the tool update](#update-the-installation). Have
-   collaborators update their tools before sharing shorter instructions
-   or the new field.
-   Preserve the marker. [Check sizes](#check-sizes-before-an-upgrade)
-   before any upgrade edits even when the installation is current.
-2. Use the **released** [checklists](../../CHANGELOG.md), oldest first.
+1. Follow [Verify a release](#verify-a-release) for identity and
+   eligibility. Below the minimum, stop and [offer an update](#update-the-installation).
+   With newer compatible verification, keep the rules and marker.
+   Have collaborators update before sharing rules that need newer
+   tools. [Check sizes](#check-sizes-before-an-upgrade) before edits.
+2. Use the required [release checklists](../../CHANGELOG.md), oldest first.
+   From v0.6, skip entries marked `Project upgrade: none`.
    Skip the draft under Unreleased, intermediate installs and marker
    edits. When an older checklist names `AGENTS.md` for the first-line
    marker, use the selected marker file for the current layout. A paired

@@ -113,10 +113,10 @@ results. Leave a failed root’s findings and upgrade status unknown.
        [Check a setting](settings-and-memory.md#check-a-setting).
      - *Verification*. Check the setup evidence. A missing field alone
        can’t distinguish fresh setup awaiting verification from an older
-       project that needs an upgrade. Compare each checked root’s field
-       with **Project upgrade target** and report the applicable
-       [next step](../../versioning.md#2-check-your-project). Keep checks
-       read-only even when the local patch is newer.
+       project that needs an upgrade. Reuse each current
+       [compatibility result](../../scripts.md#version). Report minimum
+       conflicts, missed steps and pending verification separately.
+       Keep checks read-only even on a newer patch.
      - *Third-party instruction size*: group locations when you can show
        they use the same dependency. Keep each location and measured size.
        Client truncation requires separate evidence.

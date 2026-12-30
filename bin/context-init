@@ -62,7 +62,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isola
 try:
     from workbench_scope import POINTER, SIBLING, instruction_path, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, has_context_header, project_block, read_git_basis, validate_basis
     from workbench_scope import root_template, instruction_source, is_home, HOME_HELP
-    from workbench_scope import inline_workbench, known_project_block, PROJECT_BEGIN
+    from workbench_scope import inline_workbench, known_project_block, PROJECT_BEGIN, rule_minimum
     from workbench_git import GitMetadata
     from workbench_roots import ROOTS_LIST, checked_list, configured_roots_file
     import workbench_changelog
@@ -155,8 +155,8 @@ def fill(template, values):
     return text
 
 
-def adoption_target():
-    """The project upgrade target in this checkout's changelog."""
+def history():
+    """Read dated releases, required steps and local capability together."""
     try:
         with open(CHANGELOG, encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -165,7 +165,7 @@ def adoption_target():
     except (OSError, UnicodeDecodeError) as e:
         raise InitError(f"{CHANGELOG}: {getattr(e, 'strerror', None) or e}")
     try:
-        return workbench_changelog.adoption_target(workbench_changelog.versions(lines)[0])
+        return workbench_changelog.versions(lines)
     except workbench_changelog.Unusable as e:
         raise InitError(f"{CHANGELOG}: unusable: {e}")
 
@@ -409,6 +409,14 @@ def activate(src, dst):
         raise OSError(ctypes.get_errno(), "could not activate the index exclusively")
 
 
+def fresh_advice(info):
+    if info.software != info.release[:2]:
+        action = "development software. Leave verification pending"
+    else:
+        action = 'finish with "Verify a release" in workbench-maintain'
+    return f"Fresh setup: {action} (upgrade target {workbench_changelog.version_text(info.target)})"
+
+
 def init_home(root, args, scope):
     """An explicit, fresh personal setup. Never enumerate the account."""
     from pathlib import Path
@@ -426,15 +434,17 @@ def init_home(root, args, scope):
     if args.register_home:
         if home_state(folder) != "verified":
             raise InitError("verify home before registration")
+        check_versions((folder / SIBLING).read_text(encoding="utf-8"), root, history(), False)
         chosen = configured_roots_file(args.roots_file, scope, INSTALL_DIR, sys.argv[0], args.within)
         print(list_root(root, chosen, scope))
         return
     if args.roots_file not in (None, "none"):
         raise InitError("select a list only with --register-home after verification")
 
-    target = adoption_target()
+    info = history()
     date = datetime.datetime.now().astimezone().strftime("%Y-%m-%d · UTC%z")
     instructions, index = home_templates(folder, date)
+    check_versions(instructions[HOME_FILES.index(SIBLING)], root, info, False, generated=True)
     context = folder / "context"
     staged = context / STAGED
     active = context / "README.md"
@@ -477,12 +487,25 @@ def init_home(root, args, scope):
     if home_state(folder) != "pending":
         raise InitError("check activated home instructions")
     print(f"context root: {root}")
-    print(f'Fresh setup: finish with "Verify a release" in workbench-maintain '
-          f'(upgrade target {workbench_changelog.version_text(target)})')
+    print(fresh_advice(info))
     print("known roots: not registered. Only after verification and list review, use --home --register-home.")
 
 
-def marker_advice(first, root, instructions, marker, target, project):
+def check_versions(body, root, info, project, *, generated=False):
+    """Stop before setup can touch an incompatible or newer root."""
+    try:
+        field = workbench_changelog.checkpoint(body.partition("\n")[0], root)
+        minimum = rule_minimum(body, project, generated=generated)
+    except workbench_changelog.InvalidCheckpoint as error:
+        raise InitError(str(error)) from error
+    problem = workbench_changelog.checkpoint_problem(field, info.software, minimum)
+    if problem:
+        raise InitError(problem)
+    if info.newer_verification(field):
+        raise InitError(f"keep {field}. Use matching trusted tools for setup")
+
+
+def marker_advice(first, root, instructions, marker, info, project):
     """Report version problems even when an unsupported conversion stops setup."""
     todo = []
     try:
@@ -490,7 +513,8 @@ def marker_advice(first, root, instructions, marker, target, project):
     except workbench_changelog.InvalidCheckpoint as e:
         todo.append(f"{os.path.basename(instructions)} exists: {e}. Review the first line before changing it.")
     else:
-        problem = workbench_changelog.checkpoint_problem(checkpoint, target)
+        problem = None if instructions.endswith(SIBLING) else workbench_changelog.checkpoint_problem(
+            checkpoint, info.software)
         if problem:
             todo.append(f"{os.path.basename(instructions)} exists: {problem}")
         recorded = f" · {checkpoint}" if checkpoint else ""
@@ -598,13 +622,13 @@ def main(argv):
     index = os.path.join(root, "context", "README.md")
     named = "." if repository else root
     marker = f"Context root: {named} · standard: {standard}"
-    target = adoption_target()
+    info = history()
     pending_pointer = instructions == agents and lexists(agents)
     if pending_pointer:
         with open(agents, encoding="utf-8") as f:
             previous = f.read()
         if inline_workbench(previous):
-            advice = marker_advice(previous.partition("\n")[0], root, agents, marker, target, project)
+            advice = marker_advice(previous.partition("\n")[0], root, agents, marker, info, project)
             raise InitError(f"{agents}: preserve the existing Workbench instructions. "
                             "See upgrade-v0.6.md for v0.5.0 recovery or deferred personal adoption."
                             + "".join("\n" + item for item in advice))
@@ -619,6 +643,7 @@ def main(argv):
             body = f.read()
         if project != (PROJECT_BEGIN in body.splitlines()):
             raise InitError(f"{sibling}: use the installation selected by the existing instructions")
+        check_versions(body, root, info, project)
         if project:
             section = PROJECT_BEGIN + body.partition(PROJECT_BEGIN)[2].partition("<!-- END context-workbench -->")[0]
             if not known_project_block(section + "<!-- END context-workbench -->", project_block(INSTALL_DIR)):
@@ -675,6 +700,15 @@ def main(argv):
     now = datetime.datetime.now().astimezone()
     values = {"ROOT": named, "NAME": os.path.basename(root) or root,
               "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": standard}
+    proposed = None
+    if instructions != sibling or installer_only is not None:
+        proposed = fill(root_template(project), values)
+        if installer_only is not None:
+            nl = "\r\n" if "\r\n" in installer_only else "\n"
+            proposed = proposed.replace("\n", nl) + nl + installer_only
+        elif direct:
+            proposed += "\n" + initial
+        check_versions(proposed, root, info, project, generated=True)
     created, todo = [], []
 
     for folder in folders:
@@ -691,13 +725,10 @@ def main(argv):
     )
     for rel, template in files:
         path = os.path.join(root, rel)
-        if rel == SIBLING:
-            if installer_only is not None:
-                nl = "\r\n" if "\r\n" in installer_only else "\n"
-                prefix = fill(template, values).replace("\n", nl)
-                replace_scaffold(path, installer_only, prefix + nl + installer_only)
-                created.append(rel)
-                continue
+        if rel == SIBLING and installer_only is not None:
+            replace_scaffold(path, installer_only, proposed)
+            created.append(rel)
+            continue
         if rel == "AGENTS.md" and installer_only is not None:
             with open(path, encoding="utf-8", newline="") as f:
                 original = f.read()
@@ -707,10 +738,10 @@ def main(argv):
             continue
         if os.path.lexists(path):
             continue
+        if rel == SIBLING and proposed is None:
+            raise InitError(f"{path}: instructions disappeared during setup")
         with open(path, "x", encoding="utf-8") as f:
-            f.write(fill(template, values))
-            if direct and rel == SIBLING:
-                f.write("\n" + initial)
+            f.write(proposed if rel == SIBLING else fill(template, values))
         created.append(rel)
 
     instructions = sibling if pending_pointer else str(instruction_path(root))
@@ -720,12 +751,11 @@ def main(argv):
         todo.append("Setup incomplete. Keep AGENTS.md and insert this exact pointer at the top with approval. "
                     "Then rerun context-init and check the pair.\n\n" + POINTER)
         todo.append(UPGRADE)
-    todo.extend(marker_advice(first, root, instructions, marker, target, project))
+    todo.extend(marker_advice(first, root, instructions, marker, info, project))
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if fresh:
-            todo.append('Fresh setup: finish with "Verify a release" in workbench-maintain '
-                        f'(upgrade target {workbench_changelog.version_text(target)})')
+            todo.append(fresh_advice(info))
         else:
             todo.append(f"Existing work: {UPGRADE}")
     claude = os.path.join(root, "CLAUDE.md")

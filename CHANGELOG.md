@@ -3,11 +3,23 @@
 [Do I need to upgrade this project?](versioning.md#2-check-your-project) · [Moving from testers](tester-migration.md) · [Writing a release entry](CONTRIBUTING.md#writing-a-release-entry)
 
 Read releases newest first. Apply the checklists you need **oldest first**.
-A minor release requires a project upgrade. A patch can advance the
-[verified release](versioning.md) without an upgrade. The oldest entry
-includes the *baseline* for projects with no record of completed steps.
+From v0.6, follow entries marked **Project upgrade: required**. Other
+releases can advance [verification](versioning.md) without a project
+upgrade. Keep previous steps, including the baseline, for older records.
 
 ## Unreleased
+
+Software minor: v0.6
+
+### Separate software updates from project upgrades
+
+`install --version` adds a third line, **Software minor**. Update any
+jobs that read two lines or treat the last line as the upgrade target.
+Use **Project upgrade target** for required checklists only. Both modes
+now declare `Requires Workbench: v0.6` in their rules. A teammate with
+a later compatible release can verify the project without raising that
+minimum. Keep the newer marker and instructions. Previews show when
+collaborators will need newer tools and flag custom startup text for review.
 
 ### Shorter startup and in-place upgrades
 
@@ -59,9 +71,9 @@ Follow the [v0.5 to v0.6 guide](upgrade-v0.6.md) in the incoming release.
    Reinstall in place. Check the software and caller results.
 3. **Each adopting project** · Update collaborators first. Replace the
    old personal startup section with the short one, keeping local rules.
-   The installer handles recognized home text. Confirm the new reminder
-   and existing scoped checks in project installs. Check fresh startup, audit reminders
-   and pickup before recording the verified release.
+   The installer handles recognized home text. Review the shorter
+   project instructions and scoped checks. Confirm the minimum, fresh
+   startup, audit reminders and pickup before recording verification.
 
 ## v0.5.0 (2026-12-17)
 

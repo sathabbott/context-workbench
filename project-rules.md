@@ -1,11 +1,50 @@
+Requires Workbench: v0.6
+
 ## Workbench installed in this project
 
-This block selects a project installation. Its folder is the project folder. Respect restrictions already loaded. Do not follow a home context pointer or probe home for context. Use only this project's Workbench even with personal rules or skills loaded. **Wait for required checks before requesting task data.**
+Respect loaded restrictions. Never follow a home pointer or probe home
+for context. At startup and after compaction, work in order. Wait for
+each full result. Finish truncated reads. Stop and report missing,
+denied or unclear checks. No parallel requests. No routine network lookup.
+Until the checks pass, read only instructions, placement, discovery,
+index and assignment records. Never search for task files, even by
+name, or list directory trees during startup.
 
-1. Run `pwd -P` alone if you have not already done so. Set `project` to this file’s folder on that physical path. From a subfolder use the ancestor containing this file. Inspect `$project/.agents/context-workbench` without running it. If confirmed absent, recommend and offer setup and continue ordinary work under available rules without Workbench. A broken link or denial cannot prove absence. Never substitute a home copy.
-2. **Before running local software**, match the physical project folder and the checkout or link to the private record in this `WORKBENCH.md` (plain folder) or `.agents/context-workbench-local.md` (Git). Read the named in-project parent rules. Standalone applies only here. Reconfirm after moves or enclosing workspace changes. Stop and report missing placement, required rules or worktree metadata. In a fresh clone without a private record, authorized setup may establish placement before ordinary work.
-   - If Workbench is present but the saved project path is confirmed stale, pause Workbench until fixed. Confirm and read current parent rules or confirm none apply here. The old record alone cannot prove this. If unsure, pause and ask. Once confirmed, independent work like a permitted CSV row count needs no Workbench command or version result.
-3. Confirm a regular `templates/WORKBENCH.md` in the selected checkout. If missing, stop and offer tools with that template (v0.5 or later). After placement run `"$project/.agents/context-workbench/bin/context-root" "<absolute task folder>" --within "$project"` by absolute path. Stop on failure or a missing declared root. Success with no root and none declared needs no index, assignment or version check. For a found root, read its instructions, index and assignment. Check holds, ownership and transfers. Only then run `"$project/.agents/context-workbench/install" --version` alone. Wait for success. Pass `--within "$project"` to each context script and `--project "$project"` to other installer commands. Repeat any original `--within` options on installer commands. Confirm any extra scope with the person who set up the project.
+1. Run `pwd -P` alone. Set `project` to this file’s folder on that
+   physical path. Keep the original task folder. Inspect only
+   `$project/.agents/context-workbench` for Workbench. Confirm trust
+   before running local software. If confirmed absent, offer setup
+   and follow available instructions, holds and known limits for
+   independent work. A broken link or denial never proves absence.
+2. Match the project and checkout or link to the private placement in
+   this file (plain folder) or `.agents/context-workbench-local.md` (Git).
+   Read the named in-project parent rules. Standalone applies only here.
+   Reconfirm after moves or workspace changes. With no record, authorized
+   setup can establish placement first. For a confirmed stale project
+   path pause Workbench. Read current parent rules or confirm none apply
+   here, independently of that record. Only then may permitted independent
+   work continue without Workbench commands or a version result.
+3. Confirm a regular `templates/WORKBENCH.md` in the selected checkout.
+   If a tool rejects `--chain` or `--compatibility`, stop and offer to
+   update the project tools. Never retry without the option.
+   Run `"$project/.agents/context-workbench/bin/context-root" --chain --within "$project" "<absolute task folder>"`.
+   Keep `--within "$project"` on context commands. Repeat any additional
+   authorized `--within` options. Never expand scope on your own.
+4. A missing declared root stops work. With no root and none declared,
+   skip index, assignment and version checks. Otherwise apply the chain
+   outermost first. Read each missing instruction file in full separately,
+   including required siblings. Use AGENTS.override.md where present.
+   Check repository rules even if not loaded. Use the innermost task root.
+   If it differs from `$project`, confirm its own placement and trusted
+   tools first. Use that root as `$project`. Stop on conflicting installations.
+   Read its entire `context/README.md`, the assignment header alone,
+   then its relevant section. Check authorization, ownership and holds.
+5. Run `"$project/.agents/context-workbench/install" --project "$project" --compatibility`
+   alone. Repeat original scope options on the installer and use
+   `--project "$project"` for project operations. Follow its advice.
+   Exit 0 allows independent work within scope. Stop on 1 or 2, missing
+   commands or missing software minor. Offer an update for older tools.
+   Repeat on change. Check each task root before using it.
 
 For a Workbench procedure, open `.agents/context-workbench/skills/<skill>/SKILL.md` by path. Follow that checkout's scripts, guides and CHANGELOG. Start with the procedure's required steps, including ownership checks. A project skill wins any name collision.
 

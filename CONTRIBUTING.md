@@ -139,7 +139,7 @@ the maintainer. Then use all the sections below that apply.
 - **Release notes**
   - The scripts read `CHANGELOG.md`. [Preview the notes](#preview-the-guides).
     Check the [entry format](#writing-a-release-entry)
-    and both lines of [`./install --version`](versioning.md#1-check-your-workbench).
+    and all three lines of [`./install --version`](versioning.md#1-check-your-workbench).
     Before tagging, the checkout can still show the previous tag plus
     commits. The project upgrade target should already be correct.
 
@@ -280,19 +280,24 @@ pip itself can still change. Local previews use `website/requirements.txt`.
 
 ## Releases
 
-Give the expected impact even if the release number is still open.
+Give the expected release impact and any required project action
+separately, even if the release number is still open.
 Use `none` for changes confined to this repository’s own workflow or
 tests. They don’t need a Workbench release.
 
 - **Major**
-  - Stays at zero before 1.0. The rule for later major versions is open.
+  - Stays at zero before 1.0. No compatibility promise yet. A future
+    incompatible change to the [public interface](versioning.md)
+    needs a major release from 1.0 on. Stop until a reviewed migration
+    supports it, with owner consent, trusted instructions, a preview,
+    a backup and verification.
 - **Minor**
-  - Increment the minor and start at patch zero when existing projects have
-    a required action. A checklist can cover several such actions. A project
-    records one verified release after the applicable steps and checks pass.
+  - Start a new minor for features or required changes. State explicitly
+    whether existing projects have steps to take. A checklist can cover
+    several actions. Record verification only after the checks pass.
 - **Patch**
-  - Increment the patch when no project upgrade or collaborator update
-    is required. Successful verification can advance the recorded patch.
+  - Use a patch for compatible fixes. No project or collaborator update
+    may be required.
 
 [Compare the checkout and the project’s verified release](versioning.md).
 
@@ -300,8 +305,8 @@ tests. They don’t need a Workbench release.
 
 1. Once the maintainer chooses what to release, create a temporary
    release branch from the reviewed source. Use `main` for compatible
-   work that can ship as a patch. Use reviewed `dev` work for a minor
-   that requires project changes. Carry forward compatible changes
+   work that can ship as a patch. Use reviewed `dev` work for a minor.
+   Carry forward compatible changes
    already on `main`.
 2. Open the release pull request into `main`. Verify the full release
    tree and its checks. Ask the maintainer to approve the merge.
@@ -320,21 +325,27 @@ tests. They don’t need a Workbench release.
 - **Where to write it**
   - Add one entry per release at the top of [CHANGELOG.md](CHANGELOG.md).
     Keep released instructions as written. Collect proposed steps under
-    one free-text `## Unreleased` heading. When preparing the release,
-    remove draft-only notes and replace the heading with a dated release
-    heading. That’s when the upgrade target can change. Keep the released
+    one `## Unreleased` heading. Once development tools support the next
+    minor, you can put `Software minor: v0.6` (with that minor) on
+    the first nonblank line below it. Remove that line and draft notes
+    when dating the release. Only then can the target change. Keep the released
     entry as the first level-two heading, before any fenced code.
 - **How to format the heading**
   - The scripts read level-two release headings outside code fences.
     Use `## vMAJOR.MINOR.PATCH (YYYY-MM-DD)`. Only the newest entry may
     use `## vMAJOR.MINOR.0-rc.N (YYYY-MM-DD)` for a release candidate.
     Start N at 1 and omit leading zeros.
+  - For each new entry, put `Project upgrade: required` or
+    `Project upgrade: none` on the first nonblank line after the heading.
+    A patch always uses `none`. Give every required minor a checklist.
   - Fenced examples don’t count. Keep free-text headings distinct
     from release headings. The checker treats `## Change 5` as an old
     release heading and stops.
   - List versions in descending numeric order. Include a patch-zero
     entry for every minor version since the baseline. Check
-    [both version lines](#which-checks-do-i-need) after editing.
+    [all three version lines](#which-checks-do-i-need) after editing.
+    When the release decision changes, update the independent expected
+    values in `tests/run-tests` and `tests/test_install_version.py`.
 
 The oldest entry is the baseline. It lists everything a project needs to do
 to record that version. The maintainer may fold old entries into a new

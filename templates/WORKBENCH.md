@@ -16,11 +16,12 @@ revisions, readiness or unattended preparation, even without a root.
 Drafts and readiness questions are read-only. If asked to prepare
 unattended work, save the plan where safe. Saving never starts work.
 
-Check ownership and holds before searches or inputs. To start a saved
-step, stop if someone else owns it or a transfer is pending. If it's
-unassigned, record yourself as owner or ask the named coordinator to,
-then start. Use `workbench-refresh` for the same owner and
-`workbench-handoff` to make, verify or dispute a transfer. For assigned
+Check authority, holds, ownership and pending transfers first. If
+assigned, start. For an unassigned saved step record pickup or ask
+the named coordinator once and proceed. Tiny independent tasks may
+report pickup and completion together. Stop on conflicts. Synchronize
+before overlapping edits or irreversible actions. Use `workbench-refresh`
+for the same owner and `workbench-handoff` for transfers. For assigned
 roles open `workbench-roles` and the relevant role files.
 
 **At the agreed stop or release** (`workbench-roles`), end that duty.
@@ -107,12 +108,16 @@ records until the checks pass. No routine network lookup.
    With no root, skip the index and version check.
 4. Run `~/.agents/context-workbench/install --compatibility "<absolute root>"`
    alone for each task root at startup, after compaction and on change.
-   Follow its advice. On exit 1 stop project work and keep the field. Offer
+   Follow its advice. Stop on a missing command or software minor.
+   On exit 1 stop project work and keep the field. Offer
    the required update for older tools. Exit 2 means the check failed.
    Exit 0 allows independent work subject to existing limits.
 
+<!-- End personal startup -->
+
 Use `workbench-maintain` for updates, project upgrades and verification.
-Ask about an optional patch even on read-only tasks. A newer patch starts
+Ask once about an older installed patch even on read-only tasks.
+Only a newer installed patch in the same minor starts
 verification automatically. Failure pauses only verification and work
 that needs it. Respect the local edit rules. Never lower a field, infer a
 patch, record a trial or advance a candidate automatically. After any
@@ -124,7 +129,6 @@ installer check, full lint and another version check just before the edit.
 - For Markdown in context and logs other than the index, request the
   seven-line header alone. Wait before requesting only the sections
   you need. Finish truncated reads in parts.
-<!-- End personal startup -->
 - `status`: `active` is current; `reference` is reasoning and evidence (the
   decisions win); `history` is only for questions about the past.
 - Record a decision, a state change or a lesson in its file as soon as it is

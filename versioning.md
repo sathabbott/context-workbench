@@ -14,8 +14,13 @@ Older projects may still have it in `AGENTS.md`.
   - Your *checkout* is the folder with the Workbench software you use.
     The `Checkout` line identifies the copy in that folder.
 - **Project upgrade target**
-  - The newest minor in that checkout’s [changelog](CHANGELOG.md),
-    shown with patch zero.
+  - The last required checklist in the [changelog](CHANGELOG.md).
+    It stays the same through patches and optional minors.
+- **Software minor**
+  - The major and minor these tools support, even without Git.
+- **Requires Workbench**
+  - The oldest software minor that can read these rules. Look in
+    `WORKBENCH.md`. Recording a newer release leaves this limit alone.
 - **Verified release**
   - The latest Workbench version verified for that context root.
     Its installation and project files passed structural checks then.
@@ -26,14 +31,14 @@ Keep earlier records until you [upgrade the project](#3-upgrade-when-there-are-s
 If you’re [moving from `testers` to `main`](tester-migration.md), switch
 the checkout first.
 
-Workbench follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
-Its public interface covers documented commands and options, documented
-output and file formats, and documented skill workflows. During 0.x,
-[a minor requires a project upgrade and a patch doesn’t](CONTRIBUTING.md#releases).
+The public interface covers documented commands, options, output, file
+formats and skill workflows. During 0.x it can change. A [minor release](CONTRIBUTING.md#releases)
+can add features without requiring a project upgrade. Patches are
+compatible fixes. From 1.0 the plan is [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 1. Check your Workbench
 
-Your agent checks each root on first use in a session. To check for
+Your agent checks each root at startup and after compaction. To check for
 yourself, start with the installation named by `standard:`.
 
 - **Project installation**
@@ -54,21 +59,18 @@ Otherwise run this command by itself from the selected checkout.
 ./install --version
 ```
 
-Suppose you installed v0.5.3. In this example the *major* is 0, the
-*minor* is 5 and the *patch* is 3. A patch adds no upgrade steps, so
-the target stays at v0.5.0.
+Suppose v0.6 requires a project change and v0.7 adds an optional feature.
+At v0.7.2 the *major* is 0, the *minor* is 7 and the *patch* is 2.
 
 ```text
-Checkout: v0.5.3
-Project upgrade target: v0.5.0
+Checkout: v0.7.2
+Project upgrade target: v0.6.0
+Software minor: v0.7
 ```
 
-Already have a single line like `v0.3.x · change N`? That’s the older
-v0.3 format. For a v0.5 project, stop project work, keep the marker
-and [update the selected installation](#update).
-
-Otherwise check for success and both lines. Resolve any error or missing
-target before continuing. If `Checkout` doesn’t give an exact release,
+Check for success and all three lines. Only [confirmed v0.5 tools](upgrade-v0.6.md)
+use two. For missing lines or versions before v0.5, stop and
+[check recovery](upgrade-v0.6.md#v050-recovery). If `Checkout` doesn’t give an exact release,
 [check what it means](#what-else-might-checkout-say).
 
 ## 2. Check your project
@@ -98,47 +100,35 @@ or alongside a required placement or version check. If that check is
 missing, pending, denied, failed or inconclusive, those reads stay
 on hold. The agent can still help resolve the problem.
 
-Compare the major and minor in **Project upgrade target** with the
-project’s record first. Ignore the older tag in a [trial](#what-else-might-checkout-say).
+**Can you work with a teammate’s newer file?** Suppose they verified
+the project on v0.7.2. An existing installation can keep using v0.6
+if the file says `Requires Workbench: v0.6`. Keep the marker and rules
+intact. Use matching trusted tools to set up a new clone, repair or
+remove the project installation, or change its rules or private settings.
 
-If those numbers match and the project has a `verified` field, look for
-an exact release in `Checkout`.
+Have your agent run the [compatibility check](scripts.md#version) on
+each root. In the trusted checkout, use `./install --compatibility "$root"`
+for a personal installation. For a project installation use
+`./install --project "$project" --compatibility` with the same
+`--within` options as before. Run just the one command.
 
-- **Either one is a private release candidate**
-  - [Order candidates by number, before all finals in that minor](skills/workbench-maintain/SKILL.md#verify-a-release).
-    A match needs no action. Stop if your checkout is earlier. If it’s
-    later, continue independent work while the owner reviews the
-    checklist and approves verification. Keep candidate records private.
-- **Both are final releases**
-  - Compare patches numerically.
-
-Suppose your project says `· verified v0.5.2`.
-
-| You run | Project verified at v0.5.2 |
+| Result | What to do |
 |---|---|
-| Confirmed absent | The agent offers setup. Follow available rules, holds and known limits. A broken link or denied read is a reason to stop. |
-| v0.4.2 | Stop project work. The agent explains and offers the required tool update. Keep the version field even if older tools reject it. |
-| v0.5.0 | Keep working. The agent recommends an optional update. Choose this chat, a separate chat or keep your version. |
-| v0.5.2 | Keep working. No further check is needed. |
-| v0.5.3 | The agent starts verification automatically. Keep working while it checks the patch. No upgrade checklist. |
-| v0.6.0 | The agent offers the owner the [required project upgrade](#3-upgrade-when-there-are-steps-to-do). Independent work can continue. |
+| Stop or check failed | Keep the file. Resolve missing or conflicting information with the owner. If your software is below the minimum, [update it](#update). |
+| Required steps since verification | Offer the owner the [project upgrade](#3-upgrade-when-there-are-steps-to-do). Wait for approval. Independent work can continue. |
+| Later compatible release, no required steps | Offer [verification](skills/workbench-maintain/SKILL.md#verify-a-release). Keep the old marker until approved. |
+| Same final release | Keep working. |
+| Older installed patch | Keep working. Choose whether to update here, in another chat or leave it. |
+| Newer installed patch | The agent starts verification. It can record the patch only with both task and project permission. Tracked edits need review. |
+| Trial, dirty or unknown checkout | Only the software minor and required steps are known. Keep the field. |
+| Private release candidate | Keep it private. Check the [candidate order](skills/workbench-maintain/SKILL.md#verify-a-release) and get approval before advancing. |
 
-- **What if I decline the patch?**
-  - Your version is compatible. You can also keep working while you
-    decide. The project’s record never moves backward. If you accept,
-    the agent [updates the selected installation](#update)
-    and checks it with its owner’s approval.
-- **What changes after a successful check?**
-  - The agent checks the installation and lints the entire project.
-    If it needs confirmation that v0.5.3 is the release you installed,
-    it asks before recording it. You can keep working.
-  - The agent can record `· verified v0.5.3` if the project allows
-    automatic patch edits and the task permits this edit, or if the
-    owner approves the proposed change within the task’s scope. Use
-    normal review on an authorized branch for tracked files. A failed
-    check or read-only task leaves the field alone. After any wait,
-    [repeat verification](skills/workbench-maintain/SKILL.md#verify-a-release),
-    including the final version check just before writing.
+A v0.5 file may have no minimum. Keep its evidence when you update.
+A file verified at v0.6 or later needs a minimum. If it’s missing, stop
+and recover the reviewed instructions. Never invent a value or lower a
+record. After any wait, [repeat verification](skills/workbench-maintain/SKILL.md#verify-a-release)
+before editing.
+
 - **What if the installation is unavailable?**
   - A denied read, a broken link or missing required rules still stop
     the work that needs them. Never switch to a different installation.
@@ -153,15 +143,15 @@ Suppose your project says `· verified v0.5.2`.
 
 ## 3. Upgrade when there are steps to do
 
-Use this for a newer minor, an older project record or a setup whose
+Use this for a missed checklist, an older project record or a setup whose
 evidence is missing or out of date. Reuse steps you can confirm.
 
 | Last field on line one | Where to start |
 |---|---|
-| `· verified v0.5.2` with a newer minor installed | Start with the next minor after v0.5. |
-| `· version` at v0.4.0 or later | Start with the next minor after the one recorded. Recheck completed steps and guidance even if the minor is current. |
-| `· change 3` | Follow v0.4.0 and later minor checklists. Skip the baseline. |
-| `· change 0` through `· change 2`, a version below v0.4, or no field without current setup evidence | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects), then each applicable minor. |
+| `· verified v0.5.2` with newer tools | Apply required checklists after v0.5, oldest first. Skip optional minors. |
+| `· version` at v0.4.0 or later | Check earlier steps, then take required steps after the recorded minor. |
+| `· change 3` | Follow v0.4.0 and later required checklists. Skip the baseline. |
+| `· change 0` through `· change 2`, a version below v0.4, or no field without current setup evidence | Check the [baseline](CHANGELOG.md#baseline-for-older-or-unrecorded-projects), then each required checklist. |
 | Unknown major or change number, conflicting or damaged fields | Stop. Keep the line and resolve it with the owner. |
 
 1. **Choose the release once.**
@@ -230,14 +220,14 @@ before proposing any moves.
 |---|---|
 | `v0.4.0` alone | An exact local *annotated tag*, the kind the maintainer puts on a release commit. |
 | `v0.5.0-rc.1` | First private *release candidate* for v0.5.0. The upgrade target is v0.5.0. |
-| `v0.4.0-2-g1a2b3c4` | A *trial*, two commits past the tag. You may be between releases or missing a tag. Use the target for the minor. |
+| `v0.5.0-2-g1a2b3c4` | A *trial*, two commits past the tag. You may be between releases or missing a tag. |
 | A name ending in `-dirty` | [Inspect local changes](#recover-from-local-changes-in-the-installed-copy) before updating. |
 | A short commit hash | No matching tag was reachable. This can happen in a shallow clone. |
 | `unknown` and a reason | Git couldn’t identify the checkout, for example in an archive. The target can still be available. |
 
 A trial, dirty checkout or unknown version can’t establish a release.
-A reliable target still tells you which minor applies. Keep the version field.
-If the target is absent or conflicts with the tag, resolve that first.
+Use the reported software minor for compatibility. Keep the version field.
+Resolve missing lines or conflicts with the tag before continuing.
 
 **Expected a different tag?** Keep private candidate tags local.
 For a release on `main` from a trusted `origin`, [verify just that
@@ -273,7 +263,7 @@ Workbench ignores lightweight tags and tags outside the changelog’s
     if it differs.
 - **Do I need to upgrade a project?**
   - In the Workbench checkout run `./install --version` on its own.
-    [Compare both lines with the project’s verified release](#2-check-your-project).
+    [Check the result against the project](#2-check-your-project).
   - A file audit can flag an upgrade even on exit 0. To record a release,
     [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
 
@@ -393,7 +383,7 @@ on the install step only. **Stop at the first error.**
     with the original `--within` flags on both.
 
 Expect **no output and status 0** from each installation check.
-Run `./install --version` separately and confirm both lines again.
+Run `./install --version` separately and confirm the output again.
 Open a fresh session before relying on
 the new rules. [Carry your custom size limit into lint and audit](scripts.md#whats-the-size-budget).
 [Compare each project with the installed version](#2-check-your-project).

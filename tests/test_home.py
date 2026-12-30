@@ -7,6 +7,8 @@ suite = runpy.run_path(str(Path(__file__).with_name("run-tests")))
 
 
 class HomeTests(suite["Base"]):
+    minors = (6, 5, 4)
+
     def setUp(self):
         super().setUp()
         self.h = Path(self.home)
@@ -151,6 +153,7 @@ class HomeTests(suite["Base"]):
         install.write_text("#!/bin/sh\nexit 0\n")
         install.chmod(0o700)
         project = self.make_root()
+        self.use_pair(project)
         for folders in ((self.home,), (self.home, project), (project, self.home)):
             code, out, err = self.run_bin("context-audit", *folders)
             self.assertEqual((code, err), (0, ""), out + err)
@@ -175,6 +178,8 @@ class HomeTests(suite["Base"]):
         self.setup_home()
         parent = self.make_root(str(self.h / "many/levels/parent"))
         child = self.make_root(str(Path(parent) / "child"))
+        self.use_pair(parent)
+        self.use_pair(child)
         self.assertEqual(self.run_bin("context-root", child)[1], child + "\n")
         self.assertClean(self.lint(child))
         repo = self.make_repo(self.path("home/many/levels/parent/repo"), {"a": "one"})
@@ -251,6 +256,7 @@ for fn in ('stat', 'lstat', 'scandir', 'listdir', 'open'):
     def test_project_scope_never_uses_home(self):
         self.setup_home()
         project = self.make_root(str(self.h / "child"))
+        self.use_pair(project)
         self.marker_file.unlink()
         self.assertEqual(self.run_bin("context-root", "--within", project, project)[1], project + "\n")
         self.assertClean(self.lint("--within", project, project))

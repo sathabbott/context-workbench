@@ -16,6 +16,9 @@ Use its `templates/`, [script reference](../../scripts.md) and full
 paths to `bin/context-init` and `bin/context-lint`. Pass the absolute
 root path to lint to check the whole root.
 
+If setup reports development software, leave verification and home
+registration pending. Never record a trial as a release.
+
 If the requested folder is home, use only [Offer home during personal installation](#offer-home-during-personal-installation).
 Stop on collisions. Never inventory or migrate home, including its notes.
 

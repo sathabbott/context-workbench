@@ -9,7 +9,11 @@ import subprocess
 import workbench_scope as scope
 
 suite = runpy.run_path(str(Path(__file__).with_name("run-tests")))
-V05 = (Path(__file__).parent / "fixtures/personal-v05.txt").read_text()
+FIXTURES = Path(__file__).parent / "fixtures"
+V05 = (FIXTURES / "personal-v05.txt").read_text()
+SHORT = (FIXTURES / "personal-short.txt").read_text()
+V05_PREFIX, delimiter, rules = (FIXTURES / "project-v05.txt").read_text().partition(scope.PROJECT_BEGIN)
+V05_BLOCK = delimiter + rules.removesuffix("\n")
 STEP = """- Step 1 · Once check 1 below confirms the file, read
   `~/.agents/context-workbench/templates/WORKBENCH.md` in full in a
   separate call, unless you already have since startup or compaction.
@@ -29,6 +33,9 @@ revision, holds and agreed work. Route by request facts alone.
 Never ping a retired assignment. If unclear, hold and ask once.
 
 """
+
+
+PR53_BLOCK = V05_BLOCK.replace("“Hold off on running the fit”", REMINDER + "“Hold off on running the fit”", 1)
 
 
 class UpgradeTests(suite["InstallBase"]):
@@ -67,7 +74,7 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual(self.run_bin("context-root", child), (0, self.home + "\n", ""))
         self.assertClean(self.lint(self.home))
         self.assertProblems(self.install("--check"), "WORKBENCH.md", "backup")
-        for root in (self.home, self.make_root()):
+        for root in (self.home, self.make_root(checkpoint=4)):
             code, out, err = self.install("--check-upgrade", root)
             self.assertEqual((code, err), (0, ""), out + err)
             self.assertIn("Home: installer can update", out)
@@ -136,6 +143,19 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertIn("v0.5.0-1-g", self.install("--version")[1])
         self.assertEqual(self.install()[0], 0)
         self.assertClean(self.install("--check"))
+
+    def test_newer_home_verification_requires_matching_tools_for_repair(self):
+        self.enable(version="v0.6.1")
+        self.file.write_text(self.current)
+        self.assertClean(self.install("--check"))
+        link = Path(self.codex_link)
+        link.unlink()
+        report = self.assertProblems(self.install("--check"), "missing", "use matching trusted tools")
+        self.assertNotIn("run install", report)
+        self.assertError(self.install(), "matching trusted tools")
+        self.assertFalse(link.is_symlink())
+        self.assertEqual(self.file.read_text(), self.current)
+        self.assertFalse(self.backups())
 
     def test_disabled_and_interrupted(self):
         index = self.folder / "context"
@@ -300,7 +320,7 @@ class UpgradeTests(suite["InstallBase"]):
         templates = Path(suite["AGENTS"], "templates")
         intermediate = DEV.replace("Once check 1 below confirms", "Once you confirm")
         current = (templates / "root-WORKBENCH.md").read_text().partition("\n")[2]
-        prefixes = [HOME + text for text in (V05, intermediate, DEV, current)]
+        prefixes = [HOME + text for text in (V05, intermediate, DEV, SHORT, current)]
         self.assertEqual([(len(p), hashlib.sha256(p.encode()).hexdigest()) for p in prefixes],
                          list(scope.HOME_PREFIXES))
         for p in prefixes:
@@ -310,11 +330,14 @@ class UpgradeTests(suite["InstallBase"]):
         project = scope.project_block(templates.parent)
         for body in (shared, project):
             self.assertEqual(body.count(REMINDER), 1)
-        # Only the common reminder changes the v0.5 project block.
+        # Historical inputs must stand independently of today's generator.
+        self.assertTrue(scope.known_project_block(V05_BLOCK, project))
+        self.assertTrue(scope.known_project_block(PR53_BLOCK, project))
         for body, digest in (
-            ((templates / "project-WORKBENCH.md").read_text(),
+            (V05_PREFIX.removesuffix("\n"),
              "7e3216207cb0787da07bc1790b41036f15cf08a087bb19afa3ff32b6bab25d12"),
-            (project.replace(REMINDER, ""),
+            (PR53_BLOCK, "4c5d19e94bb14112ffcfc6d81bb7e930c46736f81a2ca39e2f691ef0c37a9470"),
+            (V05_BLOCK,
              "5bfd50ae4632a405b7b2ba2a932a66a5ea24275d6fa07399c9e1d67f0c3f52c9"),
             (scope.HOME_POINTER, "db6bff91ef32a5e92a664e710badc0840bfb3ee18c861dd7b0dc23aeb727bdca"),
             (scope.HOME_CLAUDE, "5a45970af056546f80bd7151e9df67a7d4b092a8f43b30a7ff2ed8cc1ca8c8cc"),
@@ -467,12 +490,114 @@ class UpgradeTests(suite["InstallBase"]):
             ("verified v0.6.0-rc.1", "v0.6.0-rc.2", "v0.6.0-rc.2", "Candidate"),
         ):
             with self.subTest(field=field, checkout=checkout):
-                actual, action = changes.version_action(field, changes.parse(release), checkout)
+                version = changes.parse(release)
+                history = changes.History(version, version[:2], ((*version[:2], 0, changes.FINAL),))
+                minimum = (0, 6) if field and field.startswith("verified v0.6.") else None
+                actual, action = changes.version_action(field, history, checkout, minimum)
                 self.assertEqual(actual, decision, action)
+
+    def test_only_required_steps_and_exact_optional_verification(self):
+        import workbench_changelog as changes
+        history = changes.versions([
+            "## v0.9.0 (2026-12-20)", "Project upgrade: none",
+            "## v0.8.0 (2026-12-19)", "Project upgrade: required",
+            "## v0.7.0 (2026-12-18)", "Project upgrade: none",
+            "## v0.6.0 (2026-12-17)", "Project upgrade: required",
+            "## v0.5.0 (2026-12-16)", "## v0.4.0 (2026-12-15)",
+        ])
+        self.assertEqual(changes.version_text(history.target), "v0.8.0")
+        for checkout in ("v0.9.0", "unknown", "v0.9.0-dirty"):
+            decision, message = changes.version_action("verified v0.5.0", history, checkout)
+            self.assertEqual(decision, "Project upgrade")
+            self.assertIn("v0.6.0, v0.8.0", message)
+            self.assertNotIn("v0.7", message)
+            decision, _ = changes.version_action("verified v0.8.1", history, checkout, (0, 6))
+            self.assertEqual(decision, "Optional verification" if checkout == "v0.9.0" else "Minor only")
+
+    def test_personal_minimum_and_later_verification_are_independent(self):
+        root = self.folder / "work"
+        root.mkdir()
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        path = root / "WORKBENCH.md"
+        first, _, rest = path.read_text().partition("\n")
+        minimum = "Requires Workbench: v0.6"
+        self.assertEqual(rest.count(minimum), 1)
+        later = first + " · verified v0.7.2\n" + rest + "\nPrivate rule.\n"
+        path.write_text(later)
+        self.assertClean(self.lint(root))
+        self.assertAdvisory(self.lint("--audit", root), "newer verification")
+        for option in ("--compatibility", "--check-upgrade"):
+            code, out, err = self.install(option, root)
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertIn("newer verification", out)
+            self.assertNotIn("Private rule", out)
+            self.assertNotIn("Final field", out)
+        self.assertNotIn("proposed/WORKBENCH.md", self.install("--check-upgrade", root, "--diff")[1])
+        self.assertEqual(path.read_text(), later)
+        path.write_text(later + "This project\nrequires Workbench for shared work.\n")
+        self.assertEqual(self.install("--compatibility", root)[0], 0)
+        self.assertClean(self.lint(root))
+        # A damaged declaration must stop startup even before verification
+        # advances. The older marker alone would allow an absent minimum.
+        line = later.splitlines().index(minimum) + 1
+        for declaration in ("Requires Workbench >= v0.7", "Requires Workbench at least v0.7",
+                            "Requires Workbench v0.6"):
+            with self.subTest(damaged=declaration):
+                bad = later.replace(minimum, declaration).replace("verified v0.7.2", "verified v0.5.0")
+                path.write_text(bad)
+                for option in ("--compatibility", "--check-upgrade"):
+                    self.assertProblems(self.install(option, root), f"WORKBENCH.md: line {line}:")
+                self.assertEqual(path.read_text(), bad)
+        for declaration in ("", "Requires Workbench: v0.7", "Requires Workbench: v1.0",
+                            "Requires Workbench: v0.06", "Requires Workbench v0.6", minimum + "\n" + minimum,
+                            "Example\n" + minimum, "requires workbench: v0.6"):
+            with self.subTest(declaration=declaration):
+                bad = later.replace(minimum, declaration).replace("verified v0.7.2", "verified v0.6.1")
+                path.write_text(bad)
+                logs = root / "logs"
+                if logs.exists():
+                    logs.rmdir()
+                self.assertEqual(self.install("--compatibility", root)[0], 1)
+                self.assertEqual(self.install("--check-upgrade", root)[0], 1)
+                self.assertEqual(self.lint("--audit", root)[0], 1)
+                self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 2)
+                self.assertFalse(logs.exists())
+                self.assertEqual(path.read_text(), bad)
+        # An example inside a code fence cannot lower the reader requirement.
+        example = later.replace("## Workbench version", "~~~\n## Workbench version", 1) + "~~~\n"
+        path.write_text(example)
+        self.assertEqual(self.install("--compatibility", root)[0], 1)
+        self.assertEqual(self.lint("--audit", root)[0], 1)
+        self.assertEqual(path.read_text(), example)
+
+    def test_undated_software_support_is_not_verification(self):
+        current = Path(self.changelog)
+        current.write_text("## Unreleased\n\nSoftware minor: v0.6\n\n"
+                           "## v0.5.0 (2026-12-16)\n## v0.4.0 (2026-12-11)\n")
+        root = self.folder / "work"
+        root.mkdir()
+        code, out, err = self.run_bin("context-init", "--roots-file", "none", root)
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn("verification pending", out)
+        self.assertNotIn("Verify a release", out)
+        path = root / "WORKBENCH.md"
+        first, _, rest = path.read_text().partition("\n")
+        for suffix in ("", " · verified v0.5.0"):
+            path.write_text(first + suffix + "\n" + rest)
+            original = path.read_bytes()
+            code, out, err = self.install("--compatibility", root)
+            self.assertEqual((code, err), (0, ""), out + err)
+            self.assertIn("Software minor: v0.6", out)
+            self.assertIn("Project upgrade target: v0.5.0", out)
+            self.assertNotIn("Verify a release", out)
+            self.assertNotIn("Final field (v0.5", self.install("--check-upgrade", root)[1])
+            self.assertAdvisory(self.lint("--audit", root), "verification")
+            self.assertEqual(path.read_bytes(), original)
 
     def test_version_query_keeps_marker_and_original_version_output(self):
         root = self.make_root()
-        path = Path(root, "AGENTS.md")
+        Path(root, "AGENTS.md").write_text(scope.POINTER)
+        path = Path(root, "WORKBENCH.md")
         self.git(self.agents, "tag", "-a", "v0.6.0", "-m", "release")
         lines = self.install("--version")[1]
         for field, expected, label in [
@@ -480,7 +605,8 @@ class UpgradeTests(suite["InstallBase"]):
             ("v0.6.2", 0, "Older tools patch"), ("v0.7.0", 1, "Stop"),
             ("v1.0.0", 1, "Stop"), ("v0.05.0", 1, "Stop"),
         ]:
-            original = self.marker(root, field) + "\n"
+            declaration = "Requires Workbench: v0.6\n" if field.startswith("v0.6") else ""
+            original = self.marker(root, field) + "\n\n## Workbench version\n\n" + declaration
             path.write_text(original)
             code, out, err = self.install("--compatibility", root)
             self.assertEqual((code, err), (expected, ""), out + err)
@@ -503,6 +629,8 @@ class UpgradeTests(suite["InstallBase"]):
         summary = self.install("--check-upgrade", root)
         self.assertEqual((summary[0], summary[2]), (0, ""), summary)
         self.assertIn(f"lines 2–{1 + len(V05.splitlines())}", summary[1])
+        self.assertIn("Minimum: not declared -> v0.6", summary[1])
+        self.assertIn("older tools", summary[1])
         self.assertNotIn("Private decision", summary[1])
         code, out, err = self.install("--check-upgrade", root, "--diff")
         self.assertEqual((code, err), (0, ""), out + err)
@@ -513,7 +641,9 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual(self.install()[0], 0)
         self.assertEqual(path.read_bytes(), old)
         path.write_bytes(projected.encode())
-        self.assertIn("review appended rules", self.install("--check-upgrade", root)[1])
+        summary = self.install("--check-upgrade", root)[1]
+        self.assertIn("review appended rules", summary)
+        self.assertNotIn("Minimum:", summary)
         self.assertEqual(path.read_bytes(), projected.encode())
 
     def test_preview_registered_roots_is_read_only_and_bounded(self):
@@ -522,7 +652,7 @@ class UpgradeTests(suite["InstallBase"]):
         root.mkdir()
         self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
         body = root / "WORKBENCH.md"
-        first = body.read_text().splitlines()[0] + " · verified v0.6.0\n"
+        first = body.read_text().splitlines()[0] + " · verified v0.5.0\n"
         body.write_text(first + V05)
         listing = self.storage / "context-workbench-roots.txt"
         listing.write_text(f"{root}\n{self.home}\n{root}\n")
@@ -530,7 +660,8 @@ class UpgradeTests(suite["InstallBase"]):
         code, out, err = self.run_bin(*args)
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("Guidance: review required (older personal startup)", out)
-        self.assertIn("Version only: Minor only", out)
+        self.assertIn("Minimum: not declared -> v0.6", out)
+        self.assertIn("Version only: Project upgrade", out)
         self.assertIn("Guidance: older home text", out)
         self.assertEqual(out.count("Home: installer can update"), 2)
         self.assertIn("Already checked root", out)
@@ -548,14 +679,14 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("review required (custom instructions)", out)
         self.assertNotIn(str(missing), out)
-        body.write_text(first.replace("v0.6.0", "v0.7.0") + V05)
+        body.write_text(first.replace("v0.5.0", "v0.7.0") + V05)
         self.assertProblems(self.run_bin(*args, root), "Version only: Stop")
         self.file.write_bytes(old.replace(b"activation", b"change", 1))
         self.assertEqual(self.run_bin(*args, self.home)[0], 2)
         self.assertFalse(self.backups())
 
     def test_preview_not_an_audit(self):
-        root = self.make_root()
+        root = self.make_root(checkpoint=5)
         args = ("context-audit", "--check-upgrade")
         code, out, err = self.run_bin(*args, root)
         self.assertEqual((code, err), (0, ""), out + err)

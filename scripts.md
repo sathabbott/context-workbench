@@ -54,7 +54,7 @@ failed before continuing.
     `--check` found something to fix or `--check-upgrade` found
     a blocker such as a size excess or edited rules. With `--compatibility`,
     1 means stop project work.
-  - With `--version`, read both lines even on success. A 0 means
+  - With `--version`, read all three lines even on success. A 0 means
     Workbench could report the target, even if Git couldn’t identify
     the checkout.
 
@@ -616,9 +616,9 @@ will miss upgrade reminders after the switch.
    Show reminders. Flag them too if your job requires a clean run.
    A [home-only audit](#home-checks) skips global wiring. If authorized,
    check it separately with `~/.agents/context-workbench/install --check`.
-3. **Do you track upgrades?** With either policy, compare each checked
-   root’s [version field with Project upgrade target](versioning.md#2-check-your-project)
-   on every run. If a root already has a reminder, a new upgrade won’t
+3. **Do you track upgrades?** Use [compatibility](#version) per root.
+   Check software against the minimum and verification against the
+   required steps. Read all three version lines. If a root already has a reminder, a new upgrade won’t
    change the last line of `context-audit`. Keep completed results even on 1
    or 2. Leave unchecked projects marked unknown.
 4. **Before the switch**, record “callers updated” or “no callers” with
@@ -817,6 +817,7 @@ other installations repeat from their trusted checkout. Keep the project
 scope. A scoped run can’t check personal wiring.
 
 Read the version action, guidance, wiring and size results separately.
+If **Minimum** changes, update collaborators on older tools before sharing.
 0 means the requested previews finished. Pending edits or reviews can
 remain. 1 means a known blocker. 2 means incomplete coverage
 and takes precedence. Resolve any stop before refreshing. Run the
@@ -856,6 +857,9 @@ logs. Placement and settings contents stay private.
 
 - **Project install**
   - Review `AGENTS.md`, `WORKBENCH.md` and `CLAUDE.md` changes.
+    The installer also shortens the exact v0.5 project startup text
+    above an older block. It flags custom startup text for review even
+    after refresh. Keep local policy and resolve obsolete steps.
     [Edited block?](upgrade-v0.6.md#review-the-project-rules)
     A comparison marked *at risk* cannot be applied.
 - **Personal install**
@@ -865,21 +869,21 @@ logs. Placement and settings contents stay private.
     `shasum -a 256 WORKBENCH.md`. A match checks the complete bytes.
     It never approves a change.
 
-The preview writes nothing. It reports the limit and the directory
-that leaves the least room in the root’s `AGENTS.md`. For example,
-if a subdirectory adds 3,000 bytes, the root can use at most
-32,768 − 3,000 = 29,768 bytes at the default limit. Check the exact
-owner-approved text and any intermediate changes before editing.
+The preview writes nothing. Read **Automatic files** for the chain
+that leaves the least room for the root file. A child adding 3,000
+bytes at the default limit leaves 32,768 − 3,000 = 29,768 bytes.
+The peak counts the larger of the current and planned totals. A lower
+client limit or extra fallback files can still cut off instructions.
+Check the [effective budget](#whats-the-size-budget). If anything is
+missing, read the full files in parts before proceeding.
 
 - **Which size decides?**
-  - Compare `Refresh` with the room left for `AGENTS.md`. `Current`
-    can be over budget even when `Refresh` fits. A changing personal
-    Codex file can also give exit 1 on its own.
-- **What did the preview count?**
-  - For a pair, the two separate `WORKBENCH.md` sizes show the proposed
-    text before and after a possible version edit. Neither counts toward
-    the startup limit. A deferred personal inline root keeps its actual
-    size. There is no automatic split.
+  - `Refresh` must fit, even if `Current` already exceeds the limit.
+    A changing personal Codex file has its own check.
+- **What about the other files?**
+  - Read `WORKBENCH.md` separately. Its current, proposed and possible
+    verification sizes are outside the automatic chain. An older
+    personal inline file counts at its real size until adoption.
 
 - **0 · The preview fits**
   - Have `workbench-maintain` [check the actual text](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
@@ -1140,23 +1144,26 @@ installation, `--check` and uninstallation.
 After placement, instruction reads, ownership and holds, use
 `./install --compatibility ROOT` for a personal root. For a project
 installation use `./install --project DIR --compatibility` with the
-original `--within` flags. The command reads the marker and shows the
-two version lines plus a [version action](standard.md#project-upgrades-and-verification).
+original `--within` flags. The command reads the marker and minimum.
+It reports the three version lines plus a [version action](standard.md#project-upgrades-and-verification).
 0 allows independent work within existing limits. 1 means stop for a
 known incompatibility. 2 means the check failed. This neither checks
 the rest of the installation nor approves a change. No network or writes.
 
-`./install --version` shows the checkout and project upgrade target
-without editing the files. Here’s an example from the older v0.4.0 release.
+`./install --version` reports three facts. Here an optional minor
+release added features without changing the last required checklist.
 
 ```text
-Checkout: v0.4.0
-Project upgrade target: v0.4.0
+Checkout: v0.7.2
+Project upgrade target: v0.6.0
+Software minor: v0.7
 ```
 
 Run it from the Workbench checkout you use, including the checkout reached
-through a project's source link. See [Workbench versions](versioning.md) for
-examples and how to upgrade.
+through a project's source link. Read the labels in order. A missing
+third line can mean truncated output. Only accept two lines from
+independently identified v0.5 tools. A v0.5.0 target alone can’t
+identify them. See [Workbench versions](versioning.md).
 
 | Checkout state | Reported checkout |
 |---|---|
@@ -1175,4 +1182,5 @@ timestamp when reading a split index.
 `--version` takes no other options. A missing or unusable changelog and a
 conflicting exact tag both exit 2 with a diagnostic. The tag must match
 the newest release heading even with uncommitted edits. When only Git is unavailable or fails, the command
-still exits zero if it can report a validated project target.
+still exits zero if it can validate the target and software minor
+from the [local changelog](CONTRIBUTING.md#writing-a-release-entry).

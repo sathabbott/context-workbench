@@ -67,9 +67,7 @@ class Base(unittest.TestCase):
         self.changelog = os.path.join(fake, "CHANGELOG.md")
         # A synthetic CHANGELOG, so the checkpoint tests have older changes to
         # point at; ShippedChangelogTests checks the real one.
-        self.write(self.changelog, changelog(*(f"## v0.{n}.0 (2026-11-0{n + 1})"
-                                               for n in self.minors)))
-        self.latest = self.minors[0]
+        self.set_history(self.minors)
         self.bin = os.path.join(fake, "bin")
         os.makedirs(os.path.join(self.home, ".codex"))
         self.env = dict(os.environ, HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
@@ -157,6 +155,19 @@ class Base(unittest.TestCase):
         version = f"v0.{checkpoint}.0" if isinstance(checkpoint, int) else checkpoint
         return f"{line} · verified {version}"
 
+    def set_history(self, minors=(6, 5, 4)):
+        self.write(self.changelog, changelog(*(f"## v0.{n}.0 (2026-11-0{n + 1})"
+                                               + ("\n\nProject upgrade: required" if n >= 6 else "")
+                                               for n in minors)))
+        self.latest = minors[0]
+
+    def use_pair(self, root):
+        from workbench_scope import POINTER
+        agents = os.path.join(root, "AGENTS.md")
+        body = self.read(agents) + "\n## Workbench version\n\nRequires Workbench: v0.6\nRead the instructions.\n"
+        self.write(agents, POINTER)
+        self.write(os.path.join(root, "WORKBENCH.md"), body)
+
     def make_root(self, root=None, areas=None, files=None, old=(), checkpoint="latest"):
         """A minimal clean root: AGENTS.md, CLAUDE.md, context/ with an index.
         Its marker carries the latest verified release unless checkpoint
@@ -175,6 +186,8 @@ class Base(unittest.TestCase):
 
 
 class WorkbenchFileTests(Base):
+    minors = (6, 5, 4)
+
     def setUp(self):
         super().setUp()
         self.root = self.path("project")
@@ -506,6 +519,7 @@ class LintTests(Base):
         self.assertNotIn(repo + " ·", out)
 
     def test_dot_marker_in_a_linked_worktree_top(self):
+        self.set_history()
         repo = self.make_repo(self.path("repo"), {"README": "x\n"})
         worktree = self.path("wt")
         self.git(repo, "worktree", "add", "-q", worktree, "-b", "feature")
@@ -515,7 +529,9 @@ class LintTests(Base):
         self.assertClean(self.lint(cwd=worktree))
 
     def test_nested_root_is_left_to_its_own_lint(self):
+        self.set_history()
         root = self.make_root()
+        self.use_pair(root)
         repo = self.path("proj", "repo")
         os.makedirs(repo)
         self.git(repo, "init", "-q")
@@ -535,7 +551,7 @@ class LintTests(Base):
         self.make_root(repo)
         agents = os.path.join(repo, "AGENTS.md")
         self.write(agents, f"Context root: . · standard: {STANDARD} · version v0.{self.latest + 1}.0\n\n# repo\n")
-        self.assertProblems(self.lint(agents), "update your Workbench and keep the project marker")
+        self.assertProblems(self.lint(agents), "Keep the marker and update your Workbench")
 
     def test_dot_marker_only_at_a_repository_top(self):
         root = self.make_root()
@@ -612,7 +628,8 @@ class BudgetTests(Base):
         sub = os.path.join(repo, "sub")
         self.assertProblems(self.lint(cwd=root), f"{sub}: instructions Codex loads together here add up to 1200 bytes "
                                                  "(AGENTS.md + sub/AGENTS.md)")
-        self.assertProblems(self.lint(os.path.join(sub, "AGENTS.md")), "add up to 1200 bytes")
+        self.assertProblems(self.lint(os.path.join(sub, "AGENTS.md")), "add up to 1200 bytes",
+                            "truncation risk", "read the complete files")
 
     def test_ancestor_edit_overflows_a_descendant_chain(self):
         root = self.make_root()
@@ -712,6 +729,7 @@ class ThirdPartyTests(Base):
         self.assertClean(self.lint(agents))
         self.assertClean(self.lint(os.path.join(root, "AGENTS.md")))
         out = self.assertAdvisory(self.lint("--audit", cwd=root), f"{agents}: {self.NOTE}")
+        self.assertIn("read the complete files", out)
         self.assertEqual(len(out.splitlines()), 1)
 
     def test_listed_submodule_inside_an_own_repository(self):
@@ -1394,6 +1412,7 @@ class CentralAuditTests(Base):
         self.assertEqual(snapshot(), before)
 
     def test_ordinary_context_readme_does_not_hide_the_repository(self):
+        self.set_history()
         repo = self.make_repo(self.path("app"), {"docs/context/README.md": "# Documentation\n"})
         docs = os.path.join(repo, "docs")
         code, out, err = self.run_bin("context-init", "--roots-file", "none", repo)
@@ -1811,6 +1830,8 @@ class LinkTests(Base):
 
 
 class InitTests(Base):
+    minors = (6, 5, 4)
+
     def test_generated_index_labels_the_local_date(self):
         self.env["TZ"] = "UTC0"
         root = self.path("fresh")
@@ -1936,6 +1957,7 @@ class InitTests(Base):
 
     def test_repository_root_inside_a_root(self):
         root = self.make_root()
+        self.use_pair(root)
         repo = self.path("proj", "repo")
         os.makedirs(repo)
         self.git(repo, "init", "-q")
@@ -2087,6 +2109,7 @@ class ChangelogTests(Base):
     def test_fenced_examples_never_count(self):
         """A block ends only at a matching
         fence. The latest minor stays the real one for the lint and init."""
+        self.set_history()
         latest = self.latest
         heading = f"## v0.{latest + 1}.0 (2026-10-12)"
         original = self.read(self.changelog)
@@ -2094,8 +2117,9 @@ class ChangelogTests(Base):
             with self.subTest(name):
                 self.write(self.changelog, original + "\n" + example.format(h=heading))
                 root = self.make_root()
+                self.use_pair(root)
                 self.assertClean(self.lint("--audit", cwd=root))
-                self.assertClean(self.lint("--audit", os.path.join(root, "AGENTS.md")))
+                self.assertClean(self.lint("--audit", os.path.join(root, "WORKBENCH.md")))
                 fresh = self.path("fresh")
                 os.makedirs(fresh)
                 code, out, err = self.run_bin("context-init", fresh)
@@ -2107,11 +2131,13 @@ class ChangelogTests(Base):
     def test_a_closed_long_fence_ends_its_block(self):
         """The control: after a matching closing fence, a heading counts. A
         newer change goes above the older ones."""
+        self.set_history()
         heading = f"## v0.{self.latest + 1}.0 (2026-10-12)"
-        self.write(self.changelog, f"````text\n```\n## Change x: inside\n```\n````\n\n{heading}\n\nText.\n\n"
+        self.write(self.changelog, f"````text\n```\n## Change x: inside\n```\n````\n\n{heading}\n\nProject upgrade: required\n\nText.\n\n"
                                    + self.read(self.changelog))
         root = self.make_root()
-        agents = os.path.join(root, "AGENTS.md")
+        self.use_pair(root)
+        agents = os.path.join(root, "WORKBENCH.md")
         self.assertEqual(self.lint("--audit", cwd=root),
                          (0, f"{agents}: audit: project verified v0.{self.latest}.0; upgrade to v0.{self.latest + 1}.0\n", ""))
         fresh = self.path("fresh")
@@ -2139,9 +2165,8 @@ class ShippedChangelogTests(Base):
         os.makedirs(root)
         code, out, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
-        # The repository can still have an earlier project marker.
-        minor = re.search(r"^## (v0\.\d+)\.", self.read(self.changelog), re.MULTILINE).group(1)
-        self.assertIn(f"upgrade target {minor}.0", out)
+        # The required checklist is independent of software support and Git.
+        self.assertIn("upgrade target v0.5.0", out)
         self.assertClean(self.lint(cwd=root))
         self.assertAdvisory(self.lint("--audit", cwd=root), "verification unrecorded")
 
@@ -2164,13 +2189,6 @@ class CheckpointTests(Base):
         self.assertProblems(self.lint(cwd=root), "requires the WORKBENCH.md pair")
         self.use_pair(root)
         self.assertClean(self.lint("--audit", cwd=root))
-
-    def use_pair(self, root):
-        from workbench_scope import POINTER
-        agents = os.path.join(root, "AGENTS.md")
-        body = self.read(agents) + "\n## Workbench version\n\nRead the instructions.\n"
-        self.write(agents, POINTER)
-        self.write(os.path.join(root, "WORKBENCH.md"), body)
 
     def test_older(self):
         root = self.make_root(checkpoint=self.latest - 1)
@@ -2219,6 +2237,7 @@ class CheckpointTests(Base):
         self.assertProblems(self.lint(cwd=root), "update your Workbench")
 
     def test_patch_differences_need_no_migration_or_script_edits(self):
+        current = self.read(self.changelog)
         baseline = "## v0.4.0 (2026-10-09)"
         root = self.make_root(checkpoint="v0.4.0")
         agents = os.path.join(root, "AGENTS.md")
@@ -2227,6 +2246,9 @@ class CheckpointTests(Base):
         self.assertClean(self.lint("--audit", cwd=root))
         fresh = self.path("fresh")
         os.makedirs(fresh)
+        self.assertError(self.run_bin("context-init", fresh), "requires Workbench v0.6")
+        self.assertEqual(os.listdir(fresh), [])
+        self.write(self.changelog, "## v0.6.1 (2026-12-16)\n\nProject upgrade: none\n\n" + current)
         self.assertEqual(self.run_bin("context-init", fresh)[0], 0)
         self.assertEqual(self.read(os.path.join(fresh, "WORKBENCH.md")).splitlines()[0], self.marker(fresh, None))
         self.assertError(self.run_bin("context-init", root), "deferred personal adoption")
@@ -2361,6 +2383,8 @@ class CheckpointTests(Base):
 class InitCheckpointTests(Base):
     """Only genuinely fresh roots can finish setup without a migration."""
 
+    minors = (6, 5, 4)
+
     def todos(self, out):
         return [line for line in out.splitlines() if line.startswith("to do:")]
 
@@ -2438,7 +2462,8 @@ class InitCheckpointTests(Base):
         agents = os.path.join(root, "AGENTS.md")
         before = self.read(agents)
         target = f"v0.{self.latest + 1}.0"
-        self.write(self.changelog, f"## {target} (2026-12-15)\n\nText.\n\n" + self.read(self.changelog))
+        self.write(self.changelog, f"## {target} (2026-12-15)\n\nProject upgrade: required\n\nText.\n\n"
+                   + self.read(self.changelog))
         code, again, err = self.run_bin("context-init", root)
         self.assertEqual((code, err), (0, ""))
         self.assertNotIn("Fresh setup:", again)
@@ -2641,6 +2666,8 @@ class InstallTests(InstallBase):
         code, out, err = self.install(*preview, str(limit))
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn(f"Refresh: {limit} bytes", out)
+        self.assertIn(f"Peak automatic chain: {limit} bytes", out)
+        self.assertIn("lower limit", out)
         self.assertIn("adoption deferred", out)
         self.assertIn("v0.5.0/skills/workbench-maintain/SKILL.md#move-to-workbenchmd", out)
         self.assertNotIn("proposed/WORKBENCH.md", self.install(*preview, str(limit), "--diff")[1])
@@ -2683,7 +2710,7 @@ class InstallTests(InstallBase):
         self.assertClean(self.install("--check"))
 
     def test_preview_stops_when_an_instruction_target_would_also_change(self):
-        root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".") + "\n", "child/other.md": "x"})
+        root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".", 4) + "\n", "child/other.md": "x"})
         self.write(os.path.join(root, "context", "README.md"), index())
         link = os.path.join(root, "child", "AGENTS.override.md")
         for target in ("../AGENTS.md", self.codex_md):
@@ -2706,7 +2733,7 @@ class InstallTests(InstallBase):
         self.assertEqual(self.install("--check-upgrade", root)[0], 0)
 
     def test_preview_stops_on_a_new_personal_file_in_the_chain(self):
-        root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".") + "\n"})
+        root = self.make_repo(self.path("repo"), {"AGENTS.md": self.marker(".", 4) + "\n"})
         self.write(os.path.join(root, "context", "README.md"), index())
         home = os.path.join(root, ".codex")
         os.mkdir(home)
@@ -2735,7 +2762,7 @@ class InstallTests(InstallBase):
         for invalid in ("0", "-1", "1_024", "+123"):
             self.assertError(self.install("--budget-bytes", invalid), "positive integer")
         self.write(path, first + " · verified v0.6.1\n")
-        self.assertError(self.install("--check-upgrade", root), "keep verified")
+        self.assertProblems(self.install("--check-upgrade", root), "missing", "keep verified")
         self.write(path, first + "\n")
         self.write(os.path.join(root, "AGENTS.override.md"), "hides the root\n")
         self.assertError(self.install("--check-upgrade", root), "Resolve the override before preview")
@@ -2845,6 +2872,7 @@ class InstallTests(InstallBase):
         self.assertEqual((code, err), (1, ""))
         self.assertEqual(out.count("missing or outdated Workbench pointer"), 2)
         root = self.make_root()
+        self.use_pair(root)
         summary = self.install("--check-upgrade", root)[1]
         self.assertNotIn("# Before", summary)
         code, private, err = self.install("--check-upgrade", root, "--diff")

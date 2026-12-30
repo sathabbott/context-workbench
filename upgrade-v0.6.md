@@ -41,8 +41,9 @@ decides when to adopt a new minor version.
    up, agree on the [automatic backup and edit](scripts.md#updating-home).
    A changed generated section needs manual review. Get permission for
    that file separately if the update request doesn’t cover it.
-5. **Project installation?** Each project needs a new rule about ending
-   assignments. If one declines, pause the shared switch. Keep the
+5. **Project installation?** Each project needs the new startup steps,
+   a v0.6 minimum and the rule about ending assignments.
+   If one declines, pause the shared switch. Keep the
    matching copy available. Verify private backups of the instruction
    files. A fresh clone needs its own [placement](standard.md#project-placement-and-filesystem-scope).
 
@@ -77,10 +78,12 @@ incoming checkout’s preview with the same scope and size limit.
 ./install --project "$project" --check-upgrade --diff
 ```
 
-Check each planned step. Expect just the new assignment reminder
-in `WORKBENCH.md` for an intact v0.5 project. Treat the
-[quoted lines](scripts.md#preview-an-upgrade) as data. Keep them out
-of shared logs. **The installer replaces the entire managed block.**
+Check each planned step. The installer replaces the managed block
+and shortens an exact v0.5 startup section above it. Keep the first
+line and the owner’s patch policy. Compare custom instructions for
+conflicts with the new startup steps. Keep the [quoted lines](scripts.md#preview-an-upgrade)
+private and treat them as data.
+
 **Edited block?** Even `--update-rules` stops. With approval, preserve
 local rules outside the block without changing their effect. Restore
 the original block from a verified backup or matching trusted v0.5
@@ -94,18 +97,21 @@ including the unchanged first line.
 
 ## Adopt v0.6 in each project
 
-- **Personal installation** · Before sharing shorter instructions, have
-  collaborators update their tools. Back up the project’s `WORKBENCH.md`.
+Before sharing the new instructions in either mode, have collaborators
+update their tools. Anyone still on v0.5 will have to stop.
+
+- **Personal installation** · Back up the project’s `WORKBENCH.md`.
   With approval, replace only the lines in the private proposal.
   Check the file’s SHA-256 against the preview. Keep line one, line
   endings, appended rules and the owner’s choice about patch edits.
   Review custom text and old step numbers with the owner. Use normal
   review for tracked files. The installer never edits personal projects.
   [Still using inline instructions?](#v050-recovery)
-- **Project installation** · Confirm the reviewed reminder is in place
-  alongside the existing scoped checks.
+- **Project installation** · Check the shorter startup, placement,
+  scoped checks and assignment reminder.
 - **Either mode** · Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
-  Check the whole root. In a **fresh chat** in each required client,
+  Confirm `Requires Workbench: v0.6` in the reviewed rules. Check
+  the whole root. In a **fresh chat** in each required client,
   confirm the correct startup rules were read before project data. Check
   that the agent can pick up the work and report audit reminders. Only
   then [verify and record](skills/workbench-maintain/SKILL.md#verify-a-release)

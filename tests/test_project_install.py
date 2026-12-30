@@ -68,16 +68,17 @@ class ProjectInstallTests(unittest.TestCase):
 
     def paired(self, first, *, project=None, policy="", rules="", nl="\n"):
         """A v0.5 pair, never an inline conversion by the incoming installer."""
-        from test_upgrades import REMINDER
+        from test_upgrades import V05_BLOCK, V05_PREFIX
+        from workbench_scope import project_block
         root = project or self.project
         agents = root / "AGENTS.md"
         if rules:
             agents.write_bytes(rules.encode())
         self.install("--standalone", "--update-rules", project=root)
         body = root / "WORKBENCH.md"
-        old = body.read_text().replace(REMINDER, "")
+        old = body.read_text().replace(project_block(self.source), V05_BLOCK)
         if not policy:
-            policy = (self.source / "templates/project-WORKBENCH.md").read_text().partition("\n")[2].strip()
+            policy = V05_PREFIX.partition("\n")[2].strip()
         prefix = first + "\n\n" + policy.rstrip("\n") + "\n\n"
         body.write_bytes((prefix + old).replace("\n", nl).encode())
         (root / "context").mkdir(exist_ok=True)
@@ -340,11 +341,14 @@ with patch.object(os, "chmod", edit_during_write):
             self.assertEqual(sibling.read_text(), edited)
 
     def test_project_migration_keeps_marker_policy_and_user_text(self):
+        from test_upgrades import V05_PREFIX
+
         (self.project / "context").mkdir()
         (self.project / "context/README.md").write_text("---\nstatus: active\n---\n")
         marker = f"Context root: {self.project} · standard: .agents/context-workbench/standard.md · version v0.4.0"
         user = "# My project\n\n## Privacy\nKeep all records local.\n"
-        policy = "## Workbench version\nRequire approval of the exact edit.\n"
+        policy = (V05_PREFIX.partition("\n")[2].lstrip("\n").partition("With permission to edit")[0]
+                  + "Show the owner the proposed first line. Require approval of the exact edit.\n")
         path = self.project / "AGENTS.md"
         old = marker + "\n" + policy + user
         path.write_text(old)
@@ -354,8 +358,24 @@ with patch.object(os, "chmod", edit_during_write):
         self.assertEqual(path.read_text(), old)
         path.unlink()
         (self.project / "context/README.md").unlink()
-        path, body = self.paired(marker, policy=policy, rules=user)
+        path, body = self.paired(marker, policy=policy, rules=user, nl="\r\n")
+        before = body.read_bytes()
+        summary, _ = self.install("--check-upgrade")
+        self.assertIn("custom startup", summary)
+        self.assertIn("Use --diff privately", summary)
+        self.assertIn("Minimum: not declared -> v0.6", summary)
+        self.assertIn("older tools", summary)
+        self.assertNotIn("Require approval", summary)
+        self.assertEqual(body.read_bytes(), before)
         self.install("--update-rules")
+        summary, _ = self.install("--check-upgrade")
+        self.assertIn("custom startup", summary)
+        self.assertNotIn("current project startup", summary)
+        self.assertNotIn("Use --diff privately", summary)
+        self.assertIn("WORKBENCH.md: no changes", summary)
+        self.assertNotIn("Minimum:", summary)
+        self.assertNotIn("Require approval", summary)
+        self.assertTrue(body.read_bytes().startswith((marker + "\n\n" + policy + "\n").replace("\n", "\r\n").encode()))
         self.assertTrue(body.read_text().startswith(marker + "\n"))
         self.assertIn(policy, body.read_text())
         self.assertNotIn("Keep all records local", body.read_text())
@@ -442,6 +462,12 @@ with patch.object(os, "chmod", edit_during_write):
         self.assertEqual(err, "")
         self.assertIn(f"Limiting directory: {child / 'grandchild'}", out)
         self.assertIn(f"Refresh: {refresh} bytes, {refresh + 151} together, 1 over the budget", out)
+        self.assertIn("'child/AGENTS.override.md' (50) + 'child/grandchild/AGENTS.md' (101)", out)
+        self.assertIn(f"Peak automatic chain: {refresh + 151} bytes", out)
+        self.assertIn("truncation risk", out)
+        self.assertNotIn("sibling/AGENTS.md", out)
+        self.assertNotIn("'child/AGENTS.md'", out)
+        self.assertIn("WORKBENCH.md separately:", out)
         # A paused upgrade can leave the checkout ahead of the tracked
         # rules. The preview and the wiring check must leave them intact.
         self.assertIn("tracked Workbench block", self.install("--check", code=1)[0])
@@ -453,6 +479,15 @@ with patch.object(os, "chmod", edit_during_write):
         self.assertEqual(agents.stat().st_size, refresh)
         self.assert_check()
 
+    def change_rules(self, addition):
+        """The incoming test checkout recognizes its own previous generated block."""
+        from workbench_scope import project_block
+        digest = hashlib.sha256(project_block(self.source).encode()).hexdigest()
+        with (self.source / "bin/workbench_scope.py").open("a") as module:
+            module.write(f"\nPROJECT_BLOCKS.add({digest!r})\n")
+        with (self.source / "project-rules.md").open("a") as stream:
+            stream.write("\n" + addition + "\n")
+
     def test_tracked_project_preserves_work_through_candidate_and_final_refreshes(self):
         self.git("init", "-q")
         self.git("init", "-q", project=self.source)
@@ -461,23 +496,21 @@ with patch.object(os, "chmod", edit_during_write):
         rules = "# Project rules\nDo not clear the project owner's hold.\n"
         field = "change 3"
         agents, body = self.paired(f"{marker} · {field}", policy=policy, rules=rules)
-        original_rules = body.read_text().partition("<!-- BEGIN context-workbench: project rules")[2]
         self.git("add", "AGENTS.md")
 
-        for release in ("v0.5.0-rc.2", "v0.5.0-rc.10", "v0.5.0"):
+        for release in ("v0.6.0-rc.2", "v0.6.0-rc.10", "v0.6.0"):
             with self.subTest(release=release):
-                (self.source / "CHANGELOG.md").write_text(f"## {release} (2026-12-16)\n## v0.4.0 (2026-12-11)\n")
-                (self.source / "project-rules.md").write_text(f"# Rules for {release}\n")
+                (self.source / "CHANGELOG.md").write_text(
+                    f"## {release} (2026-12-20)\nProject upgrade: required\n"
+                    "## v0.5.0 (2026-12-16)\n## v0.4.0 (2026-12-11)\n")
+                self.change_rules(f"# Rules for {release}")
                 self.git("add", "-A", project=self.source)
                 self.git("commit", "-qm", release, project=self.source)
                 self.git("tag", "-a", release, "-m", release, project=self.source)
                 version = subprocess.run([self.source / "install", "--version"], cwd=self.folder, env=self.env,
                                          capture_output=True, text=True, timeout=30)
                 self.assertEqual((version.returncode, version.stdout, version.stderr),
-                                 (0, f"Checkout: {release}\nProject upgrade target: v0.5.0\n", ""))
-                # Start each refresh from a supported block, retaining the previous checkpoint.
-                prefix = body.read_text().partition("<!-- BEGIN context-workbench: project rules")[0]
-                body.write_text(prefix + "<!-- BEGIN context-workbench: project rules" + original_rules)
+                                 (0, f"Checkout: {release}\nProject upgrade target: v0.6.0\nSoftware minor: v0.6\n", ""))
                 out, _ = self.install("--check-upgrade")
                 self.assertIn(f"Final field ({release}, size only):", out)
                 self.install("--update-rules")
@@ -503,24 +536,25 @@ with patch.object(os, "chmod", edit_during_write):
     def test_refresh_rejects_invalid_upgrade_fields_before_any_writes(self):
         marker = "Context root: . · standard: .agents/context-workbench/standard.md"
         valid = "version v0.4.0"
-        (self.source / "CHANGELOG.md").write_text("## v0.5.0-rc.3 (2026-12-16)\n## v0.4.0 (2026-12-11)\n")
+        (self.source / "CHANGELOG.md").write_text("## v0.6.0-rc.3 (2026-12-20)\nProject upgrade: required\n"
+                                                  "## v0.5.0 (2026-12-16)\n## v0.4.0 (2026-12-11)\n")
         projects = []
         for field, error in (
             ("version v0.4.0 · verified v0.5.0-rc.1", "use a single final"),
             ("change 4", "no known version mapping"),
-            ("verified v0.5.0-rc.999", "update the installation first"),
-            ("verified v0.5.0", "update the installation first"),
+            ("verified v0.6.0-rc.999", "update the installation first"),
+            ("verified v0.6.0", "update the installation first"),
         ):
             for action in ("--check-upgrade", "--update-rules"):
                 project = self.folder / f"Project {len(projects)}"
                 project.mkdir()
                 self.git("init", "-q", project=project)
                 self.paired(f"{marker} · {valid}", project=project)
+                self.install("--update-rules", project=project)
                 self.git("add", "AGENTS.md", "WORKBENCH.md", project=project)
                 projects.append((project, field, error, action))
 
-        with (self.source / "project-rules.md").open("a") as stream:
-            stream.write("\nA pending project rule.\n")
+        self.change_rules("A pending project rule.")
 
         for project, field, error, action in projects:
             with self.subTest(field=field, action=action):
@@ -534,7 +568,9 @@ with patch.object(os, "chmod", edit_during_write):
                 (project / "CLAUDE.md").unlink()
                 files = tuple(project / path for path in ("AGENTS.md", "WORKBENCH.md", ".gitignore", RECORD))
                 before = [path.read_bytes() for path in files]
-                self.assertIn(error, self.install(action, project=project, code=2)[1])
+                blocked = field == "change 4" and action == "--check-upgrade"
+                out, err = self.install(action, project=project, code=1 if blocked else 2)
+                self.assertIn(error, out if blocked else err)
                 self.assertEqual([path.read_bytes() for path in files], before)
                 self.assertFalse((project / "CLAUDE.md").exists())
                 self.assertFalse(os.path.lexists(project / LINKS[0]))
@@ -734,6 +770,14 @@ with patch.object(os, "replace", interrupt_pointer):
         body = self.project / "WORKBENCH.md"
         original_body = body.read_bytes()
         self.assertIn(b"\r\n", original_body)
+        for heading in (b"## Workbench version", b"## Choosing a Workbench skill"):
+            mixed = original_body.replace(heading + b"\r\n", heading + b"\n", 1)
+            self.assertNotEqual(mixed, original_body)
+            body.write_bytes(mixed)
+            self.assertIn("mixed", self.install("--check-upgrade", code=1)[0])
+            self.assertIn("mixed", self.install("--update-rules", code=2)[1])
+            self.assertEqual(body.read_bytes(), mixed)
+            self.assertEqual(agents.read_bytes(), before)
         edited = original_body.replace(b"## Choosing", b"Hidden\x1b[2J\r\n## Choosing", 1)
         self.assertNotEqual(edited, original_body)
         body.write_bytes(edited)
@@ -847,10 +891,7 @@ with patch.object(os, "replace", interrupt_pointer):
         links = [self.project / link.parent / roles.name for link in LINKS]
         previous = self.folder / "new roles"
         roles.rename(previous)
-        rules = self.source / "templates/WORKBENCH.md"
-        current = rules.read_bytes()
-        from test_upgrades import REMINDER
-        rules.write_bytes(current.replace(REMINDER.encode(), b""))
+        from test_upgrades import REMINDER, V05_BLOCK
         agent_file = self.project / "AGENTS.md"
         mine = b"# Project rules\nKeep the fit paused.\n"
         agent_file.write_bytes(mine)
@@ -861,13 +902,13 @@ with patch.object(os, "replace", interrupt_pointer):
         self.assertNotIn(str(self.project), (self.project / "AGENTS.md").read_text())
         self.assertEqual(self.git("ls-files", "--others", "--exclude-standard").splitlines(),
                          [".gitignore", "AGENTS.md", "CLAUDE.md", "WORKBENCH.md"])
+        (self.project / "WORKBENCH.md").write_text(V05_BLOCK + "\n")
         self.git("add", ".gitignore", "AGENTS.md", "CLAUDE.md", "WORKBENCH.md")
         self.git("commit", "-qm", "portable wiring")
         before = agent_file.read_bytes()
         ignore_before = (self.project / ".gitignore").read_bytes()
         self.assertFalse(any(os.path.lexists(link) for link in links))
         previous.rename(roles)
-        rules.write_bytes(current)
         self.assertIn("tracked Workbench block", self.install("--check", code=1)[0])
         self.assertIn("tracked Workbench block", self.install(code=2)[1])
         self.assertEqual(agent_file.read_bytes(), before)
@@ -1342,7 +1383,9 @@ finally:
         release = output.split("upgrade target ")[1].split(")")[0]
         agents.write_text(f"{first} · verified {release}\n{rest}")
         lint = source / "bin/context-lint"
-        self.assertEqual(command(lint, "--audit", *scope, scripts=["context-lint"], guard_records=True), "")
+        output = command(lint, "--audit", *scope, scripts=["context-lint"], guard_records=True)
+        self.assertEqual(output, f"{agents}: audit: verification pending for the new rules. "
+                         f"Keep verified {release} until checks pass\n")
         self.assertEqual(command(lint, "--audit", *scope, self.project / PERSONAL_RECORDS, self.personal_record(),
                                  scripts=["context-lint"], guard_records=True), "")
         output = command(source / "bin/context-audit", *scope, self.project,
