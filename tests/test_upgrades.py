@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import runpy
 import shlex
+import shutil
 import stat
 import subprocess
 
@@ -810,11 +811,14 @@ class ReleaseTests(suite["Base"]):
                                  "https://github.com/sathabbott/context-workbench.git", "latest"])
         return words[:-2]
 
-    def check(self, *args, success=None, stop=None, origin=None):
+    def check(self, *args, success=None, stop=None, origin=None, fetched_tag=None):
         """Require the same verdict and unchanged working tree on both starting paths."""
         self.assertTrue(bool(success) ^ bool(stop))
         for command in (self.guide_command(), ["python3", "-IB", self.program]):
             with self.subTest(source=command[2]):
+                if fetched_tag is not None:
+                    # Reach fetch even if the other verifier left a conflicting tag.
+                    self.git(self.local, "update-ref", "-d", "refs/tags/" + self.tag)
                 run = subprocess.run([*command, origin or self.remote, *args], cwd=self.local,
                                      env=self.env, capture_output=True, text=True, timeout=30)
                 self.assertEqual(run.returncode, 1 if stop else 0, run.stdout + run.stderr)
@@ -823,6 +827,9 @@ class ReleaseTests(suite["Base"]):
                     self.assertIn("STOP. " + stop, run.stderr)
                 self.assertEqual(self.git(self.local, "rev-parse", "HEAD").strip(), self.old)
                 self.assertEqual(self.git(self.local, "status", "--porcelain"), "")
+                if fetched_tag is not None:
+                    actual = self.git(self.local, "rev-parse", "refs/tags/" + self.tag).strip()
+                    self.assertEqual(actual, fetched_tag)
 
     def test_check_legacy_and_superseded_notice(self):
         self.check("v0.5.0", stop="Expected a final release from v0.6 onward.")
@@ -880,6 +887,28 @@ class ReleaseTests(suite["Base"]):
         self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice, "-m", "Different object")
         self.check(self.tag, stop="Keep the local tag. Its object differs.")
         self.assertEqual(self.git(self.local, "rev-parse", self.tag), original)
+
+    def test_tag_changed_after_advertisement(self):
+        self.merge()
+        self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
+        listing = self.git(self.local, "ls-remote", "--refs", "--tags", "origin")
+        # Same merge and subject, different annotated tag object.
+        self.git(self.remote, "tag", "-fa", self.tag, "-m", self.notice, "-m", "Replacement")
+        replacement = self.git(self.remote, "rev-parse", "refs/tags/" + self.tag).strip()
+        self.assertNotIn(replacement, listing)
+
+        # Replay only the original listing. Fetch and all local queries use real Git.
+        shim = Path(self.tmp, "git")
+        shim.write_text(f"""#!/bin/sh
+if [ "$1" = --no-replace-objects ] && [ "$2" = ls-remote ]; then
+    printf '%s' {shlex.quote(listing)}
+else
+    exec {shlex.quote(shutil.which("git"))} "$@"
+fi
+""")
+        shim.chmod(0o700)
+        self.env["PATH"] = self.tmp + os.pathsep + self.env["PATH"]
+        self.check(self.tag, stop="The advertised tag changed.", fetched_tag=replacement)
 
     def test_requested_minor(self):
         commit = self.merge()
