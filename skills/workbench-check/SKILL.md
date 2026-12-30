@@ -40,8 +40,9 @@ Wait for its output and exit status.
 
 For both [audits](../../scripts.md#automated-audits), read the report
 even on 0. Flag violations on 1. Treat 2, unexpected exits, errors on
-stderr or 1 without standard output as incomplete. Keep separate completed
-results. Leave a failed root’s findings and upgrade status unknown.
+stderr or 1 without standard output as incomplete. Keep completed results.
+On 2, report any findings printed for the failed root. Leave unchecked
+work and that root’s upgrade status unknown.
 
 - **One project or files only**
   - Use [Check one project](#check-one-project) for each requested project.
@@ -86,16 +87,13 @@ results. Leave a failed root’s findings and upgrade status unknown.
      Explain each fix. The only `audit:` violation is `malformed permission marker`.
      Review it with the user even if plain lint passed.
    - **Advisories** include all other `audit:` findings.
-     - *Broken links*: a link in `AGENTS.md`, `WORKBENCH.md` or a context file points to a
-       file that doesn't exist, to a heading that isn't there, or to a name
-       whose upper and lower case differ from the file's. Common causes: a
-       file moved, a heading was renamed, a path was written from the root
-       instead of from the linking file's folder, or the file is kept
-       elsewhere (not downloaded, ignored by Git). The check is a
-       heuristic: look at the target before proposing a fix. Usually the
-       fix is to correct the link. If a renamed heading is linked from
-       several files, an anchor with the old name above it
-       (`<a id="old-name"></a>`) keeps them all working.
+     - *Links.* Verify the target, heading, case and path from the
+       linking file. Some files move or stay out of Git.
+       To preserve links to a renamed heading, suggest an anchor
+       above it (`<a id="old-name"></a>`).
+     - *Instruction pair.* If Git tracks only one file, check what a
+       new clone would receive. Never stage either file during a check.
+       Flag private paths or rules before suggesting a shared copy.
      - *Stale files*: an `active` file whose `as-of` is over 30 days old.
        Check what the file claims against its source. Propose a new
        `as-of` only after confirming the claim, or a move to `history` or
@@ -116,6 +114,8 @@ results. Leave a failed root’s findings and upgrade status unknown.
        project that needs an upgrade. Reuse each current
        [compatibility result](../../scripts.md#version). Report minimum
        conflicts, missed steps and pending verification separately.
+       Compare suspect startup text privately with the verified release.
+       Check custom rules even when the audit finds no known old text.
        Keep checks read-only even on a newer patch.
      - *Third-party instruction size*: group locations when you can show
        they use the same dependency. Keep each location and measured size.
@@ -211,25 +211,25 @@ contact an external service only when authorized.
    decision link if needed. Give the reason in one sentence and point
    to its source. Flag gaps, including a reason you can't find without
    reconstructing a conversation.
-2. **Check the claims.** Review the applicable project instructions and
-   every active context file in scope, including files indexed by folder.
-   Include recent files even when lint and audit pass. Only report a
-   future date if you can verify it in the recorded time zone.
-   Check each current claim. Open its source when available and permitted.
-   Compare an assignment with the task's current section, a default with
-   the code that sets it or a decision with its recorded approval.
-3. **Ask what still helps.** Flag obsolete, conflicting or vague directions,
-   repeated instructions that can drift and old decisions that still look
-   current. Distinguish these from useful pointers and dated explanations.
-   Ask what still depends on each recurring duty, including `read-when`
-   instructions left over from finished work. Flag unclear duties for
-   a decision.
+2. **Check current claims against their sources.** Include applicable
+   instructions and every active file in scope, even recent files and
+   those indexed by folder. Use [link checks](../../scripts.md#audit-link-checks)
+   to find broken references. Open permitted sources even on a clean audit.
+   - Compare examples with governing rules and defaults with code.
+     Check decisions and open findings against later approvals, changes
+     and evidence. Keep the reasons for superseded or declined advice.
+   - Compare owner, revision, writer and recipient with the current
+     assignment. Check receipt, outstanding promises, transfers and holds.
+     Verify future dates in the recorded time zone.
+3. **Ask what still helps.** Flag conflicting, vague or repeated rules
+   and history that looks current. Check who still relies on recurring
+   duties and `read-when` directions. Keep useful pointers.
 4. **Report structure and content separately.** Keep the usual results
    for structure. For content, say what you covered, what you couldn't
    verify and why. Missing evidence alone doesn't make a claim obsolete.
    Give each finding's location, evidence, effect and proposed fix or
-   question. If a decision and the implementation disagree, show both
-   and leave the choice to the owner.
+   question. For conflicts, show both sources and leave the choice
+   to the owner.
 
 Leave files, assignments and holds unchanged. A stale copy of an assignment
 doesn't transfer ownership. Ask before changing or retiring any rule.

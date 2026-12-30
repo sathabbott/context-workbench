@@ -77,15 +77,13 @@ Pause if there is no approved location or the copies cannot be verified.
 
 ## Comprehensive cleanup
 
-When cleaning up a project's context as a whole, use `workbench-check`.
-Include [Review what the files say](../workbench-check/SKILL.md#review-what-the-files-say).
-Finish that review before the first edit. Even if only a few edits
-are approved, check all active files in scope against the sources they
-cite, including code and settings. Keep the check's access limits.
-Report gaps. Reuse a dated check from this cleanup when its root, scope,
-budget, installation and inputs still match. Run affected checks again
-after edits and run any fresh checks the verification procedure requires.
-Use the focused procedure for a routine tidy or move.
+For whole-project cleanup, finish `workbench-check`, including
+[content review](../workbench-check/SKILL.md#review-what-the-files-say),
+before editing. Check all active files in scope against permitted
+sources, including code and settings. Report gaps. Reuse a dated check
+from this cleanup only while its root, scope, budget, installation and
+inputs match. Repeat affected checks and all required fresh checks.
+For a routine tidy or move, use the focused procedure.
 
 Findings grant no permission to act. Follow [Every time](#every-time)
 and [End a standing permission](#end-a-standing-permission) where applicable.
@@ -93,13 +91,20 @@ Changing or retiring a rule needs the user's approval. Correcting a stale
 copy to match the task's current section keeps the same owner. A change
 of owner requires a [task transfer](../../standard.md#transfer-a-task).
 
-Preserve the record of superseded decisions and their reasons.
-For finished sections you move out of state, follow
+Recheck the latest decisions and assignment just before editing.
+Keep one writer per file. Reconcile stale copies without losing why
+advice was declined or superseded. For completed work follow
 [Tidy a state file](#tidy-a-state-file). [Check index length](#keep-the-index-short)
 after moving material. Append any log corrections.
-After authorized edits, check that the index and state still show the
-current decision, owner, next step, holds and any pending transfer.
-Check that the reason is easy to find.
+Read back the index and follow it to the decision, reason, owner,
+next step, holds and any pending transfer. Keep progress in state.
+
+If storage review is authorized, measure only the agreed paths. Report
+active Workbench files, history and project outputs separately. Show
+growth only against a comparable baseline. Distinguish possible copies
+from verified duplicates. Give retention questions and options. Preserve
+recovery evidence. Never scan more widely or delete files on that basis.
+Give generated files predictable names and locations.
 
 ## Move, rename, split
 
@@ -364,6 +369,11 @@ files, names and link destinations. Keep the output private.
    with approval. On 2, denial or incomplete evidence, stop before
    writing. Recheck before each dependent edit. Repeat preview on any
    file, plan, checkout or scope change. A size check grants no approval.
+
+One explicit owner approval can cover identical safe edits in named
+roots. Check and verify each root separately. Review tracked, custom,
+changed or exceptional cases individually. Preserve any separate
+approval requirements for the switch and verification.
 
 ## Move to WORKBENCH.md
 

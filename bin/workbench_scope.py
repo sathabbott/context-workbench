@@ -847,10 +847,33 @@ PROJECT_BLOCKS = {
 }
 
 
-def known_project_block(section, current):
+def old_project_startup(policy):
+    """Exact v0.5 startup between the root marker and the project block."""
+    raw = policy.replace("\r\n", "\n")
+    return hashlib.sha256(raw.encode()).hexdigest() == "fb09e31142798c656406448e3d1817dd521e24e389b24dfdb38f0fd8ff3f270c"
+
+
+def known_project_block(section, current=None):
     """Exact generated rules only, without the final line ending or private placement."""
     text = section.replace("\r\n", "\n").removesuffix("\n")
     return text == current or hashlib.sha256(text.encode()).hexdigest() in PROJECT_BLOCKS
+
+
+def has_old_startup(body, project, minimum):
+    """Audit only. Adding a valid minimum alone cannot refresh old instructions."""
+    body = body.replace("\r\n", "\n")
+    # The caller checked the declaration and its exact slot. Ignore it and
+    # adjacent blank lines only to compare the remaining text to known copies.
+    slot = PROJECT_BEGIN if project else "## Workbench version"
+    before, _, rest = body.partition(slot + "\n")
+    if project and old_project_startup(before):
+        return True
+    declaration = f"Requires Workbench: v{minimum[0]}.{minimum[1]}"
+    rules = rest.partition(declaration + "\n")[2].lstrip("\n")
+    if project:
+        block, end, _ = rules.partition("<!-- END context-workbench -->")
+        return known_project_block(slot + "\n" + block + end)
+    return home_prefix(HOME_SCOPE + HOME_GUIDANCE + before + slot + "\n\n" + rules) is not None
 
 
 def project_block(source, nl="\n"):

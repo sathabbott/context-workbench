@@ -10,9 +10,10 @@ advice stays available until the work is done.
 
 ## What you do
 
-At each handback, changed instruction or escalation, compare the result
-with the agreed goal and current revision. A partial pass releases only
-the work it covers. Keep independent work moving.
+Check the [current assignment](../workbench-handoff/SKILL.md#check-a-request)
+at each handback, change or escalation. Compare the result with the goal
+and current revision. A partial pass releases only the work it covers.
+Keep independent work moving.
 
 - Continue the work, assign a bounded fix, ask the assigned reviewer
   for technical judgment or arrange an authorized wait. Give a helper

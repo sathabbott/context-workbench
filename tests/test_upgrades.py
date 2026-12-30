@@ -616,6 +616,77 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertError(self.install("--compatibility", self.path("missing")))
         self.assertError(self.install("--compatibility", root, "--check"))
 
+    def test_audit_checks_the_instruction_pair_in_the_index(self):
+        root = self.make_repo(self.folder / "work", {"README": "Private checkout\n"})
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        body = root / "WORKBENCH.md"
+        body.write_text(body.read_text().replace("\n", " · verified v0.6.0\n", 1))
+        self.assertClean(self.lint("--audit", root))  # both private
+        self.git(root, "add", "AGENTS.md")
+        self.assertClean(self.lint(root))
+        self.assertClean(self.lint("--audit", root / "context"))
+        out = self.assertAdvisory(self.lint("--audit", body), "Git tracks only AGENTS.md", "WORKBENCH.md")
+        summary = self.run_bin("context-audit", root)
+        self.assertAdvisory(summary, out.strip(), "Audit result: advisories only")
+        self.assertEqual(self.git(root, "ls-files"), "AGENTS.md\nREADME\n")
+        self.git(root, "add", "WORKBENCH.md")
+        self.assertClean(self.lint("--audit", root))
+        self.git(root, "update-index", "--force-remove", "AGENTS.md")
+        self.assertAdvisory(self.lint("--audit", root), "Git tracks only WORKBENCH.md", "AGENTS.md")
+        (root / ".git/index").write_bytes(b"damaged index")
+        self.assertError(self.lint("--audit", body), "ls-files")
+
+    def test_unavailable_index_does_not_hide_other_audit_findings(self):
+        root = self.make_repo(self.folder / "work", {"README": "Private checkout\n"})
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        with (root / "AGENTS.md").open("a") as agents:
+            agents.write("\nPermission duration: indefinite\n")
+        self.assertClean(self.lint(root))
+        self.assertProblems(self.lint("--audit", root), "verification unrecorded", "malformed permission marker")
+
+        for scoped in (True, False):
+            with self.subTest(scoped=scoped):
+                if scoped:
+                    self.git(root, "config", "core.sparseCheckout", "true")
+                    args = ("--within", root, root)
+                    reason = "sparse checkout is unavailable"
+                else:
+                    self.git(root, "config", "--unset", "core.sparseCheckout")
+                    (root / ".git/index").write_bytes(b"damaged index")
+                    args = (root,)
+                    reason = "ls-files"
+                for code, out, err in (self.lint("--audit", *args), self.run_bin("context-audit", *args)):
+                    self.assertEqual(code, 2, out + err)
+                    self.assertIn(reason, err)
+                    self.assertIn("verification unrecorded", out)
+                    self.assertIn("malformed permission marker", out)
+                    self.assertNotIn("Audit result:", out)
+
+    def test_audit_distinguishes_an_old_startup_from_custom_text(self):
+        root = self.folder / "work"
+        root.mkdir()
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        path = root / "WORKBENCH.md"
+        first, current = path.read_text().split("\n", 1)
+        verified = first + " · verified v0.6.0\n"
+        extra = "Keep this private.\n"
+        for rules in (current, current.replace("Read this file", "Read this whole file")):
+            path.write_text(verified + rules + extra)
+            self.assertClean(self.lint("--audit", root))
+        path.write_text(first + " · verified v0.5.0\n" + V05)
+        out = self.assertAdvisory(self.lint("--audit", root), "upgrade to v0.6.0")
+        self.assertNotIn("older startup", out)
+        path.write_text(verified + V05)
+        self.assertProblems(self.lint("--audit", root), "missing 'Requires Workbench'")
+        for rules in (V05, DEV, SHORT):
+            mixed = rules.replace("## Workbench version\n", "## Workbench version\n\nRequires Workbench: v0.6\n")
+            original = (verified + mixed + extra).replace("\n", "\r\n").encode()
+            path.write_bytes(original)
+            self.assertClean(self.lint(root))
+            out = self.assertAdvisory(self.lint("--audit", root), "older startup", "verified v0.6.0")
+            self.assertNotIn("Keep this private", out)
+            self.assertEqual(path.read_bytes(), original)
+
     def test_private_personal_proposal_is_separate_from_installer_changes(self):
         root = self.folder / "work"
         root.mkdir()

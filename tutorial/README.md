@@ -93,14 +93,15 @@ instead. Hand over when a different chat should own the work from now on.
 2. **Ask that chat to hand over sample B.**
 
    > **You** · Help me hand just sample B to another chat. You’re the
-   > publisher.
+   > publisher. For now, have the next chat check only the column
+   > names in `friday-talk/events.csv`. No counting yet.
 
    The *publisher* is the one chat that updates the record, so two chats
    never write it at once. You’ll get a note to paste. In the state file,
    sample B should now say a handoff is pending.
 3. **Open a new chat in the same folder and paste the note.** It should
-   read the record and tell you what it’s taking over. It shouldn’t start
-   yet.
+   read the record, confirm the header `sample,event` and tell you
+   what it’s taking over.
 4. **Take its reply back to the first chat.** Paste it and say which chat
    it came from. The first chat records the new owner. Check that the
    pending line is gone from the state file.
@@ -125,9 +126,10 @@ awk -F, 'seen[$1, $2]++ == 1 { print $1, $2 }' friday-talk/events.csv | sort
 Expect three lines for A and six for B. Compare them with `repeats.csv`.
 The order can differ.
 
-**Interrupted halfway?** Look at sample B in the state file. If the handoff
-is still pending, pick up at step 3, or at step 4 if you have the reply.
-Sample B stays with the first chat until the switch is recorded.
+**Interrupted halfway?** Keep B paused while the switch is pending.
+If you haven’t pasted the note, resume at step 3. If you have the reply
+for this attempt, resume at step 4. Unsure it arrived? Check the same
+chat before sending anything again.
 [See the full handoff steps](../chat-planning.md#pick-up-where-you-left-off-or-transfer-the-assignment)
 
 [What to ask](../use-it.md#what-to-ask) · [Plan work across chats](../chat-planning.md) · [Find help](../help.md)

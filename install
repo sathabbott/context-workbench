@@ -1287,8 +1287,7 @@ def project_instructions(old, where, record, current):
             # v0.5 and the first development builds repeated startup before
             # the managed block. Replace only the exact generated text.
             first, _, policy = prefix.partition("\n")
-            raw = policy.replace("\r\n", "\n")
-            if hashlib.sha256(raw.encode()).hexdigest() == "fb09e31142798c656406448e3d1817dd521e24e389b24dfdb38f0fd8ff3f270c":
+            if source.old_project_startup(policy):
                 prefix = first + "\n" + project_startup().replace("\n", managed_newline(policy))
         new = prefix + block + old[where[1]:]
     else:

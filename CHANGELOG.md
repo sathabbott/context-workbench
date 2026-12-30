@@ -46,15 +46,19 @@ pickup and completion. Transfers still require a confirmed switch.
 
 Both installations remind agents to record who received the result
 and check the current assignment before follow-ups. Promised rechecks
-stay open until completed or released. Saved plans put progress in the
-task record and keep the index useful after a step finishes.
+stay open until completed or released. Check late results against the
+current owner and revision before using them. Saved plans put progress
+in the task record so the index stays useful as work moves on.
 
 ### Audit reminders can come with exit 0
 
 `context-lint --audit` and `context-audit` return 0 with reminders,
 1 for violations and 2 for incomplete checks. A missing root gives 2
 even when you name the folder. Plain lint, `--audit-permissions` and
-`--memory` keep their exit codes.
+`--memory` keep their exit codes. Audit flags a partly tracked
+instruction pair and recognizes older startup text left under a newer
+verification. A full content review checks decisions, examples and
+assignments against their sources.
 
 ### Upgrade steps
 

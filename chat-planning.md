@@ -115,8 +115,8 @@ record, leave the transfer pending.
 
 1. The publisher records the pending transfer, fresh label and saved
    version. The old owner stays named and pauses that part.
-2. The recipient checks the result against its source without edits.
-   They return the pending line, scope, holds and next action.
+2. Name the source and exact read-only check. The recipient returns
+   what they checked, the pending line, scope, holds and next action.
 3. The publisher verifies who replied and that the evidence still
    matches. If it changed, keep the pause and get a new acknowledgment.
    Otherwise record the new owner and completed label and clear the

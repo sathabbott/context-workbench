@@ -72,7 +72,8 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import HOME_FILES, HOME_HELP, home_state, is_home, reject_home_notes, rule_minimum
+    from workbench_scope import (HOME_FILES, HOME_HELP, has_old_startup, home_state,
+                                 is_home, reject_home_notes, rule_minimum)
     from workbench_scope import (DEFAULT_BUDGET, INSTRUCTION_FILES, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD,
                                  Scope, ScopeError, instruction_path, context_marker, context_marker_fields,
                                  has_context_header, has_instructions, instruction_chain, instruction_descendants,
@@ -238,6 +239,7 @@ class Report:
         self.lines = []
         self.seen = set()
         self.has_violations = False
+        self.unavailable = []
 
     def _add(self, path, text):
         """Keep each finding once, in the order encountered."""
@@ -841,6 +843,7 @@ class Root:
         self._frozen = None  # {absolute path: size} of listed copies whose bytes match their SHA256
         self._frozen_problems = []  # (path, problem)
         self._frozen_checked = False
+        self._pair_checked = False
         self._mains = {}
         self._anchors = {}
         self._listings = {}
@@ -889,8 +892,7 @@ class Root:
 
     @property
     def repository(self):
-        """The root is the top of a Git repository: its AGENTS.md is tracked,
-        so it names itself '.', never its private absolute path."""
+        """A Git top names itself '.', even if its instructions stay private."""
         if self._repository is None:
             if SCOPE is not None:
                 self._repository = workbench_git.git_directory(self.path, SCOPE) is not None
@@ -935,6 +937,13 @@ class Root:
                                              "Keep any version field or legacy number.")
         self.check_checkpoint(first, body, info)
         if self.instructions != self.agents:
+            if self.report.audit and not self.home and self.repository and not self._pair_checked:
+                self._pair_checked = True
+                try:
+                    self.check_pair_tracking()
+                except (LintError, ScopeError, OSError) as error:
+                    # The remaining checks don't depend on reading the index.
+                    self.report.unavailable.append(f"{show(self.path)}: cannot check instruction tracking: {error}")
             self.check_links(self.instructions)
         check_size(self.report, self.agents, st.st_size, self.budget, self.standard, instructions=True)
         self.check_links(self.agents)
@@ -947,6 +956,21 @@ class Root:
         self.third_party  # parses the list
         for text in self._third_party_problems:
             self.report.problem(self.agents, text)
+
+    def check_pair_tracking(self):
+        """Inspect the two paths in this worktree's index, including staged changes."""
+        pair = ("AGENTS.md", "WORKBENCH.md")
+        args = ("ls-files", "-z", "--", *pair)
+        if SCOPE is not None:
+            entries = workbench_git.GitMetadata(self.path, SCOPE).run(*args)
+        else:
+            entries = git(self.path, "-c", "core.fsmonitor=false", "--literal-pathspecs", *args)
+        tracked = set(pair).intersection(entries.split("\0"))
+        if len(tracked) == 1:
+            saved, = tracked
+            missing = pair[1] if saved == pair[0] else pair[0]
+            self.report.heuristic(self.path, f"Git tracks only {saved}. A new clone may lack {missing}. "
+                                  "Review the pair for private content before sharing either file")
 
     def check_checkpoint(self, first, body, info):
         """Check the version field without editing. Audit also reports legacy fields."""
@@ -982,6 +1006,10 @@ class Root:
                                   "Preserve the instructions and compare with matching trusted tools before editing")
         elif minimum and recorded[:2] < minimum:
             self.report.heuristic(self.instructions, f"verification pending for the new rules. Keep {field} until checks pass")
+        if (self.report.audit and minimum and recorded and recorded[:2] >= minimum
+                and field.startswith("verified ") and has_old_startup(body, self.standard == PROJECT_STANDARD, minimum)):
+            self.report.heuristic(self.instructions, f"older startup instructions remain despite {field}. "
+                                  "Compare privately with the matching release. Preserve local rules")
 
     # Third-party checkouts: listed in the root's AGENTS.md, out of the normal
     # lint's scope, reported by --audit.
@@ -1800,13 +1828,15 @@ def main(argv):
         Root(root, report, budget).check_all()
 
     lines = report.lines
-    if not lines:
-        return 0
     shown = lines if audit else lines[:MAX_LINES]
     for line in shown:
         print(line)
     if len(lines) > len(shown):
         print(f"… {len(lines) - len(shown)} more")
+    if report.unavailable:
+        for error in report.unavailable:
+            print(f"context-lint: {error}", file=sys.stderr)
+        return 2
     return 1 if report.has_violations else 0
 
 

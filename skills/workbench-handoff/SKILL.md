@@ -21,12 +21,11 @@ To withdraw a transfer, recover its notice or confirm delivery, follow
 
 ## Check a request
 
-Before sending an assignment, reminder, relay or recheck, match it to
-the current task in the agreed copy and the latest applicable decision.
-Without a root use the agreed handback. Check the duty, recipient,
-revision, exact follow-up, holds and permission to share. One read can
-cover a batch while those facts stay unchanged. A simple reply to the
-current requester needs no extra lookup.
+Before sending work, accepting a result or following up, match the
+duty, recipient, revision, request, holds and sharing permission to
+the current task and latest decision. Use the agreed copy or, without
+a root, the agreed handback. Reuse one check while those facts hold.
+A simple reply to the current requester needs no extra lookup.
 
 - **Sender** · Route by request facts alone, without opening the work.
   Checking a result needs its own assignment, such as a coordinator’s
@@ -34,12 +33,14 @@ current requester needs no extra lookup.
 - **Recipient** · Independently check the same facts and your access
   before opening inputs or acting, even on queued work.
 
-Skip stale requests. Never ask a chat to act on an
+Skip stale requests. Keep late evidence with its revision. Superseded
+work can’t clear holds, replace current state or approve a revision.
+Flag new risks to the current owner within scope. Never ping an
 [ended assignment](../workbench-roles/SKILL.md#end-an-assignment).
-A wake, old brief or new duty in that chat cannot revive it. Report
-unresolved routes. Hold unclear requests and ask the user once.
-Don’t guess a replacement,
-broadcast, repeat an uncertain send or start a reply loop.
+A wake, old brief or new duty cannot revive it. Leave uncertain delivery
+pending. Report unresolved routes and ask the user once if unclear.
+Never guess a replacement, broadcast, resend on uncertainty or start a
+reply loop.
 
 ## Pause, confirm, switch
 
@@ -58,23 +59,27 @@ broadcast, repeat an uncertain send or start a reply loop.
    such as `transfer 1`. Use a new label if a withdrawn or superseded
    transfer is proposed again, even with the same people and files. Lint
    the changed paths.
-2. **Ask the intended recipient to check and reply.** Send the project and
-   task, the state and result locations and version, the current and proposed
-   owners, what's unfinished or held, how to check any unknown outcome, and
-   what comes first. The recipient opens the intended project or worktree,
-   checks the result against its source without changing files or running
-   anything that writes outputs, and quotes the pending line, scope, holds
-   and next action in its reply, including the current attempt label. It
-   stays read-only. You confirm which chat
-   replied, or the publisher verifies it through a supported, authorized
-   route. Verify the actual chat or person. A label or forwarded reply alone
-   leaves the transfer pending. Other recipients stay idle on this task.
+2. **Ask the intended recipient to check and reply.** Give the project or
+   worktree, task, owners, saved paths and version, holds, unfinished work
+   and next action. Specify the permitted read-only check, including how
+   to verify any unknown outcome. Name the source, what to read, whether
+   to calculate anything and where to stop.
+   - **Recipient** · Confirm the pending attempt in that copy. If unclear,
+     stop before opening inputs and ask. Check the saved result against
+     the source only as authorized. A header check stops before data rows.
+     Never start the work or run anything that writes outputs. Quote the
+     pending line and label. Confirm version, scope, holds and next action. Say
+     what you actually read, checked or couldn’t verify. A header or
+     excerpt cannot establish a full read.
+   - **Publisher** · Verify who actually replied through the user or
+     an authorized route. A label or forwarded reply alone leaves the
+     transfer pending. Other recipients stay idle on this task.
 3. **Switch once, then read it back.** Just before editing, the publisher
    rereads the task section and checks the actual recipient, saved inputs and
    results, version, stop, scope, instructions and authority against the
-   acknowledgment.
-   If something relevant changed, update the pending version and note and
-   get a fresh acknowledgment, keeping the work stopped.
+   acknowledgment. Resolve gaps or unsupported claims before switching.
+   If anything relevant changed, update the pending version and note,
+   keep the pause and get a fresh acknowledgment.
    Verify any [routes that can still send work to the old owner](exceptions.md#when-work-or-routing-is-still-active)
    before switching. In a single edit, name the confirmed owner and clear the
    pending line. Read the task section back to verify. Record the transfer
@@ -109,11 +114,11 @@ see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 
 **Paste in the fit chat**
 
-> Take over the toy spectrum fit after the switch. Read *Fit* (fit r2) in `context/state.md` and check the saved four-bin count against `data/spectrum.csv`. Count chat is the owner and publisher. The fit and background choice are pending. No interrupted actions. Stay read-only and acknowledge this attempt. Wait until you’ve read back the recorded switch before checking the fit range and asking me to choose a background.
+> Check *Fit* (fit r2) in `context/state.md`. Count chat owns it and publishes the switch to you. Stay read-only. Sum just the four bins from 110–114 GeV in `data/spectrum.csv` and compare with the saved count. Quote the pending line and label. Confirm what you checked, what waits and what comes next. No fit or background choice. After reading back the switch, check the fit range and ask me to choose a background.
 
 **Example only. Bring back the fit chat’s actual reply and confirm which chat sent it.**
 
-> Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat. I checked the four bins and found 1,930 events. The fit and background choice are pending. I'll check the fit range and ask about the background after I read back the switch.
+> Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat. I summed the four CSV bins. The total matches the saved 1,930 events. No fit or background choice yet. I’ll check the range and ask about the background after reading back the switch.
 
 Count chat verifies the recipient and rechecks the evidence and routes in
 [step 3](#pause-confirm-switch) before recording the switch.
