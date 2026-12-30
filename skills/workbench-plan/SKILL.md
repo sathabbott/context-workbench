@@ -66,6 +66,13 @@ the recorded owner and holds. With no root, keep the plan and any return
 line in chat. Offer `workbench-setup` if the user wants files later.
 Ask only for missing facts that affect the plan.
 
+Check existing authority when planning and at each real blocker.
+For a recurring need, offer one bounded grant naming actions, paths,
+limits and an end event. Offer a one-time approval or deferral too.
+Record only actual grants with scope, source and expiry. Follow
+[standing permission rules](../../standard.md#standing-permissions-and-finished-work)
+and keep tool approvals separate.
+
 - **Goal and scope.** State what the work is for, what it covers and its
   limits.
 - **Done when.** Give an observable result or check.
@@ -190,8 +197,8 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
    coordinator to do it. If whoever updates the record is unavailable,
    ask the user who should do it.
 
-   Update `as-of`. Reread the saved plan. Fix outdated lines so the
-   next reader can tell what is done, what waits and who acts next.
+   Update `as-of`. Read back the saved plan. Match progress to actual
+   delivery, remaining holds and who acts next. Correct stale lines.
 3. Note where to find the plan in the topic log, updating this session's
    entry under the project's log ownership rules. For a new log use
    the selected installation’s `templates/log.md` at `logs/<topic>.md`.
@@ -233,8 +240,9 @@ new chat. End this turn unless the user also explicitly asked you to start.
   actions. For a
   [transfer](../workbench-handoff/SKILL.md#pause-confirm-switch), wait for
   the publisher's switch and read it back before acting.
-- Tick steps as they finish and record decisions as they are made.
-  Send updates to the coordinator if the plan assigns them the record.
+- Tick finished steps and record decisions. If the coordinator owns
+  the record, send them the update. Check that the index description
+  from startup still fits. Report a mismatch outside your edit scope.
 - When the plan changes, edit the affected part of the current section to
   say what is true now. Record the change and its reason in the log.
 - [Close each duty](../workbench-roles/SKILL.md#end-an-assignment) at

@@ -490,10 +490,20 @@ still apply. If the project has no root, use an existing plan or
 established output folder for the work. Ask where to save if neither is clear. Saving the
 plan leaves the work stopped.
 
-Name the worker and the writer when assigning a step if you can. Until
-then use `Owner: unassigned`, even if someone owns the whole task.
-Check authority, holds and the current assignment first. An assigned
-worker can start right away. An open choice holds only the work it affects.
+An assignment from you or an authorized delegator covers the necessary
+work in scope. This can include reading project files and configuration,
+searching the code, making requested edits, running checks, fixing
+failures and recording results. A copied brief grants nothing. Respect
+read-only limits, holds, required approvals and access controls. Stop
+on a denial and keep dependent work paused. Ask only for missing
+authority. An open choice holds only affected work. Continue independent
+authorized work.
+
+Name the worker and the writer when assigning a step if you can.
+Until then use `Owner: unassigned`, even if someone owns the whole task.
+Check authority, holds and the current assignment first. If assigned,
+start. Send a pickup message only if someone needs it to act. Wait for
+the record before overlapping edits or irreversible actions.
 
 - **The step is unassigned**
   - Ask one chat to start. It records pickup or asks the named coordinator
@@ -501,8 +511,7 @@ worker can start right away. An open choice holds only the work it affects.
     task, one report can cover pickup and completion.
   - The owner updates the task’s section unless the plan names a
     coordinator to do it. If that person or chat is unavailable, ask
-    the user who should update it. Wait for the record before overlapping
-    edits or irreversible actions.
+    the user who should update it.
 - **Someone else owns the step, ownership is disputed or a transfer is pending**
   - Stop on that step. Follow the [transfer procedure](#transfer-a-task)
     to change owners. A proposed title or a copy of the plan can't move
@@ -528,9 +537,9 @@ edits the ownership record.
    including a fresh session, until the publisher records the switch
    or a withdrawal.
 2. **Get the intended recipient’s acknowledgment.** The recipient stays
-   read-only and checks the saved result against its source. They quote
-   the pending line with its attempt label and confirm the saved version,
-   scope, holds and next action.
+   read-only. Specify the evidence, check and stop. The recipient checks
+   only that scope, quotes the pending line and attempt label, and
+   confirms the saved version, scope, holds and next action.
 3. **Verify the evidence and switch.** Confirm who actually replied.
    A forwarded reply or matching label alone leaves the transfer pending.
    The publisher rechecks the evidence and any routes still sending work

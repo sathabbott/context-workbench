@@ -5,10 +5,10 @@ description: Use for an assignment as planner, lead, coordinator, implementer or
 
 # Work in an assigned role
 
-For an assigned role, check the task record first. Confirm the assignment
-came from the user or an authorized delegator. A title, ◆ or copy of a brief
-grants no authority. Open the file for each duty you hold. Ordinary work
-needs no role.
+Check the task record first. An assignment from the user or an
+authorized delegator covers the [work needed in scope](../../standard.md#start-a-planned-step).
+A title, ◆ or copied brief grants nothing. Open the file for each duty
+you hold. Ordinary work needs no role.
 
 Check holds and ownership. Start your assigned step immediately. If
 [unassigned](../../standard.md#start-a-planned-step), record pickup or
@@ -44,7 +44,10 @@ it within delegated authority.
 | Completion | Verifies the overall objective | Confirms required handbacks are present |
 
 Technical acceptance stays with the assigned reviewer. The user keeps
-reserved choices.
+reserved choices. Wait for a result, blocker or agreed checkpoint.
+Check progress only if it could change the next action. Before routing
+or relying on a result, [check the current assignment](../workbench-handoff/SKILL.md#check-a-request).
+If a reviewer’s duty ended, a new review needs a new assignment.
 
 ## End an assignment
 

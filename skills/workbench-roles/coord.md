@@ -12,14 +12,12 @@ including through the user, and where the answer comes back.
   in the task's state section. Keep unfinished assignments, blockers
   and evidence, next owners, resumption conditions, independent work
   and the last escalation current.
-- Check each handback against its revision and criteria. [Check the
-  current assignment](../workbench-handoff/SKILL.md#check-a-request)
-  before routing any follow-up. Route routine
-  fixes to the owner, technical disputes to the assigned reviewer,
-  changes of plan to the lead and reserved decisions to the user.
+- Match each handback to the [current assignment](../workbench-handoff/SKILL.md#check-a-request)
+  before checking the result or routing work. Check the revision
+  and criteria. Route fixes to the owner, disputes to the active
+  reviewer, plan changes to the lead and reserved decisions to the user.
   Raise urgent risks immediately. Keep independent work moving.
-- Check a chat only if the answer could change the next action. Count
-  unfinished work, including your own. A running job is progress.
+- Count unfinished work, including your own. A running job is progress.
   Finished assignments and an idle lead add no work.
 
 When nothing can proceed, skip a notice if an agreed wait covers the

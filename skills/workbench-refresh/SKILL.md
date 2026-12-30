@@ -55,19 +55,19 @@ anything you can't confirm.
    what the task is, its scope and who is doing it (keep these, and any
    agreed plan with its steps, if they're there; tick the finished steps),
    and:
-   - what is done, with results and where they are;
+   - what is done, where the result is and whether delivery is confirmed
    - what is half-done: changes not yet committed, jobs still running, and
      how to check on them (in a repository context root, whose files are shared,
      leave out machine paths, host names and user names, and tell the user
-     instead);
-   - what is next, concrete enough to start on, or "nothing";
-   - open questions, and what to read before continuing.
+     instead)
+   - what is next, concrete enough to start on, or "nothing"
+   - remaining holds, open questions and what to read before continuing.
 
    If the task is finished, say so and relabel its heading
    (`## Done: <task> (YYYY-MM-DD)`). Keep existing links working.
    If the old heading is linked, keep its anchor above the new heading.
-   Say what is true now and keep dated updates out. Update the file's
-   `as-of`.
+   Update `as-of`. Read back the changed section against the result
+   and remaining holds. Correct stale status. Keep dated updates in the log.
 5. **Log the session** in `logs/<topic>.md`: the date, what changed,
    decisions and where they are recorded, open questions. One entry per
    session: if this session already started one, add to it; otherwise

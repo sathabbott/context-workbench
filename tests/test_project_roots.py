@@ -18,6 +18,39 @@ SOURCE = Path(RUN_TESTS["AGENTS"])
 class ProjectRootTests(Base):
     minors = (6, 5, 4)
 
+    def test_project_pair_audit_uses_scoped_index_and_recognizes_old_startup(self):
+        from test_upgrades import V05_BLOCK, V05_PREFIX
+        from workbench_scope import PROJECT_BEGIN, project_block
+
+        root = self.make_repo(Path(self.path("project")), {"README": "Hello\n"})
+        source = self.project_source(Path(self.path("tools")))
+        self.assert_done(self.local_command(source, "install", "--project", root, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
+        self.record_verification(root)
+        audit = ("bin/context-lint", "--within", root, "--audit", root)
+        self.git(root, "add", "WORKBENCH.md")
+        self.assertAdvisory(self.local_command(source, *audit), "Git tracks only WORKBENCH.md")
+        self.git(root, "add", "AGENTS.md")
+        bad = Path(self.home, ".gitconfig")
+        bad.write_text("[invalid\n")
+        self.env["GIT_CONFIG_GLOBAL"] = str(bad)
+        self.assertClean(self.local_command(source, *audit))
+        path = root / "WORKBENCH.md"
+        first, rest = path.read_text().split("\n", 1)
+        old_block = V05_BLOCK.replace(PROJECT_BEGIN, PROJECT_BEGIN + "\nRequires Workbench: v0.6\n")
+        old_prefix = V05_PREFIX.split("\n", 1)[1]
+        for rules in (old_prefix + PROJECT_BEGIN + rest.split(PROJECT_BEGIN, 1)[1],
+                      rest.replace(project_block(source), old_block)):
+            mixed = first + "\n" + rules + "\nLocal rules.\n"
+            path.write_text(mixed)
+            self.assertAdvisory(self.local_command(source, *audit), "older startup", "verified v0.6.0")
+            self.assertEqual(path.read_text(), mixed)
+        path.write_text(mixed.replace("This block selects", "This folder uses"))
+        self.assertClean(self.local_command(source, *audit))
+        with (root / ".git/config").open("a") as config:
+            config.write(f'[include]\n\tpath = "{bad}"\n')
+        self.assertError(self.local_command(source, *audit), "Git config includes are unavailable")
+
     def test_offline_compatible_newer_rules_keep_wiring_checks_and_block_replacement(self):
         root = Path(self.path("project"))
         root.mkdir()

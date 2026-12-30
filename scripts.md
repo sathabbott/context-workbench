@@ -339,10 +339,11 @@ restoring either file.
   - After [verification](versioning.md), the final field is
     ` · verified vMAJOR.MINOR.PATCH` or ` · verified vMAJOR.MINOR.0-rc.N`
     for a private release candidate. Use whole numbers without leading
-    zeros, with N starting at 1. Lint compares major and minor for
-    compatibility. It accepts an old ` · version vMAJOR.MINOR.PATCH`
-    or ` · change N` for 0 through 3. A newer major or minor,
-    malformed field or extra field is a finding. For verified releases
+    zeros, with N starting at 1. From v0.6, verification requires a
+    `Requires Workbench` minimum. A newer verified final in the same
+    major can work here if the tools meet that minimum. Lint also
+    accepts older ` · version vMAJOR.MINOR.PATCH` fields and
+    ` · change N` for N from 0 to 3. For verified releases
     from the second v0.5 candidate onward, lint also checks for the
     two-file layout. [Check the exact releases separately](versioning.md#2-check-your-project).
 - **Third-party checkouts**
@@ -452,10 +453,18 @@ Verify each claim against its source.
     repositories nested in them and the worktrees they cover.
 - **Frozen copies**
   - Each [checked copy](#how-frozen-copies-are-checked) whose hash matches.
+- **Instruction pair**
+  - Audit the root or either file. At a Git root, audit checks the
+    current index, including staged changes. If Git tracks only one
+    file, another clone may lack the other. Check privacy before
+    sharing either. Both can stay private. An unavailable index
+    check makes the audit incomplete.
 - **Verification**
-  - Audit reports a missing field, an older minor or a legacy record.
-    It can’t determine whether a fresh setup was interrupted. It never
-    advances a version or compares patch levels.
+  - Check missing or legacy fields, missed upgrades, pending checks
+    and newer compatible releases. Audit can also recognize old
+    startup text left under a newer minimum and verification. It
+    can’t confirm custom wording or distinguish fresh setup from
+    an interruption. It never changes files or stages them.
 - **Permission markers**
   - In the root's `AGENTS.md`, it checks one line at
     a time outside fenced code, comments, quotes and code spans.
