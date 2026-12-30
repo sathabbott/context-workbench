@@ -1399,8 +1399,9 @@ class ProjectInstall:
             if self.args.check_upgrade is not None and (self.args.standalone or self.args.parent_rules is not None):
                 raise InstallError("existing projects require saved placement. Omit --standalone and --parent-rules")
             if not where or not source.known_project_block(old_body[slice(*where)], current):
-                if self.args.diff and where:
+                if self.read_only:
                     source.validate_basis(self.root, source=HERE, scope=self.scope)
+                if self.args.diff and where:
                     section = old_body[slice(*where)]
                     proposed = (current + ("\n" if section.endswith("\n") else "")).replace("\n", newline_of(section))
                     show_diff(sibling, section, proposed, blocked=True)
@@ -1435,7 +1436,13 @@ class ProjectInstall:
         elif plain is not None:
             source.read_git_basis(old[plain[0]:plain[1]])
         if not separate and (local is not None or owned or source_state == "link"):
-            raise Blocked(f"{sibling}: incomplete project setup. Recover the original pair before changing wiring.")
+            # A first install creates links before the pair, and saves Git
+            # placement last. Retry only with explicit placement and links
+            # exactly matching the selected checkout. Never remove leftovers.
+            if (local is not None or source_state == "absent" or not set(owned).issubset(links)
+                    or not (self.args.standalone or self.args.parent_rules is not None)):
+                raise Blocked(f"{sibling}: incomplete project setup. Compare the original files and links "
+                              "with the approved preview. See first install recovery in getting-started.md.")
         if self.args.uninstall:
             if not separate:
                 return
@@ -1727,7 +1734,7 @@ def main(argv):
         try:
             return ProjectInstall(args, workbench_scope, GitMetadata).run()
         except Blocked as error:
-            if args.check_upgrade is None:
+            if args.check_upgrade is None and not args.check:
                 raise
             print(f"Blocked: {error} Nothing changed.")
             return 1

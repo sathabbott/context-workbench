@@ -682,6 +682,29 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
         self.check_audit_budget(source, other_roots[0][0])
 
+    def test_edited_project_rules_are_a_finding_and_missing_placement_is_unavailable(self):
+        source = self.project_source(Path(self.path("tools")))
+        project = self.make_repo(Path(self.path("project")), {"README": "project\n"})
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
+        self.record_verification(project)
+        body = project / "WORKBENCH.md"
+        changed = body.read_text().replace("## Choosing", "Private edit\n## Choosing", 1)
+        self.assertIn("Private edit", changed)
+        body.write_text(changed)
+        for command in [("install", "--project", project, "--check"),
+                        ("bin/context-audit", "--within", project, project)]:
+            with self.subTest(command=command):
+                code, out, err = self.local_command(source, *command)
+                self.assertEqual((code, err), (1, ""), out + err)
+                self.assertIn("edited project rules", out)
+                self.assertNotIn("Private edit", out)
+                self.assertNotIn("Unavailable", out)
+                self.assertEqual(body.read_text(), changed)
+        (project / ".agents/context-workbench-local.md").unlink()
+        self.assertEqual(self.local_command(source, "install", "--project", project, "--check")[0], 2)
+        self.assertEqual(self.local_command(source, "bin/context-audit", "--within", project, project)[0], 2)
+
     def test_scoped_submodule_uses_the_containing_checkout(self):
         source = self.project_source(Path(self.path("tools")))
         repo = self.make_repo(Path(self.path("main project")), {"README": "project\n"})
@@ -728,6 +751,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                     self.assertNotIn(self.home, out)
                 else:
                     self.assertEqual(out, f"{repo}\n")
+            with self.subTest(program=program, flags=flags, overlap=True):
+                repeated = self.local_command(source, program, *flags, "--within", sub, *allowed, task)
+                extra_scope = f"Within: {sub}\n" if flags == ("--chain",) else ""
+                self.assertEqual(self.assert_done(repeated), out.replace(
+                    f"Within: {linked}\n", extra_scope + f"Within: {linked}\n"))
 
         # A linked checkout of the submodule needs the original checkout too.
         extra = Path(self.path("linked submodule"))

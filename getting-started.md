@@ -311,9 +311,14 @@ transfer the task. [Choose who can relay decisions](make-it-yours.md#who-can-car
       matching checkout. For inline rules, [check recovery](upgrade-v0.6.md#v050-recovery).
       Keep `--update-rules` off checks and previews.
   - **First install stopped before saving placement?**
-    - [Repeat project installation](#install-inside-one-project) with the same
-      checkout and `--standalone` or `--parent-rules` choice. Leave that choice
-      off the check. Keep the approved `--within` options on both.
+    - If only links and ignore rules changed, check that they match the
+      approved preview. Keep your original files.
+    - If only one of `AGENTS.md` and `WORKBENCH.md` changed, stop.
+      Back up both files if present. Have the owner restore the originals
+      and set aside any newly created file. Preserve edits and the index.
+    - With the original files or a complete pair, [repeat the install](#install-inside-one-project)
+      using the same checkout and `--standalone` or `--parent-rules` choice.
+      Leave that choice off the check. Keep the approved `--within` options.
   - **Placement already saved?**
     - Set `project` to the physical project path. Once fixed, run
       `./install --project "$project"` then `./install --project "$project" --check`

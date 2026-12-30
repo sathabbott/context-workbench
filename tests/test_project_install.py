@@ -147,6 +147,41 @@ class ProjectInstallTests(unittest.TestCase):
         self.assertFalse((self.project / PERSONAL_RECORDS).exists())
         self.assertFalse((self.project / ".agents/workbench-roots-settings").exists())
 
+    def test_retry_first_setup_with_only_its_source_link(self):
+        self.git("init", "-q")
+        agents = self.project / "AGENTS.md"
+        original = b"# Local rules\r\nPreserve this file.\r\n"
+        agents.write_bytes(original)
+        runner = """
+import os, runpy, sys
+from unittest.mock import patch
+symlink = os.symlink
+def interrupt(target, path):
+    symlink(target, path)
+    raise OSError("simulated interruption after source link")
+sys.argv = sys.argv[1:]
+with patch.object(os, "symlink", interrupt):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        args = [self.source / "install", "--project", self.project, "--standalone"]
+        result = subprocess.run([sys.executable, "-IB", "-c", runner, *args], cwd=self.folder,
+                                env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2, result)
+        self.assertIn("simulated interruption after source link", result.stderr)
+        self.assertEqual((self.project / ANCHOR).resolve(), self.source)
+        self.assertEqual(agents.read_bytes(), original)
+        self.assertFalse((self.project / "WORKBENCH.md").exists())
+        self.assertFalse((self.project / RECORD).exists())
+        self.install(code=2)
+        self.install("--uninstall", code=2)
+        self.assertEqual(agents.read_bytes(), original)
+        self.install("--standalone", "--check-upgrade", "--diff")
+        self.assertEqual(agents.read_bytes(), original)
+        self.install("--standalone")
+        self.assert_check()
+        self.assert_links()
+        self.assertTrue(agents.read_bytes().endswith(original))
+
     def test_project_change_after_preview_and_during_refresh(self):
         _, body = self.paired(f"Context root: {self.project} · standard: .agents/context-workbench/standard.md")
         original = body.read_bytes()
@@ -570,6 +605,9 @@ with patch.object(os, "replace", interrupt_pointer):
         # Restore the original state using the unchanged backup and absent-file record.
         body.unlink()
         self.install("--check-upgrade", code=1)
+        retry, _ = self.install("--standalone", "--check-upgrade", "--diff")
+        self.assertIn(hashlib.sha256(partial).hexdigest(), retry)
+        self.assertFalse(body.exists())
         # Recover the complete preimage, including the absent links and ignore file.
         for link in self.project.glob(".*/skills/workbench-*"):
             self.assertTrue(link.is_symlink())
@@ -599,6 +637,30 @@ with patch.object(os, "replace", interrupt_pointer):
         self.assertEqual(body.read_bytes(), competing)
         self.assertEqual(agents.read_bytes(), backup)
 
+        # An older conversion could leave both a rooted inline file and a
+        # competing sibling. Neither preview nor retry may repair wiring first.
+        placement = (self.project / RECORD).read_bytes()
+        index = self.project / "context/README.md"
+        index.parent.mkdir()
+        index.write_bytes(b"---\nstatus: active\n---\n")
+        agents.write_bytes(legacy)
+        migrated = (marker + "\r\n\r\n" + policy + "\r\n").encode() + competing
+        body.write_bytes(migrated)
+        missing = [self.project / path for path in ("CLAUDE.md", LINKS[0])]
+        for path in missing:
+            path.unlink()
+        self.assertEqual(discover().returncode, 2)
+        for args in (("--check-upgrade", "--diff"), ("--update-rules",)):
+            out, err = self.install(*args, code=2)
+            self.assertIn("existing file without a pointer", err)
+            self.assertNotIn("A competing edit", out + err)
+            self.assertEqual(agents.read_bytes(), legacy)
+            self.assertEqual(body.read_bytes(), migrated)
+            self.assertEqual(index.read_bytes(), b"---\nstatus: active\n---\n")
+            self.assertEqual((self.project / RECORD).read_bytes(), placement)
+            for path in missing:
+                self.assertFalse(os.path.lexists(path))
+
     def test_private_diff_requires_one_read_only_project_preview(self):
         for flags in ((), ("--check",), ("--compatibility",), ("--uninstall",),
                       ("--check-upgrade", "--update-rules"), ("--check-upgrade", "--standalone", "--parent-rules", "p"),
@@ -619,14 +681,17 @@ with patch.object(os, "replace", interrupt_pointer):
         link.unlink()
         summary, _ = self.install("--check-upgrade")
         self.assertIn("Wiring: 2 planned changes", summary)
-        self.assertNotIn("Owner change", summary)
         self.assertNotIn(str(link), summary)
         private, _ = self.install("--check-upgrade", "--diff")
         self.assertIn(str(link), private)
         self.assertIn(str(body), private)
         self.assertIn("+++ proposed/WORKBENCH.md", private)
         current = body.read_text().replace("## Choosing", "Owner change\n## Choosing", 1)
+        self.assertIn("Owner change", current)
         body.write_text(current)
+        summary, err = self.install("--check-upgrade", code=1)
+        self.assertNotIn("Owner change", summary + err)
+        self.assertEqual(body.read_text(), current)
         private, _ = self.install("--check-upgrade", "--diff", code=1)
         self.assertIn(r"-'Owner change\n'", private)
         self.assertEqual(body.read_text(), current)

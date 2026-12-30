@@ -196,7 +196,7 @@ def discovery_checkout(d, scope, git, first_link, *, required=False, chain=False
 
 def scoped_superproject(top, scope):
     """Require an exact, unconflicted gitlink in the containing checkout's index."""
-    if top == scope.boundary(top):
+    if scope.boundary(os.path.dirname(top)) is None:
         return None
     parent = repository_top(os.path.dirname(top), scope)
     if parent is None:
