@@ -18,6 +18,7 @@ FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 FENCE_CLOSE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 # Folding older releases into a new baseline updates this constant after review.
 BASELINE = (0, 4, 0, FINAL)
+MINIMUM_SINCE = (0, 6)
 MINOR = rf"v{NUMBER}\.{NUMBER}"
 DECLARATION = re.compile(r"(?i)(?:Software minor|Project upgrade)\s*:")
 
@@ -73,7 +74,7 @@ class History(NamedTuple):
 
     def newer_verification(self, field):
         """Preserve compatible rules beyond this history. Compare patches only between finals."""
-        if not field or not field.startswith("verified "):
+        if self.software < MINIMUM_SINCE or not field or not field.startswith("verified "):
             return False
         recorded = version_checkpoint(field)
         return (recorded[:2] > self.software
@@ -219,7 +220,7 @@ def minimum(text, heading="## Workbench version"):
             or lines[prior] != heading or lines.count(heading) != 1):
         raise InvalidCheckpoint(f"line {n + 1}: use one 'Requires Workbench: vMAJOR.MINOR' inside the managed instructions")
     result = tuple(map(int, match.groups()))
-    if result < (0, 6):
+    if result < MINIMUM_SINCE:
         raise InvalidCheckpoint("the minimum for these instructions cannot be below Workbench v0.6")
     return result
 
@@ -239,7 +240,7 @@ def checkpoint_problem(field, software, minimum=None):
         if not minimum or not field.startswith("verified ") or recorded[3] != FINAL:
             return (f"project {field} is newer than this Workbench's software minor {minor_text(software)}. "
                     f"Keep the marker and update your Workbench. Check the minimum before continuing")
-    if recorded and field.startswith("verified ") and recorded[:2] >= (0, 6) and not minimum:
+    if recorded and field.startswith("verified ") and recorded[:2] >= MINIMUM_SINCE and not minimum:
         return f"missing 'Requires Workbench' minimum, so keep {field} and restore the reviewed rules"
     return None
 
