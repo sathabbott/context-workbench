@@ -788,6 +788,7 @@ class ReleaseTests(suite["Base"]):
         self.program = Path(self.bin, "verify-release.py")
 
     def merge(self, message=None, changelog=None):
+        """Return the new release merge ID on the disposable origin."""
         branch = "candidate-" + self.git(self.remote, "rev-parse", "HEAD").strip()
         self.git(self.remote, "switch", "-qc", branch)
         self.write(self.remote + "/CHANGELOG.md",
@@ -800,6 +801,7 @@ class ReleaseTests(suite["Base"]):
         return self.git(self.remote, "rev-parse", "HEAD").strip()
 
     def guide_command(self):
+        """Check the complete command before substituting the fixture URL and request."""
         guide = (self.root / "upgrade-v0.6.md").read_text(encoding="utf-8")
         section = guide.split("## Verify from v0.5\n")[1]
         command = section.split("```bash\n")[1].split("\n```")[0]
@@ -809,6 +811,7 @@ class ReleaseTests(suite["Base"]):
         return words[:-2]
 
     def check(self, *args, success=None, stop=None, origin=None):
+        """Require the same verdict and unchanged working tree on both starting paths."""
         self.assertTrue(bool(success) ^ bool(stop))
         for command in (self.guide_command(), ["python3", "-IB", self.program]):
             with self.subTest(source=command[2]):
@@ -885,7 +888,8 @@ class ReleaseTests(suite["Base"]):
         self.notice = "Context Workbench " + self.tag
         latest = self.merge()
         self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
-        self.git(self.remote, "tag", "v0.11.0-rc.1")
+        for name in ("v0.11.0-rc.1", "v0.1234567890.0", "v0.11.0\u2028rc1"):
+            self.git(self.remote, "tag", name)
         self.check("v0.6", success=f"Verified v0.6.0 at {commit} on main")
         self.check("latest", success=f"Verified {self.tag} at {latest} on main")
 

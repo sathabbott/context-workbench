@@ -77,13 +77,19 @@ import re
 import subprocess
 import sys
 
+# Same final versions as workbench_changelog, without importing the incoming copy.
+NUMBER = r"(0|[1-9][0-9]{0,8})"
+FINAL = rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
+
 
 def require(ok, reason):
+    """Stop with the specific mismatch instead of printing a release ID."""
     if not ok:
         sys.exit("STOP. " + reason)
 
 
 def git(*args):
+    """Read Git output with replacement objects disabled, or stop on error."""
     try:
         return subprocess.check_output(
             ["git", "--no-replace-objects", *args], encoding="utf-8").rstrip("\n")
@@ -92,6 +98,7 @@ def git(*args):
 
 
 def check_origin(url):
+    """Confirm the agreed remote and return whether it has the old mapping."""
     version = re.match(r"git version (\d+)\.(\d+)", git("--version"))
     require(version and tuple(map(int, version.groups())) >= (2, 20), "Use Git 2.20 or later.")
     require(git("rev-parse", "--show-toplevel") == os.getcwd(), "Check the starting folder.")
@@ -113,19 +120,22 @@ def check_origin(url):
 
 
 def public_tag(request):
+    """Return the requested final tag and the object ID advertised by origin."""
     options = {}
-    for line in git("ls-remote", "--refs", "--tags", "origin").splitlines():
-        obj, ref = line.split("\t")
+    for line in git("ls-remote", "--refs", "--tags", "origin").split("\n"):
+        obj, _, ref = line.partition("\t")
         name = ref.removeprefix("refs/tags/")
-        if re.fullmatch(r"v(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", name):
-            if request in ("latest", name, name.rsplit(".", 1)[0]):
-                options[tuple(map(int, name[1:].split(".")))] = (name, obj)
+        match = re.fullmatch(FINAL, name)
+        if match and request in ("latest", name, name.rsplit(".", 1)[0]):
+            options[tuple(map(int, match.groups()))] = (name, obj)
     require(options, "No matching final release on origin.")
     return options[max(options)]
 
 
 def verify(tag, advertised):
-    require(re.fullmatch(r"v0\.(?:[6-9]|[1-9][0-9]+)\.(?:0|[1-9][0-9]*)", tag),
+    """Fetch main and check the notice. Only pre-publication lacks a remote ID."""
+    version = re.fullmatch(FINAL, tag)
+    require(version and version[1] == "0" and int(version[2]) >= 6,
             "Expected a final release from v0.6 onward.")
     ref = "refs/tags/" + tag
     main = "refs/remotes/origin/main"
@@ -145,7 +155,7 @@ def verify(tag, advertised):
             f"tag {tag} commit {commit} {notice}", "Check the annotated tag and subject.")
     for revision in git("log", "--first-parent", "--format=%H", "--fixed-strings",
                         "--grep=" + notice, main).splitlines():
-        body = git("show", "-s", "--format=%b", revision).splitlines()
+        body = git("show", "-s", "--format=%b", revision).split("\n")
         if notice in body:
             require(revision == commit and
                     len(git("show", "-s", "--format=%P", revision).split()) == 2 and
@@ -155,7 +165,7 @@ def verify(tag, advertised):
     else:
         sys.exit("STOP. Missing release notice on main.")
     text = git("cat-file", "blob", commit + ":CHANGELOG.md")
-    first = next((s.lstrip(" ") for s in text.splitlines()
+    first = next((s.lstrip(" ") for s in text.split("\n")
                   if re.match(r" {0,3}(?:##(?:[ \t]|$)|~~~|```)", s)), "")
     require(re.fullmatch("## " + re.escape(tag) + r" \(\d{4}-\d{2}-\d{2}\)", first),
             "Check the release heading.")
