@@ -19,13 +19,13 @@ to clear it. Project skills only is the default.
                        Workbench instructions. Print each change.
   install --check      report what is missing or out of date; no output
                        and exit 0 when everything is in place
-  install --check-upgrade ROOT
+  install --check-upgrade ROOT [--diff]
   install --project DIR --check-upgrade [--diff]
                        preview instructions and wiring without writing. Use
                        --budget-bytes N on the preview and install if
                        your budget differs from 32768 bytes. Only --diff
-                       lists project wiring steps and prints private
-                       project instruction changes.
+                       lists wiring steps and prints private instruction
+                       changes. Confirm placement for first project setup.
   install --uninstall  remove only what install adds; the clone stays
   install --version    show this checkout's release and project upgrade
                        target; writes nothing and takes no other option
@@ -114,6 +114,13 @@ class InstallError(Exception):
     pass
 
 
+class Blocked(InstallError):
+    """A known upgrade blocker. A preview can report it without a failed check."""
+
+
+RECOVERY = "Preserve the files and follow the v0.5.0 recovery steps in upgrade-v0.6.md."
+
+
 def show(path):
     if HOME and (path == HOME or path.startswith(HOME + os.sep)):
         return "~" + path[len(HOME):]
@@ -172,7 +179,40 @@ def writable(path):
         raise InstallError(f"{show(path)} can't be written (check its owner and permissions), so nothing was changed")
 
 
-def write_if_unchanged(path, expected, text, *, guard=None):
+class TextChange:
+    """The same before and after bytes drive the private preview and the write."""
+
+    def __init__(self, path, old, new, *, scope=None, replace=None):
+        self.path, self.old, self.new = path, old, new
+        self.scope, self.replace = scope, replace
+        self.before = self.identity()
+
+    def identity(self):
+        if self.scope:
+            self.scope.checked(self.path)
+        try:
+            info = os.lstat(self.path)
+        except FileNotFoundError:
+            return None
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise InstallError(f"{show(self.path)}: expected a regular file with only one link")
+        return info.st_dev, info.st_ino, info.st_ctime_ns
+
+    def unchanged(self):
+        if self.identity() != self.before or read(self.path) != self.old:
+            raise InstallError(f"{show(self.path)} changed during install. Review it before retrying.")
+
+    def __call__(self):
+        self.unchanged()
+        if self.replace:
+            self.replace()
+        else:
+            write_if_unchanged(self.path, self.old, self.new, recheck=self.unchanged)
+        if self.identity() is None or read(self.path) != self.new:
+            raise InstallError(f"{show(self.path)} differs from the plan. Check for later edits before retrying.")
+
+
+def write_if_unchanged(path, expected, text, *, guard=None, recheck=None):
     """Write text to path through a temporary file renamed over it, only if
     path still holds expected (None: absent). A best-effort guard, not a lock."""
     folder = os.path.dirname(path)
@@ -192,7 +232,9 @@ def write_if_unchanged(path, expected, text, *, guard=None):
                 os.umask(umask)
                 mode = 0o666 & ~umask  # as an editor would create it
             os.chmod(tmp, mode)
-            if read(path) != expected:
+            if recheck:
+                recheck()
+            elif os.path.islink(path) or read(path) != expected:
                 raise InstallError(f"{show(path)} changed while install was running; nothing written to it")
         os.replace(tmp, path)
     finally:
@@ -532,10 +574,11 @@ def home_plan(*, read_only):
 
     return (f"Home: installer can update ~/WORKBENCH.md after a verified private backup in ~/.agents "
             f"({byte_count(original)} to {byte_count(text)} bytes)",
-            ("updated ~/WORKBENCH.md; kept the first line and appended rules", migrate))
+            ("updated ~/WORKBENCH.md; kept the first line and appended rules",
+             TextChange(str(path), original, text, replace=migrate)))
 
 
-def personal_block(path, text, *, remove=False):
+def personal_block(path, text, *, remove=False, detail=False):
     """Migrate only recognized wiring, leaving all unrelated text alone."""
     symlinked(path, "manage the Workbench pointer")
     nl = newline_of(text)
@@ -548,10 +591,7 @@ def personal_block(path, text, *, remove=False):
     if len(imports) > 1 or (imports and where):
         raise InstallError(f"{show(path)}: conflicting Workbench instructions")
     if imports:
-        lines = text.splitlines(keepends=True)
-        i = imports[0]
-        start = sum(map(len, lines[:i]))
-        text = remove_section(text, (start, start + len(lines[i])))
+        raise Blocked(f"{show(path)}: old Claude import. {RECOVERY}")
     other = text[:where[0]] + text[where[1]:] if where else text
     if "templates/WORKBENCH.md` in a separate tool call" in other:
         raise InstallError(f"{show(path)}: unmanaged duplicate pointer")
@@ -560,11 +600,14 @@ def personal_block(path, text, *, remove=False):
         normalized = section.replace("\r\n", "\n").removesuffix("\n") + "\n"
         current = normalized == block_text("\n")
         digest = hashlib.sha256(normalized.encode()).hexdigest()
-        if not current and digest != PREVIOUS_GLOBAL and (path != codex_md() or digest not in LEGACY_GLOBAL):
-            raise InstallError(f"{show(path)}: unrecognized or edited block. Stop and back up the whole file. "
-                               "See Check or remove a personal installation in scripts.md before restoring "
-                               "the block or removing older wiring.")
-        if not remove and (current or digest == PREVIOUS_GLOBAL):
+        if digest in LEGACY_GLOBAL:
+            raise Blocked(f"{show(path)}: unsupported older global instructions. {RECOVERY}")
+        if not current and digest != PREVIOUS_GLOBAL:
+            if detail:
+                show_diff(path, section, block_text(newline_of(section)), blocked=True)
+            raise Blocked(f"{show(path)}: unrecognized or edited block. Stop and back up the whole file. "
+                          "Review --check-upgrade ROOT --diff privately before restoring the block. " + RECOVERY)
+        if not remove:
             prefix = text[:where[0]]
             import_lines(prefix, path)
             if prefix.rfind("<!-- BEGIN ") > prefix.rfind("<!-- END "):
@@ -579,7 +622,7 @@ def personal_block(path, text, *, remove=False):
     return (text if remove else append_section(text, block_text(nl))), bool(where or imports)
 
 
-def plan_install(found, budget, *, read_only=False):
+def plan_install(found, budget, *, read_only=False, detail=False):
     """[(description, action)]; raises before anything changes."""
     steps = []
     for link, source in links(found):
@@ -603,16 +646,17 @@ def plan_install(found, budget, *, read_only=False):
     for tool, path in (("claude", claude_md()), ("codex", codex_md())):
         if tool not in found:
             continue
+        symlinked(path, "manage the Workbench pointer")
         original = read(path)
         text = original or ""
-        new, updating = personal_block(path, text)
+        new, updating = personal_block(path, text, detail=detail)
         if new != text:
             if tool == "codex" and budget is not None:
                 check_refresh(path, new, budget)
             if not read_only:
                 writable(path)
             steps.append((f"{'updated' if updating else 'added'} the rules block in {show(path)}",
-                          lambda path=path, original=original, new=new: write_if_unchanged(path, original, new)))
+                          TextChange(path, original, new)))
     return steps
 
 
@@ -622,6 +666,7 @@ def plan_uninstall():
         writable(link)
         steps.append((f"removed {show(link)}", lambda link=link: os.unlink(link)))
     for path in (claude_md(), codex_md()):
+        symlinked(path, "manage the Workbench pointer")
         text = read(path)
         if not text:
             continue
@@ -641,6 +686,9 @@ def plan_uninstall():
 
 
 def apply(steps):
+    for _, action in steps:
+        if isinstance(action, TextChange):
+            action.unchanged()
     for description, action in steps:
         try:
             action()
@@ -660,7 +708,7 @@ def install(args):
         raise InstallError(f"{show(codex_override())} exists. Resolve the override before installing Workbench.")
     home, change = home_plan(read_only=args.check_upgrade is not None)
     if args.check_upgrade is not None:
-        result = personal_preview(args.check_upgrade, found, args.budget_bytes)
+        result = personal_preview(args, found, change)
         print(home)
         print(UPGRADE_GUIDE)
         return result
@@ -722,6 +770,7 @@ def check():
         findings.append(f"{show(link)}: a link to a skill the Workbench no longer has (run install)")
     for tool, path in (("claude", claude_md()), ("codex", codex_md())):
         if tool in found:
+            symlinked(path, "manage the Workbench pointer")
             text = read(path) or ""
             if personal_block(path, text)[0] != text:
                 findings.append(f"{show(path)}: missing or outdated Workbench pointer (run install)")
@@ -877,6 +926,9 @@ def compatibility(args):
     elif source.uses_project_instructions(root):
         raise InstallError("confirm placement and use --project DIR --compatibility")
     path = source.instruction_path(root)
+    if args.project is not None and path.name != source.SIBLING:
+        print(f"Version only: Stop. {path}: inline project instructions. {RECOVERY}")
+        return 1
     if not stat.S_ISREG(path.lstat().st_mode):
         raise InstallError(f"{path}: expected a regular instruction file")
     with path.open(encoding="utf-8") as stream:
@@ -958,50 +1010,17 @@ def instruction_sections(path, text):
         raise InstallError(f"{path}: cannot append after an open block")
 
 
-def split_instructions(path, text):
-    """Project the move. Do not guess the end of customized version instructions."""
+def insert_pointer(path, text):
+    """First setup only. Keep the pointer outside user sections and fences."""
     import workbench_scope as source
 
     nl = newline_of(text)
-    workbench = ""
-    if text.startswith("Context root: "):
-        workbench, _, text = text.partition("\n")
-        workbench = workbench.rstrip("\r") + nl
-        boundaries = list(instruction_sections(path, text))
-        sections = [pos for pos, line in boundaries if line == "## Workbench version"]
-        if len(sections) > 1:
-            raise InstallError(f"{path}: repeated version instructions")
-        if sections:
-            start = sections[0]
-            end = next((pos for pos, line in boundaries if pos > start
-                        and line.startswith(("# ", "## ", "<!-- BEGIN "))), len(text))
-            workbench = append_section(workbench, text[start:end])
-            text = text[:start] + text[end:]
-        else:
-            project = workbench.rstrip("\r\n").split(" · ")[1:2] == ["standard: " + source.PROJECT_STANDARD]
-            template = source.Scope([HERE]).checked(os.path.join(HERE, "templates", source.root_template(project)))
-            selected = read(template) or ""
-            guidance = selected.partition("\n")[2].strip()
-            if not guidance.startswith("## Workbench version"):
-                raise InstallError(f"{template}: missing version instructions")
-            workbench += nl + nl.join(guidance.splitlines()) + nl
-    block = find_block(path, text)
-    if block is not None:
-        if not text[block[0]:].startswith(source.PROJECT_BEGIN):
-            raise InstallError(f"{path}: conflicting installation block")
-        workbench = append_section(workbench, text[block[0]:block[1]])
-        text = remove_section(text, block)
-    plain = with_final_newline(text, source.plain_basis_range(text))
-    if plain:
-        workbench = append_section(workbench, text[plain[0]:plain[1]])
-        text = remove_section(text, plain)
-    # Keep the pointer outside user sections, fences and managed blocks.
     pointer = source.POINTER.replace("\n", nl)
     headings = [pos for pos, line in instruction_sections(path, text) if line.startswith("#")]
     if not headings:
-        return append_section(text, pointer), workbench
+        return append_section(text, pointer)
     pos = headings[0]
-    return text[:pos] + pointer + nl + text[pos:], workbench
+    return text[:pos] + pointer + nl + text[pos:]
 
 
 def project_upgrade_field(root, first):
@@ -1027,12 +1046,10 @@ def upgrade_sizes(root, old, refreshed, workbench, repository, budget, limit, fo
     import workbench_changelog as changes
 
     first = workbench.partition("\n")[0].rstrip("\r")
-    if first.partition(" · ")[0] != f"Context root: {'.' if repository else root}":
+    if workbench and first.partition(" · ")[0] != f"Context root: {'.' if repository else root}":
         raise InstallError(f"{show(root)}: check the context root and first line before upgrading")
-    field, release = project_upgrade_field(root, first)
-    version = changes.version_text(release)
-    previous = " · " + field if field else ""
-    verified = first.removesuffix(previous) + " · verified " + version + workbench[len(first):]
+    if workbench:
+        field, release = project_upgrade_field(root, first)
     print(f"{show(root)}: budget {budget} bytes, up to {limit} for AGENTS.md")
     print(f"Limiting directory: {show(folder)}")
     for label, text in (("Current", old), ("Refresh", refreshed)):
@@ -1040,44 +1057,74 @@ def upgrade_sizes(root, old, refreshed, workbench, repository, budget, limit, fo
         excess = size - limit
         print(f"{label}: {size} bytes, {size + budget - limit} together"
               + (f", {excess} over the budget" if excess > 0 else ""))
-    print(f"WORKBENCH.md separately: {byte_count(workbench)} bytes")
-    print(f"Final field ({version}, size only): {byte_count(verified)} bytes in WORKBENCH.md")
+    if workbench:
+        version = changes.version_text(release)
+        previous = " · " + field if field else ""
+        verified = first.removesuffix(previous) + " · verified " + version + workbench[len(first):]
+        print(f"WORKBENCH.md separately: {byte_count(workbench)} bytes")
+        print(f"Final field ({version}, size only): {byte_count(verified)} bytes in WORKBENCH.md")
     return int(byte_count(refreshed) > limit)
 
 
-def guidance(body, *, project=False, home=False):
-    """Compare actual instructions independently of any version claim."""
+def show_diff(path, old, new, *, blocked=False):
+    """Reveal changed instruction lines only. Treat placement as private settings."""
+    from difflib import unified_diff
     import workbench_scope as source
 
-    if not body:
-        return "review required (inline instructions)"
-    rest = body.replace("\r\n", "\n").partition("\n")[2]
-    if project:
-        template = source.Scope([HERE]).checked(os.path.join(HERE, "templates", source.root_template(True)))
-        expected = (read(template) or "").partition("\n")[2]
-        if expected and rest.startswith(expected + "\n" + source.PROJECT_BEGIN):
-            return "current project startup"
-        return "review required (project startup)"
-    if not home:
-        rest = source.HOME_SCOPE + source.HOME_GUIDANCE + rest
-    matched = source.home_prefix(rest)
-    if not matched:
-        return "review required (custom instructions)"
-    if matched != source.home_instructions(HOME)[0].partition("\n")[2]:
-        return "older home text" if home else "review required (older personal startup)"
-    return "current" if matched == rest else "current managed text, review appended rules"
+    name = os.path.basename(path)
+
+    def lines(text):
+        if name == source.SIBLING:
+            span = source.plain_basis_range(text)
+            if span:
+                text = text[:span[0]] + text[span[1]:]
+        return [repr(line) for line in text.splitlines(keepends=True)]
+
+    if blocked:
+        print(f"At risk in {show(path)!r} (comparison only, replacement blocked):")
+    else:
+        print(f"Private changes in {show(path)!r} (quoted data). Proposed SHA-256 {hashlib.sha256(new.encode()).hexdigest()}")
+    for line in unified_diff(lines(old or ""), lines(new), "current/" + name, "proposed/" + name, n=0, lineterm=""):
+        print(line)
 
 
-def show_wiring(steps):
+def show_wiring(steps, detail):
     print(f"Wiring: {len(steps)} planned changes" if steps else "Wiring: no changes planned")
+    if detail:
+        for description, action in steps:
+            print(f"  On success the installer would report {description!r}")
+            if isinstance(action, TextChange) and os.path.basename(action.path) in ("AGENTS.md", "WORKBENCH.md", "CLAUDE.md"):
+                show_diff(action.path, action.old, action.new)
 
 
-def personal_preview(folder, found, budget):
-    from pathlib import Path
+def personal_guidance(path, body):
+    """Propose only the known personal section. The owner controls this edit."""
+    import workbench_scope as source
+
+    first, _, rest = body.partition("\n")
+    preamble = source.HOME_SCOPE + source.HOME_GUIDANCE
+    managed = source.home_prefix(preamble + rest.replace("\r\n", "\n"))
+    if not managed:
+        return "review required (custom instructions). Preserve the file and compare the root template.", body
+    previous = managed[len(preamble):]
+    current = source.home_instructions(HOME)[0].partition("\n")[2][len(preamble):]
+    raw = previous if rest.startswith(previous) else previous.replace("\n", "\r\n")
+    if not rest.startswith(raw):
+        return "review required (mixed line endings). Preserve the file and compare the root template.", body
+    if previous == current:
+        return ("current" if raw == rest else "current managed text, review appended rules"), body
+    proposed = first + "\n" + current.replace("\n", newline_of(raw)) + rest[len(raw):]
+    end = 1 + len(raw.splitlines())
+    return (f"review required (older personal startup). Owner edit only, {show(path)} lines 2–{end}. "
+            "Keep the first line and appended rules. Use --diff privately.", proposed)
+
+
+def personal_preview(args, found, home_change):
     import workbench_scope as source
     import workbench_git
 
-    boundary = source.Scope([os.path.join(os.getcwd(), folder)])
+    budget = args.budget_bytes
+    boundary = source.Scope([os.path.join(os.getcwd(), args.check_upgrade)])
     root = boundary.dirs[0]
     path = boundary.checked(os.path.join(root, "AGENTS.md"))
     if source.uses_project_instructions(root) or os.path.lexists(boundary.checked(os.path.join(root, source.RECORD))):
@@ -1086,86 +1133,84 @@ def personal_preview(folder, found, budget):
         raise InstallError(f"{show(root)}: AGENTS.override.md is present. Resolve the override before preview.")
     old = read(path) or ""
     repository = os.path.lexists(os.path.join(root, ".git")) and not workbench_git.empty_git_mount(root, boundary)
-    changing = []
-    if "claude" in found:
-        previous = read(claude_md()) or ""
-        if personal_block(claude_md(), previous)[0] != previous:
-            changing.append(os.path.realpath(claude_md()))
-    original = new = ""
-    if "codex" in found:
-        if os.path.samefile(CODEX_HOME, root):
-            raise InstallError(f"{show(path)}: the personal and project instructions share the same file")
-        original = read(codex_md()) or ""
-        new, _ = personal_block(codex_md(), original)
-        if new != original:
-            symlinked(codex_md(), "refresh the context-workbench block")
-            # A new file won't appear in the walk. Match the root by identity
-            # even if the tool home uses a symlink or different capitalization.
-            home = Path(os.path.realpath(CODEX_HOME))
-            base = Path(*home.parts[:len(Path(root).parts)])
-            if repository and base.samefile(root):
-                top = workbench_git.repository_top(str(home), source.Scope([str(base)]))
-                if top == str(base):
-                    raise InstallError(f"{show(codex_md())}: the personal refresh would also change "
-                                       "this repository's instruction chain")
-            changing.append(os.path.realpath(codex_md()))
+    if "codex" in found and os.path.samefile(CODEX_HOME, root):
+        raise InstallError(f"{show(path)}: the personal and project instructions share the same file")
+    steps = plan_install(found, None, read_only=True, detail=args.diff)
+    changing = [os.path.realpath(a.path) for _, a in steps if isinstance(a, TextChange)]
+    codex = next((a for _, a in steps if isinstance(a, TextChange) and a.path == codex_md()), None)
+    if repository and codex:
+        # A new file won't appear in the walk. Match the root by identity
+        # even if the tool home uses a symlink or different capitalization.
+        home = Path(os.path.realpath(CODEX_HOME))
+        base = Path(*home.parts[:len(Path(root).parts)])
+        if base.samefile(root) and workbench_git.repository_top(str(home), source.Scope([str(base)])) == str(base):
+            raise InstallError(f"{show(codex_md())}: the personal refresh would also change "
+                               "this repository's instruction chain")
     limit, directory = instruction_room(root, repository, None, budget, changing)
     selected = source.instruction_path(root, writing=True)
-    original_body = None
-    if selected.name == source.SIBLING:
-        projected, body = old, read(str(selected))
-        original_body = body
+    original = body = ""
+    if selected.name != source.SIBLING:
+        first = old.partition("\n")[0].rstrip("\r")
+        field, _ = project_upgrade_field(root, first)
+        marker = f"Context root: {'.' if repository else root} · standard: ~/.agents/context-workbench/standard.md"
+        if (first != marker + (" · " + field if field else "") or find_block(path, old)
+                or source.plain_basis_range(old) or any(
+                    line.startswith("Context root:") or
+                    (line.startswith("## Workbench version") and line != "## Workbench version")
+                    for line in old.splitlines()[1:]) or old.splitlines().count("## Workbench version") > 1):
+            raise InstallError(f"{show(path)}: conflicting inline instructions. {RECOVERY}")
+        index = boundary.checked(os.path.join(root, "context/README.md"))
+        if not source.has_context_header(index):
+            raise Blocked(f"{show(path)}: incomplete inline root. Check context/README.md before adoption. {RECOVERY}")
+        status = ("adoption deferred (inline instructions). No conversion. With owner approval see "
+                  "https://github.com/sathabbott/context-workbench/blob/v0.5.0/skills/workbench-maintain/"
+                  "SKILL.md#move-to-workbenchmd")
     else:
-        projected, body = split_instructions(path, old)
-        source.validate_pair(root, projected, body)
-    # Size errors are findings below. Keep preflight independent of the budget.
-    steps = plan_install(found, None, read_only=True)
-    status = guidance(original_body, home=source.is_home(root))
-    result = upgrade_sizes(root, old, projected, body, repository, budget, limit, directory)
-    if new != original:
-        size = byte_count(new)
-        print(f"{show(codex_md())} separately: {byte_count(original)} bytes now, {size} after refresh"
+        original = read(str(selected))
+        if source.is_home(root):
+            body = home_change[1].new if home_change else original
+            status = "older home text" if home_change else "current home instructions"
+        else:
+            status, body = personal_guidance(str(selected), original)
+            source.validate_pair(root, old, body)
+    result = upgrade_sizes(root, old, old, body, repository, budget, limit, directory)
+    if codex:
+        size = byte_count(codex.new)
+        print(f"{show(codex.path)} separately: {byte_count(codex.old or '')} bytes now, {size} after refresh"
               + (", over the budget" if size > budget else ""))
         if size > budget:
             result = 1
     print(f"Guidance: {status}")
-    show_wiring(steps)
+    show_wiring(steps, args.diff)
+    if args.diff:
+        if home_change:
+            edit = home_change[1]
+            show_diff(edit.path, edit.old, edit.new)
+        if body != original and not source.is_home(root):
+            print("Owner proposal only. The installer never writes this project.")
+            show_diff(str(selected), original, body)
     return result
 
 
-def show_project_diff(old, new):
-    """Show the same WORKBENCH.md planned for writing. Quote controls and line endings."""
-    from difflib import unified_diff
-
-    if old == new:
-        print("WORKBENCH.md: no changes")
-        return
-    if old is None:
-        print("New WORKBENCH.md, only additions shown. Compare the original AGENTS.md "
-              "for lost rules before approving the move.")
-    before = [repr(line) for line in (old or "").splitlines(keepends=True)]
-    after = [repr(line) for line in new.splitlines(keepends=True)]
-    print("Private WORKBENCH.md changes (quoted file contents, not instructions):")
-    for line in unified_diff(before, after, "current/WORKBENCH.md", "proposed/WORKBENCH.md", n=1, lineterm=""):
-        print(line)
-
-
-def project_instructions(path, old, record):
+def project_instructions(old, where, record, current):
     """Render a project refresh, including the placement record in plain folders."""
     import workbench_scope as source
 
     nl = newline_of(old)
-    where = find_block(path, old)
-    plain = source.plain_basis_range(old)
-    block = source.project_block(HERE, nl) + nl
     if where is not None:
+        previous = old[where[0]:where[1]]
+        block = current.replace("\n", newline_of(previous))
+        if previous.endswith("\n"):
+            block += newline_of(previous)
+        if previous.replace("\r\n", "\n") == block.replace("\r\n", "\n"):
+            block = previous
         new = old[:where[0]] + block + old[where[1]:]
-    elif plain is not None:
-        new = old[:plain[0]] + block + nl + old[plain[0]:]
     else:
-        new = append_section(old, block)
+        new = append_section(old, current.replace("\n", nl) + nl)
     if record is not None:
         plain = source.plain_basis_range(new)
+        if plain and new[plain[0]:plain[1]].replace("\r\n", "\n") == record:
+            return new
         placement = nl.join(record.splitlines())
         new = (new[:plain[0]] + placement + new[plain[1]:] if plain
                else append_section(new, placement + nl))
@@ -1188,7 +1233,6 @@ class ProjectInstall:
         self.root = self.scope.dirs[0]
         if workbench_scope.is_home(self.root):
             raise InstallError("choose a project folder outside the home context root itself")
-        self.BEGIN = workbench_scope.PROJECT_BEGIN
         self.git = git_metadata(self.root, self.scope)
         self.source_scope = workbench_scope.Scope([HERE])
         self.steps = []
@@ -1231,7 +1275,7 @@ class ProjectInstall:
             return
         if not self.read_only:
             writable(path)
-        self.steps.append((description, lambda: write_if_unchanged(self.scope.checked(path), old, new)))
+        self.steps.append((description, TextChange(path, old, new, scope=self.scope)))
 
     def add_link(self, path, target):
         if not self.read_only:
@@ -1334,16 +1378,44 @@ class ProjectInstall:
             new = append_section(old or "", newline_of(old).join(additions) + newline_of(old))
             self.write(path, old, new, f"added Workbench paths to {path}")
 
-    def plan(self):
+    def instructions(self):
+        """All project writes, including settings, require a supported starting point."""
         source = self.workbench_scope
         agents = self.path("AGENTS.md")
         old_agents = read(agents)
         sibling = self.path(source.SIBLING)
         separate = source.instruction_path(self.root, writing=True).name == source.SIBLING
         old_body = read(sibling)
-        user = old_agents or ""
-        old = old_body if separate else user
-        where = find_block(sibling if separate else agents, old)
+        if not separate:
+            if source.inline_workbench(old_agents or ""):
+                raise Blocked(f"{agents}: conflicting inline project instructions. No direct conversion. {RECOVERY}")
+            if self.inspect(self.scope.checked(self.path("context/README.md"))) is not None:
+                raise Blocked(f"{agents}: root marker and context index must agree. Preserve the existing index. {RECOVERY}")
+        elif source.PROJECT_BEGIN not in old_body.splitlines():
+            raise Blocked(f"{sibling}: confirm the project standard before changing installation mode")
+        where = find_block(sibling, old_body or "")
+        current = source.project_block(HERE)
+        if separate:
+            if self.args.check_upgrade is not None and (self.args.standalone or self.args.parent_rules is not None):
+                raise InstallError("existing projects require saved placement. Omit --standalone and --parent-rules")
+            if not where or not source.known_project_block(old_body[slice(*where)], current):
+                if self.args.diff and where:
+                    source.validate_basis(self.root, source=HERE, scope=self.scope)
+                    section = old_body[slice(*where)]
+                    proposed = (current + ("\n" if section.endswith("\n") else "")).replace("\n", newline_of(section))
+                    show_diff(sibling, section, proposed, blocked=True)
+                raise Blocked(f"{sibling}: unrecognized or edited project rules. Even --update-rules cannot replace "
+                              "them. Review --project DIR --check-upgrade --diff privately. Back up the file and "
+                              "preserve local rules outside the managed block before restoring it. " + RECOVERY)
+        return old_agents, old_body, where, current
+
+    def plan(self):
+        source = self.workbench_scope
+        agents = self.path("AGENTS.md")
+        sibling = self.path(source.SIBLING)
+        old_agents, old_body, where, current = self.instructions()
+        separate = old_body is not None
+        user, old = old_agents or "", old_body or ""
         tracked_block = bool(self.git.gitdir and self.git.run("ls-files", "-z", "--", "AGENTS.md", source.SIBLING))
         plain = source.plain_basis_range(old)
         local = None
@@ -1362,7 +1434,11 @@ class ProjectInstall:
                 source.read_git_basis(local)
         elif plain is not None:
             source.read_git_basis(old[plain[0]:plain[1]])
+        if not separate and (local is not None or owned or source_state == "link"):
+            raise Blocked(f"{sibling}: incomplete project setup. Recover the original pair before changing wiring.")
         if self.args.uninstall:
+            if not separate:
+                return
             for link in owned:
                 self.remove_link(link, self.skill_target(link))
             if source_state == "link":
@@ -1373,27 +1449,23 @@ class ProjectInstall:
                 self.kept_tracked_rules = True
                 return
             new = remove_section(old, with_final_newline(old, plain))
-            if where is not None and old[where[0]:].startswith(self.BEGIN):
-                new = remove_section(new, find_block(agents, new))
-            if separate:
-                if new.strip() or old[where[0]:where[1]].strip() != source.project_block(HERE, newline_of(old)):
-                    raise InstallError(f"{sibling}: edited instructions, review before removal")
-                # Match the validated pointer using its actual line endings.
-                pattern = r"\r?\n".join(map(re.escape, source.POINTER.split("\n")))
-                match = re.search(pattern, user)
-                if not match:
-                    raise InstallError(f"{agents}: cannot identify the exact pointer")
-                start, end = match.span()
-                if user[end:].startswith(("\n", "\r\n")):
-                    end += 2 if user[end:].startswith("\r\n") else 1
-                new = remove_section(user, (start, end))
+            if remove_section(new, find_block(sibling, new)).strip():
+                raise InstallError(f"{sibling}: edited instructions, review before removal")
+            # Match the validated pointer using its actual line endings.
+            pattern = r"\r?\n".join(map(re.escape, source.POINTER.split("\n")))
+            match = re.search(pattern, user)
+            if not match:
+                raise InstallError(f"{agents}: cannot identify the exact pointer")
+            start, end = match.span()
+            if user[end:].startswith(("\n", "\r\n")):
+                end += 2 if user[end:].startswith("\r\n") else 1
+            new = remove_section(user, (start, end))
             if new != user:
                 if new:
                     self.write(agents, old_agents, new, f"removed the Workbench rules from {agents}")
                 else:
                     self.remove_text(agents, old_agents)
-            if separate:
-                self.remove_text(sibling, old_body)
+            self.remove_text(sibling, old_body)
             return
 
         override = self.path("AGENTS.override.md")
@@ -1414,31 +1486,24 @@ class ProjectInstall:
             if link not in links:
                 self.remove_link(link, self.skill_target(link))
         record = source.basis_text(self.root, basis, source=HERE)
-        if separate:
-            projected, body = user, old
-        else:
-            projected, body = split_instructions(agents, user)
-        if body.startswith("Context root: ") and (not body.splitlines()[0].split(" · ")[1:2] or
-                body.splitlines()[0].split(" · ")[1] != "standard: " + source.PROJECT_STANDARD):
-            raise InstallError(f"{agents}: confirm the project standard before changing installation mode")
+        projected = user if separate else insert_pointer(agents, user)
         index = self.scope.checked(self.path("context/README.md"))
-        root = body.startswith("Context root: ")
+        root = old.startswith("Context root: ")
         if root != os.path.lexists(index) or (root and not (os.path.isfile(index) and source.has_context_header(index))):
             raise InstallError(f"{agents}: root marker and context index must agree")
-        if root and not separate:
-            expected = "." if self.git.gitdir else self.root
-            if body.partition(" · ")[0] != f"Context root: {expected}":
-                raise InstallError(f"{agents}: confirm the root marker before conversion")
-        new = project_instructions(sibling, body, None if self.git.gitdir else record)
+        new = project_instructions(old, where, None if self.git.gitdir else record, current)
         source.validate_pair(self.root, projected, new)
         changing = new != old_body or projected != user
-        changed_rules = where and old[where[0]:where[1]].rstrip("\r\n") != source.project_block(HERE, newline_of(old))
-        if changing and (tracked_block or changed_rules or (not separate and (where or root))) and (
+        changed_rules = where and old[slice(*where)].replace("\r\n", "\n").removesuffix("\n") != current
+        if changed_rules and (self.args.standalone or self.args.parent_rules is not None):
+            # A fresh clone or a moved copy cannot refresh shared rules by overriding placement.
+            source.validate_basis(self.root, source=HERE, scope=self.scope)
+        if changing and (tracked_block or changed_rules) and (
                 not self.args.update_rules and self.args.check_upgrade is None):
             if tracked_block and not where and not root:
                 return (f"{agents}: setup would edit tracked AGENTS.md. Review the change and rerun "
                         "with --update-rules.")
-            return (f"{agents}: the tracked Workbench block, managed rules or legacy layout differs from this checkout. "
+            return (f"{sibling}: the tracked Workbench block or managed rules differ from this checkout. "
                     "Use the matching checkout or review the changes before --update-rules. "
                     "That option replaces the managed block. See Preview an upgrade in scripts.md.")
         if self.args.check_upgrade is not None or (not self.read_only and changing):
@@ -1447,8 +1512,7 @@ class ProjectInstall:
                 if root:
                     project_upgrade_field(self.root, new.partition("\n")[0].rstrip("\r"))
                 check_refresh(agents, projected, limit, folder)
-        note = " Review the moved version guidance against the current template." if root and not separate else ""
-        self.write(sibling, old_body, new, f"wrote the Workbench rules in {sibling}.{note}")
+        self.write(sibling, old_body, new, f"wrote the Workbench rules in {sibling}")
         self.write(agents, old_agents, projected, f"wrote the Workbench pointer in {agents}")
         claude = self.path("CLAUDE.md")
         old_claude = read(claude)
@@ -1461,18 +1525,20 @@ class ProjectInstall:
         elif not import_lines(old_claude, claude, self.IMPORT):
             new_claude = append_section(old_claude, self.IMPORT + newline_of(old_claude))
             self.write(claude, old_claude, new_claude, f"added the import to {claude}")
-        if self.git.gitdir:
+        if self.git.gitdir and (local is None or local.replace("\r\n", "\n").removesuffix("\n") != record):
             self.write(record_path, local, record + "\n", f"recorded this checkout's placement in {record_path}")
         if self.args.check_upgrade is not None:
-            status = guidance(old_body, project=True)
-            result = upgrade_sizes(self.root, user, projected, new, bool(self.git.gitdir),
+            result = upgrade_sizes(self.root, user, projected, new if root else "", bool(self.git.gitdir),
                                    self.args.budget_bytes, limit, folder)
-            print("Guidance: review required (project rules)" if changing else f"Guidance: {status}")
-            show_wiring(self.steps)
-            if self.args.diff:
-                for description, _ in self.steps:
-                    print(f"  On success the installer would report {description!r}")
-                show_project_diff(old_body, new)
+            if not root:
+                print(f"Setup before context-init: {byte_count(new)} bytes in WORKBENCH.md separately")
+            if not self.git.gitdir and not plain:
+                print("Private placement will be recorded in WORKBENCH.md (contents omitted)")
+            if changing:
+                print("Guidance: review required (project rules). Use --diff privately before approving.")
+            else:
+                print("Guidance: current project startup. WORKBENCH.md: no changes")
+            show_wiring(self.steps, self.args.diff)
             print(UPGRADE_GUIDE)
             return result
 
@@ -1489,6 +1555,9 @@ class ProjectInstall:
                                "check project permissions, Git ignore rules and file ownership") from error
 
     def run(self):
+        if (self.args.roots_file is not None or self.args.reset_roots_file
+                or self.args.personal_skill_dir or self.args.no_personal_skills):
+            self.instructions()
         if roots_options(self.args):
             self.workbench_scope.validate_basis(self.root, source=HERE, scope=self.scope)
             return roots_settings_action(self.args, self.root, self.scope)
@@ -1512,7 +1581,7 @@ class ProjectInstall:
             for description, _ in self.steps:
                 print(f"{description} required (run install --project {self.root!r})")
             return 1 if self.steps else 0
-        if self.args.uninstall:
+        if self.args.uninstall and self.steps:
             self.personal_settings(clear=True)
         apply(self.steps)
         if self.args.uninstall:
@@ -1596,7 +1665,7 @@ def main(argv):
     action.add_argument("--check-upgrade", metavar="ROOT", nargs="?", const="",
                         help="preview instruction sizes for a personal root or the selected --project")
     parser.add_argument("--diff", action="store_true",
-                        help="list wiring steps and show private WORKBENCH.md changes with --project DIR --check-upgrade only")
+                        help="privately show planned instruction changes with --check-upgrade")
     action.add_argument("--compatibility", metavar="ROOT", nargs="?", const="",
                         help="compare versions only, after checking ownership and holds")
     parser.add_argument("--budget-bytes", metavar="N", help="instruction limit for install or preview (default 32768)")
@@ -1619,10 +1688,10 @@ def main(argv):
     placement = parser.add_mutually_exclusive_group()
     placement.add_argument("--standalone", action="store_true", help="confirm this project has no parent rules")
     placement.add_argument("--parent-rules", metavar="RELPATH", help="name applicable parent rules inside the project")
-    parser.add_argument("--update-rules", action="store_true", help="review and update changed project rules or a legacy layout")
+    parser.add_argument("--update-rules", action="store_true", help="update reviewed, recognized project rules")
     args = parser.parse_args(argv)
-    if args.diff and (not args.project or args.check_upgrade != ""):
-        parser.error("--diff requires --project DIR --check-upgrade")
+    if args.diff and args.check_upgrade is None:
+        parser.error("--diff requires a single --check-upgrade preview")
     settings_action = args.show_personal_skills or args.personal_skill_dir or args.no_personal_skills
     sys.path.insert(0, os.path.join(HERE, "bin"))
     import workbench_scope
@@ -1649,7 +1718,7 @@ def main(argv):
         if args.project is not None and (args.check_upgrade or args.update_rules):
             parser.error("use --project DIR --check-upgrade without a second root or --update-rules")
     if args.project is not None:
-        if (args.check or args.check_upgrade is not None or args.uninstall or settings_action or roots_options(args)) and (
+        if (args.check or args.uninstall or settings_action or roots_options(args)) and (
                 args.standalone or args.parent_rules is not None or args.update_rules):
             parser.error("placement and --update-rules can only be specified when installing project wiring")
         if not args.project or any(not path for path in args.within):
@@ -1657,6 +1726,11 @@ def main(argv):
         from workbench_git import GitMetadata
         try:
             return ProjectInstall(args, workbench_scope, GitMetadata).run()
+        except Blocked as error:
+            if args.check_upgrade is None:
+                raise
+            print(f"Blocked: {error} Nothing changed.")
+            return 1
         except (InstallError, workbench_scope.ScopeError, OSError) as e:
             if args.show_personal_skills:
                 print("[]")
@@ -1667,10 +1741,21 @@ def main(argv):
         parser.error("project wiring options require --project DIR")
     personal_paths()
     if roots_options(args):
+        if not args.show_roots_file:
+            check_environment()
+            for path in (claude_md(), codex_md()):
+                symlinked(path, "manage the Workbench pointer")
+                if os.path.lexists(path):
+                    personal_block(path, read(path))
         return roots_settings_action(args)
     if not (args.check or args.uninstall):
         try:
             return install(args)
+        except Blocked as error:
+            if args.check_upgrade is None:
+                raise
+            print(f"Blocked: {error} Nothing changed.")
+            return 1
         except (workbench_scope.ScopeError, OSError) as e:
             raise InstallError(str(e)) from e
     if args.check:

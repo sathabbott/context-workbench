@@ -100,6 +100,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 source = self.project_source(project)
                 if existing:
                     self.write(project / "AGENTS.md", "# Existing instructions\n")
+                    self.assertError(self.command_without_path_access(source, "bin/context-init", registry,
+                                                                      "--within", project, "--standalone", project),
+                                     "project install first")
+                    self.assert_done(self.command_without_path_access(source, "install", registry, "--project",
+                                                                     project, "--standalone"))
                 result = self.command_without_path_access(source, "bin/context-init", registry,
                                                           "--within", project, "--standalone", project)
                 output = self.assert_done(result)
@@ -150,7 +155,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                     self.git(root, "commit", "-qm", "Before shared rules change")
                     clone = Path(self.path("fresh"))
                     self.git(root, "clone", "-q", str(root), str(clone))
-                    for action in (("--check-upgrade", "--diff"), ("--update-rules",)):
+                    for action in (("--check-upgrade", "--diff"), ("--update-rules",),
+                                   ("--standalone", "--update-rules")):
                         self.assertError(self.local_command(source, "install", "--project", clone, *action),
                                          "unconfirmed")
                         self.assertFalse((clone / ".agents").exists())
@@ -171,11 +177,13 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 edited = previous.replace(b"## Choosing", private + b"## Choosing", 1)
                 body.write_bytes(edited)
                 for command in (preview, ("bin/context-audit", "--check-upgrade", "--within", root, root)):
-                    summary = self.assert_done(self.local_command(source, *command))
-                    self.assertIn("review required (project rules)", summary)
+                    summary = self.assertProblems(self.local_command(source, *command), "edited project rules")
+                    self.assertIn("--diff", summary)
                     self.assertNotIn("Private override", summary)
-                diff = self.assert_done(self.local_command(source, *preview, "--diff"))
+                diff = self.assertProblems(self.local_command(source, *preview, "--diff"), "replacement blocked")
                 self.assertIn("-" + repr(private.decode()), diff)
+                self.assertNotIn("Parent rules: standalone", diff)
+                self.assertError(self.local_command(source, *project, "--update-rules"), "edited project rules")
                 self.assertEqual(body.read_bytes(), edited)
                 self.assertError(self.local_command(source, *project), "--update-rules")
                 self.assertEqual(body.read_bytes(), edited)
@@ -205,7 +213,10 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertNotEqual(current, old)
         body.write_bytes(old)
         before = set(root.iterdir())
-        self.assertError(self.local_command(source, *project, "--check-upgrade", "--diff"), "root")
+        preview = self.assert_done(self.local_command(source, *project, "--check-upgrade", "--diff"))
+        self.assertIn("Setup before context-init", preview)
+        self.assertIn("+++ proposed/WORKBENCH.md", preview)
+        self.assertNotIn("Final field", preview)
         self.assertError(self.local_command(source, *init), "unchanged project installation")
         self.assertEqual(set(root.iterdir()), before)
         self.assertEqual(body.read_bytes(), old)
@@ -254,11 +265,12 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         private_list = Path(self.path("outside", "roots.txt"))
         self.write(private_list, "existing private information\n")
         source = self.project_source(project)
+        self.assert_done(self.local_command(source, "install", "--project", project, "--standalone"))
         code, out, err = self.local_command(source, "bin/context-init", "--within", project,
                                             "--standalone", "--roots-file", private_list, project)
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("outside the permitted directories", out)
-        self.assertEqual((project / "AGENTS.md").read_text(), instructions)
+        self.assertTrue((project / "AGENTS.md").read_text().endswith(instructions))
         self.assertTrue((project / "context/README.md").is_file())
         self.assertEqual(private_list.read_text(), "existing private information\n")
         self.assertFalse(Path(self.home, ".agents/context-workbench-roots.txt").exists())
@@ -310,10 +322,16 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 (project / "context/README.md").write_text("---\nstatus: active\n---\n")
                 (project / "AGENTS.md").write_text(
                     f"Context root: {project} · standard: .agents/context-workbench/standard.md\n")
+                before = (project / "AGENTS.md").read_bytes()
+                for args in (("install", "--project", project, "--standalone", "--update-rules"),
+                             ("bin/context-init", "--within", project, "--standalone", project)):
+                    self.assertError(self.local_command(source, *args), "v0.5.0")
+                    self.assertEqual((project / "AGENTS.md").read_bytes(), before)
+                    self.assertFalse((project / "WORKBENCH.md").exists())
+                continue
             self.assert_done(self.local_command(source, "install", "--project", project,
                                                 "--standalone", "--update-rules"))
-            if not migrate:
-                self.assert_done(self.local_command(source, "bin/context-init", project))
+            self.assert_done(self.local_command(source, "bin/context-init", project))
             version = (project / "WORKBENCH.md").read_text().split("<!-- BEGIN ")[0]
             self.assertIn("### Project installation", version)
             self.assertIn('--within "$project"', version)
@@ -332,13 +350,13 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         source = self.project_source(project, ".agents/context-workbench")
         path = project / "AGENTS.md"
         path.write_text("# My rules\n")
-        out = self.assert_done(self.local_command(source, "bin/context-init", "--within", project,
-                                                  "--standalone", project))
-        self.assertIn("--update-rules", out)
+        self.assertError(self.local_command(source, "bin/context-init", "--within", project,
+                                            "--standalone", project), "project install first")
+        self.assertFalse((project / "context").exists())
         self.assertEqual(path.read_text(), "# My rules\n")
         marker = f"Context root: {project} · standard: .agents/context-workbench/standard.md"
-        path.write_text(marker + "\n\n" + path.read_text())
         self.assert_done(self.local_command(source, "install", "--project", project, "--standalone", "--update-rules"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", project, project))
         self.assertIn("# My rules", path.read_text())
         self.assertTrue((project / "WORKBENCH.md").read_text().startswith(marker + "\n"))
 
@@ -395,8 +413,14 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assert_done(result)
         self.assertCountEqual(path.read_text().splitlines(), list(map(str, roots)))
 
+    def registration_project(self):
+        project = self.path("project")
+        os.mkdir(project)
+        self.assert_done(self.run_bin("context-init", "--roots-file", "none", project))
+        return project
+
     def test_registration_uses_a_writable_exclusive_lock_and_checks_the_path(self):
-        project = self.make_root(self.path("project"))
+        project = self.registration_project()
         runner = """
 import errno
 import fcntl
@@ -453,7 +477,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
     @unittest.skipIf(os.geteuid() == 0, "root bypasses ordinary file permissions")
     def test_registration_reads_before_writing_and_skips_already_listed_root(self):
-        project = self.make_root(self.path("project"))
+        project = self.registration_project()
         path = Path(self.path("private", "roots.txt"))
         self.write(path, f"{project}\n")
         path.chmod(0o400)
@@ -476,7 +500,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         shutil.copy2(SOURCE / "rules.md", source)
         shutil.copytree(SOURCE / "skills", source / "skills")
         self.assert_done(self.local_command(source, "install"))
-        project = self.make_root()
+        project = self.registration_project()
         legacy = Path(self.home, ".agents", "context-workbench-roots.txt")
         legacy.write_text(f"{project}\n")
         chosen = Path(self.path("chosen.txt"))

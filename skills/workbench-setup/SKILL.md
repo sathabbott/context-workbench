@@ -156,15 +156,12 @@ Only when the user asks for one. First decide with the user which kind
    appropriate project or global instructions, with the grant's date and
    source. Bring any needed global edit to the user.
 3. Keep the exact Workbench pointer outside other managed blocks.
-   If project init came first and kept an existing AGENTS.md, follow
-   its printed marker and installer steps with the owner. In personal
-   mode, if init left AGENTS.md alone, review the pair with the
-   owner. Use the matching AGENTS template for the pointer and
-   `templates/root-WORKBENCH.md` for the sibling. Project installations
-   use `templates/project-WORKBENCH.md` and the managed rules instead.
-   Preserve the original marker
-   and field if present. For existing roots follow the migration in
-   [workbench-maintain](../workbench-maintain/SKILL.md#move-to-workbenchmd).
+   If AGENTS.md already exists, [preview project setup](../../scripts.md#preview-an-upgrade)
+   and install first in project mode. In personal mode, init creates
+   the sibling. Have the owner review the printed pointer. Add it
+   exactly as shown, preserve existing rules and rerun init to finish.
+   For inline Workbench instructions check [recovery](../workbench-maintain/SKILL.md#move-to-workbenchmd)
+   before any change. Keep the marker and field.
    If a `CLAUDE.md` already existed, make it `@AGENTS.md` plus Claude-only
    notes, moving everything both tools need into `AGENTS.md`.
    - **Review the version guidance.** Open *Workbench version* in the

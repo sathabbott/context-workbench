@@ -224,8 +224,8 @@ before continuing.
     Check [path restrictions](CHANGELOG.md#optional-home-context) even
     if you skip home setup. Check the exact text at every step. For a
     split, get the owner’s approval of the plan and verify backups before
-    the first refresh. A project refresh can split the files. A personal
-    refresh leaves the project edit to you and your agent.
+    the first refresh. Only v0.5 tools can perform that project split.
+    For v0.6, [check the supported starting point](upgrade-v0.6.md#v050-recovery).
   - Use your [actual size limit](scripts.md#whats-the-size-budget) for
     preview, install, lint and audit. Omit it from `--check` and
     `--version`. Stop before writing if you can’t verify the sizes.
@@ -238,8 +238,8 @@ before continuing.
 - **Project installation**
   - From v0.5 on, review changes to the instruction pair if either file
     is tracked, if the managed rules would change or if installation
-    would convert older inline instructions. Review inline conversions
-    even in an untracked folder. Follow project review for tracked
+    would convert older inline instructions on v0.5. Review those
+    conversions even in an untracked folder. Follow project review for tracked
     changes. Add `--update-rules` only to the approved install command
     when one of these changes applies.
   - Set `project` to the absolute project path. In the selected

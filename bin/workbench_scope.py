@@ -349,6 +349,14 @@ def _discovery_file(path):
     return info
 
 
+def inline_workbench(text):
+    """Without a validated pair, any Workbench instructions rule out fresh setup."""
+    return ("[WORKBENCH.md](" in text or " · standard: " in text.partition("\n")[0] or any(
+        line.lstrip().startswith(("Context root:", "## Workbench version", "## Context Workbench",
+                                  "<!-- BEGIN context-workbench", "<!-- END context-workbench"))
+        for line in text.splitlines()))
+
+
 def instruction_path(folder, *, writing=False):
     """Select the marker file. A damaged pair never falls back to inline rules."""
     folder = Path(folder)
@@ -801,6 +809,14 @@ def _validate_saved_basis(project, source, scope, *, empty_git_mount=False):
 
 def root_template(project):
     return "project-WORKBENCH.md" if project else "root-WORKBENCH.md"
+
+
+def known_project_block(section, current):
+    """Exact generated rules only, without the final line ending or private placement."""
+    text = section.replace("\r\n", "\n").removesuffix("\n")
+    return text == current or hashlib.sha256(text.encode()).hexdigest() == (
+        "5bfd50ae4632a405b7b2ba2a932a66a5ea24275d6fa07399c9e1d67f0c3f52c9"  # v0.5.0
+    )
 
 
 def project_block(source, nl="\n"):

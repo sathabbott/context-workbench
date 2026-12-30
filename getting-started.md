@@ -308,7 +308,7 @@ transfer the task. [Choose who can relay decisions](make-it-yours.md#who-can-car
     write, compare with the approved plan and backups first.
   - **Rules or layout differ?**
     - Stop before retrying. [Joining](#join-an-existing-project)? Use a
-      matching checkout. For an approved conversion [follow Update](versioning.md#update).
+      matching checkout. For inline rules, [check recovery](upgrade-v0.6.md#v050-recovery).
       Keep `--update-rules` off checks and previews.
   - **First install stopped before saving placement?**
     - [Repeat project installation](#install-inside-one-project) with the same
@@ -588,14 +588,15 @@ has the same name, [check which copy loaded](#session-and-project-questions).
    [your Codex size limit](#install-messages).
    - **Joining a shared root**
      - Keep the shared instructions. Stop if setup wants to change them.
-       A fresh clone without saved placement can’t preview a conversion.
+       A fresh clone without saved placement can’t preview an upgrade.
        Use a matching checkout or ask the owner to [preview the update](versioning.md#update)
        in an established installation. Don’t add `--update-rules` here.
    - **Adding Workbench for the first time**
-     - Will setup change the pair when either file is tracked, replace
-       managed rules or convert an inline block? Review `AGENTS.md` and
-       `WORKBENCH.md` together with the owner. Only for an approved change,
-       add `--update-rules` to install. Leave it off the check.
+     - [Preview setup privately](scripts.md#preview-an-upgrade). Add
+       `--check-upgrade --diff` to the first command below, with your
+       placement choice. Review each proposed file. For approved changes
+       to tracked instructions add `--update-rules` only on install.
+       [Already have Workbench instructions?](upgrade-v0.6.md#v050-recovery)
 
    ```bash
    "$src/install" --project "$project" --standalone &&

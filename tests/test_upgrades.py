@@ -73,8 +73,14 @@ class UpgradeTests(suite["InstallBase"]):
             self.assertIn("Home: installer can update", out)
         self.assertEqual(self.file.read_bytes(), old)
         self.assertFalse(self.backups())
+        preview = self.install("--check-upgrade", self.home, "--diff")
+        self.assertEqual((preview[0], preview[2]), (0, ""), preview)
+        self.assertIn("+++ proposed/WORKBENCH.md", preview[1])
+        self.assertNotIn("Keep café", preview[1])
+        self.assertFalse(self.backups())
         code, out, err = self.install()
         self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn(hashlib.sha256(self.file.read_bytes()).hexdigest(), preview[1])
         backup, = self.backups()
         self.assertIn(backup.name, out)
         self.assertEqual(backup.read_bytes(), old)
@@ -484,6 +490,32 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertError(self.install("--compatibility", self.path("missing")))
         self.assertError(self.install("--compatibility", root, "--check"))
 
+    def test_private_personal_proposal_is_separate_from_installer_changes(self):
+        root = self.folder / "work"
+        root.mkdir()
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        path = root / "WORKBENCH.md"
+        first = path.read_text().splitlines()[0] + " · verified v0.5.0\r\n"
+        suffix = "Private decision λ\nAnother rule.\r\n"
+        projected = first + path.read_text().partition("\n")[2].replace("\n", "\r\n") + suffix
+        old = (first + V05.replace("\n", "\r\n") + suffix).encode()
+        path.write_bytes(old)
+        summary = self.install("--check-upgrade", root)
+        self.assertEqual((summary[0], summary[2]), (0, ""), summary)
+        self.assertIn(f"lines 2–{1 + len(V05.splitlines())}", summary[1])
+        self.assertNotIn("Private decision", summary[1])
+        code, out, err = self.install("--check-upgrade", root, "--diff")
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn("Owner proposal only", out)
+        self.assertIn(hashlib.sha256(projected.encode()).hexdigest(), out)
+        self.assertNotIn("Private decision", out)
+        self.assertNotIn("verified v0.5.0", out)
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(path.read_bytes(), old)
+        path.write_bytes(projected.encode())
+        self.assertIn("review appended rules", self.install("--check-upgrade", root)[1])
+        self.assertEqual(path.read_bytes(), projected.encode())
+
     def test_preview_registered_roots_is_read_only_and_bounded(self):
         old = self.enable(extra="Keep my rule.\n")
         root = self.folder / "child"
@@ -528,7 +560,7 @@ class UpgradeTests(suite["InstallBase"]):
         code, out, err = self.run_bin(*args, root)
         self.assertEqual((code, err), (0, ""), out + err)
         self.assertIn("Wiring: no changes planned", out)
-        self.assertIn("review required (inline instructions)", out)
+        self.assertIn("adoption deferred (inline instructions)", out)
         self.assertNotIn("Audit result:", out)
         # The inline verified field is a lint violation, not a preview failure.
         self.assertProblems(self.run_bin("context-audit", root), "verified release requires", "Lint violations")

@@ -19,6 +19,11 @@ out of routine reads. Discovery and lint now find a linked checkout’s
 project from an unrooted submodule when the permitted Git data confirms
 the relationship.
 
+**[Preview privately](scripts.md#preview-an-upgrade)** with `--diff`.
+Check each proposed instruction file. Edited managed blocks stop the
+refresh even with `--update-rules`. Direct updates start at v0.5.
+[Check older or inline files](upgrade-v0.6.md#v050-recovery) first.
+
 ### Ending an assignment
 
 Both installations remind agents to record who received the result

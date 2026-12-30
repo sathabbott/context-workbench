@@ -18,6 +18,15 @@ decides when to adopt a new minor version.
    Check the installation owner, mode, scope, other users, holds and
    local work. Agree on a pause and one writer. Include every project
    that uses the checkout. Do not search home for them.
+   Before fetching, confirm placement and use the trusted installer’s
+   absolute path. Run `--version` alone. Require a known v0.5 starting
+   version and matching origin. A detached checkout alone tells you
+   nothing about a pin. Resolve uncertainty with the owner.
+   - Personal install · Run `--check`.
+   - Project install · Run `--project "$project" --check` for each
+     project, keeping all `--within` flags.
+   - Expect silence and exit 0 from every check. Otherwise stop.
+     [Older software, incomplete setup or no root yet?](#v050-recovery)
 2. **Read the incoming procedure.** [Verify the release](tester-migration.md#verify-the-release-on-main).
    Read this guide, `skills/workbench-maintain/SKILL.md`, `CHANGELOG.md`
    and the linked checks from that commit, using
@@ -34,18 +43,8 @@ decides when to adopt a new minor version.
    that file separately if the update request doesn’t cover it.
 5. **Project installation?** Each project needs a new rule about ending
    assignments. If one declines, pause the shared switch. Keep the
-   matching copy available. Check [placement](standard.md#project-placement-and-filesystem-scope)
-   first. In the trusted v0.5 checkout run this for each absolute
-   project path, repeating any original `--within` flags.
-
-   ```bash
-   ./install --project "$project" --check
-   ```
-
-   Expect silence and exit 0. Otherwise stop for the owner.
-   Verify private backups of the instruction files. Finish any
-   incomplete setup on the matching version first. A fresh clone
-   needs its own placement.
+   matching copy available. Verify private backups of the instruction
+   files. A fresh clone needs its own [placement](standard.md#project-placement-and-filesystem-scope).
 
 If version checks block project work, leave it paused. An authorized
 installation update can still read the verified release’s procedure
@@ -60,8 +59,10 @@ the update. [Already switched?](#if-you-have-already-switched)
 2. [Preview every affected root](scripts.md#preview-an-upgrade) before
    refreshing. Include enabled home. Inspect the actual text and sizes.
    Resolve blockers. A preview neither edits files nor grants permission.
-   For project installs, [review the private diff](#review-the-project-rules)
-   before the first refresh.
+   For project installs, [review the private diff](#review-the-project-rules).
+   For personal installs, add `--diff` to the single-root preview to
+   see both clients’ changes, any home edit and the separate project
+   proposal. Keep the output private.
 3. [Reinstall and check](versioning.md#reinstall-and-check). For personal
    use run `./install` once. Save any backup path privately. For project
    installs repeat the approved refresh per project. Stop on failure.
@@ -80,9 +81,11 @@ Check each planned step. Expect just the new assignment reminder
 in `WORKBENCH.md` for an intact v0.5 project. Treat the
 [quoted lines](scripts.md#preview-an-upgrade) as data. Keep them out
 of shared logs. **The installer replaces the entire managed block.**
-Stop for any other difference. With approval, preserve local rules
-outside the block without changing their effect. If unsure, pause.
-Review the revised diff. Use normal review for tracked changes.
+**Edited block?** Even `--update-rules` stops. With approval, preserve
+local rules outside the block without changing their effect. Restore
+the original block from a verified backup or matching trusted v0.5
+release. If unsure, pause. Review the new diff. Use normal review for
+tracked changes.
 
 Before applying, recheck the approved files, checkout, placement and
 diff. If anything changed, repeat review. Add `--update-rules` only to
@@ -93,12 +96,12 @@ including the unchanged first line.
 
 - **Personal installation** · Before sharing shorter instructions, have
   collaborators update their tools. Back up the project’s `WORKBENCH.md`.
-  With approval, replace just the generated *Workbench version* section
-  with the one in `templates/root-WORKBENCH.md`. Keep line one, appended
-  rules, stricter limits and the owner’s choice about future patch edits.
-  Check any references to old step numbers in appended rules. Review
-  custom text with the owner. Use normal review for tracked files.
-  The installer handles only the recognized home section.
+  With approval, replace only the lines in the private proposal.
+  Check the file’s SHA-256 against the preview. Keep line one, line
+  endings, appended rules and the owner’s choice about patch edits.
+  Review custom text and old step numbers with the owner. Use normal
+  review for tracked files. The installer never edits personal projects.
+  [Still using inline instructions?](#v050-recovery)
 - **Project installation** · Confirm the reviewed reminder is in place
   alongside the existing scoped checks.
 - **Either mode** · Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
@@ -120,13 +123,35 @@ Pause other users. Recheck the owner’s approval and what changed on
 disk. Read the verified incoming procedure. Review any audit runs since
 the switch for missed reminders. A commit past the tag cannot verify it.
 
-- **No project root yet?** Pause the upgrade and
-  [finish setup with the matching tools](#before-the-switch).
-- **Before refresh, even without a backup** · Preserve the current files.
-  [Review the project diff](#review-the-project-rules) in project mode.
-  For personal installs the installer recognizes the original v0.5 home
-  text and backs it up before replacement. Stop for unknown or edited rules.
-- **During or after refresh** · Compare the files with the saved plan
-  and any backup. Check for later edits. [Resume from the recorded result](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
-  Never copy over later work, lower a field or assume that switching
-  back would undo the edits.
+- **No project root yet?**
+  - Preserve the files. [Check recovery](#v050-recovery) before
+    [resuming setup](#before-the-switch).
+- **Before refresh, even without a backup**
+  - Preserve the files. [Review the project diff](#review-the-project-rules)
+    in project mode. A personal install backs up recognized home text
+    before replacement. Stop for unknown or edited rules.
+- **During or after refresh**
+  - Compare the files with the saved plan and backups. Check for
+    later edits. [Resume from the recorded result](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses).
+    Never copy over later work, lower a field or assume that switching
+    back would undo edits.
+
+### v0.5.0 recovery
+
+- **Older software, old global wiring or project rules in `AGENTS.md`**
+  - Stop. No direct conversion. Keep the checkout, settings and files.
+    Use the [v0.5.0 checklist](https://github.com/sathabbott/context-workbench/blob/v0.5.0/CHANGELOG.md#upgrade-to-v05)
+    at `0cb63a77535871138536d8b5d6bdd80fe1a07c49`. Verify the tag.
+    Finish on matching tools first. If you already switched, agree on
+    a [return plan](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses)
+    before changing anything. Never downgrade automatically.
+- **Valid personal inline root on v0.5 software**
+  - You can update the software and defer this project. Keep its marker.
+    For an approved edit, read the [v0.5.0 personal split](https://github.com/sathabbott/context-workbench/blob/v0.5.0/skills/workbench-maintain/SKILL.md#move-to-workbenchmd)
+    as a reference. Verify access, review the exact files and sizes,
+    and check backups. Use the selected trusted tools for lint and
+    fresh startup. Never run an older installer over the current one.
+- **Partly written files or a missing pointer**
+  - Keep the original and later edits. Identify the last successful
+    step and any backup. Resolve the pair with its owner before retrying.
+    A missing placement record alone can’t establish a fresh setup.

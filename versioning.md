@@ -197,8 +197,8 @@ evidence is missing or out of date. Reuse steps you can confirm.
    - Already reinstalled and checked this version? Continue to step 4.
      If the installation still needs refreshing, [reinstall and check](#reinstall-and-check)
      in the same mode and scope after the preview. Stop on an error.
-   - An approved project refresh can split the files. A personal install
-     updates personal settings, so the project edit is separate.
+   - A project refresh can update recognized rules. A personal project
+     edit needs separate approval.
      Have collaborators update before sharing a new field.
 4. **Open a fresh chat in the project.** Give it the release and check
    results. Ask
@@ -363,10 +363,9 @@ already there, go straight to confirmation. Otherwise use the agreed route.
    even if you skip home setup. Ask your agent to use the selected
    checkout’s `workbench-maintain` to [preview every affected project](scripts.md#preview-an-upgrade)
    **before the first refresh**. Keep the original scope and any custom size limit.
-2. For a split, get the owner’s approval for the exact move and verify
-   backups before any refresh. Pause if the inputs changed. The project
-   installer makes the approved split. With a personal installation,
-   [move the project instructions separately](skills/workbench-maintain/SKILL.md#move-to-workbenchmd).
+2. [Review the private preview](scripts.md#preview-an-upgrade). Check
+   backups and stop if the inputs change. The installer cannot split
+   [inline instructions](upgrade-v0.6.md#v050-recovery).
 3. Need more room? Review the proposed moves, pointers, backups and sizes
    together. One approval covers the reorganization. Active rules and
    permissions stay in place. If you decline or there’s no safe fit, keep
@@ -375,7 +374,7 @@ already there, go straight to confirmation. Otherwise use the agreed route.
 
 ### Reinstall and check
 
-Repeat the clean checkout checks. For a split, recheck the approved files
+Repeat the clean checkout checks. Recheck the approved files
 against the backup plan. Use the same settings folders. If you changed
 the [size limit](scripts.md#whats-the-size-budget), include `--budget-bytes N`
 on the install step only. **Stop at the first error.**
@@ -384,13 +383,9 @@ on the install step only. **Stop at the first error.**
   - Confirm any [enabled home change](scripts.md#updating-home) first.
     Run `./install`, then `./install --check`. Keep the backup path private.
 - **Project installation**
-  - Will the refresh change the instruction pair when either file is
-    tracked, replace managed rules or convert the old inline layout?
-    [Review the change first](getting-started.md#install-messages).
-    Use the [private diff](scripts.md#preview-an-upgrade) to check
-    `WORKBENCH.md` for local edits the refresh would erase.
-    For inline rules, compare the old block in `AGENTS.md` yourself.
-    The new file shows only additions.
+  - Will the refresh change tracked instructions or managed rules?
+    [Review all planned changes](scripts.md#preview-an-upgrade) privately.
+    If an edited block stops the refresh, [preserve the owner’s rules](upgrade-v0.6.md#review-the-project-rules).
     Add `--update-rules` only to the approved project install command.
     Leave it off preview and check. Without approval, stop and use a matching copy.
   - For each project, set `project` to its absolute path. Run
@@ -399,8 +394,7 @@ on the install step only. **Stop at the first error.**
 
 Expect **no output and status 0** from each installation check.
 Run `./install --version` separately and confirm both lines again.
-For a split, [finish the move and check the result](skills/workbench-maintain/SKILL.md#move-to-workbenchmd),
-including fresh client checks. Open a fresh session before relying on
+Open a fresh session before relying on
 the new rules. [Carry your custom size limit into lint and audit](scripts.md#whats-the-size-budget).
 [Compare each project with the installed version](#2-check-your-project).
 

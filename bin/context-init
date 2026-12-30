@@ -62,6 +62,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))  # the scripts run in isola
 try:
     from workbench_scope import POINTER, SIBLING, instruction_path, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD, Scope, ScopeError, basis_text, context_marker, has_context_header, project_block, read_git_basis, validate_basis
     from workbench_scope import root_template, instruction_source, is_home, HOME_HELP
+    from workbench_scope import inline_workbench, known_project_block, PROJECT_BEGIN
     from workbench_git import GitMetadata
     from workbench_roots import ROOTS_LIST, checked_list, configured_roots_file
     import workbench_changelog
@@ -481,6 +482,28 @@ def init_home(root, args, scope):
     print("known roots: not registered. Only after verification and list review, use --home --register-home.")
 
 
+def marker_advice(first, root, instructions, marker, target, project):
+    """Report version problems even when an unsupported conversion stops setup."""
+    todo = []
+    try:
+        checkpoint = workbench_changelog.checkpoint(first, root)
+    except workbench_changelog.InvalidCheckpoint as e:
+        todo.append(f"{os.path.basename(instructions)} exists: {e}. Review the first line before changing it.")
+    else:
+        problem = workbench_changelog.checkpoint_problem(checkpoint, target)
+        if problem:
+            todo.append(f"{os.path.basename(instructions)} exists: {problem}")
+        recorded = f" · {checkpoint}" if checkpoint else ""
+        if first != marker + recorded:
+            if checkpoint:
+                todo.append(f"{os.path.basename(instructions)} exists: correct the root and standard on the first line to\n"
+                            f"    {marker}{recorded}\n  keeping its version field or legacy number")
+            elif instructions.endswith(SIBLING):
+                todo.append(f"Create WORKBENCH.md from templates/{root_template(project)} and add the pointer in AGENTS.md. First line:\n    {marker}\n"
+                            f"  without a version field: {UPGRADE}")
+    return todo
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("directory", nargs="?", default=os.getcwd())
@@ -566,10 +589,41 @@ def main(argv):
     sibling = os.path.join(root, SIBLING)
     if lexists(os.path.join(root, "AGENTS.override.md")):
         raise InitError("AGENTS.override.md hides the Workbench pointer")
+    for path in (agents, sibling, os.path.join(root, "CLAUDE.md")):
+        if lexists(path):
+            info = os.lstat(path)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise InitError(f"{path}: expected a regular file with only one link")
     instructions = str(instruction_path(root, writing=True))
-    if os.path.islink(agents):
-        raise InitError(f"{agents}: symlink")
-    if project and instructions == sibling and not lexists(os.path.join(root, "context", "README.md")):
+    index = os.path.join(root, "context", "README.md")
+    named = "." if repository else root
+    marker = f"Context root: {named} · standard: {standard}"
+    target = adoption_target()
+    pending_pointer = instructions == agents and lexists(agents)
+    if pending_pointer:
+        with open(agents, encoding="utf-8") as f:
+            previous = f.read()
+        if inline_workbench(previous):
+            advice = marker_advice(previous.partition("\n")[0], root, agents, marker, target, project)
+            raise InitError(f"{agents}: preserve the existing Workbench instructions. "
+                            "See upgrade-v0.6.md for v0.5.0 recovery or deferred personal adoption."
+                            + "".join("\n" + item for item in advice))
+        if project:
+            raise InitError(f"{agents}: existing user rules. Preview install --project DIR --check-upgrade "
+                            "--diff with the confirmed placement. Run project install first, then context-init.")
+    if lexists(index) and (instructions != sibling or not has_context_header(index)):
+        raise InitError(f"{index}: occupied index without matching Workbench instructions. "
+                        "Preserve the file and confirm the existing project with its owner before setup.")
+    if instructions == sibling:
+        with open(sibling, encoding="utf-8") as f:
+            body = f.read()
+        if project != (PROJECT_BEGIN in body.splitlines()):
+            raise InitError(f"{sibling}: use the installation selected by the existing instructions")
+        if project:
+            section = PROJECT_BEGIN + body.partition(PROJECT_BEGIN)[2].partition("<!-- END context-workbench -->")[0]
+            if not known_project_block(section + "<!-- END context-workbench -->", project_block(INSTALL_DIR)):
+                raise InitError(f"{sibling}: edited project rules. Review the private upgrade preview first.")
+    if project and instructions == sibling and not lexists(index):
         with open(sibling, encoding="utf-8", newline="") as f:
             installer_only = f.read()
         expected = project_block(INSTALL_DIR) + ("\n\n" + basis_block if basis_block else "") + "\n"
@@ -579,7 +633,6 @@ def main(argv):
     if direct:
         # Explicit placement permits either setup order. The installer still owns wiring.
         initial = project_block(INSTALL_DIR) + ("\n\n" + basis_block if basis_block else "") + "\n"
-    legacy = lexists(agents) and instructions != sibling
     owned_source = INSTALL_DIR if project and INSTALL_DIR != root else None
     below = roots_below(root, repository, scope, source=owned_source, project=project)
     if below:
@@ -592,7 +645,6 @@ def main(argv):
         for name in ("AGENTS.md", SIBLING, "CLAUDE.md", "context/README.md"):
             scope.checked(os.path.join(root, name))
 
-    target = adoption_target()
     try:
         ignored = IGNORED_NAMES | (GIT_NAMES if repository else set())
         if installer_only is not None:
@@ -620,8 +672,6 @@ def main(argv):
     except OSError as e:
         raise InitError(f"{root}: {e.strerror}")
 
-    named = "." if repository else root
-    marker = f"Context root: {named} · standard: {standard}"
     now = datetime.datetime.now().astimezone()
     values = {"ROOT": named, "NAME": os.path.basename(root) or root,
               "DATE": now.date().isoformat(), "ZONE": f"UTC{now:%z}", "STANDARD": standard}
@@ -642,8 +692,6 @@ def main(argv):
     for rel, template in files:
         path = os.path.join(root, rel)
         if rel == SIBLING:
-            if legacy:
-                continue
             if installer_only is not None:
                 nl = "\r\n" if "\r\n" in installer_only else "\n"
                 prefix = fill(template, values).replace("\n", nl)
@@ -665,31 +713,14 @@ def main(argv):
                 f.write("\n" + initial)
         created.append(rel)
 
-    instructions = str(instruction_path(root))
+    instructions = sibling if pending_pointer else str(instruction_path(root))
     with open(instructions, encoding="utf-8", errors="replace") as f:
         first = f.readline().rstrip("\r\n")
-    if legacy:
-        todo.append("Existing AGENTS.md: preserve it and use workbench-maintain to migrate the marker and guidance")
-    try:
-        checkpoint = workbench_changelog.checkpoint(first, root)
-    except workbench_changelog.InvalidCheckpoint as e:
-        todo.append(f"{os.path.basename(instructions)} exists: {e}. Review the first line before changing it.")
-    else:
-        problem = workbench_changelog.checkpoint_problem(checkpoint, target)
-        if problem:
-            todo.append(f"{os.path.basename(instructions)} exists: {problem}")
-        recorded = f" · {checkpoint}" if checkpoint else ""
-        if first != marker + recorded:
-            if checkpoint:
-                todo.append(f"{os.path.basename(instructions)} exists: correct the root and standard on the first line to\n"
-                            f"    {marker}{recorded}\n  keeping its version field or legacy number")
-            elif project and legacy:
-                todo.append(f"Keep existing AGENTS.md text. With owner approval add this first line:\n"
-                            f"    {marker}\n  then run project install with the same placement and "
-                            "--update-rules to create the pair")
-            else:
-                todo.append(f"Create WORKBENCH.md from templates/{root_template(project)} and add the pointer in AGENTS.md. First line:\n    {marker}\n"
-                            f"  without a version field: {UPGRADE}")
+    if pending_pointer:
+        todo.append("Setup incomplete. Keep AGENTS.md and insert this exact pointer at the top with approval. "
+                    "Then rerun context-init and check the pair.\n\n" + POINTER)
+        todo.append(UPGRADE)
+    todo.extend(marker_advice(first, root, instructions, marker, target, project))
     if "AGENTS.md" in created:
         todo.append("AGENTS.md: fill in the <...> placeholders (what the project is, rules, privacy)")
         if fresh:
@@ -710,6 +741,9 @@ def main(argv):
     print("created: " + (", ".join(created) if created else "nothing (all present)"))
     for item in todo:
         print("to do: " + item)
+    if pending_pointer:
+        print("known roots: registration deferred until the pair is complete")
+        return
     try:
         roots_choice = configured_roots_file(args.roots_file, scope, INSTALL_DIR, sys.argv[0], args.within)
     except (ScopeError, OSError, ValueError) as error:
