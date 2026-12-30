@@ -16,6 +16,48 @@ SOURCE = Path(RUN_TESTS["AGENTS"])
 
 
 class ProjectRootTests(Base):
+    minors = (6, 5, 4)
+
+    def test_offline_compatible_newer_rules_keep_wiring_checks_and_block_replacement(self):
+        root = Path(self.path("project"))
+        root.mkdir()
+        source = self.project_source(Path(self.path("tools")))
+        install = ("install", "--project", root)
+        self.assert_done(self.local_command(source, *install, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
+        body = root / "WORKBENCH.md"
+        first, rest = body.read_text().split("\n", 1)
+        newer = (first + " · verified v0.7.2\n" + rest).replace("## Choosing", "Later rule.\n## Choosing", 1)
+        body.write_text(newer)
+        self.assertIn("Requires Workbench: v0.6", newer)
+        self.assertEqual(self.local_command(source, *install, "--check"), (0, "", ""))
+        for suffix in (("--compatibility",), ("--check-upgrade",), ("--check-upgrade", "--diff")):
+            out = self.assert_done(self.local_command(source, *install, *suffix))
+            self.assertIn("newer verification", out)
+            self.assertNotIn("Later rule", out)
+            self.assertNotIn("proposed/WORKBENCH.md", out)
+        audit = ("bin/context-audit", "--within", root, root)
+        out = self.assert_done(self.local_command(source, *audit))
+        self.assertIn("newer verification", out)
+        self.assertIn("Audit result: advisories only", out)
+        self.assertIn("No installation findings", out)
+        link = root / ".agents/skills/workbench-setup"
+        link.unlink()
+        self.assertEqual(self.local_command(source, *install, "--check")[0], 1)
+        self.assertEqual(self.local_command(source, *audit)[0], 1)
+        for args in ((), ("--update-rules",), ("--uninstall",)):
+            self.assertError(self.local_command(source, *install, *args), "matching")
+            self.assertFalse(link.is_symlink())
+            self.assertEqual(body.read_text(), newer)
+        for text in ("Requires Workbench: v0.7", "", "Requires Workbench: v0.6\nRequires Workbench: v0.6"):
+            blocked = newer.replace("Requires Workbench: v0.6", text)
+            body.write_text(blocked)
+            self.assertEqual(self.local_command(source, *install, "--compatibility")[0], 1)
+            self.assertEqual(self.local_command(source, *audit)[0], 1)
+            self.assertError(self.local_command(source, *install, "--update-rules"))
+            self.assertFalse(link.is_symlink())
+            self.assertEqual(body.read_text(), blocked)
+
     def local_command(self, source, program, *args, cwd=None):
         command = source / program
         result = subprocess.run([command, *args], env=self.env, cwd=cwd or self.tmp, text=True,
@@ -129,7 +171,9 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertIn("accessed forbidden registry", err)
 
     def test_project_refresh_shows_private_changes_only_on_request(self):
-        from test_upgrades import REMINDER
+        from difflib import unified_diff
+        from test_upgrades import PR53_BLOCK, V05_BLOCK, V05_PREFIX
+        from workbench_scope import plain_basis_range, project_block
 
         for tracked in (False, True):
             with self.subTest(tracked=tracked):
@@ -145,8 +189,12 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.record_verification(root)
                 body = root / "WORKBENCH.md"
                 pointer = (root / "AGENTS.md").read_bytes()
-                incoming = body.read_bytes() + b"\nKeep my local rule.\r\n"
-                previous = incoming.replace(REMINDER.encode(), b"")
+                field = f"verified v0.{self.latest}.0".encode()
+                incoming = body.read_bytes().replace(field, b"verified v0.5.0", 1) + b"\nKeep my local rule.\r\n"
+                first = incoming.split(b"\n", 1)[0]
+                tail = incoming.split(project_block(source).encode(), 1)[1]
+                old_block = V05_BLOCK if tracked else PR53_BLOCK
+                previous = first + b"\n" + (V05_PREFIX.partition("\n")[2] + old_block).encode() + tail
                 self.assertNotEqual(incoming, previous)
                 body.write_bytes(previous)
                 if tracked:
@@ -165,12 +213,16 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assertError(self.local_command(source, *project), "--update-rules")
                 diff = self.assert_done(self.local_command(source, *preview, "--diff"))
                 self.assertIn("+++ proposed/WORKBENCH.md", diff)
-                added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-                # Either adjacent blank line can be the common context.
-                self.assertEqual(len(added), len(REMINDER.splitlines()))
-                self.assertEqual([line for line in added if line != repr("\n")],
-                                 [repr(line) for line in REMINDER.splitlines(keepends=True) if line.strip()])
-                self.assertFalse(any(line.startswith("-") and not line.startswith("---") for line in diff.splitlines()))
+                def visible(data):
+                    text = data.decode()
+                    span = plain_basis_range(text)
+                    if span:
+                        text = text[:span[0]] + text[span[1]:]
+                    return [repr(line) for line in text.splitlines(keepends=True)]
+                expected = unified_diff(visible(previous), visible(incoming), "current/WORKBENCH.md",
+                                        "proposed/WORKBENCH.md", n=0, lineterm="")
+                self.assertIn("\n".join(expected) + "\n", diff)
+                self.assertNotIn("Parent rules: standalone", diff)
                 self.assertEqual(body.read_bytes(), previous)
 
                 private = "Private override λ\n".encode()
@@ -200,7 +252,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 self.assertNotIn("Private override", repeat)
 
     def test_starter_requires_matching_rules(self):
-        from test_upgrades import REMINDER
+        from test_upgrades import PR53_BLOCK
+        from workbench_scope import project_block
 
         root = Path(self.path("starter"))
         source = self.project_source(root)
@@ -209,7 +262,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assert_done(self.local_command(source, *project, "--standalone"))
         body = root / "WORKBENCH.md"
         current = body.read_bytes()
-        old = current.replace(REMINDER.encode(), b"")
+        old = current.replace(project_block(source).encode(), PR53_BLOCK.encode())
         self.assertNotEqual(current, old)
         body.write_bytes(old)
         before = set(root.iterdir())
@@ -332,18 +385,21 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             self.assert_done(self.local_command(source, "install", "--project", project,
                                                 "--standalone", "--update-rules"))
             self.assert_done(self.local_command(source, "bin/context-init", project))
-            version = (project / "WORKBENCH.md").read_text().split("<!-- BEGIN ")[0]
-            self.assertIn("### Project installation", version)
+            version = (project / "WORKBENCH.md").read_text()
+            self.assertIn("## Workbench installed in this project", version)
+            self.assertIn("Requires Workbench: v0.6", version)
             self.assertIn('--within "$project"', version)
             self.assertNotIn("~/.agents/", version)
             self.assertNotIn("### Personal installation", version)
             self.assertNotIn("Step 1 ·", version)
-            self.assertIn("### Required checks", version)
+            self.assertEqual(version.count("bin/context-root"), 1)
+            self.assertIn("--compatibility", version)
+            self.assertIn("after compaction", version)
             text = " ".join(version.split())
             self.assertRegex(text,
-                             r"saved project path is confirmed stale.*pause Workbench"
-                             r".*Confirm and read current parent rules or confirm none apply"
-                             r".*permitted independent work proceed without Workbench commands or a version result")
+                             r"confirmed stale project path pause Workbench"
+                             r".*Read current parent rules or confirm none apply"
+                             r".*permitted independent work continue without Workbench commands or a version result")
 
     def test_init_first_existing_project_rules(self):
         project = Path(self.path("existing"))

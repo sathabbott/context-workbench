@@ -2,6 +2,8 @@ Context root: {{ROOT}} · standard: {{STANDARD}}
 
 ## Workbench version
 
+Requires Workbench: v0.6
+
 Read this file in full before task data. Repeat after compaction and
 reread the assignment. Line one selects the personal installation.
 Stop on conflicting instructions or an inline marker in AGENTS.md.
@@ -13,6 +15,7 @@ file. **Read that file in full** in a separate call once per startup
 and again after compaction. Follow *Personal startup* there, including
 ownership, holds and the version check, before requesting task data.
 If the section is missing, stop and offer to update the tools.
+Missing commands or a missing software minor also stop work.
 
 Wait for each required result. Never run these checks in parallel.
 Finish truncated reads. Stop and report any gap, denied read, broken

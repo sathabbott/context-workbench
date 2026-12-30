@@ -290,7 +290,7 @@ tool can load from the folder you choose.
      establish absence. Never switch installations or bypass a required
      check or restriction.
 2. **Find the task’s root.** Use the trusted `bin/context-root` and
-   task folder by absolute path. Short personal instructions use
+   task folder by absolute path. Both v0.6 installation modes use
    [`--chain`](scripts.md#context-root-dir) to find all roots in one call. A child
    root owns its own state and logs even when the enclosing root’s
    instructions are loaded. For a project installation pass
@@ -323,8 +323,9 @@ tool can load from the folder you choose.
    seven-line header alone and wait for it before requesting the
    relevant section. Check ownership, holds and pending transfers.
 5. **Compare versions.** Run the selected installer alone by absolute
-   path. Short personal instructions use [`--compatibility ROOT`](scripts.md#version).
-   Earlier personal instructions and project installations use `--version`.
+   path. Use [`--compatibility ROOT`](scripts.md#version) for personal
+   installations or `--project DIR --compatibility` with the approved
+   scope for project installations. Earlier rules may require `--version`.
    Follow [Project upgrades and verification](#project-upgrades-and-verification)
    for each task root at startup and after compaction. Wait for each result before
    the next step. Request task data, even a CSV header, only after the
@@ -769,7 +770,11 @@ files Codex loads together, stays within Codex's `project_doc_max_bytes`.
     starts a new count. Never add branches together.
   - Data files, listed third-party checkouts and matching frozen copies
     are exempt from the size limit. The agent reads `WORKBENCH.md`
-    separately, outside Codex’s automatic instruction limit.
+    separately, outside Codex’s automatic instruction limit. The
+    [preview](scripts.md#preview-an-upgrade) counts the largest affected
+    chain in the current and proposed files. It cannot see local fallback
+    names, custom project boundaries or the client’s actual reads.
+    Resolve missing instructions before proceeding.
 - **When to split**
   - Above the limit, lint fails. Above 75% and up to the limit,
     `--audit` suggests a split.
@@ -953,15 +958,21 @@ Preserve the owner’s stricter rules. The version
 check works even without installed skills.
 
 - **Compatibility**
-  - Compare the recorded major and minor with the selected installation’s
-    [Project upgrade target](versioning.md#1-check-your-workbench). Stop on
-    an unknown major or a malformed or conflicting field. Keep the line
-    for the owner. Stop project work on an older installed minor and offer
-    to update it. For a newer minor, offer the owner
-    [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
-    Continue independent work while awaiting approval.
-  - Use a reliable target only for minor compatibility if `Checkout` is
-    a trial, dirty or unknown. Keep the field.
+  - Compare **Software minor** with `Requires Workbench: vX.Y` in the
+    managed instructions. A lower software minor, unknown major,
+    malformed field or missing minimum after v0.6 verification stops
+    work. Restore reviewed rules or update the tools. v0.5 instructions
+    can lack a minimum. Keep their evidence.
+  - Compare verification with **Project upgrade target** for missed
+    required checklists only. Offer [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project)
+    for missed steps and verification for a later optional release.
+    Continue independent work. If a teammate verified a newer compatible
+    minor, preserve their rules and marker. Confirm the text with matching
+    trusted tools before editing. Passing the version check alone cannot
+    establish that the text is authentic.
+  - A trial, dirty or unknown checkout cannot verify. A development
+    software minor authorizes no new verification. Never change the
+    minimum when recording verification.
 - **Same minor with `verified` and an exact `Checkout`**
   - A match needs no action. Keep release candidates private. If either
     version is a candidate, [check candidate order](versioning.md#2-check-your-project).
@@ -1014,9 +1025,8 @@ check works even without installed skills.
     For existing projects or stale setup output, follow the released
     [checklists](CHANGELOG.md) before verifying. Legacy `version` and
     `change` fields record prior steps only. With no record start at
-    the baseline. A root audit flags missing and legacy records and older
-    minors even on exit 0. Compare [versions within the same minor](versioning.md#2-check-your-project)
-    yourself.
+    the baseline. A root audit can return reminders on exit 0.
+    Check [compatibility](versioning.md#2-check-your-project) for the exact action.
     Preserve and resolve malformed or conflicting fields with the owner.
 
 ## Not part of the standard

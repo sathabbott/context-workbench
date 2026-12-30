@@ -12,6 +12,8 @@ guarded_command = ProjectRootTests.command_without_path_access
 
 
 class NestedRootTests(Base):
+    minors = (6, 5, 4)
+
     local_command = ProjectRootTests.local_command
     project_source = ProjectRootTests.project_source
 
@@ -135,6 +137,7 @@ class NestedRootTests(Base):
 
     def test_outer_lint_leaves_valid_child_to_child_lint(self):
         outer = self.make_root()
+        self.use_pair(outer)
         child = self.make_root(os.path.join(outer, "child"))
         stray = os.path.join(child, "context", "stray.md")
         oversized = os.path.join(child, "src", "AGENTS.md")
@@ -199,6 +202,7 @@ class NestedRootTests(Base):
 
     def test_ordinary_context_docs_do_not_stop_lint_or_audit(self):
         outer = self.make_root()
+        self.use_pair(outer)
         plain = Path(outer, "article")
         self.write(plain / "context" / "README.md", "# Article vocabulary\n")
         big = plain / "AGENTS.md"

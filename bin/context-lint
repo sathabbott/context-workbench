@@ -72,7 +72,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_scope import HOME_FILES, HOME_HELP, home_state, is_home, reject_home_notes
+    from workbench_scope import HOME_FILES, HOME_HELP, home_state, is_home, reject_home_notes, rule_minimum
     from workbench_scope import (DEFAULT_BUDGET, INSTRUCTION_FILES, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD,
                                  Scope, ScopeError, instruction_path, context_marker, context_marker_fields,
                                  has_context_header, has_instructions, instruction_chain, instruction_descendants,
@@ -497,11 +497,15 @@ def check_markdown(report, root, path, budget, standard):
     return fields
 
 
-def check_size(report, path, size, budget, standard, what=None):
+TRUNCATION = "Codex truncation risk. Check the effective limit and read the complete files in parts."
+
+
+def check_size(report, path, size, budget, standard, *, instructions=False, what=None):
     what = what or f"{size} bytes"
     if size > budget:
         report.problem(path, f"{what}, over the budget ({budget}); split it "
-                             f"(see {standard or 'standard.md'}, The size budget)")
+                             f"(see {standard or 'standard.md'}, The size budget)"
+                             + (f". {TRUNCATION}" if instructions else ""))
     elif size > AUDIT_FRACTION * budget:
         report.heuristic(path, f"{what}, over 75% of the budget ({budget}); a candidate to split")
 
@@ -914,6 +918,7 @@ class Root:
         try:
             with open(self.instructions, "rb") as f:
                 first = f.readline().decode("utf-8", "replace").rstrip("\r\n")
+                body = "" if self.instructions == self.agents else f.read().decode("utf-8")
         except OSError as e:
             raise LintError(f"{show(self.instructions)}: {e.strerror}")
         named = first[len("Context root: "):].split(" · ", 1)[0] if first.startswith("Context root: ") else None
@@ -928,10 +933,10 @@ class Root:
             note = " ('Context root: .' is only for a root at the top of a Git repository)" if named == "." else ""
             self.report.problem(self.instructions, f"the first line must start with '{self.marker_example()}'{note}. "
                                              "Keep any version field or legacy number.")
-        self.check_checkpoint(first, info)
+        self.check_checkpoint(first, body, info)
         if self.instructions != self.agents:
             self.check_links(self.instructions)
-        check_size(self.report, self.agents, st.st_size, self.budget, self.standard)
+        check_size(self.report, self.agents, st.st_size, self.budget, self.standard, instructions=True)
         self.check_links(self.agents)
         self.check_permissions()
         if self.home:
@@ -943,17 +948,18 @@ class Root:
         for text in self._third_party_problems:
             self.report.problem(self.agents, text)
 
-    def check_checkpoint(self, first, info):
+    def check_checkpoint(self, first, body, info):
         """Check the version field without editing. Audit also reports legacy fields."""
         try:
             field = workbench_changelog.checkpoint(first, self.path)
+            minimum = rule_minimum(body, self.standard == PROJECT_STANDARD)
         except workbench_changelog.InvalidCheckpoint as e:
             self.report.problem(self.instructions, str(e))
             return
         if (self.instructions == self.agents and field and field.startswith("verified ")
                 and workbench_changelog.version_checkpoint(field) >= (0, 5, 0, 2)):
             self.report.problem(self.agents, "verified release requires the WORKBENCH.md pair")
-        problem = workbench_changelog.checkpoint_problem(field, info.software)
+        problem = workbench_changelog.checkpoint_problem(field, info.software, minimum)
         if problem:
             self.report.problem(self.instructions, problem)
             return
@@ -971,6 +977,11 @@ class Root:
             self.report.heuristic(self.instructions, f"project {field}; upgrade{start} to {target_name}")
         elif field.startswith("version "):
             self.report.heuristic(self.instructions, f"legacy {field}; check completed steps before recording verification")
+        elif recorded[:2] > info.software:
+            self.report.heuristic(self.instructions, f"compatible newer verification ({field}). "
+                                  "Preserve the instructions and compare with matching trusted tools before editing")
+        elif minimum and recorded[:2] < minimum:
+            self.report.heuristic(self.instructions, f"verification pending for the new rules. Keep {field} until checks pass")
 
     # Third-party checkouts: listed in the root's AGENTS.md, out of the normal
     # lint's scope, reported by --audit.
@@ -1519,17 +1530,20 @@ class Root:
         total = sum(size for _, size in files)
         if third_party:
             if total > self.budget:
+                chain = " + ".join(os.path.relpath(f, top) for f, _ in files) if len(files) > 1 else ""
                 self.report.heuristic(files[0][0] if len(files) == 1 else d,
                                       f"in a third-party checkout: {total} bytes, over the standard budget "
-                                      f"({self.budget}); actual Codex truncation depends on the effective configuration")
+                                      f"({self.budget}); actual Codex truncation depends on the effective configuration. "
+                                      "Within scope, read the complete files in parts. Stop if unavailable."
+                                      + (f" Chain: {chain}" if chain else ""))
             return
         if len(files) == 1:
             if top is None and self.is_frozen(files[0][0]):
                 return  # a matching frozen copy: held to its hash; --audit reports it (check_frozen)
-            check_size(self.report, files[0][0], total, self.budget, self.standard)
+            check_size(self.report, files[0][0], total, self.budget, self.standard, instructions=True)
             return
         names = " + ".join(os.path.relpath(f, top) for f, _ in files)
-        check_size(self.report, d, total, self.budget, self.standard,
+        check_size(self.report, d, total, self.budget, self.standard, instructions=True,
                    what=f"instructions Codex loads together here add up to {total} bytes ({names})")
 
     def check_instruction_change(self, path, outside_top):

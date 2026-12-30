@@ -153,12 +153,10 @@ tracked files. Stop on missing or conflicting instructions or index.
    <a id="compare-the-selected-installation"></a>
    **Compare the selected installation.** Confirm the checkout has a
    regular `templates/WORKBENCH.md`. Follow startup checks including task
-   ownership and holds. Have the agent run the selected installer by
-   absolute path with `--version` alone. For a manual check, use
-   `./install --version` in that checkout. [Check all three lines](versioning.md#2-check-your-project).
-   Older installed minor? Stop project work. Keep the marker and
-   [update with the owner](versioning.md#update). [Check the installation](versioning.md#check)
-   in its original mode. Stop on failed checks.
+   ownership and holds. Have the agent [check compatibility](versioning.md#2-check-your-project).
+   Below the minimum? Keep the marker and [update with the owner](versioning.md#update).
+   [Check the installation](versioning.md#check) in its original mode.
+   Stop on failed checks.
 2. **Check the saved work.** <a id="check-the-saved-work"></a>
    Open a new chat at the top of the clone on the branch or worktree
    holding your task.

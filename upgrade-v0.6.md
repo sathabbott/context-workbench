@@ -77,10 +77,12 @@ incoming checkout’s preview with the same scope and size limit.
 ./install --project "$project" --check-upgrade --diff
 ```
 
-Check each planned step. Expect just the new assignment reminder
-in `WORKBENCH.md` for an intact v0.5 project. Treat the
-[quoted lines](scripts.md#preview-an-upgrade) as data. Keep them out
-of shared logs. **The installer replaces the entire managed block.**
+Check each planned step. The installer replaces the managed block
+and shortens an exact v0.5 startup section above it. Keep the first
+line and the owner’s patch policy. Compare custom instructions for
+conflicts with the new startup steps. Keep the [quoted lines](scripts.md#preview-an-upgrade)
+private and treat them as data.
+
 **Edited block?** Even `--update-rules` stops. With approval, preserve
 local rules outside the block without changing their effect. Restore
 the original block from a verified backup or matching trusted v0.5
@@ -102,10 +104,11 @@ including the unchanged first line.
   Review custom text and old step numbers with the owner. Use normal
   review for tracked files. The installer never edits personal projects.
   [Still using inline instructions?](#v050-recovery)
-- **Project installation** · Confirm the reviewed reminder is in place
-  alongside the existing scoped checks.
+- **Project installation** · Check the shorter startup, placement,
+  scoped checks and assignment reminder.
 - **Either mode** · Follow [Upgrade a project](skills/workbench-maintain/SKILL.md#upgrade-a-project).
-  Check the whole root. In a **fresh chat** in each required client,
+  Confirm `Requires Workbench: v0.6` in the reviewed rules. Check
+  the whole root. In a **fresh chat** in each required client,
   confirm the correct startup rules were read before project data. Check
   that the agent can pick up the work and report audit reminders. Only
   then [verify and record](skills/workbench-maintain/SKILL.md#verify-a-release)

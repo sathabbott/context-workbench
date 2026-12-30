@@ -187,6 +187,32 @@ def version_checkpoint(field):
     return None
 
 
+def minimum(text, heading="## Workbench version"):
+    """A single declaration in its managed slot. Earlier instructions lack it."""
+    lines = text.splitlines()
+    found = [n for n, line in enumerate(lines) if re.match(r"\s*requires\s+workbench\b", line, re.I)]
+    if not found:
+        return None
+    n = found[0]
+    match = re.fullmatch(rf"Requires Workbench: {MINOR}", lines[n])
+    prior = n - 1
+    while prior >= 0 and not lines[prior].strip():
+        prior -= 1
+    fence = None
+    for line in lines[:n]:
+        if not fence:
+            fence = opens_fence(line)
+        elif closes_fence(line, fence):
+            fence = None
+    if (fence or not match or len(found) != 1 or prior < 0
+            or lines[prior] != heading or lines.count(heading) != 1):
+        raise InvalidCheckpoint("use one 'Requires Workbench: vMAJOR.MINOR' inside the managed instructions")
+    result = tuple(map(int, match.groups()))
+    if result < (0, 6):
+        raise InvalidCheckpoint("the minimum for these instructions cannot be below Workbench v0.6")
+    return result
+
+
 def checkpoint_problem(field, software, minimum=None):
     """Compare required readers to local capability, never to the last checklist."""
     legacy = LEGACY.fullmatch(field or "")
@@ -198,9 +224,12 @@ def checkpoint_problem(field, software, minimum=None):
     if minimum and (minimum[0] != software[0] or minimum > software[:2]):
         return (f"project requires Workbench {minor_text(minimum)}. This checkout supports {minor_text(software)}. "
                 "Update the tools before continuing")
-    if recorded and recorded[:2] > software[:2] and not (minimum and field.startswith("verified ")):
-        return (f"project {field} is newer than this Workbench's software minor "
-                f"{minor_text(software)}; update your Workbench and keep the project marker")
+    if recorded and recorded[:2] > software[:2]:
+        if not minimum or not field.startswith("verified ") or recorded[3] != FINAL:
+            return (f"project {field} is newer than this Workbench's software minor {minor_text(software)}. "
+                    f"Keep the marker and update your Workbench. Check the minimum before continuing")
+    if recorded and field.startswith("verified ") and recorded[:2] >= (0, 6) and not minimum:
+        return f"missing 'Requires Workbench' minimum. Keep {field} and restore the reviewed rules"
     return None
 
 
@@ -212,21 +241,19 @@ def version_action(field, info, checkout, minimum=None):
         return "Stop", problem
     recorded = version_checkpoint(field)
     if not field or not field.startswith("verified "):
-        if recorded and recorded[:2] == release[:2] and checkout != version_text(release):
-            return "Legacy or unrecorded", "check prior steps. Do not repeat a completed upgrade or record a trial"
+        if checkout != version_text(release) or release[:2] != info.software:
+            return "Legacy or unrecorded", "check prior steps. Continue independent work. No verification on this checkout"
         return "Legacy or unrecorded", ("offer Upgrade a project, or Verify a release for proven fresh setup. "
                                         "Keep the existing field until approved")
     if recorded[:2] > info.software:
-        if recorded[3] != FINAL:
-            return "Stop", "earlier checkout. Keep the private field and update the tools first"
-        return "Compatible newer verification", ("continue with the existing rules. Keep the marker. "
-                                                "Use matching trusted tools before changing instructions")
+        return "Compatible newer verification", (f"project {field} requires {minor_text(minimum)}. "
+                                                "Keep the rules and marker. Use matching trusted tools before editing")
     steps = [version_text(v) for v in info.upgrades if v[:2] > recorded[:2]]
     if steps:
         return "Project upgrade", (f"offer Upgrade a project for {', '.join(steps)} in this order. "
                                    "Defer the upgrade and dependent work until approved")
     if checkout != version_text(release) or release[:2] != info.software:
-        return "Minor only", "continue independent work. Do not infer a patch or change the field"
+        return "Minor only", "continue independent work. Do not infer a patch, verify or change the field"
     if recorded == release:
         return "Match", "no version action"
     if recorded[3] != FINAL or release[3] != FINAL:

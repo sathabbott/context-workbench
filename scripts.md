@@ -616,9 +616,9 @@ will miss upgrade reminders after the switch.
    Show reminders. Flag them too if your job requires a clean run.
    A [home-only audit](#home-checks) skips global wiring. If authorized,
    check it separately with `~/.agents/context-workbench/install --check`.
-3. **Do you track upgrades?** With either policy, compare each checked
-   root’s [version field with Project upgrade target](versioning.md#2-check-your-project)
-   on every run. If a root already has a reminder, a new upgrade won’t
+3. **Do you track upgrades?** Use [compatibility](#version) per root.
+   Check software against the minimum and verification against the
+   required steps. Read all three version lines. If a root already has a reminder, a new upgrade won’t
    change the last line of `context-audit`. Keep completed results even on 1
    or 2. Leave unchecked projects marked unknown.
 4. **Before the switch**, record “callers updated” or “no callers” with
@@ -856,6 +856,9 @@ logs. Placement and settings contents stay private.
 
 - **Project install**
   - Review `AGENTS.md`, `WORKBENCH.md` and `CLAUDE.md` changes.
+    The installer also shortens the exact v0.5 project startup text
+    above an older block. It preserves a custom section. Check whether
+    any local steps still refer to the old procedure.
     [Edited block?](upgrade-v0.6.md#review-the-project-rules)
     A comparison marked *at risk* cannot be applied.
 - **Personal install**
@@ -865,21 +868,21 @@ logs. Placement and settings contents stay private.
     `shasum -a 256 WORKBENCH.md`. A match checks the complete bytes.
     It never approves a change.
 
-The preview writes nothing. It reports the limit and the directory
-that leaves the least room in the root’s `AGENTS.md`. For example,
-if a subdirectory adds 3,000 bytes, the root can use at most
-32,768 − 3,000 = 29,768 bytes at the default limit. Check the exact
-owner-approved text and any intermediate changes before editing.
+The preview writes nothing. Read **Automatic files** for the chain
+that leaves the least room for the root file. A child adding 3,000
+bytes at the default limit leaves 32,768 − 3,000 = 29,768 bytes.
+The peak counts the larger of the current and planned totals. A lower
+client limit or extra fallback files can still cut off instructions.
+Check the [effective budget](#whats-the-size-budget). If anything is
+missing, read the full files in parts before proceeding.
 
 - **Which size decides?**
-  - Compare `Refresh` with the room left for `AGENTS.md`. `Current`
-    can be over budget even when `Refresh` fits. A changing personal
-    Codex file can also give exit 1 on its own.
-- **What did the preview count?**
-  - For a pair, the two separate `WORKBENCH.md` sizes show the proposed
-    text before and after a possible version edit. Neither counts toward
-    the startup limit. A deferred personal inline root keeps its actual
-    size. There is no automatic split.
+  - `Refresh` must fit, even if `Current` already exceeds the limit.
+    A changing personal Codex file has its own check.
+- **What about the other files?**
+  - Read `WORKBENCH.md` separately. Its current, proposed and possible
+    verification sizes are outside the automatic chain. An older
+    personal inline file counts at its real size until adoption.
 
 - **0 · The preview fits**
   - Have `workbench-maintain` [check the actual text](skills/workbench-maintain/SKILL.md#check-sizes-before-an-upgrade)
@@ -1140,8 +1143,8 @@ installation, `--check` and uninstallation.
 After placement, instruction reads, ownership and holds, use
 `./install --compatibility ROOT` for a personal root. For a project
 installation use `./install --project DIR --compatibility` with the
-original `--within` flags. The command reads the marker and shows the
-three version lines plus a [version action](standard.md#project-upgrades-and-verification).
+original `--within` flags. The command reads the marker and minimum.
+It reports the three version lines plus a [version action](standard.md#project-upgrades-and-verification).
 0 allows independent work within existing limits. 1 means stop for a
 known incompatibility. 2 means the check failed. This neither checks
 the rest of the installation nor approves a change. No network or writes.

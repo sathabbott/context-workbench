@@ -115,6 +115,7 @@ HOME_PREFIXES = (
     (6764, "b94c41a77b0e2064ed33ef3e7c8e2f6536b8c7ef56e75625101e22da15ec392b"),  # 85e7449
     (6775, "77a6393b82a46092483e01be76ecb503e88277735c87c469bfaf2652f72be364"),  # dev
     (1992, "7b0a0419ec71a2f37696965d91b9e4cec3423426d8fec8a7696ce5dda2e49d3c"),  # short form
+    (2079, "761e3a21adbf58a9288789313bb9ea5c87902cea64e346e3b0b5a940ef8c6e73"),  # explicit minimum
 )
 
 
@@ -832,12 +833,24 @@ def root_template(project):
     return "project-WORKBENCH.md" if project else "root-WORKBENCH.md"
 
 
+def rule_minimum(body, project, *, generated=False):
+    import workbench_changelog as changes
+    minimum = changes.minimum(body, PROJECT_BEGIN if project else "## Workbench version")
+    if generated and not minimum:
+        raise changes.InvalidCheckpoint("missing 'Requires Workbench' minimum in the installation template")
+    return minimum
+
+
+PROJECT_BLOCKS = {
+    "5bfd50ae4632a405b7b2ba2a932a66a5ea24275d6fa07399c9e1d67f0c3f52c9",  # v0.5.0
+    "4c5d19e94bb14112ffcfc6d81bb7e930c46736f81a2ca39e2f691ef0c37a9470",  # PR 53
+}
+
+
 def known_project_block(section, current):
     """Exact generated rules only, without the final line ending or private placement."""
     text = section.replace("\r\n", "\n").removesuffix("\n")
-    return text == current or hashlib.sha256(text.encode()).hexdigest() == (
-        "5bfd50ae4632a405b7b2ba2a932a66a5ea24275d6fa07399c9e1d67f0c3f52c9"  # v0.5.0
-    )
+    return text == current or hashlib.sha256(text.encode()).hexdigest() in PROJECT_BLOCKS
 
 
 def project_block(source, nl="\n"):
@@ -845,12 +858,16 @@ def project_block(source, nl="\n"):
     rules = instruction_source(source, "templates/WORKBENCH.md").strip()
     # Project installs keep their scoped checks and never inherit changes
     # to personal startup. Everything outside this section is still shared.
-    start = "\n\n## Personal startup\n"
+    start = "\n- **Personal home, if enabled.**"
     end = "\n<!-- End personal startup -->"
     if rules.count(start) != 1 or rules.count(end) != 1 or rules.index(end) < rules.index(start):
         raise ScopeError("check the personal startup section in templates/WORKBENCH.md")
-    checks = instruction_source(source, "templates/project-checks.md")
-    rules = rules.partition(start)[0] + "\n" + checks.rstrip() + rules.partition(end)[2]
+    # The project preface already covers placement, scoped discovery and
+    # the version check. Keep only the common skill and recording rules.
+    skills = "## Choosing a Workbench skill"
+    if rules.count(skills) != 1:
+        raise ScopeError("check the shared skills section in templates/WORKBENCH.md")
+    rules = rules[rules.index(skills):rules.index(start)] + rules.partition(end)[2]
     rules = rules.replace("~/.agents/context-workbench/", ".agents/context-workbench/")
     return nl.join([PROJECT_BEGIN,
                     *preface.splitlines(), "", *rules.splitlines(), "<!-- END context-workbench -->"])
