@@ -433,9 +433,10 @@ SHA256 hash in 64 lowercase hexadecimal digits.
   - Read the error on standard error. Common causes include a path
     with no root, unreadable files, an unusable changelog
     (a malformed release heading or missing baseline) or a failed Git
-    command inside a checkout. A crash is an error too. Lint can stop
-    before printing any findings. Leave the result and upgrade status
-    unknown until you can complete the check.
+    command inside a checkout. A crash is an error too. Report any
+    findings printed before lint stopped. Even if it printed none,
+    leave the overall result and upgrade status unknown until a
+    complete check.
 
 ### Audit findings
 

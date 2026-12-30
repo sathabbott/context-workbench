@@ -40,8 +40,9 @@ Wait for its output and exit status.
 
 For both [audits](../../scripts.md#automated-audits), read the report
 even on 0. Flag violations on 1. Treat 2, unexpected exits, errors on
-stderr or 1 without standard output as incomplete. Keep separate completed
-results. Leave a failed root’s findings and upgrade status unknown.
+stderr or 1 without standard output as incomplete. Keep completed results.
+On 2, report any findings printed for the failed root. Leave unchecked
+work and that root’s upgrade status unknown.
 
 - **One project or files only**
   - Use [Check one project](#check-one-project) for each requested project.
