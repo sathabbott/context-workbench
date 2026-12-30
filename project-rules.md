@@ -25,6 +25,8 @@ name, or list directory trees during startup.
    here, independently of that record. Only then may permitted independent
    work continue without Workbench commands or a version result.
 3. Confirm a regular `templates/WORKBENCH.md` in the selected checkout.
+   If a tool rejects `--chain` or `--compatibility`, stop and offer to
+   update the project tools. Never retry without the option.
    Run `"$project/.agents/context-workbench/bin/context-root" --chain --within "$project" "<absolute task folder>"`.
    Keep `--within "$project"` on context commands. Repeat any additional
    authorized `--within` options. Never expand scope on your own.

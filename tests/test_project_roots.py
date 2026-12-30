@@ -416,6 +416,8 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             self.assertIn("--compatibility", version)
             self.assertIn("after compaction", version)
             text = " ".join(version.split())
+            before_discovery = text.split("bin/context-root", 1)[0]
+            self.assertRegex(before_discovery, r"--chain.*--compatibility.*stop and offer to update")
             self.assertIn("only instructions, placement, discovery, index and assignment", text)
             self.assertIn("search for task files, even by name, or list directory trees", text)
             self.assertIn("No routine network lookup", text)
