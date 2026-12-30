@@ -3,7 +3,7 @@
 Start with what you want to check. Use the Workbench checkout selected
 for the project. Run its installer as `./install` from the checkout.
 **Bare `install` can run a system utility.** The table uses short names
-for the four scripts in `bin/`. Use their paths as in [Two checks you can
+for the context scripts in `bin/`. Use their paths as in [Two checks you can
 run now](#two-checks-you-can-run-now). Replace the capitalized arguments
 with your actual paths.
 
@@ -21,6 +21,7 @@ with your actual paths.
 | [Preview an upgrade with a project installation](#preview-an-upgrade) | `./install --project DIR --check-upgrade` |
 | [Preview selected projects](#preview-an-upgrade) | `context-audit --check-upgrade [FOLDER...]` |
 | [Compare a project with the tools](#version) | `./install --compatibility ROOT` |
+| [Verify a release before switching](versioning.md#verify-the-release-on-main) | `python3 -IB bin/verify-release.py URL latest` |
 | [Find the checkout release and upgrade target](#version) | `./install --version` |
 
 ## How to read the result

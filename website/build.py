@@ -70,7 +70,7 @@ def prepare(text):
                 if link.type != "link_open":
                     continue
                 href = link.attrGet("href")
-                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md"}
+                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md", "bin/verify-release.py"}
                         or href.startswith(("skills/", "example/"))):
                     continue
                 for n in range(*token.map):

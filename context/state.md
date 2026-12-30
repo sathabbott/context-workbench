@@ -1,7 +1,7 @@
 ---
 status: active
 topic: where Context Workbench stands and what comes next
-as-of: 2026-12-22 · America/Chicago · repository instructions for v0.5
+as-of: 2026-12-30 · America/Chicago · release verification and fetch recovery
 read-when: first, at the start of work in this repository
 superseded-by: —
 ---
@@ -21,8 +21,8 @@ superseded-by: —
 - **Reader guides.** The [published guides](https://sathabbott.github.io/context-workbench/)
   update automatically after matching changes reach `main` and the
   site build passes. [Preview changes locally](../CONTRIBUTING.md#preview-the-guides).
-- **Tester migration.** Keep the `testers` branch available while testers
-  [verify the tag and switch to main](../tester-migration.md).
+- **Updates.** [Verify from the trusted starting copy](../versioning.md#verify-the-release-on-main).
+  Keep the old branch dormant. [Migrated clones can still request it](../versioning.md#check-old-fetch-settings).
 - **Future releases.** Verify the release tree and checks before merging.
   Verify the approved commit on `main` before tagging. Each
   [tag push](../CONTRIBUTING.md#public-tags) needs separate approval.

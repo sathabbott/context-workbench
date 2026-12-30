@@ -28,8 +28,6 @@ Older projects may still have it in `AGENTS.md`.
 
 The `verified` field starts with v0.5. The versions below are examples.
 Keep earlier records until you [upgrade the project](#3-upgrade-when-there-are-steps-to-do).
-If you’re [moving from `testers` to `main`](tester-migration.md), switch
-the checkout first.
 
 The public interface covers documented commands, options, output, file
 formats and skill workflows. During 0.x it can change. A [minor release](CONTRIBUTING.md#releases)
@@ -157,7 +155,7 @@ evidence is missing or out of date. Reuse steps you can confirm.
 1. **Choose the release once.**
    - **Already using the agreed release?**
      - Keep that checkout. Reuse the installation owner’s confirmation
-       or [check the public release](tester-migration.md#verify-the-release-on-main).
+       or [check the public release](#verify-the-release-on-main).
        Stop on a conflict with the release or changelog.
    - **Need a different checkout version?**
      - Follow [Update](#update) through [Reinstall and check](#reinstall-and-check).
@@ -231,7 +229,7 @@ Resolve missing lines or conflicts with the tag before continuing.
 
 **Expected a different tag?** Keep private candidate tags local.
 For a release on `main` from a trusted `origin`, [verify just that
-release](tester-migration.md#verify-the-release-on-main). Stop unless
+release](#verify-the-release-on-main). Stop unless
 the checks pass for the expected tag and commit. Stay on your
 current checkout and rerun `./install --version` by itself. If you use
 another remote or the result still surprises you, ask the owner before
@@ -284,8 +282,8 @@ Paused partway through? [Check where to resume](skills/workbench-maintain/SKILL.
    the project’s `.agents/context-workbench`, following any link to the
    actual folder. Check that `git rev-parse --show-toplevel` names that
    copy. Inspect `git branch -vv` and `git remote -v` locally. Stop on any
-   unexpected folder, branch or remote. On `testers`?
-   [Follow the tester migration](tester-migration.md) instead.
+   unexpected folder, branch or remote. Check `git worktree list`.
+   [If main has diverged](#if-main-has-diverged), preserve it.
 2. **Protect local work.** Check `git status` for an operation in progress.
    Run `git status --porcelain --untracked-files=all`. Expect success
    with no output. Also run `git status --short --ignored`. Inspect
@@ -301,7 +299,7 @@ installation mode, settings and scope privately. Respect holds, pins
 and trials. An exact release detached during setup can be ordinary.
 If it is unclear why this copy is detached, ask before changing it.
 
-- **A public release** · [Verify the release on main](tester-migration.md#verify-the-release-on-main).
+- **A public release** · [Verify the release on main](#verify-the-release-on-main).
   Stay within the agreed minor for a patch. Keep the exact `commit`.
 - **Every change on `main`, only if requested** · On `main` tracking the
   trusted `origin/main`, run `git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main`.
@@ -317,7 +315,8 @@ git show "$commit:skills/workbench-maintain/SKILL.md"
 git show "$commit:CHANGELOG.md"
 ```
 
-Read linked steps the same way at `commit`. For [v0.5 to v0.6](upgrade-v0.6.md)
+Read linked steps the same way at `commit`. If a tool truncates a
+file, read through the missing text before proceeding. For [v0.5 to v0.6](upgrade-v0.6.md)
 complete the guide’s [pre-switch checks](upgrade-v0.6.md#before-the-switch),
 including the [caller checklist](scripts.md#automated-audits).
 If the marker is still in `AGENTS.md`, check access for the
@@ -335,6 +334,38 @@ already there, go straight to confirmation. Otherwise use the agreed route.
   with Git 2.23 or later.
 - For any other branch, a trial, a failed check or an unclear choice,
   stop and agree on a separate plan. Never reset the checkout.
+
+### Verify the release on main
+
+**Work in the trusted starting checkout.** On v0.5 use the
+[check in the guide supplied by the owner](upgrade-v0.6.md#verify-from-v05).
+From v0.6 use the [local verifier](bin/verify-release.py). Never take
+the program from the release you’re checking.
+
+1. Check the [installation, local work and authority](#update) first.
+   Confirm the trusted origin independently. Inspect `git branch -vv`
+   and `git config --get-all remote.origin.fetch` privately. Stop on
+   unfamiliar mappings or upstreams. [An old fetch failed?](#check-old-fetch-settings)
+2. With Git 2.20+ and Python 3.9.25+ run the command below. Use the
+   agreed URL, even if the checkout reports another one. A mismatch stops
+   the check. Replace `latest` with a minor such as `v0.6` for its newest
+   patch or an exact tag for one specific release.
+
+   ```bash
+   python3 -IB bin/verify-release.py https://github.com/sathabbott/context-workbench.git latest
+   ```
+
+3. Expect exit 0 and `Verified` with the requested final release and
+   full commit ID. Check any agreed ID. Use this ID for `commit` in
+   [Choose a release](#choose-a-release). Never replace a tag. On
+   missing or conflicting evidence, stop and ask the maintainer.
+
+The check selects finals numerically, fetches main and the chosen
+tag, and checks the advertised object, annotation, latest first-parent
+[release notice](CONTRIBUTING.md#preparing-a-release-branch) for that
+version and first changelog heading at the tagged merge. Git can
+update local refs even on failure. The checkout stays put. A later
+ordinary commit on main doesn’t change the release.
 
 ### Confirm the checkout
 
@@ -425,6 +456,77 @@ protected ignored files and this command succeeds silently.
 ```bash
 git status --porcelain --untracked-files=all
 ```
+
+### If main has diverged
+
+If main has local commits, is ahead of the release or is in use in
+another worktree, keep it. Don’t reset, rename or force a switch.
+Check `git worktree list`. With the owner, agree on a new copy and
+how to undo the selection. Keep local work, branches and reports.
+A spare clone alone doesn’t change which copy your projects use.
+
+- **Personal** · [Select the new copy](getting-started.md#a-personal-installation-at-another-path)
+  only once the owner has arranged a free path.
+- **Project** · Preserve the selected physical path or arrange
+  [new placement](getting-started.md#a-new-clone-worktree-or-move)
+  separately. The project link and private record must agree.
+
+Use the [verified tag](#verify-the-release-on-main) and an unused
+absolute path for `new_folder`. From the agreed trusted remote, run
+`git clone --branch "$tag" https://github.com/sathabbott/context-workbench.git "$new_folder"`.
+Check the new origin, clean state and exact commit against the verified
+ID before running anything there. Read the incoming procedure and
+complete pre-switch checks before changing the selection. Recheck
+placement, then [confirm the checkout](#confirm-the-checkout) at the
+installed path. Keep the original until verification passes.
+
+### Check old fetch settings
+
+**`couldn't find remote ref refs/heads/testers`** · Some clones kept
+an extra fetch mapping after moving to main. Even a successful release
+check can leave an ordinary fetch broken. Never fetch to diagnose this,
+even with `--dry-run`.
+
+1. In the trusted checkout, confirm the origin independently. Inspect
+   `git branch -vv`, `git config --get-all remote.origin.fetch` and
+   `git config --local --no-includes --get-all remote.origin.fetch`.
+   From v0.6 run this read-only check with the agreed URL.
+
+   ```bash
+   python3 -IB bin/verify-release.py https://github.com/sathabbott/context-workbench.git --check-fetch
+   ```
+
+2. Only consider **one local** `+refs/heads/testers:refs/remotes/origin/testers`
+   alongside one working main or wildcard mapping. Both lists must match.
+   Leave main or wildcard alone. Stop on a failed check, duplicate,
+   inherited, custom, conflicting or changing settings, or only testers.
+   Confirm main tracks `origin/main`.
+3. **Removing that mapping can leave a local testers branch without
+   a usable upstream.** Pause if anyone still needs it. Get separate
+   permission. Save the configuration, branch and upstream details,
+   refs, work and reports privately. Recheck the inputs with one writer.
+   Only if unchanged, run this once.
+
+   ```bash
+   git config --local --unset remote.origin.fetch '^[+]refs/heads/testers:refs/remotes/origin/testers$'
+   ```
+
+4. Require exit 0. Reread both lists. Compare with the saved copies.
+   Only that one value should be gone. Check every branch, ref, upstream
+   setting, other setting, report and local change before a separately
+   authorized ordinary fetch. Stop on any discrepancy. Never prune or
+   reassign branches as part of this repair.
+
+### Check settings before a return
+
+Follow the [return plan](skills/workbench-maintain/SKILL.md#if-the-upgrade-pauses)
+first. Stop if the earlier tools cannot support the recorded versions,
+placement or [enabled home](scripts.md#home-checks). Back up settings
+privately. With separate approval, use the newer installer to clear
+[incompatible skill settings](scripts.md#personal-skill-settings) or
+[roots-list choices](scripts.md#the-list-of-known-roots) before returning.
+Restore compatible files together, preserving later edits. Check the
+original mode, scope, installation and fresh startup before resuming.
 
 ## Uninstall
 

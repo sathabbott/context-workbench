@@ -1,6 +1,6 @@
 # Changelog
 
-[Do I need to upgrade this project?](versioning.md#2-check-your-project) · [Moving from testers](tester-migration.md) · [Writing a release entry](CONTRIBUTING.md#writing-a-release-entry)
+[Do I need to upgrade this project?](versioning.md#2-check-your-project) · [Writing a release entry](CONTRIBUTING.md#writing-a-release-entry)
 
 Read releases newest first. Apply the checklists you need **oldest first**.
 From v0.6, follow entries marked **Project upgrade: required**. Other
@@ -35,6 +35,11 @@ the relationship, even with overlapping permitted folders.
 Check each proposed instruction file. Edited managed blocks stop the
 refresh even with `--update-rules`. Direct updates start at v0.5.
 [Check older or inline files](upgrade-v0.6.md#v050-recovery) first.
+
+[Check a release](versioning.md#verify-the-release-on-main) from the
+trusted starting copy or the [v0.5 guide](upgrade-v0.6.md). The tester
+program has ended. Keep local reports. If an old clone can’t fetch,
+[check its branch settings](versioning.md#check-old-fetch-settings).
 
 <a id="ending-an-assignment"></a>
 
@@ -206,14 +211,14 @@ keep that version in `AGENTS.md`.
     standard when a header is missing or a file exceeds the size limit.
 - **Reader guides**
   - The revised guides cover setup, the tutorial and
-    [moving from testers](tester-migration.md). You can
+    [moving from testers](https://github.com/sathabbott/context-workbench/blob/v0.4.1/tester-migration.md). You can
     [preview the searchable site locally](CONTRIBUTING.md#preview-the-guides)
     from the same Markdown files.
 
 ## v0.4.0 (2026-12-10)
 
 Moving from `testers`? The feedback tool is retired. [Keep your reports
-and switch to main](tester-migration.md) before upgrading your projects.
+and switch to main](https://github.com/sathabbott/context-workbench/blob/v0.4.0/tester-migration.md) before upgrading your projects.
 
 ### Upgrade an existing project
 

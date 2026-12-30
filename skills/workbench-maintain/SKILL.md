@@ -388,78 +388,64 @@ lint and fresh startup before recording verification.
 
 ## Update the installation
 
-Explain which installation, release and shared uses an update would
-affect. For an older compatible patch recommend updating. Once per
-session ask “May I update this Workbench patch here, in a separate
-thread, or should we keep it?” Continue work while waiting or after
-a decline. For incompatible older tools, stop project work. Offer to
-perform the required update and show the [steps](../../README.md#update). Preserve the marker even if old tools
-call it malformed. A v0.3 checkout can print just `v0.3.x · change N`.
+Name the affected installation, release and users. For an older
+compatible patch recommend updating. Ask once per session “May I update
+this Workbench patch here, in a separate thread, or should we keep it?”
+Continue work while waiting or after a decline. Below the minimum, stop
+project work and offer [the update](../../README.md#update). Preserve
+the marker even if old tools reject it.
 
-For “Update Workbench to the latest release”, do the work in place
-once the installation owner authorizes it. If they choose another
-thread, keep the same limits. Use these first steps on every release.
+For “Update Workbench to the latest release”, use these steps in place
+with installation owner approval. Keep the same limits across threads.
 
-1. [Find and protect the installation](../../versioning.md#update).
-   Check trust and placement before running local software. Confirm
-   scope, other users, settings, local work, pins, trials and holds.
-   Arrange a pause and one writer. Stop on uncertainty, including an
-   unexplained detached checkout. Keep the original branch, commit,
-   mode and scope in a private record.
-2. [Verify the requested release](../../tester-migration.md#verify-the-release-on-main).
-   Use the latest public final for “latest”. Restrict a patch to the
-   agreed minor. Don’t ask the user to find a tag, commit or guide
-   unless the evidence is missing or conflicts.
-3. **Before switching**, read `skills/workbench-maintain/SKILL.md` from
-   the verified commit, starting with *Update the installation*, plus
-   `CHANGELOG.md` and the incoming steps they name. Use
-   [these Git commands](../../versioning.md#choose-a-release). Follow that
-   release’s procedure from here. Keep the original limits. A version
-   mismatch can pause project work while allowing the owner’s requested
-   installation update. Never bypass a denial or a trust check.
+1. [Protect the starting copy](../../versioning.md#update). Check trust
+   and placement before running code. Confirm scope, users, local work,
+   pins, trials and holds. Pause other users. Keep one writer. Stop if
+   unsure why detached or otherwise uncertain. Save branch, commit, settings,
+   mode and scope privately.
+2. [Verify from the trusted starting copy](../../versioning.md#verify-the-release-on-main).
+   Use the newest public final for “latest”. Restrict a patch to its
+   agreed minor. Ask only on missing or conflicting evidence.
+3. **Before switching**, [read from the verified commit](../../versioning.md#choose-a-release).
+   Read *Update the installation* in `skills/workbench-maintain/SKILL.md`,
+   `CHANGELOG.md` and the steps they name, including any truncated text.
+   Follow that procedure under the original limits. A version stop
+   permits an authorized update. Never bypass a denial or trust check.
 
-For [v0.5 to v0.6](../../upgrade-v0.6.md), prepare audit
-callers, confirm any home edit and check each project installation
-with its matching tools before switching. One refusal pauses a shared
-switch. Check [inline instructions](#move-to-workbenchmd). Use the
-[agreed switch](../../versioning.md#choose-a-release) once. Never pull
-past the release. Confirm checkout and placement. [Preview](#check-sizes-before-an-upgrade)
-all affected roots before the first refresh. [Review the project diff](../../upgrade-v0.6.md#review-the-project-rules)
-and protect local rules before any project `--update-rules`. Repeat
-review on change. [Reinstall and check](../../versioning.md#reinstall-and-check)
-in the original mode and scope. Never uninstall as an update step.
-Report software checks, outstanding project steps and stale chat
-instructions separately. Hand off to a fresh session with the verified
-commit, root, decisions and pending checks.
+For [v0.5 to v0.6](../../upgrade-v0.6.md), prepare audit callers, confirm
+any home edit and check each project installation with matching tools.
+One refusal pauses a shared switch. Check [inline rules](#move-to-workbenchmd).
+Switch once to the verified commit. Confirm placement and checkout.
+[Preview all roots](#check-sizes-before-an-upgrade) before refresh.
+[Review the diff](../../upgrade-v0.6.md#review-the-project-rules) before
+project `--update-rules`. Protect local rules. Repeat review on change.
+[Reinstall and check](../../versioning.md#reinstall-and-check) in the
+same mode and scope. Never uninstall to update. Report software checks,
+outstanding project steps and stale chat instructions separately. Give
+a fresh session the verified commit, root, decisions and pending checks.
 
 ### If the upgrade pauses
 
-Report the starting and current checkout, what changed, what stayed
-intact, any backup and the next decision. A switched checkout may
-already disagree with the installed rules even if root lint passes.
-Leave the version field alone. Before any further change check authority,
-holds, scope, placement and files again. Reconstruct progress from the
-checkout, installation check, project log and backups. Compare any later
-edits. If the starting point or permission is unclear, ask. Read the
-verified release’s instructions again. For a [v0.5 transition](../../upgrade-v0.6.md#if-you-have-already-switched)
+Report the starting and current checkout, changes, preserved work,
+backups and next decision. Even with clean lint the checkout and wiring
+can disagree. Keep the field. Recheck authority, holds, scope, placement
+and files. Reconstruct progress from the checkout, installation check,
+project log and backups. Check later edits. Ask if unclear. Reread the
+verified procedure. For [v0.5](../../upgrade-v0.6.md#if-you-have-already-switched)
 check for missed reminders. [Preview again](#check-sizes-before-an-upgrade).
-Resume only the outstanding approved steps.
+Resume only approved outstanding steps.
 
-Never switch back automatically. If the owner wants the previous
-checkout, check local work (including ignored files), shared uses,
-settings, pins and compatibility with every affected project. Show the
-exact safe return plan and get separate approval. Include changed
-wiring and files, any later edits and verified backups. Check
-[settings compatibility](../../tester-migration.md#if-you-need-the-earlier-setup)
-before removing new wiring.
+Never switch back automatically. Review work including ignored files,
+users, pins, [settings](../../versioning.md#check-settings-before-a-return),
+wiring, later edits, verified backups and compatibility for every root.
+Get separate approval of the exact plan.
 
-For a clean checkout with no wiring or project edits to undo, protect
-any local files. Set `saved_commit` to the confirmed starting commit and
-run `git switch --detach --no-overwrite-ignore "$saved_commit"` to leave
-branches in place. Stop if the switch fails. Reconfirm placement. Run
-`install --version` and the installation check in the original mode and
-scope. Stop and report any uncertainty or mismatch. Never reset work or
-lower the project’s field.
+Only on a clean copy with no wiring or project edits to undo, protect
+local files and use the confirmed starting ID as `saved_commit`. Run
+`git switch --detach --no-overwrite-ignore "$saved_commit"`. Stop on
+failure. Recheck placement, `install --version` and installation in the same
+mode and scope. Report and stop on any uncertainty or mismatch.
+Never reset work or lower a field.
 
 ## Verify a release
 
@@ -533,7 +519,7 @@ a separate final check.
 5. **Confirm the release before recording.** Use the installation
    owner’s confirmation of this release in this checkout (required for
    a private candidate, including its tag and commit), or evidence
-   from [public release verification](../../tester-migration.md#verify-the-release-on-main).
+   from [public release verification](../../versioning.md#verify-the-release-on-main).
    Reuse that evidence across sessions when available. The path, a local tag or another project’s
    field alone cannot establish publication. On an authorized update
    perform the lookup. Ask only if evidence conflicts or is unavailable.

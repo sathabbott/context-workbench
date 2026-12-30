@@ -501,7 +501,7 @@ index to hide a missing one.
 - **You need a particular release**
   - Use the release agreed with the project owner. A *tag* names it.
     Reuse the installation owner’s confirmation of the tag and commit
-    here, or [verify the release on main](tester-migration.md#verify-the-release-on-main).
+    here, or [verify the release on main](versioning.md#verify-the-release-on-main).
     Stop on any missing or conflicting evidence. Keep that terminal open.
     Already at that commit? Return to setup.
   - To select it in a **new, unused clone** with Git 2.23 or later,
