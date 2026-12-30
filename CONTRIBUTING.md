@@ -144,7 +144,7 @@ the maintainer. Then use all the sections below that apply.
     commits. The project upgrade target should already be correct.
 
 GitHub’s **Tests** workflow runs the full suite and lint on Linux and
-macOS for pull requests and every push to `main`, `dev` or `testers`,
+macOS for pull requests and every push to `main` or `dev`,
 including merges. To check what runs on a push, look at
 `.github/workflows/tests.yml` on the branch you pushed to.
 
@@ -389,11 +389,22 @@ Use Git tags only. Do not publish GitHub Releases.
 From v0.6 on, use the exact notice as the annotation subject. Set `tag`
 to the final version and `commit` to the verified release merge. Create
 the local tag with `git tag -a "$tag" "$commit" -m "Context Workbench $tag"`.
-Fetch `main` from the trusted remote. **Before any push**, run the
-[notice check](tester-migration.md#verify-the-release-on-main) against
-this local tag, skipping the tag fetch. Require the expected commit.
-After the separately approved push, repeat the whole check from a
-different clean checkout, including the remote tag. Stop on any mismatch.
+**Before any tag push**, [check the trusted origin](versioning.md#verify-the-release-on-main).
+Stay in the checkout holding the tag. Set `trusted` to the absolute
+path of a separate, trusted Workbench copy with the verifier. For the
+first v0.6 release use a separately reviewed copy or the command in the
+[trusted guide](upgrade-v0.6.md#verify-from-v05) with the same final
+arguments. The check fetches main and uses only the local tag.
+
+```bash
+python3 -IB "$trusted/bin/verify-release.py" https://github.com/sathabbott/context-workbench.git --local-tag "$tag"
+```
+
+Require exit 0, `Local tag only:` and the expected tag and commit.
+After the separately approved push, repeat the public check from a
+different clean checkout using the same trusted verifier and just the
+URL and `"$tag"`. Require `Verified` for that tag and commit. Stop on
+any mismatch.
 
 **Keep published tags fixed.** People who fetched the original tag
 can keep it even after updating their checkout. A guide correction,

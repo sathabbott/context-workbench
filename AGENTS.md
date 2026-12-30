@@ -34,14 +34,14 @@ scripts, templates and skills that support it. The project follows its own stand
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring, for a person or inside one project. |
-| `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`. |
+| `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`, `verify-release.py`. |
 | `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-roles`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |
 | `website/`, `.github/workflows/pages.yml` | [Build and preview the reader guides](CONTRIBUTING.md#preview-the-guides) from their Markdown. |
-| `.github/workflows/tests.yml` | Runs [tests and lint](CONTRIBUTING.md#which-checks-do-i-need) on Linux and macOS for pull requests and pushes to `main`, `dev` and `testers`. Check each branch’s copy. |
+| `.github/workflows/tests.yml` | Runs [tests and lint](CONTRIBUTING.md#which-checks-do-i-need) on Linux and macOS for pull requests and pushes to `main` and `dev`. Check each branch’s copy. |
 | `versioning.md` | Compare the verified release, installed checkout and project upgrade target. |
-| `tester-migration.md` | Keep local work and switch from `testers` to `main`. |
+| `upgrade-v0.6.md` | One-time guide and trusted release check for v0.5 installations. |
 | `CHANGELOG.md` | Release notes and project upgrade steps, newest first, down to the baseline. |
 | `context/`, `logs/` | This repository's own context and session logs. |
 

@@ -997,7 +997,7 @@ check works even without installed skills.
     [verify the release](skills/workbench-maintain/SKILL.md#verify-a-release).
     No migration or separate log entry is needed for a patch.
 - **Before an upgrade**
-  - [Verify the release](tester-migration.md#verify-the-release-on-main)
+  - [Verify the release](versioning.md#verify-the-release-on-main)
     and read the procedure from that commit before switching. For
     [v0.5 to v0.6](upgrade-v0.6.md) prepare audit callers and check each
     project installation before the switch. Review its managed block

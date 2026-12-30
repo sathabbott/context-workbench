@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-22 · America/Chicago · repository instructions for v0.5
+as-of: 2026-12-30 · America/Chicago · tester program retired
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -108,3 +108,11 @@ its then-current adoption was recorded as `change 3`.
   repository lint and fresh Codex and Claude Code startup checks passed.
 - Kept `Context root: .` so the same files work in other clones.
   The Claude import and installation mode are unchanged.
+
+## 2026-12-30 · America/Chicago · Tester program retired
+
+- Replaced the migration task with [release verification](../versioning.md#verify-the-release-on-main)
+  and [fetch recovery](../versioning.md#check-old-fetch-settings).
+  The [v0.5.0 procedure](https://github.com/sathabbott/context-workbench/blob/v0.5.0/tester-migration.md)
+  preserves the old steps. Keep the branch available for existing clones.
+  No change to this repository’s verified release.

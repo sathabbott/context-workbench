@@ -3,6 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 import runpy
+import shlex
 import stat
 import subprocess
 
@@ -772,85 +773,138 @@ class UpgradeTests(suite["InstallBase"]):
 
 
 class ReleaseTests(suite["Base"]):
-    """Exercise the actual portable checks, including from a pre-v0.6 clone."""
+    """Check from the supplied guide and the installed tools, never the incoming tree."""
     tag = "v0.6.0"
     notice = "Context Workbench " + tag
+    root = Path(suite["AGENTS"])
 
     def setUp(self):
         super().setUp()
-        guide = Path(suite["AGENTS"], "tester-migration.md").read_text(encoding="utf-8")
-        verify = guide.split("### Verify the release on main\n")[1].split("### Choose one way")[0]
-        self.fetch, self.check, self.legacy = [part.split("\n```")[0] for part in verify.split("```bash\n")[1:]]
         self.remote = self.make_repo(self.path("remote"), {"CHANGELOG.md": "## v0.5.0 (2026-12-17)\n"})
         self.old = self.git(self.remote, "rev-parse", "HEAD").strip()
         self.git(self.remote, "tag", "-a", "v0.5.0", "-m", "Context Workbench v0.5.0")
         self.local = self.path("clean clone")
         self.git(self.tmp, "clone", "--no-tags", self.remote, self.local)
+        self.program = Path(self.bin, "verify-release.py")
 
-    def merge(self, message=None, heading=None):
-        self.git(self.remote, "switch", "-qc", "candidate")
+    def merge(self, message=None, changelog=None):
+        """Return the new release merge ID on the disposable origin."""
+        branch = "candidate-" + self.git(self.remote, "rev-parse", "HEAD").strip()
+        self.git(self.remote, "switch", "-qc", branch)
         self.write(self.remote + "/CHANGELOG.md",
-                   "# Changelog\n\n## " + (heading or self.tag) + " (2026-12-29)\n")
-        self.git(self.remote, "commit", "--allow-empty", "-qam", self.notice)
+                   changelog or f"# Changelog\n\n## {self.tag} (2026-12-29)\n\n## Old entry edited\n")
+        self.write(self.remote + "/bin/verify-release.py", 'raise SystemExit("Wrong verifier")\n')
+        self.git(self.remote, "add", "-A")
+        self.git(self.remote, "commit", "--allow-empty", "-qm", self.notice)
         self.git(self.remote, "switch", "-q", "main")
-        self.git(self.remote, "merge", "--no-ff", "-qm", "Release", "-m", message or self.notice, "candidate")
-        self.git(self.remote, "branch", "-d", "candidate")
+        self.git(self.remote, "merge", "--no-ff", "-qm", "Release", "-m", message or self.notice, branch)
         return self.git(self.remote, "rev-parse", "HEAD").strip()
 
-    def block(self, command, *, tag=None, obj=None, passes=True):
-        tag = tag or self.tag
-        env = dict(self.env, tag=tag, commit=self.old, object=obj or
-                   self.git(self.remote, "rev-parse", f"refs/tags/{tag}").strip())
-        run = subprocess.run(["bash", "-c", command], cwd=self.local, env=env,
-                             capture_output=True, text=True, timeout=30)
-        self.assertEqual(run.returncode == 0, passes, run.stdout + run.stderr)
-        if not passes:
-            self.assertNotIn("Verified", run.stdout)
-        self.assertEqual(self.git(self.local, "rev-parse", "HEAD").strip(), self.old)
-        self.assertEqual(self.git(self.local, "status", "--porcelain"), "")
-        return run.stdout.strip()
+    def guide_command(self):
+        """Check the complete command before substituting the fixture URL and request."""
+        guide = (self.root / "upgrade-v0.6.md").read_text(encoding="utf-8")
+        section = guide.split("## Verify from v0.5\n")[1]
+        command = section.split("```bash\n")[1].split("\n```")[0]
+        words = shlex.split(command)
+        self.assertEqual(words, ["python3", "-IB", "-c", self.program.read_text(encoding="utf-8"),
+                                 "https://github.com/sathabbott/context-workbench.git", "latest"])
+        return words[:-2]
+
+    def check(self, *args, success=None, stop=None, origin=None):
+        """Require the same verdict and unchanged working tree on both starting paths."""
+        self.assertTrue(bool(success) ^ bool(stop))
+        for command in (self.guide_command(), ["python3", "-IB", self.program]):
+            with self.subTest(source=command[2]):
+                run = subprocess.run([*command, origin or self.remote, *args], cwd=self.local,
+                                     env=self.env, capture_output=True, text=True, timeout=30)
+                self.assertEqual(run.returncode, 1 if stop else 0, run.stdout + run.stderr)
+                self.assertEqual(run.stdout.strip(), success or "")
+                if stop:
+                    self.assertIn("STOP. " + stop, run.stderr)
+                self.assertEqual(self.git(self.local, "rev-parse", "HEAD").strip(), self.old)
+                self.assertEqual(self.git(self.local, "status", "--porcelain"), "")
 
     def test_check_legacy_and_superseded_notice(self):
-        self.block(self.fetch, tag="v0.5.0")
-        self.block(self.legacy, tag="v0.5.0")
+        self.check("v0.5.0", stop="Expected a final release from v0.6 onward.")
         self.merge()  # first attempt never tagged
         commit = self.merge()
         self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
         # Later title and partial body matches must not supersede the release.
         self.git(self.remote, "commit", "--allow-empty", "-qm", self.notice, "-m", self.notice + " draft")
-        self.block(self.fetch, obj=self.old, passes=False)
-        self.block(self.fetch)
-        self.assertEqual(self.block(self.check), f"Verified {self.tag} at {commit} on main")
+        self.check("latest", origin=self.path("other"), stop="Expected the agreed origin.")
+        self.assertFalse(Path(self.local, ".git/FETCH_HEAD").exists())
+        self.check("latest", success=f"Verified {self.tag} at {commit} on main")
+        self.assertEqual(self.git(self.local, "rev-parse", self.tag), self.git(self.remote, "rev-parse", self.tag))
         self.merge()  # a later exact notice conflicts with the tag
-        self.block(self.fetch)
-        self.block(self.check, passes=False)
+        self.check(self.tag, stop="The latest notice for this release must be on the tagged merge.")
 
     def test_non_merge_notice_and_tag(self):
         self.git(self.remote, "commit", "--allow-empty", "-qm", "ordinary", "-m", self.notice)
         self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
-        self.block(self.fetch)
-        self.block(self.check, passes=False)
+        self.check(self.tag, stop="The latest notice for this release must be on the tagged merge.")
 
     def test_tag_shape_and_subject(self):
         self.merge()
         self.git(self.remote, "tag", self.tag)
-        self.block(self.fetch)
-        self.block(self.check, passes=False)
+        self.check(self.tag, stop="Check the annotated tag and subject.")
         self.git(self.remote, "tag", "-a", "v0.6.1", "-m", self.notice)
-        self.block(self.fetch, tag="v0.6.1")
-        self.block(self.check, tag="v0.6.1", passes=False)
+        self.check("v0.6.1", stop="Check the annotated tag and subject.")
 
     def test_wrong_heading(self):
-        self.merge(heading="v0.6.1")
+        self.merge(changelog="## v0.6.1 (2026-12-29)\n")
         self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
-        self.block(self.fetch)
-        self.block(self.check, passes=False)
+        self.check(self.tag, stop="Check the release heading.")
+
+    def test_heading_in_an_indented_fence(self):
+        self.merge(changelog=f"  ~~~\n## {self.tag} (2026-12-29)\n  ~~~\n")
+        self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
+        self.check(self.tag, stop="Check the release heading.")
 
     def test_missing_notice(self):
         self.merge(message=self.notice + " draft")
         self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
-        self.block(self.fetch)
-        self.block(self.check, passes=False)
+        self.check(self.tag, stop="Missing release notice on main.")
+
+    def test_conflicting_notices(self):
+        self.merge(message=self.notice + "\nContext Workbench v0.6.1")
+        self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
+        self.check(self.tag, stop="The latest notice for this release must be on the tagged merge.")
+
+    def test_local_tag_is_not_public(self):
+        commit = self.merge()
+        self.git(self.local, "fetch", "--no-tags", "origin", "main")
+        self.git(self.local, "tag", "-a", self.tag, commit, "-m", self.notice)
+        original = self.git(self.local, "rev-parse", self.tag)
+        self.check("--local-tag", self.tag, success=f"Local tag only: {self.tag} at {commit} on main")
+        self.check(self.tag, stop="No matching final release on origin.")
+        self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice, "-m", "Different object")
+        self.check(self.tag, stop="Keep the local tag. Its object differs.")
+        self.assertEqual(self.git(self.local, "rev-parse", self.tag), original)
+
+    def test_requested_minor(self):
+        commit = self.merge()
+        self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
+        self.tag = "v0.10.0"
+        self.notice = "Context Workbench " + self.tag
+        latest = self.merge()
+        self.git(self.remote, "tag", "-a", self.tag, "-m", self.notice)
+        for name in ("v0.11.0-rc.1", "v0.1234567890.0", "v0.11.0\u2028rc1"):
+            self.git(self.remote, "tag", name)
+        self.check("v0.6", success=f"Verified v0.6.0 at {commit} on main")
+        self.check("latest", success=f"Verified {self.tag} at {latest} on main")
+
+    def test_fetch_settings(self):
+        old = "+refs/heads/testers:refs/remotes/origin/testers"
+        self.check("--check-fetch", success="No explicit testers mapping.")
+        self.git(self.local, "config", "--add", "remote.origin.fetch", old)
+        self.check("--check-fetch", success="One local testers mapping. Check branch dependencies before any repair.")
+        self.write(self.path("inherited"), "[remote \"origin\"]\n    fetch = " + old + "\n")
+        self.git(self.local, "config", "include.path", self.path("inherited"))
+        self.check("--check-fetch", stop="Review inherited fetch settings.")
+        self.git(self.local, "config", "--unset", "include.path")
+        self.git(self.local, "config", "--add", "remote.origin.fetch", old)
+        self.check("latest", stop="Review missing, duplicate or custom fetch mappings.")
+        self.assertFalse(Path(self.local, ".git/FETCH_HEAD").exists())
 
     def test_upgrade_entry_points(self):
         """Keep links from installed releases and older conversations usable."""
@@ -858,11 +912,11 @@ class ReleaseTests(suite["Base"]):
         maintain = "skills/workbench-maintain/SKILL.md"
         guide = "upgrade-v0.6.md"
         for file, headings in (
-            ("versioning.md", ["Update", "Choose a release", "Reinstall and check"]),
-            ("tester-migration.md", ["Verify the release on main"]),
+            ("versioning.md", ["Update", "Choose a release", "Reinstall and check", "If main has diverged",
+                               "Check settings before a return", "Verify the release on main", "Check old fetch settings"]),
             ("scripts.md", ["Preview an upgrade", "Automated audits", "Updating home"]),
             (maintain, ["Update the installation", "If the upgrade pauses", "Verify a release", "Upgrade a project"]),
-            (guide, ["Before the switch", "Review the project rules", "Adopt v0.6 in each project",
+            (guide, ["Verify from v0.5", "Before the switch", "Review the project rules", "Adopt v0.6 in each project",
                      "If you have already switched"]),
         ):
             text = (root / file).read_text(encoding="utf-8")
@@ -872,9 +926,14 @@ class ReleaseTests(suite["Base"]):
         self.assertIn('<a id="update"></a>', (root / "README.md").read_text(encoding="utf-8"))
         recovery = (root / guide).read_text(encoding="utf-8").split("## If you have already switched")[1]
         self.assertIn("](#before-the-switch)", recovery)
-        for file in ("README.md", "versioning.md", "CHANGELOG.md", maintain, "tester-migration.md"):
+        for file in ("README.md", "versioning.md", "CHANGELOG.md", maintain):
             text = (root / file).read_text(encoding="utf-8")
             link = ("../../" if file == maintain else "") + guide
             self.assertIn(f"]({link})", text, file)
+        self.guide_command()
+        for file in ("CONTRIBUTING.md", "getting-started.md", "standard.md", maintain):
+            self.assertIn("versioning.md#verify-the-release-on-main", (root / file).read_text(encoding="utf-8"))
+        self.assertIn("](bin/verify-release.py)", (root / "versioning.md").read_text(encoding="utf-8"))
+        self.assertIn("blob/v0.5.0/CHANGELOG.md#upgrade-to-v05", recovery)
         for path in (maintain, "CHANGELOG.md"):
             self.assertIn('git show "$commit:' + path + '"', (root / "versioning.md").read_text(encoding="utf-8"))

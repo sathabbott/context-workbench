@@ -35,7 +35,7 @@ use the project’s `.agents/context-workbench/` and stay out of the home folder
 - `scripts.md`: exactly what each script does.
 - `versioning.md` explains which version you ran and whether a project needs an upgrade.
 - `CHANGELOG.md` lists release notes and project upgrade steps.
-- `tester-migration.md` takes testers from `testers` to `main`.
+- `upgrade-v0.6.md` covers the one-time update from v0.5 and recovery.
 
 Read the section you need before answering, and point the user to it.
 When you point to a place in this project (a file or a section), check

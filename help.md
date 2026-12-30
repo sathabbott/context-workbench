@@ -34,7 +34,7 @@ examples and screenshots before posting. Made-up names and paths are fine!
 - [Choose a model](models-and-efforts.md#1-find-your-starting-setting)
 - [Give a task to another chat](chat-planning.md#pick-up-where-you-left-off-or-transfer-the-assignment)
 - [Check my setup](versioning.md#check) · [Update](versioning.md#update) · [Uninstall](versioning.md#uninstall)
-- [Move from the testers branch](tester-migration.md)
+- [Fix an old fetch setting](versioning.md#check-old-fetch-settings)
 
 ## Reference
 
