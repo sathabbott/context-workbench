@@ -144,6 +144,19 @@ class UpgradeTests(suite["InstallBase"]):
         self.assertEqual(self.install()[0], 0)
         self.assertClean(self.install("--check"))
 
+    def test_newer_home_verification_requires_matching_tools_for_repair(self):
+        self.enable(version="v0.6.1")
+        self.file.write_text(self.current)
+        self.assertClean(self.install("--check"))
+        link = Path(self.codex_link)
+        link.unlink()
+        report = self.assertProblems(self.install("--check"), "missing", "use matching trusted tools")
+        self.assertNotIn("run install", report)
+        self.assertError(self.install(), "matching trusted tools")
+        self.assertFalse(link.is_symlink())
+        self.assertEqual(self.file.read_text(), self.current)
+        self.assertFalse(self.backups())
+
     def test_disabled_and_interrupted(self):
         index = self.folder / "context"
         index.symlink_to(self.tmp)
@@ -524,6 +537,17 @@ class UpgradeTests(suite["InstallBase"]):
         path.write_text(later + "This project\nrequires Workbench for shared work.\n")
         self.assertEqual(self.install("--compatibility", root)[0], 0)
         self.assertClean(self.lint(root))
+        # A damaged declaration must stop startup even before verification
+        # advances. The older marker alone would allow an absent minimum.
+        line = later.splitlines().index(minimum) + 1
+        for declaration in ("Requires Workbench >= v0.7", "Requires Workbench at least v0.7",
+                            "Requires Workbench v0.6"):
+            with self.subTest(damaged=declaration):
+                bad = later.replace(minimum, declaration).replace("verified v0.7.2", "verified v0.5.0")
+                path.write_text(bad)
+                for option in ("--compatibility", "--check-upgrade"):
+                    self.assertProblems(self.install(option, root), f"WORKBENCH.md: line {line}:")
+                self.assertEqual(path.read_text(), bad)
         for declaration in ("", "Requires Workbench: v0.7", "Requires Workbench: v1.0",
                             "Requires Workbench: v0.06", "Requires Workbench v0.6", minimum + "\n" + minimum,
                             "Example\n" + minimum, "requires workbench: v0.6"):

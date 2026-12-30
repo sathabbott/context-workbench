@@ -482,13 +482,13 @@ def home_file(path):
 
 
 def home_plan(*, read_only):
-    """Inspect only a personal installation. Never activate or finish setup."""
+    """Return the home summary, optional edit and whether newer rules block repairs."""
     import workbench_scope as source
 
     folder = Path(HOME)
     state = source.home_state(folder, installing=True)
     if state in ("absent", "incomplete"):
-        return f"Home: {state}, no change", None
+        return f"Home: {state}, no change", None, False
     for client in (CODEX_HOME, CLAUDE_HOME):
         if os.path.realpath(client) == HOME:
             raise InstallError("client settings and active home instructions share the same folder")
@@ -502,10 +502,10 @@ def home_plan(*, read_only):
     field, info_version = project_upgrade_field(HOME, original)
     if info_version.newer_verification(field):
         if read_only:
-            return "Home: compatible newer verification. Keep the instructions and use matching trusted tools.", None
+            return "Home: compatible newer verification. Keep the instructions and use matching trusted tools.", None, True
         raise Blocked(f"{path}: keep {field}. Use matching trusted tools before changing home instructions")
     if managed == target:
-        return "Home: current, no change", None
+        return "Home: current, no change", None, False
     check_replacement(field, info_version)
     # A trial can supply a reliable minor. An exact tag must agree with it.
     checkout_version()
@@ -581,7 +581,7 @@ def home_plan(*, read_only):
     return (f"Home: installer can update ~/WORKBENCH.md after a verified private backup in ~/.agents "
             f"({byte_count(original)} to {byte_count(text)} bytes)",
             ("updated ~/WORKBENCH.md; kept the first line and appended rules",
-             TextChange(str(path), original, text, replace=migrate)))
+             TextChange(str(path), original, text, replace=migrate)), False)
 
 
 def personal_block(path, text, *, remove=False, detail=False):
@@ -712,7 +712,7 @@ def install(args):
     found = tools()
     if "codex" in found and os.path.lexists(codex_override()):
         raise InstallError(f"{show(codex_override())} exists. Resolve the override before installing Workbench.")
-    home, change = home_plan(read_only=args.check_upgrade is not None)
+    home, change, _ = home_plan(read_only=args.check_upgrade is not None)
     if args.check_upgrade is not None:
         result = personal_preview(args, found, change)
         print(home)
@@ -757,7 +757,8 @@ def check():
     check_location()
     found = tools()
     findings = []
-    home, change = home_plan(read_only=True)
+    home, change, preserve_newer = home_plan(read_only=True)
+    remedy = "use matching trusted tools" if preserve_newer else "run install"
     if change:
         findings.append(f"{home} (review upgrade-v0.6.md, then run install)")
     changed = [line[3:] for line in git("status", "--porcelain", "--untracked-files=all").splitlines()]
@@ -768,18 +769,19 @@ def check():
     for link, source in links(found):
         state = link_state(link, source)
         if state == "absent":
-            findings.append(f"{show(link)}: missing (run install)")
+            findings.append(f"{show(link)}: missing ({remedy})")
         elif state != "ours":
+            advice = remedy if preserve_newer else "move it aside, then run install"
             findings.append(f"{show(link)}: {state}, not a link to the Workbench's skill "
-                            f"'{os.path.basename(link)}' (move it aside, then run install)")
+                            f"'{os.path.basename(link)}' ({advice})")
     for link in stale_links([claude_skills(), codex_skills()]):
-        findings.append(f"{show(link)}: a link to a skill the Workbench no longer has (run install)")
+        findings.append(f"{show(link)}: a link to a skill the Workbench no longer has ({remedy})")
     for tool, path in (("claude", claude_md()), ("codex", codex_md())):
         if tool in found:
             symlinked(path, "manage the Workbench pointer")
             text = read(path) or ""
             if personal_block(path, text)[0] != text:
-                findings.append(f"{show(path)}: missing or outdated Workbench pointer (run install)")
+                findings.append(f"{show(path)}: missing or outdated Workbench pointer ({remedy})")
     if "codex" in found and os.path.lexists(codex_override()):
         findings.append(f"{show(codex_override())} exists. Check which Codex instructions are active.")
     for item in findings:
@@ -951,11 +953,11 @@ def compatibility(args):
     try:
         field = changes.checkpoint(first, root)
         if first != marker + (" · " + field if field else ""):
-            raise changes.InvalidCheckpoint(f"check the root and standard in {path}")
+            raise changes.InvalidCheckpoint("check the root and standard")
         minimum = source.rule_minimum(first + "\n" + rules, args.project is not None)
         decision, action = changes.version_action(field, report[0], report[1], minimum)
     except changes.InvalidCheckpoint as error:
-        decision, action = "Stop", str(error)
+        decision, action = "Stop", f"{path}: {error}"
     print(f"Version only: {decision}. {action}.")
     return int(decision == "Stop")
 
@@ -1049,7 +1051,7 @@ def project_upgrade_field(root, body, *, project=False, info=None, generated=Fal
     try:
         minimum = source.rule_minimum(body, project, generated=generated)
     except changes.InvalidCheckpoint as error:
-        raise Blocked(str(error)) from error
+        raise Blocked(f"{source.SIBLING}: {error}") from error
     problem = changes.checkpoint_problem(field, info.software, minimum)
     if problem:
         raise Blocked(problem)
@@ -1645,14 +1647,18 @@ class ProjectInstall:
                 print("Private placement will be recorded in WORKBENCH.md (contents omitted)")
             if self.preserve_newer:
                 print("Guidance: compare newer rules with the matching release before any change.")
-            elif root and not new.partition("\n")[2].replace("\r\n", "\n").startswith(
-                    project_startup() + source.PROJECT_BEGIN):
-                print("Guidance: review required (custom startup kept above the managed block). "
-                      "Compare it with the new startup steps and preserve the owner's patch policy.")
-            elif changing:
-                print("Guidance: review required (project rules). Use --diff privately before approving.")
             else:
-                print("Guidance: current project startup. WORKBENCH.md: no changes")
+                custom = root and not new.partition("\n")[2].replace("\r\n", "\n").startswith(
+                    project_startup() + source.PROJECT_BEGIN)
+                if custom:
+                    print("Guidance: review required (custom startup kept above the managed block). "
+                          "Compare it with the new startup steps and preserve the owner's patch policy.")
+                if changing:
+                    print("Guidance: review required (project rules). Use --diff privately before approving.")
+                elif custom:
+                    print("WORKBENCH.md: no changes")
+                else:
+                    print("Guidance: current project startup. WORKBENCH.md: no changes")
             show_wiring(self.steps, self.args.diff)
             print(UPGRADE_GUIDE)
             return result

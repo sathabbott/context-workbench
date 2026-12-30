@@ -64,7 +64,8 @@ class ProjectRootTests(Base):
         report = self.assertProblems(self.local_command(source, *install, "--check"), "use matching trusted tools")
         self.assertNotIn("run install --project", report)
         self.assertEqual(self.local_command(source, *audit)[0], 1)
-        for args in ((), ("--update-rules",), ("--uninstall",)):
+        for args in ((), ("--update-rules",), ("--uninstall",),
+                     ("--no-personal-skills",), ("--reset-roots-file",)):
             self.assertError(self.local_command(source, *install, *args), "matching")
             self.assertFalse(link.is_symlink())
             self.assertEqual(body.read_text(), newer)

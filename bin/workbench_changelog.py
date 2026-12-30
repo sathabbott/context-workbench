@@ -200,24 +200,28 @@ def version_checkpoint(field):
 def minimum(text, heading="## Workbench version"):
     """A single declaration in its managed slot. Earlier instructions lack it."""
     lines = text.splitlines()
-    # An owner's wrapped sentence may start with "requires Workbench for ...".
-    found = [n for n, line in enumerate(lines)
-             if re.match(r"\s*requires\s+workbench\b\s*(?:[:=]|v?\d|$)", line, re.I)]
+    # In the managed slot, even a damaged declaration needs review.
+    # Elsewhere an owner's wrapped sentence may start with "requires Workbench for ...".
+    found = []
+    previous = None
+    for n, line in enumerate(lines):
+        if not line.strip():
+            continue
+        prefix = re.match(r"\s*requires\s+workbench\b", line, re.I)
+        if prefix and (previous == heading or re.match(r"\s*(?:[:=]|v?\d|$)", line[prefix.end():], re.I)):
+            found.append((n, previous))
+        previous = line
     if not found:
         return None
-    n = found[0]
+    n, prior = found[0]
     match = re.fullmatch(rf"Requires Workbench: {MINOR}", lines[n])
-    prior = n - 1
-    while prior >= 0 and not lines[prior].strip():
-        prior -= 1
     fence = None
     for line in lines[:n]:
         if not fence:
             fence = opens_fence(line)
         elif closes_fence(line, fence):
             fence = None
-    if (fence or not match or len(found) != 1 or prior < 0
-            or lines[prior] != heading or lines.count(heading) != 1):
+    if fence or not match or len(found) != 1 or prior != heading or lines.count(heading) != 1:
         raise InvalidCheckpoint(f"line {n + 1}: use one 'Requires Workbench: vMAJOR.MINOR' inside the managed instructions")
     result = tuple(map(int, match.groups()))
     if result < MINIMUM_SINCE:

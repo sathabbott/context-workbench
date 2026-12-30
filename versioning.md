@@ -103,8 +103,8 @@ on hold. The agent can still help resolve the problem.
 **Can you work with a teammate’s newer file?** Suppose they verified
 the project on v0.7.2. An existing installation can keep using v0.6
 if the file says `Requires Workbench: v0.6`. Keep the marker and rules
-intact. Use matching trusted tools to change the rules, set up a new
-project clone or repair its installation.
+intact. Use matching trusted tools to set up a new clone, repair or
+remove the project installation, or change its rules or private settings.
 
 Have your agent run the [compatibility check](scripts.md#version) on
 each root. In the trusted checkout, use `./install --compatibility "$root"`
