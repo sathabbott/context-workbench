@@ -126,10 +126,10 @@ awk -F, 'seen[$1, $2]++ == 1 { print $1, $2 }' friday-talk/events.csv | sort
 Expect three lines for A and six for B. Compare them with `repeats.csv`.
 The order can differ.
 
-**Interrupted halfway?** Check sample B in the state file. While the switch
-is pending, keep B paused. Use the same second chat. If you have its reply
-for this attempt, resume at step 4. If delivery is unclear, check before
-sending anything again.
+**Interrupted halfway?** Keep B paused while the switch is pending.
+If you haven’t pasted the note, resume at step 3. If you have the reply
+for this attempt, resume at step 4. Unsure it arrived? Check the same
+chat before sending anything again.
 [See the full handoff steps](../chat-planning.md#pick-up-where-you-left-off-or-transfer-the-assignment)
 
 [What to ask](../use-it.md#what-to-ask) · [Plan work across chats](../chat-planning.md) · [Find help](../help.md)

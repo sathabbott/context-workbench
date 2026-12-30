@@ -114,7 +114,7 @@ see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 
 **Paste in the fit chat**
 
-> Check *Fit* (fit r2) in `context/state.md`. Count chat owns it and publishes the switch to you. For now, only sum the four bins from 110–114 GeV in `data/spectrum.csv` and compare with the saved count. Reply read-only. No fit or background choice. After reading back the switch, check the fit range and ask me to choose a background.
+> Check *Fit* (fit r2) in `context/state.md`. Count chat owns it and publishes the switch to you. Stay read-only. Sum just the four bins from 110–114 GeV in `data/spectrum.csv` and compare with the saved count. Quote the pending line and label. Confirm what you checked, what waits and what comes next. No fit or background choice. After reading back the switch, check the fit range and ask me to choose a background.
 
 **Example only. Bring back the fit chat’s actual reply and confirm which chat sent it.**
 

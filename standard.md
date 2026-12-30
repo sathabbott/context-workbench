@@ -493,11 +493,11 @@ plan leaves the work stopped.
 An assignment from you or an authorized delegator covers the necessary
 work in scope. This can include reading project files and configuration,
 searching the code, making requested edits, running checks, fixing
-failures and recording results. A copied brief grants nothing. Respect
-read-only limits, holds, required approvals and access controls. Stop
-on a denial and keep dependent work paused. Ask only for missing
-authority. An open choice holds only affected work. Continue independent
-authorized work.
+failures and recording results. You can assign work by pasting a brief.
+The brief by itself grants nothing. Respect read-only limits, holds,
+required approvals and access controls. Stop on a denial and keep
+dependent work paused. Ask only for missing authority. An open choice
+holds only affected work. Continue independent authorized work.
 
 Name the worker and the writer when assigning a step if you can.
 Until then use `Owner: unassigned`, even if someone owns the whole task.

@@ -636,6 +636,32 @@ class UpgradeTests(suite["InstallBase"]):
         (root / ".git/index").write_bytes(b"damaged index")
         self.assertError(self.lint("--audit", body), "ls-files")
 
+    def test_unavailable_index_does_not_hide_other_audit_findings(self):
+        root = self.make_repo(self.folder / "work", {"README": "Private checkout\n"})
+        self.assertEqual(self.run_bin("context-init", "--roots-file", "none", root)[0], 0)
+        with (root / "AGENTS.md").open("a") as agents:
+            agents.write("\nPermission duration: indefinite\n")
+        self.assertClean(self.lint(root))
+        self.assertProblems(self.lint("--audit", root), "verification unrecorded", "malformed permission marker")
+
+        for scoped in (True, False):
+            with self.subTest(scoped=scoped):
+                if scoped:
+                    self.git(root, "config", "core.sparseCheckout", "true")
+                    args = ("--within", root, root)
+                    reason = "sparse checkout is unavailable"
+                else:
+                    self.git(root, "config", "--unset", "core.sparseCheckout")
+                    (root / ".git/index").write_bytes(b"damaged index")
+                    args = (root,)
+                    reason = "ls-files"
+                for code, out, err in (self.lint("--audit", *args), self.run_bin("context-audit", *args)):
+                    self.assertEqual(code, 2, out + err)
+                    self.assertIn(reason, err)
+                    self.assertIn("verification unrecorded", out)
+                    self.assertIn("malformed permission marker", out)
+                    self.assertNotIn("Audit result:", out)
+
     def test_audit_distinguishes_an_old_startup_from_custom_text(self):
         root = self.folder / "work"
         root.mkdir()

@@ -341,9 +341,10 @@ restoring either file.
     for a private release candidate. Use whole numbers without leading
     zeros, with N starting at 1. From v0.6, verification requires a
     `Requires Workbench` minimum. A newer verified final in the same
-    major can work here if the tools meet that minimum. Lint also
-    accepts older ` · version vMAJOR.MINOR.PATCH` fields and
-    ` · change N` for N from 0 to 3. For verified releases
+    major can work here if the tools meet that minimum. A malformed
+    or extra field, another major or a newer minor without a supported
+    minimum is a violation. Lint accepts older ` · version vMAJOR.MINOR.PATCH`
+    fields and ` · change N` for N from 0 to 3. For verified releases
     from the second v0.5 candidate onward, lint also checks for the
     two-file layout. [Check the exact releases separately](versioning.md#2-check-your-project).
 - **Third-party checkouts**
@@ -457,8 +458,10 @@ Verify each claim against its source.
   - Audit the root or either file. At a Git root, audit checks the
     current index, including staged changes. If Git tracks only one
     file, another clone may lack the other. Check privacy before
-    sharing either. Both can stay private. An unavailable index
-    check makes the audit incomplete.
+    sharing either. You may intend to keep both files private, or
+    keep just the pointer and its target local. If this index check
+    fails, read the other findings on standard output and the error
+    on standard error. Exit 2 means the audit is incomplete.
 - **Verification**
   - Check missing or legacy fields, missed upgrades, pending checks
     and newer compatible releases. Audit can also recognize old

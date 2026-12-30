@@ -239,6 +239,7 @@ class Report:
         self.lines = []
         self.seen = set()
         self.has_violations = False
+        self.unavailable = []
 
     def _add(self, path, text):
         """Keep each finding once, in the order encountered."""
@@ -842,6 +843,7 @@ class Root:
         self._frozen = None  # {absolute path: size} of listed copies whose bytes match their SHA256
         self._frozen_problems = []  # (path, problem)
         self._frozen_checked = False
+        self._pair_checked = False
         self._mains = {}
         self._anchors = {}
         self._listings = {}
@@ -935,8 +937,13 @@ class Root:
                                              "Keep any version field or legacy number.")
         self.check_checkpoint(first, body, info)
         if self.instructions != self.agents:
-            if self.report.audit and not self.home and self.repository:
-                self.check_pair_tracking()
+            if self.report.audit and not self.home and self.repository and not self._pair_checked:
+                self._pair_checked = True
+                try:
+                    self.check_pair_tracking()
+                except (LintError, ScopeError, OSError) as error:
+                    # The remaining checks don't depend on reading the index.
+                    self.report.unavailable.append(f"{show(self.path)}: cannot check instruction tracking: {error}")
             self.check_links(self.instructions)
         check_size(self.report, self.agents, st.st_size, self.budget, self.standard, instructions=True)
         self.check_links(self.agents)
@@ -1821,13 +1828,15 @@ def main(argv):
         Root(root, report, budget).check_all()
 
     lines = report.lines
-    if not lines:
-        return 0
     shown = lines if audit else lines[:MAX_LINES]
     for line in shown:
         print(line)
     if len(lines) > len(shown):
         print(f"… {len(lines) - len(shown)} more")
+    if report.unavailable:
+        for error in report.unavailable:
+            print(f"context-lint: {error}", file=sys.stderr)
+        return 2
     return 1 if report.has_violations else 0
 
 

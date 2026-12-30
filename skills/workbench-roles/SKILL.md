@@ -7,8 +7,9 @@ description: Use for an assignment as planner, lead, coordinator, implementer or
 
 Check the task record first. An assignment from the user or an
 authorized delegator covers the [work needed in scope](../../standard.md#start-a-planned-step).
-A title, ◆ or copied brief grants nothing. Open the file for each duty
-you hold. Ordinary work needs no role.
+They can assign it by pasting a brief. A title, ◆ or brief by itself
+grants nothing. Open the file for each duty you hold. Ordinary work
+needs no role.
 
 Check holds and ownership. Start your assigned step immediately. If
 [unassigned](../../standard.md#start-a-planned-step), record pickup or
