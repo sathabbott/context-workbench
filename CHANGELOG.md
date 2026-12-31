@@ -31,6 +31,10 @@ out of routine reads. Discovery and lint now find a linked checkout’s
 project from an unrooted submodule when the permitted Git data confirms
 the relationship, even with overlapping permitted folders.
 
+If a sandbox puts an empty, read-only `.git` in your plain project
+folder, Workbench can still find the project and read its current work.
+Run installation checks in the terminal where you set up the project.
+
 **[Preview privately](scripts.md#preview-an-upgrade)** with `--diff`.
 Check each proposed instruction file. Edited managed blocks stop the
 refresh even with `--update-rules`. Direct updates start at v0.5.

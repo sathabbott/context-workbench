@@ -358,6 +358,17 @@ def inline_workbench(text):
         for line in text.splitlines()))
 
 
+def _plain_placement_allowed(folder, body, writing):
+    """May this project keep its placement block in WORKBENCH.md?"""
+    if _lstat(folder / ".git") is None:
+        return True
+    # A sandbox can cover a confirmed plain folder with an empty .git.
+    # Only reads of the exact workspace marker can use that exception.
+    if writing or not body.startswith(f"Context root: {folder} · standard: "):
+        return False
+    return _masked_plain(folder, Scope([folder]))
+
+
 def instruction_path(folder, *, writing=False):
     """Select the marker file. A damaged pair never falls back to inline rules."""
     folder = Path(folder)
@@ -394,7 +405,7 @@ def instruction_path(folder, *, writing=False):
             raise ScopeError(f"{agents}: AGENTS.override.md is present beside the Workbench pointer.")
         body = sibling.read_text(encoding="utf-8")
         root, project = validate_pair(folder, text, body)
-        if plain_basis_range(body) and (not project or _lstat(folder / ".git") is not None):
+        if plain_basis_range(body) and (not project or not _plain_placement_allowed(folder, body, writing)):
             raise ScopeError(f"{sibling}: unexpected private plain-workspace placement record")
         context = folder / "context"
         st = _lstat(context)
@@ -792,11 +803,17 @@ def read_placement(project, source, scope):
     """Return the masking decision and confirmed parent rules together."""
     project = _absolute(project)
     scope = scope if scope is not None and scope.dirs else Scope([project])
+    masked = _masked_plain(project, scope)
+    return masked, _validate_saved_basis(project, source, scope, empty_git_mount=masked)
+
+
+def _masked_plain(project, scope):
+    """Recognize a sandbox mask without overlooking a repository's private record."""
     from workbench_git import empty_git_mount
     masked = empty_git_mount(project, scope)
     if masked and _lstat(Path(scope.checked(os.path.join(project, RECORD)))) is not None:
         raise ScopeError(f"{project}: Git metadata is unavailable for this repository's placement check")
-    return masked, _validate_saved_basis(project, source, scope, empty_git_mount=masked)
+    return masked
 
 
 def _validate_saved_basis(project, source, scope, *, empty_git_mount=False):

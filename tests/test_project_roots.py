@@ -18,6 +18,95 @@ SOURCE = Path(RUN_TESTS["AGENTS"])
 class ProjectRootTests(Base):
     minors = (6, 5, 4)
 
+    def test_generated_plain_pair_under_read_only_git_mount(self):
+        from unittest.mock import patch
+        from workbench_scope import RECORD, ScopeError, instruction_path
+
+        root = Path(self.path("plain project"))
+        source = self.project_source(root, ".agents/context-workbench")
+        install = ("install", "--project", root, "--within", root)
+        self.assert_done(self.local_command(source, *install, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
+        self.record_verification(root)
+        rules = root / "WORKBENCH.md"
+        original = rules.read_text()
+        marker = root / ".git"
+        marker.mkdir()
+
+        # Simulate only the filesystem flag on this directory, including in
+        # the real context-root child started by context-status.
+        runner = Path(self.path("mount.py"))
+        runner.write_text("""
+import os, runpy, subprocess, sys
+from types import SimpleNamespace
+
+marker = os.stat(".git")
+flags = os.fstatvfs
+run = subprocess.run
+
+def mount_flags(fd):
+    if os.path.samestat(marker, os.fstat(fd)):
+        return SimpleNamespace(f_flag=os.ST_RDONLY)
+    return flags(fd)
+
+def with_mount(command, **kwargs):
+    if command[:2] == [sys.executable, "-IB"] and os.path.basename(command[2]) == "context-root":
+        command = command[:2] + [__file__] + command[2:]
+    return run(command, **kwargs)
+
+os.fstatvfs = mount_flags
+subprocess.run = with_mount
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+""")
+
+        def masked(script, *args):
+            """Run the copied command with only this project's .git marked read-only."""
+            result = subprocess.run([sys.executable, "-IB", runner, source / script, *args],
+                                    cwd=root, env=self.env, capture_output=True, text=True, timeout=30)
+            return result.returncode, result.stdout, result.stderr
+
+        lookup = ("bin/context-root", "--within", root)
+        self.assertError(self.local_command(source, *lookup, root), "placement")
+        self.assertEqual(masked(*lookup, root), (0, str(root) + "\n", ""))
+        chain = self.assert_done(masked(*lookup, "--chain", root))
+        self.assertIn(f"Read: {rules}\n", chain)
+        self.assertIn(f"Task root: {root}\n", chain)
+        self.assertIn("Placement: standalone", chain)
+        self.assertClean(masked("bin/context-lint", "--within", root, root))
+        self.assertIn("Version only: Minor only.", self.assert_done(masked(*install, "--compatibility")))
+        status = self.assert_done(masked("bin/context-status", "--within", root, root))
+        self.assertIn("Gaps 0 · Exit 0", status)
+        for option in ("--check", "--standalone", "--update-rules"):
+            self.assertError(masked(*install, option), "Git tracking and ignore checks")
+        # Installation stops before the selector. Check its write guard independently.
+        with patch("workbench_git.empty_git_mount", return_value=True):
+            self.assertEqual(instruction_path(root), rules)
+            with self.assertRaisesRegex(ScopeError, "unexpected private"):
+                instruction_path(root, writing=True)
+        self.assertEqual(rules.read_text(), original)
+
+        record = root / RECORD
+        record.touch()
+        self.assertError(masked(*lookup, root), "repository's placement")
+        record.unlink()
+        for edit, error in (
+            (original.replace(str(root), ".", 1), "placement"),
+            (original.replace(str(root), str(root.parent), 1), "placement"),
+            (original.replace(f"Project: {root}", f"Project: {root.parent}"), "unconfirmed"),
+            (original.replace("Parent rules: standalone", "Parent rules: missing.md"), "parent rules"),
+        ):
+            self.assertNotEqual(edit, original)
+            rules.write_text(edit)
+            self.assertError(masked(*lookup, "--chain", root), error)
+        rules.write_text(original)
+        (marker / "HEAD").touch()
+        self.assertError(masked(*lookup, root), "placement")
+        (marker / "HEAD").unlink()
+        marker.rmdir()
+        marker.symlink_to(root / "logs", target_is_directory=True)
+        self.assertError(masked(*lookup, root), "symlink")
+
     def test_project_pair_audit_uses_scoped_index_and_recognizes_old_startup(self):
         from test_upgrades import V05_BLOCK, V05_PREFIX
         from workbench_scope import PROJECT_BEGIN, project_block
