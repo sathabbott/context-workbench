@@ -160,7 +160,7 @@ evidence is missing or out of date. Reuse steps you can confirm.
    - For [v0.6 adoption](upgrade-v0.6.md#plan-the-conversion), plan the
      full conversion before switching or editing. A safe, approved
      refresh can proceed while one project’s conversion waits. Keep
-     that project’s earlier marker and affected work paused. A declined
+     that project’s earlier marker. Pause the affected work. A declined
      required refresh or uncertain compatibility stops a shared switch.
    - **Need a different checkout version?**
      - Follow [Update](#update) through [Reinstall and check](#reinstall-and-check).

@@ -424,7 +424,7 @@ any home edit and check each project installation with matching tools.
 of each adopting root before switching. A declined required refresh or
 uncertain compatibility pauses a shared switch. A safe approved refresh
 can proceed if a project defers its content edits. Keep its previous
-marker and affected work paused. Check [inline rules](#move-to-workbenchmd).
+marker. Pause the affected work. Check [inline rules](#move-to-workbenchmd).
 Switch once to the verified commit. Confirm placement and checkout.
 [Preview all roots](#check-sizes-before-an-upgrade) before refresh.
 [Review the diff](../../upgrade-v0.6.md#review-the-project-rules) before

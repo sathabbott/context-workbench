@@ -11,8 +11,9 @@ sys.dont_write_bytecode = True
 BIN = Path(__file__).resolve().parent
 sys.path.insert(0, str(BIN))
 try:
+    from workbench_git import empty_git_mount, metadata_stat
     from workbench_markdown import header_fields, index_rows, printable
-    from workbench_scope import Scope, ScopeError, context_marker, has_instructions, is_home, walk_tree
+    from workbench_scope import RECORD, Scope, ScopeError, context_marker, has_instructions, is_home, walk_tree
     from workbench_status import scan
 except ModuleNotFoundError as e:
     print(f"context-status: missing {e.name}. Use a complete trusted installation.", file=sys.stderr)
@@ -40,12 +41,18 @@ def task_root(args):
     root = scope.checked(roots[0])
     if is_home(root) and not is_home(target):
         raise ScopeError("only home found. Select a project or request the enabled home itself")
-    try:
-        os.lstat(os.path.join(root, ".git"))
-        expected = "."
-    except FileNotFoundError:
-        expected = root
-    if context_marker(root) != f"Context root: {expected}":
+    marker = context_marker(root)
+    expected = root
+    local = Scope([root])
+    if not is_home(root) and metadata_stat(os.path.join(root, ".git"), local) is not None:
+        # A sandbox can overlay a plain folder with a read-only empty .git.
+        # A saved repository placement still needs real Git metadata.
+        if marker == f"Context root: {root}" and empty_git_mount(root, local):
+            if metadata_stat(os.path.join(root, RECORD), local) is not None:
+                raise ScopeError("Git metadata is unavailable for this repository's placement check")
+        else:
+            expected = "."
+    if marker != f"Context root: {expected}":
         raise ScopeError("missing or mismatched root marker. Check the project instructions")
     return Path(root)
 

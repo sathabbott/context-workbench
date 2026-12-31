@@ -102,6 +102,24 @@ class CurrentWorkTests(suite["Base"]):
             self.record.write_text(header() + invalid + "\n")
             self.assertIn("Error", self.status(expected=1))
 
+    def test_plan_owners_survive_blank_lines_and_child_lists(self):
+        self.record.write_text(header() + """1. Choose the range.
+
+   - Owner: Lee
+
+2. [ ] Fit the signal
+   - [ ] Check the inputs
+     - Owner: Pat
+   - [ ] Review the errors
+     Owner: Jo
+   - Owner: Kim
+""")
+        self.assertIn("Entries 0 · Gaps 0", self.status())
+        self.assertClean(self.lint("--audit", self.record))
+        # An owner matching the parent's indentation cannot replace an existing one.
+        self.record.write_text(self.record.read_text() + "   - Owner: Sam\n")
+        self.assertIn("duplicate owner", self.status(expected=1))
+
     def test_unsupported_continuations_and_interrupted_records_are_visible(self):
         self.record.write_text(header() + """- **Hold** · Do not send to anyone except
 Lee and the editor.
@@ -117,6 +135,19 @@ Lee and the editor.
         self.assertIn("Entries 3 · Gaps 2", out)
         self.record.write_text(header() + "- **Current work** · Task\n\n  - Owner: Lee\n")
         self.assertIn("keep fields together", self.status(expected=1))
+
+    def test_scope_in_a_separate_paragraph_or_example_needs_review(self):
+        for body in ("\n  - Appendix B\n  - Raw tables", "  > Appendix B",
+                     "  ```text\n  Appendix B\n  ```", "  | Files | Year |\n  |---|---|\n  | Appendix B | 2026 |",
+                     "\n\n  Appendix B", "  <!-- Appendix B -->"):
+            with self.subTest(body=body):
+                self.record.write_text(header() + "- **Hold** · Do not share these files\n" + body +
+                                       "\n\n- **Hold** · Separate restriction\n")
+                out = self.status()
+                self.assertIn("check possible continuation", out)
+                self.assertIn("Separate restriction", out)
+                self.assertNotIn("Appendix B", out)
+                self.assertAdvisory(self.lint("--audit", self.record), "check possible continuation")
 
     def test_closing_a_step_or_section_cannot_release_a_hold(self):
         self.record.write_text(header() + """- **Current work** · Report
@@ -161,16 +192,43 @@ Lee and the editor.
         self.assertNotIn("state.md:16", out)
         self.assertNotIn("Do not circulate", out)
 
+    def test_unboxed_steps_in_closed_work_are_not_assumed_done(self):
+        self.record.write_text(header() + """- [x] **Current work** · Report
+  - **Next** · Send the plot
+    - Owner: Kim
+## Done: fit
+- **Current work** · Prior phase
+  - **Next** · Check receipt
+    - Owner: Jo
+| Task | Step |
+|---|---|
+| **Current work** · Fit | **Next** · Check number |
+""")
+        out = self.status()
+        for item in ("Send the plot", "Owner: Kim", "Check receipt", "Owner: Jo", "Check number"):
+            self.assertIn(item, out)
+        self.assertNotIn("missing owner", out)
+        for n in (9, 13, 17):
+            self.assertIn(f"state.md:{n} · review", out)
+
     def test_prose_warnings_cover_the_old_example_without_flagging_ordinary_bold_words(self):
         self.record.write_text(header() + """**Old** **Text** **Lower**
 Omit from talk. Wait for approval to remake it.
 Get approval first.
 - **Hlod** · Table 2
+Awaiting instructions.
+The report waits.
+Embargoed.
+- **Current work** · Analysis
+  **Hold:** Do not share.
+  - Owner: Lee
 """)
         out = self.status()
-        for n in (9, 10, 11):
+        self.assertIn("Owner: Lee", out)
+        self.assertIn("Do not share.", out)
+        for n in (9, 10, 11, 12, 13, 14, 16):
             self.assertIn(f"state.md:{n} · check", out)
-        self.assertIn("Entries 0 · Gaps 3", out)
+        self.assertIn("Entries 1 · Gaps 7", out)
 
     def test_closed_table_warns_about_unchecked_steps(self):
         self.record.write_text(header() + """## Done: prior work
@@ -417,6 +475,10 @@ Get approval first.
         self.record.write_bytes(header().encode() + b"\xff")
         self.incomplete("UTF-8")
         self.assertEqual(self.lint(str(self.record))[0], 2)
+        self.marker_file.write_text(self.marker_file.read_text().replace("verified v0.6.0", "verified v0.5.0"))
+        self.assertClean(self.lint(self.record))
+        self.assertAdvisory(self.lint("--audit", self.record), "UTF-8")
+        self.incomplete("UTF-8")
 
     def test_replaced_active_file_never_discloses_another_body(self):
         command = runpy.run_path(str(Path(self.bin, "context-status")))

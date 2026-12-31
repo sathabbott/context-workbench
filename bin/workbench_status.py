@@ -10,15 +10,15 @@ NEAR = LABELS.lower().split("|") + ["owner"]
 FIELD = re.compile(rf"(?:\*\*({LABELS})\*\*(?:[ \t]*·|$)|(Owner):)[ \t]*(.*)")
 ITEM = re.compile(r"([ \t]*)- +(?:\[([ xX])\] +)?(.*)")
 EXTRA_FIELD = re.compile(rf"\*\*(?:{LABELS})\*\*\s*·")
-POSSIBLE = re.compile(r"\b(?:hold|holds(?=\s*[:·])|until|do not|must not|don['’]t|embargo|"
-                      r"wait(?:ing)?|approval|current work|retain|pending transfer|handoff pending|dormant)\b|"
+POSSIBLE = re.compile(r"\b(?:hold|holds(?=\s*[:·])|until|do not|must not|don['’]t|embargo(?:ed)?|"
+                      r"a?wait(?:s|ing)?|approval|current work|retain|pending transfer|handoff pending|dormant)\b|"
                       r"\bowner\s*:|\*\*\s*next\b", re.I)
 CLOSED = re.compile(r" {0,3}##\s+Done:", re.I)
 TRANSFER = re.compile(r"\b(?:pending transfer|handoff pending)\b", re.I)
 UNCHECKED = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[ \]")
 PLAN_STEP = re.compile(r"( *)(?:\d{1,9}[.)] +|[-*+] +\[[ xX]\] +)")
 PLAN_OWNER = re.compile(r" +(?:[-*+] +)?Owner: *(.*)")
-LABEL_SHAPE = re.compile(r"\*\*([^*\n]{2,18})\*\*\s*[:·]")
+LABEL_SHAPE = re.compile(r"\*\*([^*:\n]{2,18})(?:\*\*\s*[:·]|:\*\*)")
 
 
 def possible(text):
@@ -118,7 +118,7 @@ def table(rows, done, result):
             elif possible(line) and not (valid and offset < 2):
                 result.gap(number, "check possible work in an unlabelled row")
             continue
-        if done and not any(f and f[1] in ("Hold", "Waiting for") for f in fields) and not TRANSFER.search(line):
+        if done and not any(f and f[1] in ("Hold", "Waiting for", "Next") for f in fields) and not TRANSFER.search(line):
             if any(possible(f[3] if f else value) for f, value in zip(fields, values)):
                 result.gap(number, "check closed text for a surviving restriction")
             continue
@@ -140,7 +140,7 @@ def table(rows, done, result):
         if any(f and f[1] == "Next" for f in fields[1:]):
             result.gap(number, "check the step owner separately from the task owner")
         if done:
-            result.gap(number, "review a restriction or transfer in a closed section")
+            result.gap(number, "review work, a restriction or a transfer in a closed section")
         result.entries.append([rows[0][0], number] if valid and offset >= 2 else [number])
 
 
@@ -158,6 +158,10 @@ class Item:
     def checked(self):
         return self.box in ("x", "X")
 
+    @property
+    def open_step(self):
+        return self.box == " " or (self.label == "Next" and not self.checked)
+
 
 def record(items, done, result):
     """A checked step is history. A hold below it still has to be shown."""
@@ -170,8 +174,8 @@ def record(items, done, result):
         parents = {d: p for d, p in parents.items() if d < level}
         parent = parents.get(level - 2)
         closed = done or item.checked or any(p.checked for p in parents.values())
-        if closed and not (kind == "Owner" and parent and parent.box == " "):
-            if kind in ("Hold", "Waiting for") or item.box == " " or TRANSFER.search(item.value):
+        if closed and not (kind == "Owner" and parent and parent.open_step):
+            if kind in ("Hold", "Waiting for") or item.open_step or TRANSFER.search(item.value):
                 result.gap(n, "review surviving work under a checked item or closed heading")
                 for p in parents.values():
                     entry.extend([p.number, *p.continuation])
@@ -203,7 +207,7 @@ def record(items, done, result):
     entry = set(entry)
     for item in items:
         if (item.number in entry and item.label in ("Current work", "Next")
-                and not item.checked and not item.owner and not done):
+                and not item.checked and not item.owner and (not done or item.open_step)):
             result.gap(item.number, "missing owner for this task or step")
     if entry:
         result.entries.append(sorted(entry))
@@ -214,35 +218,46 @@ def scan(lines, *, index=False):
     result = Scan()
     done = False
     rows, items = [], []
-    plan_depth, plan_owner = None, False
+    plan_owners = {}
+    separated = False
     for n, line in visible(lines, result):
         stripped = line.strip()
+        raw = lines[n - 1]
+        bullet = ITEM.fullmatch(line)
+        label = FIELD.fullmatch(bullet[3]) if bullet else None
+        # A blank ends the record. Flag scope that might be in a separate
+        # paragraph, nested table, quotation, comment or example.
+        if raw.strip():
+            if ((items and not stripped) or
+                    (raw[0].isspace() and not label and (separated or (items and stripped.startswith("|"))))):
+                result.gap(n, "check possible continuation outside the record")
+            separated = False
+        elif items:
+            separated = True
+
         # Keep numbered and checkbox plans in place. Their owners belong
-        # to the original steps, not the record pointing to them.
-        if plan_depth is not None:
-            if not stripped or not line.startswith(" " * (plan_depth + 1)):
-                plan_depth = None
-            elif owner := PLAN_OWNER.fullmatch(line):
-                if plan_owner:
+        # to the nearest enclosing step, even after a blank or sub-list.
+        if stripped:
+            level = len(line) - len(line.lstrip(" "))
+            plan_owners = {d: assigned for d, assigned in plan_owners.items() if d < level}
+            if plan_owners and not items and (owner := PLAN_OWNER.fullmatch(line)):
+                step = max(plan_owners)
+                if plan_owners[step]:
                     result.error(n, "duplicate owner for one plan step")
                 if not owner[1].strip():
                     result.error(n, "empty Owner")
                 if possible(owner[1]):
                     result.gap(n, "check for restrictions beside a plan owner")
-                plan_owner = True
+                plan_owners[step] = True
                 continue
         if stripped.startswith("|"):
-            plan_depth = None
             record(items, done, result)
             items.clear()
             rows.append((n, stripped))
             continue
         table(rows, done, result)
         rows.clear()
-        bullet = ITEM.fullmatch(line)
-        label = FIELD.fullmatch(bullet[3]) if bullet else None
         if label:
-            plan_depth = None
             if not bullet[1]:
                 record(items, done, result)
                 items.clear()
@@ -252,8 +267,9 @@ def scan(lines, *, index=False):
             continue
         if (items and stripped and not bullet and line.startswith(" " * (items[-1].depth + 2))
                 and not FIELD.fullmatch(stripped) and not UNCHECKED.match(line)
-                and not stripped.startswith((">", "* ", "+ "))
-                and not LABEL_SHAPE.match(stripped)):
+                and not stripped.startswith((">", "* ", "+ "))):
+            if LABEL_SHAPE.match(stripped) and possible(stripped):
+                result.gap(n, "check possible mislabelled field in wrapped text")
             items[-1].continuation.append(n)
             items[-1].value += " " + stripped
             continue
@@ -265,8 +281,7 @@ def scan(lines, *, index=False):
         items.clear()
         step = PLAN_STEP.match(line)
         if step:
-            plan_depth = len(step[1])
-            plan_owner = False
+            plan_owners[len(step[1])] = False
         if re.match(r" {0,3}#{1,2}\s", line):
             done = bool(CLOSED.match(line))
         if not suspect and ((done and UNCHECKED.match(line)) or possible(line)):

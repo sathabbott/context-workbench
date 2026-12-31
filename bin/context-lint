@@ -1161,8 +1161,15 @@ class Root:
         try:
             with open(path, encoding="utf-8") as stream:
                 result = scan(stream.read().splitlines(), index=path == self.index.readme)
-        except (OSError, UnicodeError):
-            self.report.unavailable.append(f"{show(path)}: cannot read current work as UTF-8")
+        except UnicodeError:
+            detail = "cannot read current work as UTF-8"
+            if self._verified_records:
+                self.report.unavailable.append(f"{show(path)}: {detail}")
+            else:
+                self.report.heuristic(path, detail)
+            return
+        except OSError as error:
+            self.report.unavailable.append(f"{show(path)}: cannot read current work: {error.strerror}")
             return
         for number, message, severity in result.gaps:
             detail = f"line {number}: current work: {message}"

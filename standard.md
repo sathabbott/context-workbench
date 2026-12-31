@@ -490,8 +490,8 @@ can happen next. Write “nothing” if no action remains.
 
 - **Write one fact once.** Start a task or standalone `Hold` at the
   left margin. Use `- ` and two spaces per level. Indent wrapped lines
-  two more spaces. Keep a record together. Fence examples. Quotes
-  and comments never carry live work.
+  two more spaces. A blank line ends the record. Keep the full restriction
+  together. Fence examples. Quotes and comments never carry live work.
 - **Name the owner of each task and step.** Use `Owner: unassigned`
   for a step awaiting pickup. A missing owner needs clarification.
   Never inherit the task owner. Only `Current work` and `Next` can take
