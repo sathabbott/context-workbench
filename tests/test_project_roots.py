@@ -22,11 +22,11 @@ class ProjectRootTests(Base):
         # Simulate only the filesystem flag on this directory, including in
         # the child commands started by status and audit.
         runner = Path(self.path("mount.py"))
-        runner.write_text("""
+        runner.write_text(f"""
 import os, runpy, subprocess, sys
 from types import SimpleNamespace
 
-marker = os.stat(".git")
+marker = os.stat({str(root / ".git")!r})
 flags = os.fstatvfs
 run = subprocess.run
 
@@ -48,19 +48,37 @@ sys.argv = sys.argv[1:]
 runpy.run_path(sys.argv[0], run_name="__main__")
 """)
 
-        def masked(script, *args):
+        def masked(script, *args, cwd=root):
             """Run the copied command with only this project's .git marked read-only."""
             result = subprocess.run([sys.executable, "-IB", runner, source / script, *args],
-                                    cwd=root, env=self.env, capture_output=True, text=True, timeout=30)
+                                    cwd=cwd, env=self.env, capture_output=True, text=True, timeout=30)
             return result.returncode, result.stdout, result.stderr
 
         return masked
+
+    def test_personal_chain_preserves_git_discovery(self):
+        # Neither checkout needs a scoped placement check to find its parent.
+        for layout in ("inactive-home", "linked-directory"):
+            with self.subTest(layout=layout):
+                root = self.make_repo(Path(self.path(layout)), {"README.md": "Repository\n"})
+                self.assert_done(self.run_bin("context-init", "--roots-file", "none", root))
+                if layout == "inactive-home":
+                    folder = Path(self.home, "notes")
+                    folder.mkdir()
+                    root = root.rename(folder / "project")
+                else:
+                    entry = root / ".git"
+                    metadata = entry.rename(self.path("metadata"))
+                    entry.symlink_to(metadata, target_is_directory=True)
+                chain = self.assert_done(self.run_bin("context-root", "--chain", root, cwd=root))
+                self.assertIn(f"Root: {root}\n", chain)
+                self.assertIn(f"Task root: {root}\n", chain)
 
     def test_personal_chain_under_read_only_git_mount(self):
         from workbench_scope import RECORD
 
         outer = Path(self.make_root())
-        root = outer / "plain project"
+        root = outer / "checkout" / "plain project"
         target = root / "src"
         target.mkdir(parents=True)
         source = Path(self.agents)
@@ -80,15 +98,22 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertError(masked(*lookup), "git worktree list")
         (marker / "HEAD").unlink()
 
+        # Git can report an enclosing checkout when the local .git is empty.
+        self.git(root.parent, "init", "-q")
         rules = root / "WORKBENCH.md"
         original = rules.read_text()
         for wrong in (".", str(outer)):
             rules.write_text(original.replace(str(root), wrong, 1))
             self.assertError(masked(*lookup), "marker")
         rules.write_text(original)
+        # From this checkout, automatic scope discovery stops before seeing
+        # the outer placement record. The personal chain must check it too.
+        self.make_repo(target, {"README.md": "Nested checkout\n"})
+        self.assertEqual(masked(*lookup, cwd=target), expected)
         record = root / RECORD
         self.write(record, "Repository placement\n")
         self.assertError(masked(*lookup), "Git tracking and ignore checks")
+        self.assertError(masked(*lookup, cwd=target), "repository's placement check")
         record.unlink()
         record.parent.rmdir()
         record.parent.symlink_to(outer, target_is_directory=True)
