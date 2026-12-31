@@ -112,10 +112,10 @@ see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 **Before** · In `context/state.md` under *Fit*
 
 ```markdown
-- **Current work** · Fit r2. Publisher is count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events.
+- **Current work** · Fit r2. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events.
   - Owner: count chat
   - **Waiting for** · After the switch, check the range and ask the user to choose the background.
-  - **Hold** · Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat.
+  - **Hold** · Handoff pending (transfer 1, fit r2) · Publisher: count chat. Stop work on the fit. Proposed owner: fit chat.
 ```
 
 **Paste in the fit chat**
@@ -124,7 +124,7 @@ see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 
 **Example only. Bring back the fit chat’s actual reply and confirm which chat sent it.**
 
-> `- **Hold** · Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat.` I summed the four CSV bins. The total matches the saved 1,930 events. No fit or background choice yet. I’ll check the range and ask about the background after reading back the switch.
+> `- **Hold** · Handoff pending (transfer 1, fit r2) · Publisher: count chat. Stop work on the fit. Proposed owner: fit chat.` I summed the four CSV bins. The total matches the saved 1,930 events. No fit or background choice yet. I’ll check the range and ask about the background after reading back the switch.
 
 Count chat verifies the recipient and rechecks the evidence and routes in
 [step 3](#pause-confirm-switch) before recording the switch.

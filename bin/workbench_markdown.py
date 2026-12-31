@@ -75,7 +75,11 @@ def cell_path(row, base):
     cell = first_cell(row)
     match = re.fullmatch(r"`([^`]+)`", cell)
     path = match.group(1).strip() if match else cell
-    if not path or re.search(r"[\s`]", path):
+    # Never echo a misplaced record as a malformed or missing index path.
+    ambiguous = not match and (cell.startswith("Owner:") or re.match(r"\*\*[^*]+\*\*·", cell))
+    if not path or re.search(r"[\s`]", path) or (base == "context/" and ambiguous):
+        if base == "context/":
+            return None, "the first cell must be a path relative to context/ (quote unusual names in backticks)"
         return None, f"the first cell must be a path relative to {base}, not {cell!r}"
     parts = path.rstrip("/").split("/")
     if path.startswith("/") or ".." in parts or "." in parts or "" in parts:

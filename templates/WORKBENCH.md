@@ -134,16 +134,18 @@ installer check, full lint and another version check just before the edit.
 - Record a decision, a state change or a lesson in its file as soon as it is
   settled. State files say what is true now; logs (`logs/<topic>.md`) are
   appended to, newest last. After compaction or a handoff, reread the
-  relevant state file and linked restrictions.
+  relevant state file and linked restrictions if present. Never rely
+  on the summary alone.
   Honor a pending transfer on its stated scope. Only its publisher may
   record a verified switch or withdrawal. Read back a switch before acting.
   Use the user's calendar day and label the time zone in new dates in
   headers and logs. If unknown, label the zone used.
-- For v0.6 use `templates/current-work.md`. Check linked holds at pickup.
+- After a root adopts v0.6 or later, write records using the selected
+  installation’s `templates/current-work.md`. Check linked holds at pickup.
   Each needs its own release. Before new or irreversible work check
-  standalone holds too. Use `bin/context-status` only after startup with
-  full context access. Otherwise read current sections in scope. A gap
-  pauses that action.
+  standalone holds too. Use that installation’s `bin/context-status` only
+  after startup with full context access. Otherwise read current sections
+  in scope. A gap pauses that action.
 - Edits to the same shared file must not overlap: reread it just before
   editing, change only your part with targeted edits, never rewrite it
   whole. This reduces conflicts; it is not a lock.

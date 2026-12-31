@@ -11,17 +11,20 @@ FIELD = re.compile(rf"(?:\*\*({LABELS})\*\*(?:[ \t]*·|$)|(Owner):)[ \t]*(.*)")
 ITEM = re.compile(r"([ \t]*)- +(?:\[([ xX])\] +)?(.*)")
 EXTRA_FIELD = re.compile(rf"\*\*(?:{LABELS})\*\*\s*·")
 POSSIBLE = re.compile(r"\b(?:hold|holds(?=\s*[:·])|until|do not|must not|don['’]t|embargo|"
-                      r"waiting for|current work|retain|pending transfer|handoff pending|keep .{0,40}dormant)\b|"
+                      r"wait(?:ing)?|approval|current work|retain|pending transfer|handoff pending|dormant)\b|"
                       r"\bowner\s*:|\*\*\s*next\b", re.I)
 CLOSED = re.compile(r" {0,3}##\s+Done:", re.I)
 TRANSFER = re.compile(r"\b(?:pending transfer|handoff pending)\b", re.I)
 UNCHECKED = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[ \]")
+PLAN_STEP = re.compile(r"( *)(?:\d{1,9}[.)] +|[-*+] +\[[ xX]\] +)")
+PLAN_OWNER = re.compile(r" +(?:[-*+] +)?Owner: *(.*)")
+LABEL_SHAPE = re.compile(r"\*\*([^*\n]{2,18})\*\*\s*[:·]")
 
 
 def possible(text):
     if POSSIBLE.search(text):
         return True
-    for name in re.findall(r"\*\*([^*\n]{2,18})\*\*", text):
+    for name in LABEL_SHAPE.findall(text):
         if get_close_matches(name.strip().lower(), NEAR, n=1, cutoff=0.72):
             return True
     return False
@@ -107,13 +110,17 @@ def table(rows, done, result):
         values = cells(line)
         fields = [FIELD.fullmatch(cell) for cell in values]
         first = fields[0] if fields else None
+        if done and any(cell.startswith("[ ]") or UNCHECKED.match(cell) for cell in values):
+            result.gap(number, "review unchecked work in a closed table")
         if not first:
             if any(fields):
                 result.error(number, "labelled row must start with Current work or Hold")
             elif possible(line) and not (valid and offset < 2):
                 result.gap(number, "check possible work in an unlabelled row")
             continue
-        if done and not any(f and f[1] == "Hold" for f in fields) and not TRANSFER.search(line):
+        if done and not any(f and f[1] in ("Hold", "Waiting for") for f in fields) and not TRANSFER.search(line):
+            if any(possible(f[3] if f else value) for f, value in zip(fields, values)):
+                result.gap(number, "check closed text for a surviving restriction")
             continue
         if not valid or offset < 2 or len(values) != len(header):
             result.error(number, "check the table header, separator and cell count")
@@ -163,8 +170,8 @@ def record(items, done, result):
         parents = {d: p for d, p in parents.items() if d < level}
         parent = parents.get(level - 2)
         closed = done or item.checked or any(p.checked for p in parents.values())
-        if closed:
-            if kind == "Hold" or item.box == " " or TRANSFER.search(item.value):
+        if closed and not (kind == "Owner" and parent and parent.box == " "):
+            if kind in ("Hold", "Waiting for") or item.box == " " or TRANSFER.search(item.value):
                 result.gap(n, "review surviving work under a checked item or closed heading")
                 for p in parents.values():
                     entry.extend([p.number, *p.continuation])
@@ -182,6 +189,8 @@ def record(items, done, result):
         if level == 0:
             if kind not in ("Current work", "Hold"):
                 result.error(n, "orphan field, expected Current work or Hold")
+        elif not parents:
+            result.error(n, "orphan field, keep fields together under a task or step")
         elif (not parent or parent.label not in ("Current work", "Next")
               or kind == "Current work" or (kind == "Next" and parent.label != "Current work")):
             result.error(n, "bad nesting, use two spaces per level under a task or step")
@@ -205,9 +214,25 @@ def scan(lines, *, index=False):
     result = Scan()
     done = False
     rows, items = [], []
+    plan_depth, plan_owner = None, False
     for n, line in visible(lines, result):
         stripped = line.strip()
+        # Keep numbered and checkbox plans in place. Their owners belong
+        # to the original steps, not the record pointing to them.
+        if plan_depth is not None:
+            if not stripped or not line.startswith(" " * (plan_depth + 1)):
+                plan_depth = None
+            elif owner := PLAN_OWNER.fullmatch(line):
+                if plan_owner:
+                    result.error(n, "duplicate owner for one plan step")
+                if not owner[1].strip():
+                    result.error(n, "empty Owner")
+                if possible(owner[1]):
+                    result.gap(n, "check for restrictions beside a plan owner")
+                plan_owner = True
+                continue
         if stripped.startswith("|"):
+            plan_depth = None
             record(items, done, result)
             items.clear()
             rows.append((n, stripped))
@@ -217,6 +242,7 @@ def scan(lines, *, index=False):
         bullet = ITEM.fullmatch(line)
         label = FIELD.fullmatch(bullet[3]) if bullet else None
         if label:
+            plan_depth = None
             if not bullet[1]:
                 record(items, done, result)
                 items.clear()
@@ -226,19 +252,30 @@ def scan(lines, *, index=False):
             continue
         if (items and stripped and not bullet and line.startswith(" " * (items[-1].depth + 2))
                 and not FIELD.fullmatch(stripped) and not UNCHECKED.match(line)
-                and not stripped.startswith((">", "* ", "+ ", "**"))):
+                and not stripped.startswith((">", "* ", "+ "))
+                and not LABEL_SHAPE.match(stripped)):
             items[-1].continuation.append(n)
             items[-1].value += " " + stripped
             continue
+        suspect = bool(items and stripped and not re.match(r" {0,3}#{1,6}(?:\s|$)", line)
+                       and (line[0].isspace() or not LIST_ITEM.match(line)))
+        if suspect:
+            result.gap(n, "check possible continuation, indent wrapped text two more spaces")
         record(items, done, result)
         items.clear()
+        step = PLAN_STEP.match(line)
+        if step:
+            plan_depth = len(step[1])
+            plan_owner = False
         if re.match(r" {0,3}#{1,2}\s", line):
             done = bool(CLOSED.match(line))
-        if (done and UNCHECKED.match(line)) or possible(line):
+        if not suspect and ((done and UNCHECKED.match(line)) or possible(line)):
             result.gap(n, "check for work or restrictions outside the record format")
     record(items, done, result)
     table(rows, done, result)
     if index:
         for entry in result.entries:
-            result.error(entry[0], "move live records from the index to an active file")
+            # A table entry starts with the shared column headings.
+            row = entry[-1] if lines[entry[0] - 1].lstrip().startswith("|") else entry[0]
+            result.error(row, "move live records from the index to an active file")
     return result

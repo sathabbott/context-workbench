@@ -62,6 +62,62 @@ class CurrentWorkTests(suite["Base"]):
         self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
         self.assertClean(self.lint(str(self.record)))
 
+    def test_emphasis_in_wrapped_restrictions_keeps_the_scope_and_step(self):
+        self.record.write_text(header() + """- **Current work** · Review
+  - Owner: Lee
+  - **Hold** · Keep the report with
+    **the panel** after delivery.
+  - **Next** · Check the count
+    - Owner: Jo
+    - **Hold** · Do not share
+      **without** written consent.
+""")
+        out = self.status()
+        for line in ("11 |     **the panel** after delivery.", "15 |       **without** written consent.",
+                     "Entries 1 · Gaps 0"):
+            self.assertIn(line, out)
+
+    def test_plan_owners_stay_in_place_without_becoming_orphan_fields(self):
+        plan = """1. [x] Choose the range
+   - Owner: Lee
+2. [ ] Fit the signal
+   - Owner: unassigned
+3. Write the report
+   Owner: Kim
+- [ ] Share results
+  - Owner: unassigned
+"""
+        task = """- **Current work** · Analysis
+  - Owner: Lee
+  - **Next** · See step 2
+    - Owner: see step 2
+"""
+        for owner, entries in (("", 0), (task, 1)):
+            self.record.write_text(header() + owner + plan)
+            out = self.status()
+            self.assertIn(f"Entries {entries} · Gaps 0", out)
+            self.assertClean(self.lint("--audit", str(self.record)))
+        for invalid in ("  - Owner: Lee", "  - **Next** · No parent",
+                        "1. Prepare\n   - Owner: Jo\n   - Owner: Kai", "1. Prepare\n   - Owner:"):
+            self.record.write_text(header() + invalid + "\n")
+            self.assertIn("Error", self.status(expected=1))
+
+    def test_unsupported_continuations_and_interrupted_records_are_visible(self):
+        self.record.write_text(header() + """- **Hold** · Do not send to anyone except
+Lee and the editor.
+- **Hold** · Do not share these files
+  - Appendix B
+  - Raw tables
+## Other work
+- **Hold** · Real restriction.
+""")
+        out = self.status()
+        self.assertIn("state.md:9 · check possible continuation", out)
+        self.assertIn("state.md:11 · check possible continuation", out)
+        self.assertIn("Entries 3 · Gaps 2", out)
+        self.record.write_text(header() + "- **Current work** · Task\n\n  - Owner: Lee\n")
+        self.assertIn("keep fields together", self.status(expected=1))
+
     def test_closing_a_step_or_section_cannot_release_a_hold(self):
         self.record.write_text(header() + """- **Current work** · Report
   - Owner: Kai
@@ -85,6 +141,48 @@ class CurrentWorkTests(suite["Base"]):
             self.assertIn(part, out)
         for part in ("Finished task", "former worker", "Released copies"):
             self.assertNotIn(part, out)
+
+    def test_surviving_steps_keep_their_owners_and_promises(self):
+        self.record.write_text(header() + """- [x] **Current work** · Report
+  - [ ] **Next** · Check delivery
+    - Owner: Kim
+  - **Waiting for** · Editor to reply before v2 goes out.
+## Done: prior work
+| Task | Worker | Limit |
+|---|---|---|
+| **Current work** · Report sent | Owner: Lee | Do not circulate before June |
+| **Current work** · Historical | Owner: Lee | Complete |
+""")
+        out = self.status()
+        self.assertIn("Owner: Kim", out)
+        self.assertNotIn("missing owner", out)
+        self.assertIn("Editor to reply", out)
+        self.assertIn("state.md:15 · check closed", out)
+        self.assertNotIn("state.md:16", out)
+        self.assertNotIn("Do not circulate", out)
+
+    def test_prose_warnings_cover_the_old_example_without_flagging_ordinary_bold_words(self):
+        self.record.write_text(header() + """**Old** **Text** **Lower**
+Omit from talk. Wait for approval to remake it.
+Get approval first.
+- **Hlod** · Table 2
+""")
+        out = self.status()
+        for n in (9, 10, 11):
+            self.assertIn(f"state.md:{n} · check", out)
+        self.assertIn("Entries 0 · Gaps 3", out)
+
+    def test_closed_table_warns_about_unchecked_steps(self):
+        self.record.write_text(header() + """## Done: prior work
+| Scope | Status |
+|---|---|
+| **Current work** · old task | [ ] Verify the count |
+| old task | - [ ] Check files |
+""")
+        out = self.status()
+        self.assertIn("state.md:11 · review unchecked", out)
+        self.assertIn("state.md:12 · review unchecked", out)
+        self.assertIn("Entries 0", out)
 
     def test_task_and_hold_rows_keep_original_header_and_escaped_pipes(self):
         text = r"""| Material | Condition | Evidence |
@@ -198,6 +296,29 @@ class CurrentWorkTests(suite["Base"]):
         self.assertNotIn("Never print", out + err)
         self.assertNotIn(" · Exit 0", out)
         self.assertIn(phrase, err)
+
+    def test_misplaced_records_in_index_do_not_leak_into_path_errors(self):
+        self.index.write_text(self.index.read_text() + """
+## Other
+
+| Material | Authority |
+|---|---|
+| **Hold** · PRIVATE_VALUE | Editor |
+| **Hold**·PRIVATE_VALUE | Editor |
+| - **Hold** · PRIVATE_VALUE | Editor |
+""")
+        suite["CentralAuditTests"].stub_install(self)
+        for args in (("context-lint", self.index), ("context-lint", "--audit", self.project),
+                     ("context-audit", self.project)):
+            with self.subTest(command=args[0]):
+                out = self.assertProblems(self.run_bin(*args), "first cell must be a path", "move live records")
+                self.assertNotIn("PRIVATE_VALUE", out)
+        self.incomplete("index row")
+
+    def test_nested_context_folder_stops_before_reading_its_index_body(self):
+        self.write(self.context / "AGENTS.md", "nested project")
+        self.index.write_bytes(header().encode() + b"\xff")
+        self.incomplete("nested project")
 
     def test_no_missing_root_or_incomplete_inventory_looks_empty(self):
         self.assertError(self.run_bin("context-status", self.tmp), "no single task root")

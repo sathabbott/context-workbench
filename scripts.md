@@ -276,13 +276,21 @@ home itself. Finding only home from another folder stops the scan.
 It never follows links to other records, reads logs, searches a list of
 projects or changes files.
 
+Use a physical path outside `notes/`. Inside `context/`, names such
+as `notes`, `logs`, `context`, `.agents`, `.git` or a project instruction
+file stop the scan. Even a lint-clean folder can look like private
+material or a nested project. Check the boundary with the owner.
+Get approval before moving anything and preserve links and history.
+
 Each [record](standard.md#current-work) appears with its source and line
 numbers. Tables include the column names. Checked steps and closed
 sections are history. Inspect surviving holds, unchecked steps and pending
-transfers there. A gap points to the source. Review missing owners,
-unlabelled restrictions and suspected hidden or misspelled fields.
-Fence examples. Put a literal `<!--` in backticks so it cannot hide
-the following records. A search can miss unusual wording.
+transfers there. Keep numbered plans in place. Follow a `Next` pointer
+to check the original step and owner. Review gaps at the source, including
+missing owners, unlabelled restrictions and suspected hidden or misspelled
+fields. Indent a wrapped line two more spaces. Fence examples. Put a literal
+`<!--` in backticks so it cannot hide later records. A search can miss
+unusual wording.
 
 **Read the last line** for active files (including the index), entries,
 gaps and exit status. Missing lines, mismatched totals or a missing footer

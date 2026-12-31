@@ -71,7 +71,9 @@ status command comes later. Make no project edits yet.
 1. **Find the live sources.** Confirm who may read and edit each file.
    Read the index and each authorized active file in full once, headers
    first. Include folders, checked boxes, tables, transfers, promises,
-   decisions, instructions and sources the owner names.
+   decisions, instructions and sources the owner names. Check for
+   [folder names that stop status](scripts.md#current-work) now.
+   Resolve ambiguous boundaries with the owner before adopting.
 2. **Look for surviving limits.** Follow relevant permitted links into
    older records. Search authorized logs, references and history for
    “hold”, “until”, “wait”, “do not”, “retain”, “approval”, “embargo”

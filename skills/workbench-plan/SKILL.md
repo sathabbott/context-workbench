@@ -198,7 +198,9 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
 
    Name each step’s worker on its own `Owner:` line and identify the
    writer. Until assigned use `Owner: unassigned`. Neither a proposed
-   title nor owning the whole task assigns a step.
+   title nor owning the whole task assigns a step. Where a numbered
+   plan already records the worker, point the `Next` owner line to
+   that step and check the source. Never copy a changing assignment.
    The owner updates the task's section, unless the plan names a
    coordinator to do it. If whoever updates the record is unavailable,
    ask the user who should do it.

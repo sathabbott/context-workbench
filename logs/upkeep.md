@@ -122,3 +122,5 @@ its then-current adoption was recorded as `change 3`.
 - Marked the [branch restriction](../context/state.md#now) as a standalone
   hold so it remains visible after retirement. Preserved the recovery
   link, approval rules and `verified v0.5.0`. Release verification is separate.
+- Made the maintainer’s release decision explicit in that hold.
+  Kept the separate tag requirement and checked the recovery link.

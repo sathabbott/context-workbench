@@ -496,7 +496,9 @@ can happen next. Write “nothing” if no action remains.
   for a step awaiting pickup. A missing owner needs clarification.
   Never inherit the task owner. Only `Current work` and `Next` can take
   a checkbox. Keep existing step numbers and plans. Point each `Next`
-  to an actionable step and its source. Give independent work its own record.
+  to an actionable step and its source. If the plan already names the
+  step’s owner, point the `Owner:` line to that entry. Read it before
+  pickup. Give independent work its own record.
 - **Keep limits precise.** Repeat `Waiting for` and `Hold` under the task
   or the step they affect. Say who can resolve a dependency and what waits.
   For a hold, keep the scope, exact restriction, authority, evidence and
@@ -508,7 +510,7 @@ can happen next. Write “nothing” if no action remains.
   if authorized or check the current sections in scope. A gap pauses the
   affected action. Keep a task-only readiness check narrow.
 
-For a simple table, start the first cell with `**Hold** ·` or
+Start each simple table row with `|` and the first cell with `**Hold** ·` or
 `**Current work** ·`. Keep the header and one complete record per row.
 Escape pipes as `\|`. A task row can use one field per other cell.
 `Owner:` there belongs to that task only. Use a list for step owners.

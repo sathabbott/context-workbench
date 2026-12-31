@@ -77,15 +77,7 @@ def active_files(root):
     context = root / "context"
     scope = Scope([str(context)])
     index = context / "README.md"
-    status, checked = read_file(scope, index)
-    if status != "active":
-        raise ScopeError("expected an active context/README.md")
-    lines = read_file(scope, index, checked)
     named = set()
-    for n, name, problem in index_rows(lines):
-        if problem:
-            raise ScopeError(f"context/README.md:{n}: check the index row with context-lint")
-        named.add(name)
 
     def fail(error):
         raise error
@@ -98,6 +90,15 @@ def active_files(root):
         if (has_instructions(files) or any(name.casefold() in {".git", "notes", "logs", "context", ".agents"}
                                           for name in dirs + files)):
             raise ScopeError(f"{base}: check for private files or a nested project before scanning")
+        if base == context:
+            status, checked = read_file(scope, index)
+            if status != "active":
+                raise ScopeError("expected an active context/README.md")
+            lines = read_file(scope, index, checked)
+            for n, name, problem in index_rows(lines):
+                if problem:
+                    raise ScopeError(f"context/README.md:{n}: check the index row with context-lint")
+                named.add(name)
         for name in dirs:
             found.add(str((base / name).relative_to(context)) + "/")
         for name in sorted(files):
