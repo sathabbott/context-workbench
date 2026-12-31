@@ -34,7 +34,7 @@ class ProjectRootTests(Base):
         marker.mkdir()
 
         # Simulate only the filesystem flag on this directory, including in
-        # the real context-root child started by context-status.
+        # the child commands started by status and audit.
         runner = Path(self.path("mount.py"))
         runner.write_text("""
 import os, runpy, subprocess, sys
@@ -52,6 +52,8 @@ def mount_flags(fd):
 def with_mount(command, **kwargs):
     if command[:2] == [sys.executable, "-IB"] and os.path.basename(command[2]) == "context-root":
         command = command[:2] + [__file__] + command[2:]
+    elif os.path.basename(command[0]) in ("context-root", "context-lint", "install"):
+        command = [sys.executable, "-IB", __file__, *command]
     return run(command, **kwargs)
 
 os.fstatvfs = mount_flags
@@ -74,6 +76,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertIn(f"Task root: {root}\n", chain)
         self.assertIn("Placement: standalone", chain)
         self.assertClean(masked("bin/context-lint", "--within", root, root))
+        code, out, err = masked("bin/context-audit", "--within", root, root)
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("No lint findings", out)
+        self.assertIn("Git tracking and ignore checks", err)
+        self.assertNotIn("Audit result:", out)
         self.assertIn("Version only: Minor only.", self.assert_done(masked(*install, "--compatibility")))
         status = self.assert_done(masked("bin/context-status", "--within", root, root))
         self.assertIn("Gaps 0 · Exit 0", status)
