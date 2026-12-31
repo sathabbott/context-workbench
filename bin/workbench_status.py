@@ -14,14 +14,17 @@ POSSIBLE = re.compile(r"\b(?:hold|holds(?=\s*[:·])|until|do not|must not|don['�
                       r"a?wait(?:s|ing)?|approval|current work|retain|pending transfer|handoff pending|dormant)\b|"
                       r"\bowner\s*:|\*\*\s*next\b", re.I)
 CLOSED = re.compile(r" {0,3}##\s+Done:", re.I)
+HEADING = re.compile(r" {0,3}#{1,6}(?:\s|$)")
 TRANSFER = re.compile(r"\b(?:pending transfer|handoff pending)\b", re.I)
 UNCHECKED = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[ \]")
-PLAN_STEP = re.compile(r"( *)(?:\d{1,9}[.)] +|[-*+] +\[[ xX]\] +)")
+PLAN_STEP = re.compile(r" *(?:\d{1,9}[.)] +|[-*+] +\[[ xX]\] +)")
 PLAN_OWNER = re.compile(r" +(?:[-*+] +)?Owner: *(.*)")
 LABEL_SHAPE = re.compile(r"\*\*([^*:\n]{2,18})(?:\*\*\s*[:·]|:\*\*)")
 
 
 def possible(text):
+    # Underscores can render as bold too. Flag them without accepting a field.
+    text = text.replace("__", "**")
     if POSSIBLE.search(text):
         return True
     for name in LABEL_SHAPE.findall(text):
@@ -228,8 +231,8 @@ def scan(lines, *, index=False):
         # A blank ends the record. Flag scope that might be in a separate
         # paragraph, nested table, quotation, comment or example.
         if raw.strip():
-            if ((items and not stripped) or
-                    (raw[0].isspace() and not label and (separated or (items and stripped.startswith("|"))))):
+            if ((items and (not stripped or stripped.startswith("|"))) or
+                    (separated and raw[0].isspace() and not label)):
                 result.gap(n, "check possible continuation outside the record")
             separated = False
         elif items:
@@ -237,8 +240,8 @@ def scan(lines, *, index=False):
 
         # Keep numbered and checkbox plans in place. Their owners belong
         # to the nearest enclosing step, even after a blank or sub-list.
+        level = len(line) - len(line.lstrip(" "))
         if stripped:
-            level = len(line) - len(line.lstrip(" "))
             plan_owners = {d: assigned for d, assigned in plan_owners.items() if d < level}
             if plan_owners and not items and (owner := PLAN_OWNER.fullmatch(line)):
                 step = max(plan_owners)
@@ -255,8 +258,15 @@ def scan(lines, *, index=False):
             items.clear()
             rows.append((n, stripped))
             continue
-        table(rows, done, result)
-        rows.clear()
+        after_row = False
+        if rows:
+            before = len(result.entries)
+            table(rows, done, result)
+            rows.clear()
+            after_row = (len(result.entries) > before and raw.strip()
+                         and not LIST_ITEM.match(line) and not HEADING.match(line))
+            if after_row:
+                result.gap(n, "check possible continuation, keep the full record in one row")
         if label:
             if not bullet[1]:
                 record(items, done, result)
@@ -273,18 +283,17 @@ def scan(lines, *, index=False):
             items[-1].continuation.append(n)
             items[-1].value += " " + stripped
             continue
-        suspect = bool(items and stripped and not re.match(r" {0,3}#{1,6}(?:\s|$)", line)
+        suspect = bool(items and stripped and not HEADING.match(line)
                        and (line[0].isspace() or not LIST_ITEM.match(line)))
         if suspect:
             result.gap(n, "check possible continuation, indent wrapped text two more spaces")
         record(items, done, result)
         items.clear()
-        step = PLAN_STEP.match(line)
-        if step:
-            plan_owners[len(step[1])] = False
+        if PLAN_STEP.match(line) or (plan_owners and LIST_ITEM.match(line)):
+            plan_owners[level] = False
         if re.match(r" {0,3}#{1,2}\s", line):
             done = bool(CLOSED.match(line))
-        if not suspect and ((done and UNCHECKED.match(line)) or possible(line)):
+        if not (suspect or after_row) and ((done and UNCHECKED.match(line)) or possible(line)):
             result.gap(n, "check for work or restrictions outside the record format")
     record(items, done, result)
     table(rows, done, result)

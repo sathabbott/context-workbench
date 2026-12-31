@@ -108,6 +108,8 @@ class CurrentWorkTests(suite["Base"]):
    - Owner: Lee
 
 2. [ ] Fit the signal
+   - Check the labels
+     - Owner: Chris
    - [ ] Check the inputs
      - Owner: Pat
    - [ ] Review the errors
@@ -138,6 +140,7 @@ Lee and the editor.
 
     def test_scope_in_a_separate_paragraph_or_example_needs_review(self):
         for body in ("\n  - Appendix B\n  - Raw tables", "  > Appendix B",
+                     "| Files | Year |\n|---|---|\n| Appendix B | 2026 |",
                      "  ```text\n  Appendix B\n  ```", "  | Files | Year |\n  |---|---|\n  | Appendix B | 2026 |",
                      "\n\n  Appendix B", "  <!-- Appendix B -->"):
             with self.subTest(body=body):
@@ -148,6 +151,25 @@ Lee and the editor.
                 self.assertIn("Separate restriction", out)
                 self.assertNotIn("Appendix B", out)
                 self.assertAdvisory(self.lint("--audit", self.record), "check possible continuation")
+
+    def test_unsupported_labels_and_broken_table_wraps_prompt_review(self):
+        self.record.write_text(header() + """- __Hold__ · Ask before remaking Figure 3.
+- __Next__ · File the report.
+
+| Item | Condition |
+|---|---|
+| __Hold__ · Ask first | Figure 3 |
+| **Hold** · Original tables | Before the author accepts corrections |
+and the archive confirms receipt.
+""")
+        out = self.status()
+        self.assertIn("Entries 1 · Gaps 4", out)
+        for line in (8, 9, 13, 15):
+            self.assertIn(f"state.md:{line} ·", out)
+        self.assertIn("Original tables", out)
+        self.assertNotIn("Figure 3", out)
+        self.assertNotIn("archive confirms", out)
+        self.assertAdvisory(self.lint("--audit", self.record), "check possible continuation")
 
     def test_closing_a_step_or_section_cannot_release_a_hold(self):
         self.record.write_text(header() + """- **Current work** · Report

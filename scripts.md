@@ -285,8 +285,9 @@ Get approval before moving anything and preserve links and history.
 Each [record](standard.md#current-work) appears with its source and line
 numbers. Tables include the column names. Checked steps and closed
 sections are history. Inspect surviving holds, unchecked steps and pending
-transfers there. Keep numbered plans in place. Follow a `Next` pointer
-to check the original step and owner. Review gaps at the source, including
+transfers there. Keep numbered plans outside task bullets. Indent wrapped
+steps and their owners under the step number. Follow a `Next` pointer to
+check the original step and owner. Review gaps at the source, including
 missing owners, unlabelled restrictions and suspected hidden or misspelled
 fields. Indent a wrapped line two more spaces. Fence examples. Put a literal
 `<!--` in backticks so it cannot hide later records. A search can miss
