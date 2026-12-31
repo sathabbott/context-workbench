@@ -1813,7 +1813,11 @@ class LinkTests(Base):
                                   "line 18: broken link (a%00b.md): ", "line 18: broken link (nnnn",
                                   "line 23: broken link (gone-later.md)")
         self.assertNotIn("\x00", out)
-        self.assertEqual(len(out.splitlines()), 8)
+        # Link checking treats the arrow as text, so the last link still
+        # matters. The separate record scan flags the open delimiter.
+        self.assertEqual(out.count("broken link ("), 8)
+        self.assertIn("audit: line 20: current work: unclosed comment", out)
+        self.assertEqual(len(out.splitlines()), 9)
         if os.path.exists(os.path.join(root, "context", "main", "STATE.md")):  # names ignore case here
             self.assertIn("on disk it is context/main/state.md; the link works only where file names ignore case", out)
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")

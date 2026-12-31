@@ -281,7 +281,8 @@ numbers. Tables include the column names. Checked steps and closed
 sections are history. Inspect surviving holds, unchecked steps and pending
 transfers there. A gap points to the source. Review missing owners,
 unlabelled restrictions and suspected hidden or misspelled fields.
-Text in code fences is an example. A search can miss unusual wording.
+Fence examples. Put a literal `<!--` in backticks so it cannot hide
+the following records. A search can miss unusual wording.
 
 **Read the last line** for active files (including the index), entries,
 gaps and exit status. Missing lines, mismatched totals or a missing footer

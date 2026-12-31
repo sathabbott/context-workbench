@@ -72,7 +72,7 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
-    from workbench_markdown import (CODE_SPAN, OLD_NAMES, cell_path, cells, header_fields, index_rows,
+    from workbench_markdown import (CODE_SPAN, LIST_ITEM, OLD_NAMES, cell_path, cells, header_fields, index_rows,
                                     loose_close, loose_fence, printable, table_rows)
     from workbench_status import scan
     from workbench_scope import (HOME_FILES, HOME_HELP, has_old_startup, home_state,
@@ -126,7 +126,6 @@ SETEXT = re.compile(r" {0,3}(?:=+|-+)[ \t]*")
 LINE_SUFFIX = re.compile(r"(.+?):L?\d+(?:[-:]L?\d+)?")
 NOT_SCHEME = re.compile(r"[^:/]+:L?\d+(?:[-:]L?\d+)?(?:[#?].*)?")  # name.sh:12 is a file and a line, not a URL
 QUOTE = re.compile(r" {0,3}>")
-LIST_ITEM = re.compile(r"[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 TABLE_ROW = re.compile(r"[ \t]*\|")
 HTML_ID = re.compile(r"<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
 

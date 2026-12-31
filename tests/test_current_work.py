@@ -157,7 +157,7 @@ class CurrentWorkTests(suite["Base"]):
         self.assertNotIn("PRIVATE_VALUE", out)
 
     def test_incomplete_outranks_structural_errors(self):
-        for opening in ("```md", "<!--"):
+        for opening in ("```md", "<!--", "Stop <!-- check"):
             self.record.write_text(header() + f"- **Hold** ·\n{opening}\n- **Hold** · Hidden\n")
             out = self.status(expected=2)
             self.assertIn("unclosed", out)
@@ -244,6 +244,24 @@ class CurrentWorkTests(suite["Base"]):
         out = self.status(self.home)
         self.assertIn("Home topic", out)
         self.assertNotIn("Not part", out)
+
+    def test_list_examples_do_not_create_work_or_hide_real_holds(self):
+        self.record.write_text(header() + """1. An example
+
+    ```markdown
+    - **Hold** · Numbered example
+    ```
+
+- ~~~markdown
+  - **Hold** · Another example
+  ~~~
+
+- **Hold** · Real restriction
+""")
+        out = self.status()
+        self.assertIn("Real restriction", out)
+        self.assertNotIn("example", out)
+        self.assertIn("Entries 1 · Gaps 0", out)
 
     def test_handoff_scope_and_obsolete_done_labels(self):
         self.record.write_text(header() + """## Done: edits

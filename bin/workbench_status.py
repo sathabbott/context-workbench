@@ -3,12 +3,13 @@ import re
 from dataclasses import dataclass, field
 from difflib import get_close_matches
 
-from workbench_markdown import CODE_SPAN, cells, loose_close, loose_fence
+from workbench_markdown import CODE_SPAN, LIST_ITEM, cells, loose_close, loose_fence
 
-LABELS = ("Current work", "Next", "Hold", "Waiting for")
-FIELD = re.compile(r"(?:\*\*(Current work|Next|Hold|Waiting for)\*\*(?:[ \t]*·|$)|(Owner):)[ \t]*(.*)")
+LABELS = "Current work|Next|Hold|Waiting for"
+NEAR = LABELS.lower().split("|") + ["owner"]
+FIELD = re.compile(rf"(?:\*\*({LABELS})\*\*(?:[ \t]*·|$)|(Owner):)[ \t]*(.*)")
 ITEM = re.compile(r"([ \t]*)- +(?:\[([ xX])\] +)?(.*)")
-EXTRA_FIELD = re.compile(r"\*\*(?:Current work|Next|Hold|Waiting for)\*\*\s*·")
+EXTRA_FIELD = re.compile(rf"\*\*(?:{LABELS})\*\*\s*·")
 POSSIBLE = re.compile(r"\b(?:hold|holds(?=\s*[:·])|until|do not|must not|don['’]t|embargo|"
                       r"waiting for|current work|retain|pending transfer|handoff pending|keep .{0,40}dormant)\b|"
                       r"\bowner\s*:|\*\*\s*next\b", re.I)
@@ -21,8 +22,7 @@ def possible(text):
     if POSSIBLE.search(text):
         return True
     for name in re.findall(r"\*\*([^*\n]{2,18})\*\*", text):
-        if get_close_matches(name.strip().lower(), ("current work", "next", "hold", "waiting for", "owner"),
-                             n=1, cutoff=0.72):
+        if get_close_matches(name.strip().lower(), NEAR, n=1, cutoff=0.72):
             return True
     return False
 
@@ -60,7 +60,12 @@ def visible(lines, result):
                     result.gap(number, "possible record in a quotation")
                 yield number, ""
                 continue
-            fence = loose_fence(raw, in_list)
+            # A fence may start on a list marker or in its indented body.
+            item = LIST_ITEM.match(raw)
+            if item:
+                in_list = True
+            opening = " " * item.end() + raw[item.end():] if item else raw
+            fence = loose_fence(opening, in_list)
             if fence:
                 start = number
                 yield number, ""
@@ -82,7 +87,7 @@ def visible(lines, result):
                 if opening:
                     comment = number
         if kept.strip() and not kept.startswith((" ", "\t")):
-            in_list = bool(ITEM.fullmatch(kept))
+            in_list = bool(LIST_ITEM.match(kept))
         yield number, kept
     if fence:
         result.gap(start, "unclosed code fence", 2)
