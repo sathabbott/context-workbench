@@ -366,7 +366,7 @@ def _plain_placement_allowed(folder, body, writing):
     # Only reads of the exact workspace marker can use that exception.
     if writing or not body.startswith(f"Context root: {folder} · standard: "):
         return False
-    return _masked_plain(folder, Scope([folder]))
+    return masked_plain(folder, Scope([folder]))
 
 
 def instruction_path(folder, *, writing=False):
@@ -803,11 +803,11 @@ def read_placement(project, source, scope):
     """Return the masking decision and confirmed parent rules together."""
     project = _absolute(project)
     scope = scope if scope is not None and scope.dirs else Scope([project])
-    masked = _masked_plain(project, scope)
+    masked = masked_plain(project, scope)
     return masked, _validate_saved_basis(project, source, scope, empty_git_mount=masked)
 
 
-def _masked_plain(project, scope):
+def masked_plain(project, scope):
     """Recognize a sandbox mask without overlooking a repository's private record."""
     from workbench_git import empty_git_mount
     masked = empty_git_mount(project, scope)

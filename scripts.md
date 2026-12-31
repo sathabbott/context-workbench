@@ -230,8 +230,10 @@ with no partial chain.
   - The search starts in `dir` and works upward. It looks for
     `context/README.md` starting with `---` and a `status:` line in
     the header. In a plain workspace, a marker must name the physical
-    folder. A marked root with a missing or unrecognisable index
-    stops discovery.
+    folder. With a personal installation, `--chain` uses that folder’s
+    parent even if a sandbox shows an empty, read-only `.git`. A saved
+    repository placement still needs Git metadata. A marked root with
+    a missing or unrecognisable index stops discovery.
   - A path alone doesn’t verify the instructions. [Lint the root](#two-checks-you-can-run-now)
     to check the marker, including `Context root: .` at a Git
     repository top. Scoped project discovery also needs access to

@@ -18,21 +18,7 @@ SOURCE = Path(RUN_TESTS["AGENTS"])
 class ProjectRootTests(Base):
     minors = (6, 5, 4)
 
-    def test_generated_plain_pair_under_read_only_git_mount(self):
-        from unittest.mock import patch
-        from workbench_scope import RECORD, ScopeError, instruction_path
-
-        root = Path(self.path("plain project"))
-        source = self.project_source(root, ".agents/context-workbench")
-        install = ("install", "--project", root, "--within", root)
-        self.assert_done(self.local_command(source, *install, "--standalone"))
-        self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
-        self.record_verification(root)
-        rules = root / "WORKBENCH.md"
-        original = rules.read_text()
-        marker = root / ".git"
-        marker.mkdir()
-
+    def masked_commands(self, root, source):
         # Simulate only the filesystem flag on this directory, including in
         # the child commands started by status and audit.
         runner = Path(self.path("mount.py"))
@@ -68,6 +54,64 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                                     cwd=root, env=self.env, capture_output=True, text=True, timeout=30)
             return result.returncode, result.stdout, result.stderr
 
+        return masked
+
+    def test_personal_chain_under_read_only_git_mount(self):
+        from workbench_scope import RECORD
+
+        outer = Path(self.make_root())
+        root = outer / "plain project"
+        target = root / "src"
+        target.mkdir(parents=True)
+        source = Path(self.agents)
+        self.assert_done(self.run_bin("context-init", "--roots-file", "none", root))
+        lookup = ("bin/context-root", "--chain", target)
+        expected = self.local_command(source, *lookup, cwd=root)
+        chain = self.assert_done(expected)
+        self.assertIn(f"Root: {outer}\nRead: {outer}/AGENTS.md\nRoot: {root}\n", chain)
+        self.assertIn(f"Read: {root}/WORKBENCH.md\nTask root: {root}\n", chain)
+
+        marker = root / ".git"
+        marker.mkdir()
+        masked = self.masked_commands(root, source)
+        self.assertError(self.local_command(source, *lookup, cwd=root), "git worktree list")
+        self.assertEqual(masked(*lookup), expected)
+        (marker / "HEAD").touch()
+        self.assertError(masked(*lookup), "git worktree list")
+        (marker / "HEAD").unlink()
+
+        rules = root / "WORKBENCH.md"
+        original = rules.read_text()
+        for wrong in (".", str(outer)):
+            rules.write_text(original.replace(str(root), wrong, 1))
+            self.assertError(masked(*lookup), "marker")
+        rules.write_text(original)
+        record = root / RECORD
+        self.write(record, "Repository placement\n")
+        self.assertError(masked(*lookup), "Git tracking and ignore checks")
+        record.unlink()
+        record.parent.rmdir()
+        record.parent.symlink_to(outer, target_is_directory=True)
+        self.assertError(masked(*lookup), "symlink")
+        record.parent.unlink()
+        self.write(outer / "context/README.md", "damaged")
+        self.assertError(masked(*lookup), "malformed")
+
+    def test_generated_plain_pair_under_read_only_git_mount(self):
+        from unittest.mock import patch
+        from workbench_scope import RECORD, ScopeError, instruction_path
+
+        root = Path(self.path("plain project"))
+        source = self.project_source(root, ".agents/context-workbench")
+        install = ("install", "--project", root, "--within", root)
+        self.assert_done(self.local_command(source, *install, "--standalone"))
+        self.assert_done(self.local_command(source, "bin/context-init", "--within", root, root))
+        self.record_verification(root)
+        rules = root / "WORKBENCH.md"
+        original = rules.read_text()
+        marker = root / ".git"
+        marker.mkdir()
+        masked = self.masked_commands(root, source)
         lookup = ("bin/context-root", "--within", root)
         self.assertError(self.local_command(source, *lookup, root), "placement")
         self.assertEqual(masked(*lookup, root), (0, str(root) + "\n", ""))
