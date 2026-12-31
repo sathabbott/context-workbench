@@ -1,0 +1,305 @@
+"""Current work uses the existing project files. These checks never launch a client."""
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import sys
+
+suite = runpy.run_path(str(Path(__file__).with_name("run-tests")))
+header = suite["header"]
+index = suite["index"]
+
+
+class CurrentWorkTests(suite["Base"]):
+    minors = (6, 5, 4)
+
+    def setUp(self):
+        super().setUp()
+        self.project = Path(self.make_root())
+        self.use_pair(self.project)
+        self.context = self.project / "context"
+        self.record = self.context / "main/state.md"
+        self.marker_file = self.project / "WORKBENCH.md"
+        self.index = self.context / "README.md"
+
+    def status(self, *args, expected=0):
+        code, out, err = self.run_bin("context-status", *args, cwd=self.project)
+        self.assertEqual((code, err), (expected, ""), out + err)
+        self.assertTrue(out.endswith(f" · Exit {expected}\n"), out)
+        self.assertIn("no permission", out)
+        return out
+
+    def test_records_show_scopes_sources_and_owner_slots(self):
+        text = """## Now
+
+- **Current work** · Review appendix. See [limits](#limits).
+  - Owner: Lee
+  - [ ] **Next** · Ask for corrected data.
+    - Owner: unassigned
+    - **Waiting for** · The editor
+      will provide the data.
+  - **Hold** · Do not send the appendix pending approval.
+  - **Hold** · Retain raw files until the archive confirms receipt.
+- [ ] **Current work** · Independent route
+  - Owner: River
+  - **Next** · Proceed with the approved draft.
+    - Owner: River
+
+### Limits
+
+- **Hold** · No public distribution of the draft
+  until [the release decision](#decision).
+"""
+        self.record.write_text(header() + text)
+        before = {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
+        out = self.status()
+        self.assertIn("Entry 1 · context/main/state.md", out)
+        for n, line in enumerate(text.splitlines(), 8):
+            if line and not line.startswith("#"):
+                self.assertIn(f"{n} | {line}\n", out)
+        self.assertIn("Files 2 · Entries 3 · Gaps 0", out)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
+        self.assertClean(self.lint(str(self.record)))
+
+    def test_closing_a_step_or_section_cannot_release_a_hold(self):
+        self.record.write_text(header() + """- **Current work** · Report
+  - Owner: Kai
+  - [x] **Next** · Sent report
+    - **Hold** · Do not publish before June.
+    - **Hold** · Keep draft for a year.
+  - [x] **Next** · Finished task
+## Done: analysis
+- **Current work** · Obsolete task
+  - Owner: former worker
+  - **Hold** · pending transfer from Pat to Lee, attempt 3 at r6. Stop changes.
+  - [ ] **Next** · Check delivery
+- [x] Released copies. Retain a month.
+## Now
+- **Hold** · Unrelated restriction
+""")
+        out = self.status()
+        for part in ("Sent report", "Do not publish", "Keep draft", "attempt 3 at r6. Stop changes.",
+                     "Check delivery", "Unrelated restriction", "state.md:11 · review surviving",
+                     "state.md:12 · review surviving", "state.md:19 · check"):
+            self.assertIn(part, out)
+        for part in ("Finished task", "former worker", "Released copies"):
+            self.assertNotIn(part, out)
+
+    def test_task_and_hold_rows_keep_original_header_and_escaped_pipes(self):
+        text = r"""| Material | Condition | Evidence |
+|:---|---|---:|
+| **Hold** · A\|B | until 2030 | [letter](decision.md) |
+| **Hold** · X | release unconfirmed | ask the editor |
+| **Current work** · Check | Owner: Lee | **Waiting for** · editor |
+"""
+        self.record.write_text(header() + text)
+        out = self.status()
+        self.assertEqual(out.count("8 | | Material"), 3)
+        for line in text.splitlines()[2:]:
+            self.assertIn(line, out)
+        self.assertIn("Entries 3 · Gaps 0", out)
+        self.record.write_text(header() + text + "| **Hold** · Wrong count | missing |\n")
+        self.assertIn("cell count", self.status(expected=1))
+
+    def test_only_records_are_live_but_ambiguous_text_is_visible_as_gaps(self):
+        self.record.write_text(header() + """~~~~md
+```
+- **Hold** · fenced example
+~~~
+~~~~
+````
+```
+- **Hold** · also fenced
+````
+> - **Hold** · quoted stop
+<!--
+- **Next** · commented action
+-->
+- **Hlod** · a typo
+- [x] Done. Do not share.
+- **Current work** · Task `<!--`
+  - **Next** · `publish`
+  - **Hold** · Stop
+""")
+        out = self.status()
+        for phrase in ("fenced", "quoted stop", "commented action", "typo", "Done. Do not"):
+            self.assertNotIn(phrase, out)
+        for phrase in ("`<!--`", "`publish`", "in a quotation", "in a comment", "state.md:21", "state.md:22"):
+            self.assertIn(phrase, out)
+        self.assertEqual(out.count("missing owner"), 2)
+        self.assertClean(self.lint(str(self.record)))
+
+    def test_bad_structure_fails_only_after_verification_including_candidates(self):
+        self.record.write_text(header() + """  - **Next** · PRIVATE_VALUE
+- **Current work** ·
+  - Owner: A
+  - Owner: B
+   - **Next** · badly nested
+- **Hold** ·
+| **Hold** · orphan row | explanation |
+""")
+        body = self.marker_file.read_text()
+        for marker in ("", " · version v0.6.0", " · verified v0.5.7"):
+            self.marker_file.write_text(body.replace(" · verified v0.6.0", marker))
+            self.assertClean(self.lint(str(self.record)))
+            out = self.assertAdvisory(self.lint("--audit", str(self.record)), "current work")
+            self.assertNotIn("PRIVATE_VALUE", out)
+            self.assertIn("PRIVATE_VALUE", self.status(expected=1))
+        for version in ("v0.6.0-rc.1", "v0.6.0"):
+            self.marker_file.write_text(body.replace("v0.6.0", version))
+            out = self.assertProblems(self.lint(str(self.record)), "bad nesting", "duplicate owner", "empty",
+                                      "table header")
+            self.assertNotIn("PRIVATE_VALUE", out)
+        self.assertProblems(self.lint(cwd=self.project), "current work")
+        suite["CentralAuditTests"].stub_install(self)
+        out = self.assertProblems(self.run_bin("context-audit", self.project), "current work")
+        self.assertNotIn("PRIVATE_VALUE", out)
+
+    def test_incomplete_outranks_structural_errors(self):
+        for opening in ("```md", "<!--"):
+            self.record.write_text(header() + f"- **Hold** ·\n{opening}\n- **Hold** · Hidden\n")
+            out = self.status(expected=2)
+            self.assertIn("unclosed", out)
+            self.assertIn("empty Hold", out)
+            self.assertNotIn("Hidden", out)
+            code, out, err = self.lint(str(self.record))
+            self.assertEqual(code, 2)
+            self.assertIn("unclosed", err)
+            self.assertIn("empty Hold", out)
+
+    def test_index_folders_only_active_bodies_and_no_links(self):
+        self.index.write_text(index(("Tasks", [("main/", "active", "Tasks")])))
+        for status in ("history", "reference"):
+            (self.record.parent / (status + ".md")).write_bytes(header(status).encode() + b"\xff")
+        self.record.write_text(header() + "- **Hold** · Selected topic\n")
+        other = self.project / "notes/hidden.md"
+        self.write(other, header() + "- **Hold** · Never print this\n")
+        self.write(self.project / "logs/out.md", other.read_text())
+        out = self.status()
+        self.assertIn("Selected topic", out)
+        self.assertNotIn("Never print", out)
+        alias = self.context / "main/alias.md"
+        alias.symlink_to(other)
+        self.incomplete("link")
+        alias.unlink()
+        os.link(other, alias)
+        self.incomplete("one link")
+        alias.unlink()
+        self.write(alias, "# No header\n")
+        self.incomplete("header")
+        self.write(alias, header())
+        self.write(self.context / "main/other/AGENTS.md", "nested boundary")
+        self.incomplete("nested project")
+
+    def incomplete(self, phrase):
+        code, out, err = self.run_bin("context-status", self.project)
+        self.assertEqual(code, 2, out + err)
+        self.assertNotIn("Never print", out + err)
+        self.assertNotIn(" · Exit 0", out)
+        self.assertIn(phrase, err)
+
+    def test_no_missing_root_or_incomplete_inventory_looks_empty(self):
+        self.assertError(self.run_bin("context-status", self.tmp), "no single task root")
+        self.index.write_text(index())
+        self.incomplete("missing from")
+        self.index.write_text(index(("Tasks", [("main/", "active", "Tasks"), ("lost.md", "active", "Lost")])))
+        self.incomplete("missing file")
+        self.record.unlink()
+        self.record.parent.rmdir()
+        self.index.write_text(index())
+        self.assertIn("Entries 0 · Gaps 0", self.status())
+
+    def test_project_local_and_explicit_boundaries(self):
+        from workbench_scope import PROJECT_STANDARD, basis_text
+        source = self.project / ".agents/context-workbench"
+        shutil.copytree(self.agents, source)
+        self.marker_file.unlink()
+        marker = f"Context root: {self.project} · standard: {PROJECT_STANDARD} · verified v0.6.0"
+        self.write(self.project / "AGENTS.md", marker + "\n" + basis_text(self.project, "standalone", source))
+        self.record.write_text(header() + "- **Hold** · Project only\n")
+        no_git = Path(self.tmp, "no-git")
+        no_git.mkdir()
+        (no_git / "python3").symlink_to(sys.executable)
+        self.env["PATH"] = str(no_git)
+        for args in ([], ["--within", self.project]):
+            r = subprocess.run([sys.executable, "-IB", source / "bin/context-status", *args, self.project],
+                               cwd=self.tmp, capture_output=True, text=True, env=self.env, timeout=30)
+            self.assertEqual((r.returncode, r.stderr), (0, ""), r)
+            self.assertIn("Project only", r.stdout)
+        self.assertError(self.run_bin("context-status", "--within", self.home, self.project), "outside")
+        self.assertError(self.run_bin("context-status", self.project), "configured Workbench checkout")
+
+    def test_home_requires_an_explicit_target_and_never_enumerates_home(self):
+        scope = Path(self.bin, "workbench_scope.py")
+        scope.write_text(scope.read_text().replace("pwd.getpwuid(os.getuid()).pw_dir", repr(self.home)))
+        self.assertEqual(self.run_bin("context-init", "--home", self.home)[0], 0)
+        self.write(Path(self.home, "context/README.md"), index(("Tasks", [("state.md", "active", "Task")])))
+        self.write(Path(self.home, "context/state.md"), header() + "- **Hold** · Home topic\n")
+        child = Path(self.home, "other")
+        child.mkdir()
+        self.write(child / "irrelevant.md", "- **Hold** · Not part of home\n")
+        self.assertError(self.run_bin("context-status", child), "only home")
+        self.assertError(self.run_bin("context-status", Path(self.home, "notes")), "outside notes")
+        out = self.status(self.home)
+        self.assertIn("Home topic", out)
+        self.assertNotIn("Not part", out)
+
+    def test_handoff_scope_and_obsolete_done_labels(self):
+        self.record.write_text(header() + """## Done: edits
+- **Current work** · Finished assignment
+  - Owner: former owner
+## Current
+- **Current work** · Check draft. Publisher is editor.
+  - Owner: Jo
+  - **Hold** · Handoff pending (transfer 2, r4). Owner: Jo.
+    Stop edits to this draft. Proposed owner: Kim.
+- **Hold** · Separate embargo. Release unconfirmed.
+""")
+        out = self.status()
+        self.assertNotIn("Finished assignment", out)
+        for part in ("Publisher is editor", "transfer 2, r4", "Owner: Jo.", "Stop edits to this draft",
+                     "Proposed owner: Kim.", "Release unconfirmed", "Entries 2 · Gaps 0"):
+            self.assertIn(part, out)
+        self.record.write_text(header() + "Keep that branch dormant.\n")
+        self.assertIn("state.md:8 · check", self.status())
+
+    def test_invalid_rows_and_late_unavailable_coverage(self):
+        self.record.write_text(header() + """| Task | Worker | Step |
+|---|---|---|
+| **Current work** · Check | Owner: Jo | Owner: Lee |
+| **Current work** · Print | Owner: Jo | **Hold** · One **Hold** · Two |
+| **Current work** · Archive | Owner: Kim | **Next** · Pack |
+| **Hold** · | Retain | Open |
+""")
+        out = self.status(expected=1)
+        for part in ("duplicate task owner", "one field per cell", "step owner separately", "empty field"):
+            self.assertIn(part, out)
+        self.record.write_bytes(header().encode() + b"\xff")
+        self.incomplete("UTF-8")
+        self.assertEqual(self.lint(str(self.record))[0], 2)
+
+    def test_replaced_active_file_never_discloses_another_body(self):
+        command = runpy.run_path(str(Path(self.bin, "context-status")))
+        source = command["active_files"](self.project)
+        self.assertEqual(next(source)[0], self.index)  # all headers checked
+        self.record.rename(self.record.with_suffix(".saved"))
+        self.record.write_text(header("history") + "Private history\n")
+        with self.assertRaisesRegex(ValueError, "file changed"):
+            next(source)
+
+    def test_linked_checkout_finds_the_owning_root_before_scanning(self):
+        self.make_repo(self.project, {"README": "project\n"})
+        self.marker_file.write_text(self.marker_file.read_text().replace(str(self.project), "."))
+        self.git(self.project, "add", "WORKBENCH.md")
+        self.git(self.project, "commit", "-qm", "Use repository marker")
+        child = Path(self.path("linked"))
+        self.git(self.project, "worktree", "add", "-qd", str(child))
+        self.record.write_text(header() + "- **Hold** · Owner checkout\n")
+        shutil.rmtree(child / "context")
+        (child / "AGENTS.md").unlink()
+        (child / "WORKBENCH.md").unlink()
+        self.assertError(self.run_bin("context-status", "--within", child, child), "permitted")
+        out = self.status("--within", child, "--within", self.project, child)
+        self.assertIn("Owner checkout", out)
+        self.assertIn(str(self.project), out)

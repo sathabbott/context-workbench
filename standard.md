@@ -460,14 +460,9 @@ and one table per area (template: `templates/index.md`).
 | Who can take over? | The task’s owner and any pending [transfer](#transfer-a-task) |
 
 - **State file**
-  - Give each active task one clearly labelled current section in
-    the file that owns it. Point there from the index and `AGENTS.md`.
-  - Say what the task covers, who owns it, what’s done, what’s
-    next (or “nothing”) and what to read before continuing. A heading
-    or old plan on its own can’t tell a reader which task is current.
-  - Update the section as work changes. When the task finishes,
-    relabel old headings that could still look current. Keep their
-    contents as dated history.
+  - Keep one [current record](#current-work) per task in active
+    `context/` Markdown. Use stable pointers from the index and
+    `AGENTS.md`. Update the record where it lives.
 - **Session log**
   - Append one entry per session. Give the date in the user’s time
     zone with its label, what changed, the decisions and where to
@@ -477,6 +472,60 @@ and one table per area (template: `templates/index.md`).
   - Use the project’s existing upkeep log or start one if needed.
     Follow the project’s writer assignments. A check across several
     projects returns proposed repairs to each owner.
+
+### Current work
+
+Use the lines you need from this [example](templates/current-work.md).
+The task tells the next reader what happened, what to read and what
+can happen next. Write “nothing” if no action remains.
+
+```markdown
+- **Current work** · Table 2 sent. See [report](report.md).
+  - Owner: Lee
+  - [ ] **Next** · Request the corrected export.
+    - Owner: unassigned
+  - **Waiting for** · Compare the tables once the editor sends the export.
+  - **Hold** · Keep the report within the team until the author approves Table 2.
+```
+
+- **Write one fact once.** Start a task or standalone `Hold` at the
+  left margin. Use `- ` and two spaces per level. Indent wrapped lines
+  two more spaces. Keep a record together. Fence examples. Quotes
+  and comments never carry live work.
+- **Name the owner of each task and step.** Use `Owner: unassigned`
+  for a step awaiting pickup. A missing owner needs clarification.
+  Never inherit the task owner. Only `Current work` and `Next` can take
+  a checkbox. Keep existing step numbers and plans. Point each `Next`
+  to an actionable step and its source. Give independent work its own record.
+- **Keep limits precise.** Repeat `Waiting for` and `Hold` under the task
+  or the step they affect. Say who can resolve a dependency and what waits.
+  For a hold, keep the scope, exact restriction, authority, evidence and
+  release condition. Link each affected task to any separate hold. Rules,
+  prohibitions and permissions stay in [instructions](#principles).
+- **Before acting**, read the task and linked limits. Before adding work
+  or taking an irreversible action such as sharing or deletion, check for
+  applicable standalone holds across the root. Use [private status](scripts.md#current-work)
+  if authorized or check the current sections in scope. A gap pauses the
+  affected action. Keep a task-only readiness check narrow.
+
+For a simple table, start the first cell with `**Hold** ·` or
+`**Current work** ·`. Keep the header and one complete record per row.
+Escape pipes as `\|`. A task row can use one field per other cell.
+`Owner:` there belongs to that task only. Use a list for step owners.
+
+```markdown
+| Material | Release condition | Evidence |
+|---|---|---|
+| **Hold** · Original tables | Retain until the editor accepts corrections | Editor’s letter |
+```
+
+**Finishing a step checks its box. Ending a duty ends that assignment.**
+Neither releases a hold. Before closing a task, marking a section
+`## Done: …` or retiring a file, move surviving holds, promises and open
+work to active records. Preserve links and dated history. The writer
+removes a live hold only with evidence that its own condition was met
+or its authority released it. Log that evidence in the same update.
+A release starts no work.
 
 ### Start a planned step
 
@@ -532,7 +581,8 @@ for the full procedure. The *publisher* is the one person or chat who
 edits the ownership record.
 
 1. **Record the pause.** The publisher records the pending transfer in
-   the task section with a fresh attempt label. The outgoing owner stays
+   a `Hold` with the publisher, scope, stop, intended recipient, saved
+   version and fresh attempt label. The outgoing owner stays
    named and stops work on that scope. Every session honors the stop,
    including a fresh session, until the publisher records the switch
    or a withdrawal.
@@ -956,6 +1006,11 @@ skill folders to use, including when you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`
 <a id="changes-and-adoption"></a>
 
 ## Project upgrades and verification
+
+Adopting v0.6 requires [converting all live work](upgrade-v0.6.md#plan-the-conversion),
+including restrictions inside completed items. Keep the earlier verified
+release until the whole project passes. An installation update alone
+cannot establish adoption.
 
 The [version field](versioning.md#2-check-your-project) marked `verified`
 records the latest Workbench release the project has been verified

@@ -57,8 +57,10 @@ stays open. Delivery means confirmed receipt. A promised recheck stays
 assigned until done or explicitly released. A later request needs a
 [current assignment](../workbench-handoff/SKILL.md#check-a-request).
 
-1. **Settle just that duty.** Release only its own holds within your
-   authority. Keep independent approvals, access limits, other duties
+1. **End just that duty.** Checking a step or ending the duty releases
+   no hold. Keep each [hold](../../standard.md#current-work) until its
+   authority releases it or its own condition is met. The writer records
+   the evidence when removing it. Keep approvals, access limits, other duties
    and running jobs with their controllers. Leave unfinished work
    without an owner paused. If the whole chat retires, stop new work
    and account for every duty. Even if the publisher retires, keep a
@@ -70,7 +72,8 @@ assigned until done or explicitly released. A later request needs a
    history and link the dated result and revision. Distinguish who
    wrote the record, who actually received the result (or delivery
    unconfirmed) and who gets what next (or “none”). Keep open work and
-   holds explicit. Read back and lint. An unchanged repeat needs no edit.
+   holds visible outside any closing section. Link affected work.
+   Read back and lint. An unchanged repeat needs no edit.
    Without a root use the agreed handback. Create nothing.
 3. **If another writer must save or a save fails**, honor the release
    immediately. Withhold affected requests. Give the user a note for

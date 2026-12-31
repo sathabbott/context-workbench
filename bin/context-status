@@ -1,0 +1,165 @@
+#!/usr/bin/env -S python3 -IB
+"""Show private current work for one confirmed root after startup."""
+import argparse
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+BIN = Path(__file__).resolve().parent
+sys.path.insert(0, str(BIN))
+try:
+    from workbench_markdown import header_fields, index_rows, printable
+    from workbench_scope import Scope, ScopeError, context_marker, has_instructions, is_home, walk_tree
+    from workbench_status import scan
+except ModuleNotFoundError as e:
+    print(f"context-status: missing {e.name}. Use a complete trusted installation.", file=sys.stderr)
+    sys.exit(2)
+
+
+def task_root(args):
+    """Ask this installation's discovery command, including its placement checks."""
+    if ".." in Path(args.dir).parts or "notes" in (s.casefold() for s in Path(os.path.abspath(args.dir)).parts):
+        raise ScopeError("use a physical task folder outside notes, without '..'")
+    target = os.path.abspath(args.dir)
+    scope = Scope.for_script(args.within, __file__, target=target)
+    lookup = BIN / "context-root"
+    if not stat.S_ISREG(lookup.lstat().st_mode):
+        raise ScopeError("expected a regular context-root in the trusted installation")
+    command = [sys.executable, "-IB", str(lookup)]
+    for directory in scope.dirs:
+        command.extend(["--within", directory])
+    discovery = subprocess.run([*command, target], capture_output=True)
+    if discovery.returncode:
+        raise ScopeError(os.fsdecode(discovery.stderr).strip() or "discovery failed")
+    roots = os.fsdecode(discovery.stdout).splitlines()
+    if len(roots) != 1 or not os.path.isabs(roots[0]):
+        raise ScopeError("no single task root found. Confirm the project and its instructions")
+    root = scope.checked(roots[0])
+    if is_home(root) and not is_home(target):
+        raise ScopeError("only home found. Select a project or request the enabled home itself")
+    try:
+        os.lstat(os.path.join(root, ".git"))
+        expected = "."
+    except FileNotFoundError:
+        expected = root
+    if context_marker(root) != f"Context root: {expected}":
+        raise ScopeError("missing or mismatched root marker. Check the project instructions")
+    return Path(root)
+
+
+def read_file(scope, path, expected=None):
+    """Read a header only, or the same active file after the inventory."""
+    scope.checked(path)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ScopeError(f"{path}: expected a regular file with one link")
+    # Do not prefetch reference and history bodies. Check the opened
+    # file again before a second read can disclose replacement content.
+    with path.open("rb", buffering=0) as stream:
+        current = os.fstat(stream.fileno())
+        signature = (current.st_dev, current.st_ino, current.st_mtime_ns, current.st_size)
+        if not os.path.samestat(info, current) or (expected and signature != expected):
+            raise ScopeError(f"{path}: file changed during the check")
+        if expected:
+            return stream.read().decode("utf-8").splitlines()
+        lines = [stream.readline().decode("utf-8").rstrip("\r\n") for _ in range(7)]
+    problems, fields = header_fields(lines)
+    if problems:
+        raise ScopeError(f"{path}: check the seven-line header with context-lint")
+    return fields["status"], signature
+
+
+def active_files(root):
+    """Validate the index and every header before reading any topic body."""
+    context = root / "context"
+    scope = Scope([str(context)])
+    index = context / "README.md"
+    status, checked = read_file(scope, index)
+    if status != "active":
+        raise ScopeError("expected an active context/README.md")
+    lines = read_file(scope, index, checked)
+    named = set()
+    for n, name, problem in index_rows(lines):
+        if problem:
+            raise ScopeError(f"context/README.md:{n}: check the index row with context-lint")
+        named.add(name)
+
+    def fail(error):
+        raise error
+
+    found = set()
+    active = []
+    for folder, dirs, files in walk_tree(str(context), scope, fail):
+        base = Path(folder)
+        dirs.sort()
+        if (has_instructions(files) or any(name.casefold() in {".git", "notes", "logs", "context", ".agents"}
+                                          for name in dirs + files)):
+            raise ScopeError(f"{base}: check for private files or a nested project before scanning")
+        for name in dirs:
+            found.add(str((base / name).relative_to(context)) + "/")
+        for name in sorted(files):
+            path = base / name
+            if path == index or name == ".DS_Store":
+                continue
+            rel = path.relative_to(context)
+            if not stat.S_ISREG(path.lstat().st_mode):
+                raise ScopeError(f"{path}: link or special file, not followed")
+            if str(rel) not in named and not any(str(p) + "/" in named for p in rel.parents):
+                raise ScopeError(f"{path}: missing from context/README.md")
+            found.add(str(rel))
+            if name.lower().endswith(".md"):
+                status, checked = read_file(scope, path)
+                if status == "active":
+                    active.append((path, checked))
+    if named - found:
+        raise ScopeError("missing file or folder named in context/README.md. Check with context-lint")
+    yield index, lines
+    for path, checked in active:
+        yield path, read_file(scope, path, checked)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
+                                     epilog="Full active context access required. 0 complete (check caveats), "
+                                            "1 structural errors, 2 incomplete. No authorization implied.")
+    parser.add_argument("--within", action="append", default=[], metavar="DIR",
+                        help="permitted absolute directory for discovery (repeatable)")
+    parser.add_argument("dir", nargs="?", default=".", help="task folder (default current folder)")
+    root = task_root(parser.parse_args())
+    count = entries = gaps = status = 0
+    print(f"Private current work in {printable(str(root))}")
+    print("Active context Markdown only. Check loaded rules and holds in instructions separately.")
+    print("Missing labels prove nothing. This grants no permission. Reopen sources before acting.")
+    for path, lines in active_files(root):
+        result = scan(lines, index=path == root / "context/README.md")
+        status = max(status, result.status)
+        count += 1
+        gaps += len(result.gaps)
+        name = printable(str(path.relative_to(root)))
+        for entry in result.entries:
+            entries += 1
+            print(f"Entry {entries} · {name}")
+            for n in entry:
+                print(f"  {n} | {printable(lines[n - 1])}")
+        for n, message, severity in result.gaps:
+            kind = ("Review", "Error", "Incomplete")[severity]
+            print(f"{kind} · {name}:{n} · {message}")
+    print(f"Files {count} · Entries {entries} · Gaps {gaps} · Exit {status}")
+    return status
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ScopeError, UnicodeError) as e:
+        detail = f"{e.filename}: {e.strerror}" if isinstance(e, OSError) else str(e)
+        if isinstance(e, UnicodeError):
+            detail = "invalid UTF-8 in the selected context"
+        print(f"context-status: incomplete. {printable(detail)}", file=sys.stderr)
+        sys.exit(2)
+    except Exception as e:
+        print(f"context-status: incomplete. Internal error ({type(e).__name__})", file=sys.stderr)
+        sys.exit(2)

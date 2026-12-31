@@ -177,7 +177,9 @@ Only when the user asks for one. First decide with the user which kind
      Leave the field unrecorded until the choice is in place.
 4. If there is content for it, create the first area:
    `context/<area>/state.md` from `templates/header.md`, and a table for the
-   area in `context/README.md`. A session log, when one is needed:
+   area in `context/README.md`. Use [current work](../../standard.md#current-work)
+   for live records only. Leave an empty root empty.
+   A session log, when one is needed:
    `logs/<topic>.md` from `templates/log.md`.
 5. Lint the whole root with `context-lint <root>`. Require no output and exit 0.
 6. If successful `context-init` created this root's `AGENTS.md` and `WORKBENCH.md` and
@@ -206,6 +208,9 @@ Only when the user asks for one. First decide with the user which kind
    `AGENTS.md`; what gets split and how; what happens to large data files;
    the *Old names* rows. Include any memory the user wants you to read or
    preserve, along with where it can go.
+   Include [all live work](../../upgrade-v0.6.md#plan-the-conversion)
+   and restrictions, even in finished items. Check the saved records
+   with [private status](../../scripts.md#current-work) before verification.
 3. **Follow the agreed plan in small steps. Lint each one.** For an
    existing Workbench root, start
    [Upgrade a project](../workbench-maintain/SKILL.md#upgrade-a-project)

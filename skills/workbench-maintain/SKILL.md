@@ -130,6 +130,12 @@ Give generated files predictable names and locations.
 
 ## Tidy a state file
 
+Before closing a section or changing a file from active to reference
+or history, check even completed steps for surviving work. Move open
+promises and [holds](../../standard.md#current-work) to active records
+first. Preserve their wording, links, scope and separate release terms.
+Log the evidence for any release. A closed task alone releases nothing.
+
 When finished sections (relabelled `## Done: …` by the `workbench-plan`
 skill) crowd a state file, or the user asks to tidy it after a task is
 done:
@@ -414,7 +420,11 @@ with installation owner approval. Keep the same limits across threads.
 
 For [v0.5 to v0.6](../../upgrade-v0.6.md), prepare audit callers, confirm
 any home edit and check each project installation with matching tools.
-One refusal pauses a shared switch. Check [inline rules](#move-to-workbenchmd).
+[Plan the full conversion](../../upgrade-v0.6.md#plan-the-conversion)
+of each adopting root before switching. A declined required refresh or
+uncertain compatibility pauses a shared switch. A safe approved refresh
+can proceed if a project defers its content edits. Keep its previous
+marker and affected work paused. Check [inline rules](#move-to-workbenchmd).
 Switch once to the verified commit. Confirm placement and checkout.
 [Preview all roots](#check-sizes-before-an-upgrade) before refresh.
 [Review the diff](../../upgrade-v0.6.md#review-the-project-rules) before
@@ -505,6 +515,10 @@ a separate final check.
    success result. Silence alone proves nothing. On failure or missing
    evidence keep the line, name the problem and offer repair. Continue
    only independent permitted work.
+   Before first recording v0.6 or later, require [private status](../../scripts.md#current-work)
+   exit 0 with every gap accounted for. For an upgrade, confirm the
+   [whole conversion and fresh pickup](../../upgrade-v0.6.md#finish-the-conversion).
+   An empty new project needs no invented task.
 4. **Check authority.** On read-only work report the result and defer.
    The owner must approve the first `verified` entry during setup or
    upgrade. Between final releases, advance a patch automatically only
@@ -562,8 +576,10 @@ Start only on request or to finish authorized setup or migration.
    separately from line one. A personal root with the older section
    still needs the reviewed replacement. Preserve custom text and the
    owner’s patch choice. Check the new reminder and retained scoped
-   checks in each project installation. Check fresh
-   startup and audit reminders before recording either mode.
+   checks in each project installation. [Convert and compare all active work](../../upgrade-v0.6.md#finish-the-conversion)
+   before verification in either mode. Require strict status exit 0,
+   disposition of every gap, whole-root lint, audit, installation checks,
+   fresh startup and pickup with audit reminders in each required client.
    Verification after a deferral still starts at step 1 of *Verify a release*.
    A `verified` or old `version` field identifies completed minor steps.
    Only `verified` establishes verification. For a current legacy version,

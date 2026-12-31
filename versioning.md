@@ -157,6 +157,11 @@ evidence is missing or out of date. Reuse steps you can confirm.
      - Keep that checkout. Reuse the installation owner’s confirmation
        or [check the public release](#verify-the-release-on-main).
        Stop on a conflict with the release or changelog.
+   - For [v0.6 adoption](upgrade-v0.6.md#plan-the-conversion), plan the
+     full conversion before switching or editing. A safe, approved
+     refresh can proceed while one project’s conversion waits. Keep
+     that project’s earlier marker and affected work paused. A declined
+     required refresh or uncertain compatibility stops a shared switch.
    - **Need a different checkout version?**
      - Follow [Update](#update) through [Reinstall and check](#reinstall-and-check).
        Check access before switching and preview the projects before
@@ -188,7 +193,8 @@ evidence is missing or out of date. Reuse steps you can confirm.
    - A project refresh can update recognized rules. A personal project
      edit needs separate approval.
      Have collaborators update before sharing a new field.
-4. **Open a fresh chat in the project.** Give it the release and check
+4. For v0.6, [apply and check all active records](upgrade-v0.6.md#finish-the-conversion)
+   before verifying. **Open a fresh chat in the project.** Give it the release and check
    results. Ask
 
    > Use workbench-maintain to upgrade this project. Show me which

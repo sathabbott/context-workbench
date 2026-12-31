@@ -1,7 +1,7 @@
 ---
 status: active
 topic: upkeep log for this repository's own context root, newest last
-as-of: 2026-12-30 · America/Chicago · tester program retired
+as-of: 2026-12-30 · America/Chicago · current work in the repository
 read-when: before upgrading, moving or retiring this repository's context files; append an entry after each upkeep change
 superseded-by: —
 ---
@@ -116,3 +116,9 @@ its then-current adoption was recorded as `change 3`.
   The [v0.5.0 procedure](https://github.com/sathabbott/context-workbench/blob/v0.5.0/tester-migration.md)
   preserves the old steps. Keep the branch available for existing clones.
   No change to this repository’s verified release.
+
+## 2026-12-30 · America/Chicago · Current work
+
+- Marked the [branch restriction](../context/state.md#now) as a standalone
+  hold so it remains visible after retirement. Preserved the recovery
+  link, approval rules and `verified v0.5.0`. Release verification is separate.

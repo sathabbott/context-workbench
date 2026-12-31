@@ -22,7 +22,8 @@ superseded-by: —
   update automatically after matching changes reach `main` and the
   site build passes. [Preview changes locally](../CONTRIBUTING.md#preview-the-guides).
 - **Updates.** [Verify from the trusted starting copy](../versioning.md#verify-the-release-on-main).
-  Keep the old branch dormant. [Migrated clones can still request it](../versioning.md#check-old-fetch-settings).
+- **Hold** · Keep the old `testers` branch dormant and available.
+  [Migrated clones can still request it](../versioning.md#check-old-fetch-settings).
 - **Future releases.** Verify the release tree and checks before merging.
   Verify the approved commit on `main` before tagging. Each
   [tag push](../CONTRIBUTING.md#public-tags) needs separate approval.

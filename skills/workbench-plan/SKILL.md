@@ -36,7 +36,8 @@ or a route for incoming work or results is moving to the new chat.
 
 1. Find the root and locate the task through its index. Leave project-wide
    searches, logs and inputs alone. Read the existing task section on its
-   own and wait for the result. A confirmed absence of a root or task
+   own and wait for the result. Check linked limits within scope.
+   Never add a root-wide status scan to this check. A confirmed absence of a root or task
    record skips this check. Check the step's own entry. `Owner: unassigned`
    is clear even when someone owns the whole task. If someone else owns
    the step, ownership is unclear or a transfer is pending, stop checking
@@ -181,7 +182,11 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
    progress, owners, holds and next actions in the task section alone.
    Fix a misleading row for this plan only if authorized to edit it.
    Otherwise flag it for the writer. Starting a step grants no index edits.
-2. Reread the state file. Update the task's current section.
+2. Reread the state file. Update the [current record](../../standard.md#current-work).
+   Keep plan numbers. Use `Next` for each actionable step or a link
+   to it. Link further steps. Keep separate scopes independent. Put
+   decisions and what waits under `Waiting for`. Give paused work a
+   scoped `Hold`. Check standalone limits before adding new tasks.
    Include the goal, scope, completion check, owner, steps
    (`[ ]` or `[x]`), next action, open questions, risks and what to read.
    Record accepted decisions and reasons once, here or in the indexed
@@ -191,8 +196,9 @@ In a root, follow [State, logs and tasks](../../standard.md#state-logs-and-tasks
    mappings, personal overrides, accounts and messaging grants out of
    shared files.
 
-   Record the worker and writer when assigning each step. Until then
-   use `Owner: unassigned`. A suggested chat title isn't an owner.
+   Name each step’s worker on its own `Owner:` line and identify the
+   writer. Until assigned use `Owner: unassigned`. Neither a proposed
+   title nor owning the whole task assigns a step.
    The owner updates the task's section, unless the plan names a
    coordinator to do it. If whoever updates the record is unavailable,
    ask the user who should do it.
@@ -240,14 +246,16 @@ new chat. End this turn unless the user also explicitly asked you to start.
   actions. For a
   [transfer](../workbench-handoff/SKILL.md#pause-confirm-switch), wait for
   the publisher's switch and read it back before acting.
-- Tick finished steps and record decisions. If the coordinator owns
+- Tick finished steps and record decisions. Keep holds and promises
+  open. Only their own release conditions can end them. If the coordinator owns
   the record, send them the update. Check that the index description
   from startup still fits. Report a mismatch outside your edit scope.
 - When the plan changes, edit the affected part of the current section to
   say what is true now. Record the change and its reason in the log.
 - [Close each duty](../workbench-roles/SKILL.md#end-an-assignment) at
   its agreed stop, even if other steps remain open.
-- When the task is done, say so in the section and relabel its heading
+- Before closing, move surviving obligations to active records and
+  link them from affected tasks. Then relabel the finished heading
   (for example `## Done: fit the signal peak (2026-11-12)`), keeping its
   content as dated history. If the old heading is linked, keep its anchor
   above the new heading. To move finished sections out of a crowded state

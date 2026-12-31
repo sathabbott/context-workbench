@@ -53,7 +53,9 @@ reply loop.
    The publisher follows the recording steps in
    [Refresh → Save](../workbench-refresh/SKILL.md#save-before-stopping-or-starting-fresh)
    to record the result, unfinished work, holds and first next step. Keep the
-   owner named and add a visible pending line with the scope, stop, intended
+   outgoing `Owner:` line. Name the publisher. Put the pending line
+   in a visible [`Hold`](../../standard.md#current-work) outside quotes
+   and code blocks. Include the scope, stop, intended
    recipient and a version that identifies the saved inputs and results,
    including relevant uncommitted changes. Give each attempt a fresh label
    such as `transfer 1`. Use a new label if a withdrawn or superseded
@@ -82,7 +84,8 @@ reply loop.
    keep the pause and get a fresh acknowledgment.
    Verify any [routes that can still send work to the old owner](exceptions.md#when-work-or-routing-is-still-active)
    before switching. In a single edit, name the confirmed owner and clear the
-   pending line. Read the task section back to verify. Record the transfer
+   transfer hold only. Other holds and promises survive. Read the task
+   section back to verify. Record the transfer
    once in the dated topic log entry with the attempt label and a pointer
    to the task section. Keep the completed label beside the new owner so
    an interrupted log write can be checked. Use
@@ -108,9 +111,12 @@ analysis still chooses the background. To transfer just part of a task,
 see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 **Before** · In `context/state.md` under *Fit*
 
-> Owner: count chat. Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending. After the switch, check the fit range and ask the user to choose the background.
->
-> Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat.
+```markdown
+- **Current work** · Fit r2. Publisher is count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events.
+  - Owner: count chat
+  - **Waiting for** · After the switch, check the range and ask the user to choose the background.
+  - **Hold** · Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat.
+```
 
 **Paste in the fit chat**
 
@@ -118,14 +124,20 @@ see [Hand over sample B](../../tutorial/README.md#hand-over-sample-b).
 
 **Example only. Bring back the fit chat’s actual reply and confirm which chat sent it.**
 
-> Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat. I summed the four CSV bins. The total matches the saved 1,930 events. No fit or background choice yet. I’ll check the range and ask about the background after reading back the switch.
+> `- **Hold** · Handoff pending (transfer 1, fit r2) · Count chat stopped on the fit. Proposed owner: fit chat.` I summed the four CSV bins. The total matches the saved 1,930 events. No fit or background choice yet. I’ll check the range and ask about the background after reading back the switch.
 
 Count chat verifies the recipient and rechecks the evidence and routes in
 [step 3](#pause-confirm-switch) before recording the switch.
 
 **After** · In the same *Fit* section
 
-> Owner: fit chat (transfer 1 complete). Publisher: count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events (fit r2). Fit and background choice pending. After the switch, check the fit range and ask the user to choose the background.
+```markdown
+- **Current work** · Fit r2. Publisher is count chat. Four bins from 110–114 GeV in `data/spectrum.csv` total 1,930 events.
+  - Owner: fit chat (transfer 1 complete)
+  - **Next** · Check the range and ask the user to choose the background.
+    - Owner: fit chat
+  - **Waiting for** · Fit waits for the user’s background choice.
+```
 
 Count chat reads this back and logs `Transfer 1, fit r2 moved from count chat to fit chat (context/state.md#fit)` once. Fit chat opens the state file and checks the new owner and cleared pending line before it starts.
 

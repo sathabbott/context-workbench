@@ -45,6 +45,9 @@ def prepare(text):
     <BLANKLINE>
         - Child
 
+    >>> prepare("[Record](templates/current-work.md)").strip() == f"[Record]({BLOB}templates/current-work.md)"
+    True
+
     >>> example = "```text\n> - Parent\n>   - Child\n```\n"
     >>> prepare(example) == example
     True
@@ -70,7 +73,8 @@ def prepare(text):
                 if link.type != "link_open":
                     continue
                 href = link.attrGet("href")
-                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md", "bin/verify-release.py"}
+                if not (href in {"LICENSE", "rules.md", "templates/WORKBENCH.md",
+                                 "templates/current-work.md", "bin/verify-release.py"}
                         or href.startswith(("skills/", "example/"))):
                     continue
                 for n in range(*token.map):

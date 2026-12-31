@@ -55,6 +55,13 @@ stay open until completed or released. Check late results against the
 current owner and revision before using them. Saved plans put progress
 in the task record so the index stays useful as work moves on.
 
+### Find current work and surviving holds
+
+[Record live work](standard.md#current-work) in the files that own it.
+Finishing a task leaves each hold in force until separately released.
+[`context-status`](scripts.md#current-work) shows private records and
+flags gaps. Lint enforces structure after v0.6 verification.
+
 ### Audit reminders can come with exit 0
 
 `context-lint --audit` and `context-audit` return 0 with reminders,
@@ -74,6 +81,8 @@ Follow the [v0.5 to v0.6 guide](upgrade-v0.6.md) in the incoming release.
    other users of this installation. Agree on any enabled home edit.
    Check and back up each project installation on the matching version.
    If one declines the required refresh, pause the shared switch.
+   [Plan all active work](upgrade-v0.6.md#plan-the-conversion) for each
+   adopting root, including continuing holds in completed items.
 2. **Before refresh** · [Preview all affected roots](scripts.md#preview-an-upgrade).
    For project installs [review the private diff](upgrade-v0.6.md#review-the-project-rules)
    and protect custom text before replacing the managed block.
@@ -81,7 +90,8 @@ Follow the [v0.5 to v0.6 guide](upgrade-v0.6.md) in the incoming release.
 3. **Each adopting project** · Update collaborators first. Replace the
    old personal startup section with the short one, keeping local rules.
    The installer handles recognized home text. Review the shorter
-   project instructions and scoped checks. Confirm the minimum, fresh
+   project instructions and scoped checks. [Convert and check the records](upgrade-v0.6.md#finish-the-conversion).
+   Confirm the minimum, fresh
    startup, audit reminders and pickup before recording verification.
 
 ## v0.5.0 (2026-12-17)
