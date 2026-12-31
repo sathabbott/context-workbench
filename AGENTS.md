@@ -34,7 +34,7 @@ scripts, templates and skills that support it. The project follows its own stand
 | `make-it-yours.md` | Where personal rules and skills go, with worked examples. |
 | `scripts.md` | What each script does, exactly. |
 | `install` | Install, check and uninstall the Workbench's wiring, for a person or inside one project. |
-| `bin/` | `context-root`, `context-init`, `context-lint`, `context-audit`, `verify-release.py`. |
+| `bin/` | `context-root`, `context-init`, `context-status`, `context-lint`, `context-audit`, `verify-release.py`. |
 | `skills/` | The skills install links into both tools: `workbench-setup`, `workbench-plan`, `workbench-roles`, `workbench-handoff`, `workbench-refresh`, `workbench-check`, `workbench-maintain`, `workbench-help`. |
 | `templates/` | Templates the scripts and the skills fill in. |
 | `tests/run-tests` | The test suite. |

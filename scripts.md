@@ -10,6 +10,7 @@ with your actual paths.
 | I want to… | Use |
 |---|---|
 | Find the [folder that owns these files](#context-root-dir) | `context-root` |
+| [Find tasks and holds in one project](#current-work) | `context-status [dir]` |
 | [Check a project or a changed file](#context-lint---audit-path) | `context-lint` |
 | [Check links, dates, sizes and permissions](#audit-findings) | `context-lint --audit` |
 | [Review permission markers in one instruction file](#context-lint---audit-permissions-absolute_instruction_file) | `context-lint --audit-permissions ABSOLUTE_INSTRUCTION_FILE` |
@@ -33,6 +34,9 @@ failed before continuing.
 
 - **`context-root`**
   - 0 with a path identifies the root. Silence with 0 means **no root**.
+- **`context-status`**
+  - 0 can include gaps to review. A 1 means a broken record. Read the
+    [last line](#current-work) to check for missing output.
 - **`context-lint`**
   - Plain lint is silent on 0. A 1 means a violation.
   - With `--audit-permissions`, 0 means no markers. A 1 means review
@@ -253,6 +257,60 @@ with no partial chain.
     `dir` or the main worktree crosses a symlink.
   - An unreadable file or folder, or a failed Git command inside a
     checkout, also yields exit 2.
+
+## Current work
+
+Run `bin/context-status [--within DIR]... [dir]` **after startup** in a
+private session with permission to read the whole project’s active context.
+For a project installation keep `--within` and its other approved directories.
+Use the selected installation’s script. In a personal project run
+
+```bash
+~/.agents/context-workbench/bin/context-status
+```
+
+It uses [root discovery](#context-root-dir) from the named or current folder.
+It checks just that root’s index and headers and reads active Markdown in
+`context/`, including folders listed as a group. For enabled home select
+home itself. Finding only home from another folder stops the scan.
+It never follows links to other records, reads logs, searches a list of
+projects or changes files.
+
+Use a physical path outside `notes/`. Inside `context/`, names such
+as `notes`, `logs`, `context`, `.agents`, `.git` or a project instruction
+file stop the scan. Even a lint-clean folder can look like private
+material or a nested project. Check the boundary with the owner.
+Get approval before moving anything and preserve links and history.
+
+Each [record](standard.md#current-work) appears with its source and line
+numbers. Tables include the column names. Checked steps and closed
+sections are history. Inspect surviving holds, unchecked steps and pending
+transfers there. Keep numbered plans outside task bullets. Indent wrapped
+steps and their owners under the step number. Follow a `Next` pointer to
+check the original step and owner. Review gaps at the source, including
+missing owners, unlabelled restrictions and suspected hidden or misspelled
+fields. Indent a wrapped line two more spaces. Fence examples. Put a literal
+`<!--` in backticks so it cannot hide later records. A search can miss
+unusual wording.
+
+**Read the last line** for active files (including the index), entries,
+gaps and exit status. Missing lines, mismatched totals or a missing footer
+mean incomplete evidence. Reopen the named files. A complete scan can
+still miss a rule, an unwritten decision or a newer change. Read the
+instructions separately. This report gives no permission to act.
+
+| Exit | What to do |
+|---|---|
+| 0 | Account for each review notice, even if no entries appeared. |
+| 1 | Fix empty or misplaced fields, duplicate owners or broken labelled rows. |
+| 2 | Resolve incomplete checks first. Check access, headers, index coverage, links on disk, nested projects and unclosed fences or comments. |
+
+Status applies these checks even before verification. In `context-lint`,
+new record findings are audit reminders only until the project records
+`verified` for v0.6 or later, including a v0.6 candidate. Then definite
+errors fail plain lint and incomplete checks return 2. Missing owners
+and ambiguous prose remain reminders. Lint and aggregate audits give
+locations and reasons without printing the records.
 
 ## `context-lint [--audit] [PATH...]`
 

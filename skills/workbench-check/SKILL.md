@@ -218,6 +218,10 @@ contact an external service only when authorized.
    - Compare examples with governing rules and defaults with code.
      Check decisions and open findings against later approvals, changes
      and evidence. Keep the reasons for superseded or declined advice.
+   - For a full authorized scan, compare [private status](../../scripts.md#current-work)
+     with the active sources. Account for gaps, including restrictions
+     under checked items or closed headings. Never send record text
+     with aggregate findings. A clean result cannot establish permission.
    - Compare owner, revision, writer and recipient with the current
      assignment. Check receipt, outstanding promises, transfers and holds.
      Verify future dates in the recorded time zone.

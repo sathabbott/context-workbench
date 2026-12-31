@@ -238,32 +238,38 @@ with (patch.object(os, "fstatvfs", side_effect=mount_flags),
     runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
-        def masked_lint(guarded_record=""):
+        def masked_command(guarded_record="", name="context-lint"):
             result = subprocess.run(
                 [sys.executable, "-IB", "-c", runner, marker, guarded_record,
-                 Path(self.bin, "context-lint"), project],
+                 Path(self.bin, name), project],
                 cwd=child, env=self.env, capture_output=True, text=True, timeout=30,
             )
             return result.returncode, result.stdout, result.stderr
 
-        self.assertClean(masked_lint())
+        self.assertClean(masked_command())
+        code, out, err = masked_command(name="context-status")
+        self.assertEqual((code, err), (0, ""), out + err)
+        self.assertIn("Gaps 0 · Exit 0", out)
+        self.assertError(self.run_bin("context-status", project), "root marker")
         self.assertError(self.lint(project, cwd=child), "git worktree list")
         record = project / RECORD
         self.write(record, "Repository install placement record\n")
-        self.assertError(masked_lint(), "Git metadata is unavailable for this repository's placement check")
+        self.assertError(masked_command(), "Git metadata is unavailable for this repository's placement check")
+        self.assertError(masked_command(name="context-status"), "placement")
         record.unlink()
         record.parent.rmdir()
         private_child = Path(self.make_root(project / "private-child"))
         private_notes = private_child / "notes"
         self.write(private_notes / record.name, "Private placement lookalike\n")
         record.parent.symlink_to(private_notes, target_is_directory=True)
-        code, out, error = masked_lint(str(record))
+        code, out, error = masked_command(str(record))
         self.assertEqual((code, out), (2, ""), error)
         self.assertNotIn("probed the placement record", error)
         self.assertIn("git worktree list", error)
+        self.assertError(masked_command(str(record), "context-status"), "symlink")
         record.parent.unlink()
         agents.write_text(instructions.replace(f"Context root: {project}", "Context root: .", 1))
-        self.assertError(masked_lint(), "git worktree list")
+        self.assertError(masked_command(), "git worktree list")
         marker.rmdir()
         self.git(project, "init", "-q")
         self.assertClean(self.lint(project, cwd=child))

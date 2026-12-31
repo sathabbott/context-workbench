@@ -50,7 +50,7 @@ anything you can't confirm.
    belongs: a decision and its reason in the state file (or the decisions
    file the index lists), a result in the task's section with a pointer to
    the file that holds it, a lesson in its topic file.
-4. **Update the task's current section** (add one if there is none) so a
+4. **Update the [current record](../../standard.md#current-work)** so a
    fresh session needs nothing from this conversation. Make sure it says
    what the task is, its scope and who is doing it (keep these, and any
    agreed plan with its steps, if they're there; tick the finished steps),
@@ -63,7 +63,10 @@ anything you can't confirm.
    - what is next, concrete enough to start on, or "nothing"
    - remaining holds, open questions and what to read before continuing.
 
-   If the task is finished, say so and relabel its heading
+   Keep separate owners on steps and check linked holds. Finished
+   steps and duties leave restrictions in force. Move surviving holds
+   and promises into active records before closing. Log the evidence
+   for any release. If the task is finished, relabel its heading
    (`## Done: <task> (YYYY-MM-DD)`). Keep existing links working.
    If the old heading is linked, keep its anchor above the new heading.
    Update `as-of`. Read back the changed section against the result
@@ -81,7 +84,7 @@ anything you can't confirm.
 
 ## Pick up (in the new session)
 
-1. Read the index, the task's current section and the last entries of the
+1. Read the index, the task's current section, linked holds and the last entries of the
    log. The files are the record, not an old conversation. If several
    tasks have current sections and the user didn't name one, ask which. If
    nothing is recorded yet, say so and ask what to work on.

@@ -18,7 +18,10 @@ decisions in files your next chat can read.
 
 **Agent** · I updated `context/state.md`.
 
-**Figure 3** · Old count. Omit from talk. Wait for approval to remake it.
+```markdown
+- **Hold** · Leave Figure 3 out of the talk. It uses the old count.
+- **Hold** · Ask before remaking Figure 3.
+```
 
 </details>
 

@@ -113,8 +113,9 @@ Use these optional Workbench tags for chat titles.
 Name a *publisher* to update the task record. With no agreed ownership
 record, leave the transfer pending.
 
-1. The publisher records the pending transfer, fresh label and saved
-   version. The old owner stays named and pauses that part.
+1. The publisher records a [`Hold`](standard.md#current-work) with the
+   pending transfer, fresh label, saved version, recipient, scope and stop.
+   The old owner stays named and pauses that part.
 2. Name the source and exact read-only check. The recipient returns
    what they checked, the pending line, scope, holds and next action.
 3. The publisher verifies who replied and that the evidence still

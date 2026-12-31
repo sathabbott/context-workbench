@@ -1813,7 +1813,11 @@ class LinkTests(Base):
                                   "line 18: broken link (a%00b.md): ", "line 18: broken link (nnnn",
                                   "line 23: broken link (gone-later.md)")
         self.assertNotIn("\x00", out)
-        self.assertEqual(len(out.splitlines()), 8)
+        # Link checking treats the arrow as text, so the last link still
+        # matters. The separate record scan flags the open delimiter.
+        self.assertEqual(out.count("broken link ("), 8)
+        self.assertIn("audit: line 20: current work: unclosed comment", out)
+        self.assertEqual(len(out.splitlines()), 9)
         if os.path.exists(os.path.join(root, "context", "main", "STATE.md")):  # names ignore case here
             self.assertIn("on disk it is context/main/state.md; the link works only where file names ignore case", out)
         self.write(os.path.join(root, "AGENTS.md"), self.marker(root) + "\n\n# proj\n\nSee [it](context/nope.md).\n")
@@ -3317,7 +3321,8 @@ class OldPythonTests(unittest.TestCase):
 
     def test_scripts_parse_on_python_3_8(self):
         import ast
-        for name in ("bin/context-root", "bin/context-init", "bin/context-lint", "bin/context-audit", "install"):
+        for name in ("bin/context-root", "bin/context-init", "bin/context-lint", "bin/context-audit",
+                     "bin/context-status", "bin/workbench_status.py", "bin/workbench_markdown.py", "install"):
             with self.subTest(name):
                 with open(os.path.join(AGENTS, name), encoding="utf-8") as f:
                     ast.parse(f.read(), filename=name, feature_version=(3, 8))
@@ -3326,6 +3331,7 @@ class OldPythonTests(unittest.TestCase):
 if __name__ == "__main__":
     sys.path.insert(0, os.path.join(AGENTS, "bin"))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from test_current_work import CurrentWorkTests
     from test_install_version import InstallVersionTests
     from test_private_settings import PrivateSettingsTests
     from test_project_install import ProjectInstallTests

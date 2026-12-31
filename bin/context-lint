@@ -72,6 +72,9 @@ sys.path.insert(0, os.path.join(INSTALL_DIR, "bin"))
 try:
     import workbench_changelog
     import workbench_git
+    from workbench_markdown import (CODE_SPAN, LIST_ITEM, OLD_NAMES, cell_path, cells, header_fields, index_rows,
+                                    index_path_text, loose_close, loose_fence, printable, table_rows)
+    from workbench_status import scan
     from workbench_scope import (HOME_FILES, HOME_HELP, has_old_startup, home_state,
                                  is_home, reject_home_notes, rule_minimum)
     from workbench_scope import (DEFAULT_BUDGET, INSTRUCTION_FILES, PRIVATE_PROJECT_SETTINGS, PROJECT_STANDARD, RECORD,
@@ -79,7 +82,8 @@ try:
                                  has_context_header, has_instructions, instruction_chain, instruction_descendants,
                                  uses_project_instructions, validate_read_basis, walk_tree)
 except ModuleNotFoundError as e:
-    if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git"}:
+    if e.name not in {"workbench_changelog", "workbench_scope", "workbench_git",
+                      "workbench_markdown", "workbench_status"}:
         raise
     print(f"context-lint: missing Workbench module {e.name}; use a complete checkout at {INSTALL_DIR}", file=sys.stderr)
     sys.exit(2)
@@ -90,16 +94,11 @@ SCOPE = None
 MAX_LINES = 10
 AUDIT_DAYS = 30
 AUDIT_FRACTION = 0.75
-HEADER_KEYS = ("status", "topic", "as-of", "read-when", "superseded-by")
-STATUSES = ("active", "reference", "history")
 IGNORED_NAMES = {".DS_Store"}
 STANDARD = "~/.agents/context-workbench/standard.md"
 STANDARD_FIELDS = {f"standard: {path}": path for path in (STANDARD, PROJECT_STANDARD)}
 
 HOME = os.path.expanduser("~")
-SEPARATOR_ROW = re.compile(r"^\|?(\s*:?-+:?\s*\|)+\s*:?-*:?\s*$")
-AS_OF = re.compile(r"(\d{4}-\d{2}-\d{2})(?: · .+)?")
-OLD_NAMES = re.compile(r"##\s+Old names\b", re.IGNORECASE)
 THIRD_PARTY = re.compile(r"##\s+Third-party checkouts\b", re.IGNORECASE)
 FROZEN = re.compile(r"##\s+Frozen instruction copies\b", re.IGNORECASE)
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -119,7 +118,6 @@ LINK = re.compile(r"(?<!\\)!?\[((?:[^\[\]\\]|\\.|\[(?:[^\[\]\\]|\\.)*\])*)\]\(\s
 # A footnote ([^1]: ...) is not one, nor is prose after a bracketed label.
 REFERENCE = re.compile(r" {0,3}\[(?!\^)(?:[^\[\]\\]|\\.)+\]:[ \t]*(<[^<>\n]*>|\S+)"
                        r"(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*")
-CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", re.DOTALL)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
 HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*")
@@ -128,10 +126,6 @@ SETEXT = re.compile(r" {0,3}(?:=+|-+)[ \t]*")
 LINE_SUFFIX = re.compile(r"(.+?):L?\d+(?:[-:]L?\d+)?")
 NOT_SCHEME = re.compile(r"[^:/]+:L?\d+(?:[-:]L?\d+)?(?:[#?].*)?")  # name.sh:12 is a file and a line, not a URL
 QUOTE = re.compile(r" {0,3}>")
-# Fences for the link check: indented more than 3 spaces only inside a list.
-LOOSE_FENCE = re.compile(r"([ \t]*)(`{3,}|~{3,})(.*)")
-LOOSE_FENCE_CLOSE = re.compile(r"([ \t]*)(`{3,}|~{3,})[ \t]*")
-LIST_ITEM = re.compile(r"[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 TABLE_ROW = re.compile(r"[ \t]*\|")
 HTML_ID = re.compile(r"<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
 
@@ -429,34 +423,7 @@ def read_header(path, standard):
     except OSError as e:
         raise LintError(f"{show(path)}: {e.strerror}")
     lines = [line.decode("utf-8", "replace").rstrip("\r\n") for line in raw]
-    if lines[0] != "---":
-        return [f"no header (the first line must be ---; see {standard or 'standard.md'}, The header)"], {}
-    if lines[6] != "---":
-        return ["header: line 7 must be --- (exactly seven lines: ---, five keys, ---)"], {}
-    problems, fields = [], {}
-    for number, line in enumerate(lines[1:6], start=2):
-        key, colon, value = line.partition(":")
-        if not colon or key not in HEADER_KEYS:
-            problems.append(f"header: line {number} is not one of {', '.join(HEADER_KEYS)}")
-        elif key in fields:
-            problems.append(f"header: {key} appears twice")
-        elif not value.strip():
-            problems.append(f"header: {key} is empty")
-        else:
-            fields[key] = value.strip()
-    if problems:
-        return problems, fields
-    if fields["status"] not in STATUSES:
-        problems.append("header: status must be active, reference or history")
-    match = AS_OF.fullmatch(fields["as-of"])
-    if match is None:
-        problems.append("header: as-of must be YYYY-MM-DD, optionally followed by ' · ' and what was checked")
-    else:
-        try:
-            fields["date"] = datetime.date.fromisoformat(match.group(1))
-        except ValueError:
-            problems.append(f"header: as-of {match.group(1)} is not a date")
-    return problems, fields
+    return header_fields(lines, standard)
 
 
 def superseded_problems(root, fields):
@@ -515,78 +482,6 @@ def check_size(report, path, size, budget, standard, *, instructions=False, what
 # --- Tables (the index, the third-party list) --------------------------------
 
 
-def table_rows(lines, wanted):
-    """(line number, row) for the data rows of the tables in the sections whose
-    heading (the last level-1 or level-2 heading, "" before any) wanted()
-    accepts. Fenced code blocks are skipped."""
-    rows, table, heading, fenced = [], [], "", False
-
-    def flush():
-        body = table[2:] if len(table) >= 2 and SEPARATOR_ROW.match(table[1][1]) else table
-        rows.extend((n, r) for n, r in body if not SEPARATOR_ROW.match(r))
-        table.clear()
-
-    for number, line in enumerate(lines, start=1):
-        stripped = line.strip()
-        if not fenced and stripped.startswith("|") and wanted(heading):
-            table.append((number, stripped))
-            continue
-        flush()
-        if stripped.startswith(("```", "~~~")):
-            fenced = not fenced
-        elif not fenced and re.match(r"#{1,2}\s", stripped):
-            heading = stripped
-    flush()
-    return rows
-
-
-def cell_path(row, base):
-    """(path, None) from a row's first cell, or (None, problem)."""
-    cell = first_cell(row)
-    match = re.fullmatch(r"`([^`]+)`", cell)
-    path = match.group(1).strip() if match else cell
-    if not path or re.search(r"[\s`]", path):
-        return None, f"the first cell must be a path relative to {base}, not {cell!r}"
-    parts = path.rstrip("/").split("/")
-    if path.startswith("/") or ".." in parts or "." in parts or "" in parts:
-        return None, f"{path} is not a plain path relative to {base}"
-    return path, None
-
-
-def first_cell(row):
-    out, i, text = [], 0, row[1:]
-    while i < len(text):
-        if text[i] == "\\" and i + 1 < len(text):
-            out.append(text[i:i + 2])
-            i += 2
-            continue
-        if text[i] == "|":
-            break
-        out.append(text[i])
-        i += 1
-    return "".join(out).strip()
-
-
-def cells(row):
-    """All the cells of a table row (escaped pipes kept), stripped."""
-    out, cell, i, text = [], [], 0, row[1:] if row.startswith("|") else row
-    while i < len(text):
-        if text[i] == "\\" and i + 1 < len(text):
-            cell.append(text[i:i + 2])
-            i += 2
-            continue
-        if text[i] == "|":
-            out.append("".join(cell).strip())
-            cell = []
-        else:
-            cell.append(text[i])
-        i += 1
-    rest = "".join(cell).strip()
-    if rest:
-        out.append(rest)
-    return out
-
-
 def folded(name):
     """A name as a case- and normalization-insensitive filesystem might match
     it (conservative: folds more than any filesystem does)."""
@@ -620,8 +515,7 @@ class Index:
                 lines = f.read().splitlines()
         except OSError as e:
             raise LintError(f"{show(self.readme)}: {e.strerror}")
-        for number, row in table_rows(lines, lambda heading: not OLD_NAMES.match(heading)):
-            path, problem = cell_path(row, "context/")
+        for number, path, problem in index_rows(lines):
             if problem:
                 self.bad.append((number, problem))
             else:
@@ -661,36 +555,6 @@ def slugs(text):
         if slug not in out:
             out.append(slug)
     return out
-
-
-def indent(text):
-    return len(text.expandtabs(4))
-
-
-def loose_fence(line, in_list):
-    """(run, indentation) of a fence opening on this line, or None: up to 3
-    spaces, or more inside a list (a backtick fence's info string holds no
-    backtick)."""
-    match = LOOSE_FENCE.fullmatch(line)
-    if match is None or (match.group(2)[0] == "`" and "`" in match.group(3)):
-        return None
-    if indent(match.group(1)) > 3 and not in_list:
-        return None
-    return match.group(2), indent(match.group(1))
-
-
-def loose_close(line, fence):
-    """The line closes the fence: the same character, at least as many, at
-    most 3 spaces deeper than the opening."""
-    run, depth = fence
-    match = LOOSE_FENCE_CLOSE.fullmatch(line)
-    return (match is not None and match.group(2)[0] == run[0] and len(match.group(2)) >= len(run)
-            and indent(match.group(1)) <= depth + 3)
-
-
-def printable(text):
-    """Text for a message, with control characters escaped."""
-    return "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
 
 
 def blanked(match):
@@ -833,6 +697,7 @@ class Root:
         self.agents = os.path.join(path, "AGENTS.md")
         self.instructions = str(instruction_path(path))
         self._repository = None
+        self._verified_records = None
         self.standard = STANDARD
         self.source = None
         self.select_standard()
@@ -1250,7 +1115,8 @@ class Root:
                 return
             rel = os.path.relpath(path, self.context)
             for number, row in self.index.naming(rel):
-                self.report.problem(path, f"no longer exists, but the index (context/README.md, line {number}) names {row}")
+                self.report.problem(path, f"no longer exists, but the index (context/README.md, line {number}) "
+                                          f"names {index_path_text(row)}")
             return
         if is_real_dir(path):
             for file in self.files_below(path):
@@ -1272,8 +1138,48 @@ class Root:
                 self.report.problem(path, "not covered by the index (context/README.md): add a row, or a folder row")
         if is_markdown(path):
             fields = check_markdown(self.report, self.path, path, self.budget, self.standard)
+            if fields.get("status") == "active":
+                self.check_records(path)
             if fields.get("status") != "history":
                 self.check_links(path)
+
+    def check_records(self, path):
+        """Use the recorded release even in a one-file check, never the installed version."""
+        if self._verified_records is None:
+            self._verified_records = False
+            if is_real_file(self.instructions):
+                try:
+                    with open(self.instructions, encoding="utf-8", errors="replace") as stream:
+                        field = workbench_changelog.checkpoint(stream.readline().rstrip("\r\n"), self.path)
+                    if field and field.startswith("verified "):
+                        self._verified_records = workbench_changelog.version_checkpoint(field)[:2] >= (0, 6)
+                except workbench_changelog.InvalidCheckpoint:
+                    pass  # The existing root marker check reports invalid fields.
+                except OSError as e:
+                    raise LintError(f"{show(self.instructions)}: {e.strerror}")
+        if not (self.report.audit or self._verified_records):
+            return
+        try:
+            with open(path, encoding="utf-8") as stream:
+                result = scan(stream.read().splitlines(), index=path == self.index.readme)
+        except UnicodeError:
+            detail = "cannot read current work as UTF-8"
+            if self._verified_records:
+                self.report.unavailable.append(f"{show(path)}: {detail}")
+            else:
+                self.report.heuristic(path, detail)
+            return
+        except OSError as error:
+            self.report.unavailable.append(f"{show(path)}: cannot read current work: {error.strerror}")
+            return
+        for number, message, severity in result.gaps:
+            detail = f"line {number}: current work: {message}"
+            if not self._verified_records or not severity:
+                self.report.heuristic(path, detail)
+            elif severity == 1:
+                self.report.problem(path, detail)
+            else:
+                self.report.unavailable.append(f"{show(path)}: {detail}")
 
     def index_unusable(self):
         """Report an index that can't be used, and say so."""
@@ -1290,22 +1196,27 @@ class Root:
             self.report.problem(index.readme, f"line {number}: {text}")
         for number, row in index.rows:
             target = os.path.join(self.context, row.rstrip("/"))
+            shown = index_path_text(row)
             if self.in_installation(target):
                 continue
-            if self.home or SCOPE is not None:
-                link = first_link(target)
-                if link is not None:
-                    self.report.problem(index.readme, f"line {number}: {row} goes through a symlink (never followed)")
+            try:
+                if (self.home or SCOPE is not None) and first_link(target) is not None:
+                    self.report.problem(index.readme,
+                                        f"line {number}: {shown} goes through a symlink (never followed)")
                     continue
-            st = lstat(target)
+                st = lstat(target)
+            except (LintError, ScopeError):
+                if shown == row:
+                    raise
+                raise LintError(f"{show(index.readme)}:{number}: cannot check {shown}") from None
             if st is None:
-                self.report.problem(index.readme, f"line {number}: {row} does not exist")
+                self.report.problem(index.readme, f"line {number}: {shown} does not exist")
             elif stat.S_ISLNK(st.st_mode):
-                self.report.problem(index.readme, f"line {number}: {row} is a symlink (never followed)")
+                self.report.problem(index.readme, f"line {number}: {shown} is a symlink (never followed)")
             elif row.endswith("/") and not stat.S_ISDIR(st.st_mode):
-                self.report.problem(index.readme, f"line {number}: {row} is not a folder")
+                self.report.problem(index.readme, f"line {number}: {shown} is not a folder")
             elif not row.endswith("/") and stat.S_ISDIR(st.st_mode):
-                self.report.problem(index.readme, f"line {number}: {row} is a folder; a folder row ends in /")
+                self.report.problem(index.readme, f"line {number}: {shown} is a folder; a folder row ends in /")
         for path in self.files_below(self.context):
             if path != index.readme and not is_link(path):
                 if not index.covers(os.path.relpath(path, self.context)):

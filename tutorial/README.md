@@ -98,13 +98,13 @@ instead. Hand over when a different chat should own the work from now on.
 
    The *publisher* is the one chat that updates the record, so two chats
    never write it at once. You’ll get a note to paste. In the state file,
-   sample B should now say a handoff is pending.
+   look for a `Hold` saying the sample B handoff is pending.
 3. **Open a new chat in the same folder and paste the note.** It should
    read the record, confirm the header `sample,event` and tell you
    what it’s taking over.
 4. **Take its reply back to the first chat.** Paste it and say which chat
    it came from. The first chat records the new owner. Check that the
-   pending line is gone from the state file.
+   transfer hold is gone and any unrelated holds are still in place.
 5. **Go back to the second chat.** If the first chat gave you a note for
    it, paste that too.
 
