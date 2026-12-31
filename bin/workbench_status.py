@@ -22,9 +22,13 @@ PLAN_OWNER = re.compile(r" +(?:[-*+] +)?Owner: *(.*)")
 LABEL_SHAPE = re.compile(r"\*\*([^*:\n]{2,18})(?:\*\*\s*[:·]|:\*\*)")
 
 
+def label_emphasis(text):
+    """Recognize emphasis for notices only, without rewriting fields or paths."""
+    return re.sub(r"(?<!\w)_{1,3}|_{1,3}(?!\w)", "**", text)
+
+
 def possible(text):
-    # Underscores can render as bold too. Flag them without accepting a field.
-    text = text.replace("__", "**")
+    text = label_emphasis(text)
     if POSSIBLE.search(text):
         return True
     for name in LABEL_SHAPE.findall(text):
@@ -238,6 +242,17 @@ def scan(lines, *, index=False):
         elif items:
             separated = True
 
+        # End the table before any other construct can consume this line.
+        after_row = False
+        if rows and not stripped.startswith("|"):
+            before = len(result.entries)
+            table(rows, done, result)
+            rows.clear()
+            after_row = (len(result.entries) > before and raw.strip()
+                         and not LIST_ITEM.match(line) and not HEADING.match(line))
+            if after_row:
+                result.gap(n, "check possible continuation, keep the full record in one row")
+
         # Keep numbered and checkbox plans in place. Their owners belong
         # to the nearest enclosing step, even after a blank or sub-list.
         level = len(line) - len(line.lstrip(" "))
@@ -258,15 +273,6 @@ def scan(lines, *, index=False):
             items.clear()
             rows.append((n, stripped))
             continue
-        after_row = False
-        if rows:
-            before = len(result.entries)
-            table(rows, done, result)
-            rows.clear()
-            after_row = (len(result.entries) > before and raw.strip()
-                         and not LIST_ITEM.match(line) and not HEADING.match(line))
-            if after_row:
-                result.gap(n, "check possible continuation, keep the full record in one row")
         if label:
             if not bullet[1]:
                 record(items, done, result)
@@ -278,7 +284,7 @@ def scan(lines, *, index=False):
         if (items and stripped and not bullet and line.startswith(" " * (items[-1].depth + 2))
                 and not FIELD.fullmatch(stripped) and not UNCHECKED.match(line)
                 and not stripped.startswith((">", "* ", "+ "))):
-            if LABEL_SHAPE.match(stripped) and possible(stripped):
+            if LABEL_SHAPE.match(label_emphasis(stripped)) and possible(stripped):
                 result.gap(n, "check possible mislabelled field in wrapped text")
             items[-1].continuation.append(n)
             items[-1].value += " " + stripped

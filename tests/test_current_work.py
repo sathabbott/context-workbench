@@ -252,6 +252,40 @@ Embargoed.
             self.assertIn(f"state.md:{n} · check", out)
         self.assertIn("Entries 1 · Gaps 7", out)
 
+    def test_underscore_labels_prompt_review_without_becoming_fields(self):
+        self.record.write_text(header() + """- _Hold_ · Ask first.
+- ___Hold___ · Confirm receipt.
+- **Current work** · Check wait_time and __init__.py.
+  __Hold:__ Keep locally.
+  __Hold__ · Ask first.
+  - Owner: Kim
+""")
+        out = self.status()
+        for number in (8, 9, 11, 12):
+            self.assertIn(f"state.md:{number} · check", out)
+        self.assertIn("Entries 1 · Gaps 4", out)
+        self.assertIn("Keep locally.", out)
+        self.assertNotIn("Confirm receipt.", out)
+
+    def test_owner_between_tables_keeps_each_hold_with_its_header(self):
+        self.record.write_text(header() + """1. Compare the tables
+   | Table | Limit |
+   |---|---|
+   | **Hold** · Table 2 | Until Lee replies |
+   - Owner: Kim
+   | Step | Evidence |
+   |---|---|
+   | **Hold** · Table 3 | Editor's letter |
+""")
+        out = self.status()
+        self.assertIn("Entries 2 · Gaps 0", out)
+        first, second = out.split("Entry 2 ·")
+        self.assertIn("Table | Limit", first)
+        self.assertIn("Table 2", first)
+        self.assertNotIn("Table | Limit", second)
+        self.assertIn("Step | Evidence", second)
+        self.assertIn("Table 3", second)
+
     def test_closed_table_warns_about_unchecked_steps(self):
         self.record.write_text(header() + """## Done: prior work
 | Scope | Status |
@@ -385,6 +419,7 @@ Embargoed.
 |---|---|
 | **Hold** · PRIVATE_VALUE | Editor |
 | **Hold**·PRIVATE_VALUE | Editor |
+| __Hold__·PRIVATE_VALUE | Editor |
 | - **Hold** · PRIVATE_VALUE | Editor |
 """)
         suite["CentralAuditTests"].stub_install(self)
@@ -394,6 +429,20 @@ Embargoed.
                 out = self.assertProblems(self.run_bin(*args), "first cell must be a path", "move live records")
                 self.assertNotIn("PRIVATE_VALUE", out)
         self.incomplete("index row")
+        # A filesystem error must keep the same privacy as a missing path.
+        self.index.write_text(self.index.read_text() + "| __Hold__·PRIVATE_VALUE" + "a" * 5000 + " | Editor |\n")
+        code, out, err = self.lint(str(self.index))
+        self.assertEqual(code, 2)
+        self.assertNotIn("PRIVATE_VALUE", out + err)
+        self.assertIn("cannot check", err)
+
+    def test_label_like_file_names_still_work_in_the_index(self):
+        name = "__Table__·limits.md"
+        self.write(self.context / name, header() + "Source material\n")
+        self.index.write_text(self.index.read_text() +
+                              f"\n## Files\n\n| File | Status |\n|---|---|\n| {name} | active |\n")
+        self.assertClean(self.lint(str(self.index)))
+        self.assertIn("Files 3", self.status())
 
     def test_nested_context_folder_stops_before_reading_its_index_body(self):
         self.write(self.context / "AGENTS.md", "nested project")

@@ -73,7 +73,7 @@ try:
     import workbench_changelog
     import workbench_git
     from workbench_markdown import (CODE_SPAN, LIST_ITEM, OLD_NAMES, cell_path, cells, header_fields, index_rows,
-                                    loose_close, loose_fence, printable, table_rows)
+                                    index_path_text, loose_close, loose_fence, printable, table_rows)
     from workbench_status import scan
     from workbench_scope import (HOME_FILES, HOME_HELP, has_old_startup, home_state,
                                  is_home, reject_home_notes, rule_minimum)
@@ -1115,7 +1115,8 @@ class Root:
                 return
             rel = os.path.relpath(path, self.context)
             for number, row in self.index.naming(rel):
-                self.report.problem(path, f"no longer exists, but the index (context/README.md, line {number}) names {row}")
+                self.report.problem(path, f"no longer exists, but the index (context/README.md, line {number}) "
+                                          f"names {index_path_text(row)}")
             return
         if is_real_dir(path):
             for file in self.files_below(path):
@@ -1195,22 +1196,27 @@ class Root:
             self.report.problem(index.readme, f"line {number}: {text}")
         for number, row in index.rows:
             target = os.path.join(self.context, row.rstrip("/"))
+            shown = index_path_text(row)
             if self.in_installation(target):
                 continue
-            if self.home or SCOPE is not None:
-                link = first_link(target)
-                if link is not None:
-                    self.report.problem(index.readme, f"line {number}: {row} goes through a symlink (never followed)")
+            try:
+                if (self.home or SCOPE is not None) and first_link(target) is not None:
+                    self.report.problem(index.readme,
+                                        f"line {number}: {shown} goes through a symlink (never followed)")
                     continue
-            st = lstat(target)
+                st = lstat(target)
+            except (LintError, ScopeError):
+                if shown == row:
+                    raise
+                raise LintError(f"{show(index.readme)}:{number}: cannot check {shown}") from None
             if st is None:
-                self.report.problem(index.readme, f"line {number}: {row} does not exist")
+                self.report.problem(index.readme, f"line {number}: {shown} does not exist")
             elif stat.S_ISLNK(st.st_mode):
-                self.report.problem(index.readme, f"line {number}: {row} is a symlink (never followed)")
+                self.report.problem(index.readme, f"line {number}: {shown} is a symlink (never followed)")
             elif row.endswith("/") and not stat.S_ISDIR(st.st_mode):
-                self.report.problem(index.readme, f"line {number}: {row} is not a folder")
+                self.report.problem(index.readme, f"line {number}: {shown} is not a folder")
             elif not row.endswith("/") and stat.S_ISDIR(st.st_mode):
-                self.report.problem(index.readme, f"line {number}: {row} is a folder; a folder row ends in /")
+                self.report.problem(index.readme, f"line {number}: {shown} is a folder; a folder row ends in /")
         for path in self.files_below(self.context):
             if path != index.readme and not is_link(path):
                 if not index.covers(os.path.relpath(path, self.context)):

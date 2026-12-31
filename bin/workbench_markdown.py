@@ -70,20 +70,24 @@ def table_rows(lines, wanted):
     return rows
 
 
+def index_path_text(path):
+    """Keep a possible misplaced record out of diagnostics, even without spaces."""
+    return "the indexed path" if "·" in path or path.startswith("Owner:") else path
+
+
 def cell_path(row, base):
     """(path, None) from a row's first cell, or (None, problem)."""
     cell = first_cell(row)
     match = re.fullmatch(r"`([^`]+)`", cell)
     path = match.group(1).strip() if match else cell
-    # Never echo a misplaced record as a malformed or missing index path.
-    ambiguous = not match and (cell.startswith("Owner:") or re.match(r"\*\*[^*]+\*\*·", cell))
-    if not path or re.search(r"[\s`]", path) or (base == "context/" and ambiguous):
+    if not path or re.search(r"[\s`\x00]", path):
         if base == "context/":
-            return None, "the first cell must be a path relative to context/ (quote unusual names in backticks)"
+            return None, "the first cell must be a path relative to context/"
         return None, f"the first cell must be a path relative to {base}, not {cell!r}"
     parts = path.rstrip("/").split("/")
     if path.startswith("/") or ".." in parts or "." in parts or "" in parts:
-        return None, f"{path} is not a plain path relative to {base}"
+        shown = index_path_text(path) if base == "context/" else path
+        return None, f"{shown} is not a plain path relative to {base}"
     return path, None
 
 
