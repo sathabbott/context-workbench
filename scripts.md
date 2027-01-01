@@ -230,8 +230,10 @@ with no partial chain.
   - The search starts in `dir` and works upward. It looks for
     `context/README.md` starting with `---` and a `status:` line in
     the header. In a plain workspace, a marker must name the physical
-    folder. A marked root with a missing or unrecognisable index
-    stops discovery.
+    folder. With a personal installation, `--chain` uses that folder’s
+    parent even if a sandbox shows an empty, read-only `.git`. A saved
+    repository placement still needs Git metadata. A marked root with
+    a missing or unrecognisable index stops discovery.
   - A path alone doesn’t verify the instructions. [Lint the root](#two-checks-you-can-run-now)
     to check the marker, including `Context root: .` at a Git
     repository top. Scoped project discovery also needs access to
@@ -644,11 +646,11 @@ root and for the installation checks. Keep your [size limit](#whats-the-size-bud
   a different checkout, run its audit from that trusted copy. The
   calling audit reports the project unavailable and only runs its own
   checkout's programs.
-  A confirmed plain project can still run file lint when its sandbox
-  shows an empty, read-only `.git` mount. The project installation check
-  needs Git tracking and ignore information. In that session the audit
-  reports the wiring check unavailable and exits 2. Run the full audit
-  from the normal terminal that set up the project.
+  If a sandbox shows an empty, read-only `.git` in a confirmed plain
+  project, you can still find the root, compare versions, read current
+  work and run file lint. Without Git tracking and ignore information,
+  the audit reports the installation check as unavailable and exits 2.
+  Run the full audit in the terminal where you set up the project.
 - Checks personal wiring once when an unconfined audit reaches a
   non-home context root using the personal installation. For other
   requests, check personal wiring separately when needed. An invalid,

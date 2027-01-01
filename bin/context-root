@@ -39,9 +39,9 @@ SOURCE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, "bin"))
 try:
     from workbench_scope import is_home, home_state, reject_home_notes
-    from workbench_git import checkout_parents, discovery_checkout, git_directory
+    from workbench_git import checkout_parents, discovery_checkout, empty_git_mount, git_directory
     from workbench_scope import (Scope, ScopeError, instruction_path, context_marker, has_context_header,
-                                 uses_project_instructions, validate_basis, read_placement)
+                                 masked_plain, uses_project_instructions, validate_basis, read_placement)
 except ModuleNotFoundError as e:
     if e.name not in {"workbench_git", "workbench_scope"}:
         raise
@@ -196,6 +196,22 @@ def discover(d, *, chain=False):
     return root
 
 
+def chain_parent(root):
+    """Use the physical parent for a plain root, even behind a sandbox mask."""
+    parent = os.path.dirname(root)
+    if lstat_or_none(os.path.join(root, ".git")) is None:
+        return parent
+    personal = SCOPE is None and not is_home(root)
+    if (personal and context_marker(root) == f"Context root: {root}"
+            and masked_plain(root, Scope([root]))):
+        return parent
+    pair = discovery_checkout(root, SCOPE, git, first_link, chain=True)
+    # Git can skip an empty .git and report a repository above this folder.
+    if personal and (not pair or pair[1] != root) and empty_git_mount(root, Scope()):
+        raise RootError(f"{root}: Git metadata is unavailable and the marker does not confirm a plain folder")
+    return os.path.dirname(pair[0]) if pair else parent
+
+
 def instruction_chain(d):
     """Use the same parent a second discovery call would use for each root."""
     sections = []
@@ -242,11 +258,7 @@ def instruction_chain(d):
             sections.append(parent_rules(root, validate_basis(root, source=SOURCE, scope=SCOPE)))
             placement = True
             break
-        primary = None
-        if lstat_or_none(os.path.join(root, ".git")):
-            pair = discovery_checkout(root, SCOPE, git, first_link, chain=True)
-            primary = pair[0] if pair else None
-        d = os.path.dirname(primary or root)
+        d = chain_parent(root)
         if d == root:
             break
         if SCOPE is not None:
